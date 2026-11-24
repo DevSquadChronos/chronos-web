@@ -388,9 +388,12 @@ export default function ProjectsTable({
                                         >
                                             <MoreHorizontal />
                                             <span className="sr-only">
-                                                {t('projects.table.openActions', {
-                                                    name: project.name,
-                                                })}
+                                                {t(
+                                                    'projects.table.openActions',
+                                                    {
+                                                        name: project.name,
+                                                    },
+                                                )}
                                             </span>
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -432,7 +435,9 @@ export default function ProjectsTable({
                                                     }
                                                 >
                                                     <Archive />
-                                                    {t('projects.actions.archive')}
+                                                    {t(
+                                                        'projects.actions.archive',
+                                                    )}
                                                 </DropdownMenuItem>
                                             </>
                                         )}

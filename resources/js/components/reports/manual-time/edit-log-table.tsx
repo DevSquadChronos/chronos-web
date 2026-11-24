@@ -26,11 +26,20 @@ const RELOAD_ONLY = ['manualEditLog'];
 const COLUMNS = [
     { labelKey: 'reports.columns.day', alignEnd: false },
     { labelKey: 'reports.columns.person', alignEnd: false },
-    { labelKey: 'reports.manualTime.editLog.columns.changedAt', alignEnd: false },
+    {
+        labelKey: 'reports.manualTime.editLog.columns.changedAt',
+        alignEnd: false,
+    },
     { labelKey: 'reports.manualTime.editLog.columns.change', alignEnd: false },
-    { labelKey: 'reports.manualTime.editLog.columns.interval', alignEnd: false },
+    {
+        labelKey: 'reports.manualTime.editLog.columns.interval',
+        alignEnd: false,
+    },
     { labelKey: 'reports.columns.difference', alignEnd: true },
-    { labelKey: 'reports.manualTime.editLog.columns.changedBy', alignEnd: false },
+    {
+        labelKey: 'reports.manualTime.editLog.columns.changedBy',
+        alignEnd: false,
+    },
     { labelKey: 'reports.manualTime.editLog.columns.reason', alignEnd: false },
 ] as const;
 
@@ -149,7 +158,9 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                         <div className="overflow-x-auto">
                             <div
                                 role="table"
-                                aria-label={t('reports.manualTime.editLog.title')}
+                                aria-label={t(
+                                    'reports.manualTime.editLog.title',
+                                )}
                                 className="min-w-[1240px]"
                             >
                                 <div role="rowgroup">

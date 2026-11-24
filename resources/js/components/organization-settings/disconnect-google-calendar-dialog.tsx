@@ -56,7 +56,8 @@ export default function DisconnectGoogleCalendarDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('misc.disconnect')} </AlertDialogAction>
+                        {t('misc.disconnect')}{' '}
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

@@ -113,7 +113,8 @@ export default function ConnectJiraSheet({
                     <SheetBody>
                         <div className="grid gap-2">
                             <Label htmlFor="connect-jira-site">
-                                {t('orgSettings.jira.site')} <span aria-hidden>*</span>
+                                {t('orgSettings.jira.site')}{' '}
+                                <span aria-hidden>*</span>
                             </Label>
                             <Input
                                 ref={siteInput}
@@ -121,7 +122,9 @@ export default function ConnectJiraSheet({
                                 type="text"
                                 required
                                 autoFocus
-                                placeholder={t('orgSettings.connectJira.sitePlaceholder')}
+                                placeholder={t(
+                                    'orgSettings.connectJira.sitePlaceholder',
+                                )}
                                 value={site}
                                 onChange={(event) =>
                                     setSite(event.target.value)
@@ -152,7 +155,8 @@ export default function ConnectJiraSheet({
                             disabled={processing}
                             onClick={() => handleOpenChange(false)}
                         >
-                            {t('common.cancel')} </Button>
+                            {t('common.cancel')}{' '}
+                        </Button>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
                             {processing

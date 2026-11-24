@@ -186,7 +186,9 @@ export default function Roles({ permissions, roles }: Props) {
             <Table className="table-fixed">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-62">{t('roles.permission')}</TableHead>
+                        <TableHead className="w-62">
+                            {t('roles.permission')}
+                        </TableHead>
                         {roles.map((role) =>
                             editingRoleId === role.id ? (
                                 <TableHead key={role.value} className="w-40">
@@ -240,7 +242,10 @@ export default function Roles({ permissions, roles }: Props) {
                                         !role.isDefault && (
                                             <button
                                                 type="button"
-                                                aria-label={t('roles.deleteRoleLabel', { name: role.label })}
+                                                aria-label={t(
+                                                    'roles.deleteRoleLabel',
+                                                    { name: role.label },
+                                                )}
                                                 data-test="delete-role-button"
                                                 className="ml-1.5 inline-flex cursor-pointer align-middle text-white/60 hover:text-danger-400"
                                                 onClick={() =>

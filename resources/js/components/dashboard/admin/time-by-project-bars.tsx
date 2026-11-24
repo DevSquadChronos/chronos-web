@@ -26,9 +26,7 @@ function TimeByProjectEmptyState() {
             </div>
 
             <div>
-                <p className="font-semibold">
-                    {t('dashboard.admin.noHours')}
-                </p>
+                <p className="font-semibold">{t('dashboard.admin.noHours')}</p>
                 <p className="text-sm text-muted-foreground">
                     {t('dashboard.tracker.emptyBody')}
                 </p>

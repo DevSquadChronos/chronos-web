@@ -15,7 +15,10 @@ const CATEGORY = {
         labelKey: 'dashboard.allocation.projectWork',
         color: 'bg-series-1',
     },
-    idle: { labelKey: 'dashboard.allocation.idle', color: 'bg-slate-400 dark:bg-slate-500' },
+    idle: {
+        labelKey: 'dashboard.allocation.idle',
+        color: 'bg-slate-400 dark:bg-slate-500',
+    },
 } as const;
 
 function Allocation() {

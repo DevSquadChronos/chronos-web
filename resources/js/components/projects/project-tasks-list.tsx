@@ -54,7 +54,9 @@ export default function ProjectTasksList({
                             )}
                         </p>
                         <TruncatedText
-                            text={task.description ?? t('projects.noDescription')}
+                            text={
+                                task.description ?? t('projects.noDescription')
+                            }
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>

@@ -737,7 +737,9 @@ export default function TimeEntriesTable({
                         <TableHead>{t('time.table.task')}</TableHead>
                         <TableHead>{t('time.table.reason')}</TableHead>
                         <TableHead>
-                            <span className="sr-only">{t('common.actions')}</span>
+                            <span className="sr-only">
+                                {t('common.actions')}
+                            </span>
                         </TableHead>
                     </TableRow>
                 </TableHeader>

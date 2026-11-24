@@ -54,8 +54,7 @@ export default function OverwriteTimeDialog({
                 <ul className="flex flex-col gap-1 text-sm text-foreground">
                     {conflicts.map((band) => (
                         <li key={band.id} className="tabular-nums">
-                            {formatTime(band.startedAt, timezone, timeFormat)}{' '}
-                            –{' '}
+                            {formatTime(band.startedAt, timezone, timeFormat)} –{' '}
                             {formatTime(band.endedAt, timezone, timeFormat)}{' '}
                             <span className="text-muted-foreground">
                                 ({band.label})

@@ -234,7 +234,9 @@ export default function DateRangePicker({
                     <div className="flex items-center justify-between pb-2">
                         <button
                             type="button"
-                            aria-label={t('screencasts.range.previousMonthAria')}
+                            aria-label={t(
+                                'screencasts.range.previousMonthAria',
+                            )}
                             onClick={() => setMonth(shiftMonth(month, -1))}
                             className="rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                         >

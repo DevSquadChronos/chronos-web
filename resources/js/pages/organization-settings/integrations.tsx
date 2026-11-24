@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
@@ -113,7 +113,8 @@ export default function Integrations({
             variant="outline-neutral"
             onClick={() => setConnectJiraOpen(true)}
         >
-            {t('misc.connect')} </Button>
+            {t('misc.connect')}{' '}
+        </Button>
     );
 
     const googleCalendarAction = googleCalendar ? (
@@ -122,7 +123,8 @@ export default function Integrations({
             variant="ghost"
             onClick={() => setDisconnectGoogleCalendarOpen(true)}
         >
-            {t('misc.disconnect')} </Button>
+            {t('misc.disconnect')}{' '}
+        </Button>
     ) : (
         <Button
             size="sm"
@@ -135,7 +137,8 @@ export default function Integrations({
                 )
             }
         >
-            {t('misc.connect')} </Button>
+            {t('misc.connect')}{' '}
+        </Button>
     );
 
     const visibleIntegrations = can.organization.manageIntegrations
@@ -233,7 +236,9 @@ export default function Integrations({
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h2 className="text-base font-medium">{t('orgSettings.integrations.title')}</h2>
+                    <h2 className="text-base font-medium">
+                        {t('orgSettings.integrations.title')}
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                         {t('orgSettings.integrations.description')}
                     </p>

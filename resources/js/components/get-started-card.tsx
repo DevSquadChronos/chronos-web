@@ -125,16 +125,14 @@ export default function GetStartedCard() {
                                 </p>
                             </div>
 
-                            {step.actionKey &&
-                                !step.done &&
-                                step.href && (
-                                    <Link
-                                        href={step.href}
-                                        className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium tracking-[0.3px] text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900"
-                                    >
-                                        {t(step.actionKey)}
-                                    </Link>
-                                )}
+                            {step.actionKey && !step.done && step.href && (
+                                <Link
+                                    href={step.href}
+                                    className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium tracking-[0.3px] text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900"
+                                >
+                                    {t(step.actionKey)}
+                                </Link>
+                            )}
                         </div>
                     ))}
                 </div>

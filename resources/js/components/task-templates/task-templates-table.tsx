@@ -131,8 +131,12 @@ export default function TaskTemplatesTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>{t('common.name')}</TableHead>
-                        <TableHead>{t('taskTemplates.table.description')}</TableHead>
-                        <TableHead>{t('taskTemplates.sections.tasks')}</TableHead>
+                        <TableHead>
+                            {t('taskTemplates.table.description')}
+                        </TableHead>
+                        <TableHead>
+                            {t('taskTemplates.sections.tasks')}
+                        </TableHead>
                         <SortableDateHeader
                             label={t('taskTemplates.table.created')}
                             direction={filters.sort}
@@ -185,9 +189,12 @@ export default function TaskTemplatesTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {t('taskTemplates.table.openActions', {
-                                                        name: taskTemplate.name,
-                                                    })}
+                                                    {t(
+                                                        'taskTemplates.table.openActions',
+                                                        {
+                                                            name: taskTemplate.name,
+                                                        },
+                                                    )}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>
@@ -202,7 +209,9 @@ export default function TaskTemplatesTable({
                                             >
                                                 <DropdownMenuItem>
                                                     <Eye />
-                                                    {t('taskTemplates.actions.view')}
+                                                    {t(
+                                                        'taskTemplates.actions.view',
+                                                    )}
                                                 </DropdownMenuItem>
                                             </Link>
                                             <DropdownMenuItem
@@ -220,7 +229,9 @@ export default function TaskTemplatesTable({
                                                 ) : (
                                                     <Pencil />
                                                 )}
-                                                {t('taskTemplates.actions.edit')}
+                                                {t(
+                                                    'taskTemplates.actions.edit',
+                                                )}
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem
@@ -230,7 +241,9 @@ export default function TaskTemplatesTable({
                                                 }
                                             >
                                                 <Trash2 />
-                                                {t('taskTemplates.actions.delete')}
+                                                {t(
+                                                    'taskTemplates.actions.delete',
+                                                )}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

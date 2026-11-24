@@ -158,7 +158,9 @@ export default function PendingInvitationsTable({
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Badge variant="primary">
-                                                    {t('members.status.pending')}
+                                                    {t(
+                                                        'members.status.pending',
+                                                    )}
                                                 </Badge>
                                             </TooltipTrigger>
                                             <TooltipContent side="right">
@@ -187,9 +189,12 @@ export default function PendingInvitationsTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {t('members.rowActions.openFor', {
-                                                        name: invitation.email,
-                                                    })}
+                                                    {t(
+                                                        'members.rowActions.openFor',
+                                                        {
+                                                            name: invitation.email,
+                                                        },
+                                                    )}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>

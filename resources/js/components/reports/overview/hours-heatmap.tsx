@@ -59,7 +59,10 @@ const LEGEND: readonly { labelKey: string; swatch: string }[] = [
         swatch: PTO_HATCH_SWATCH_CLASSES,
     },
     { labelKey: 'reports.heatmap.legend.weekend', swatch: 'bg-card' },
-    { labelKey: 'reports.heatmap.legend.inProgress', swatch: IN_PROGRESS_CLASSES },
+    {
+        labelKey: 'reports.heatmap.legend.inProgress',
+        swatch: IN_PROGRESS_CLASSES,
+    },
 ];
 
 const STATE_MEANING_KEYS: Record<OverviewDayState, string> = {
@@ -146,7 +149,12 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
     ): string => {
         const date = formatDate(
             dateOf(day.date),
-            { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' },
+            {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+            },
             locale,
         );
         const weekend = day.isWeekend

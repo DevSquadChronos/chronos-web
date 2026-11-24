@@ -94,7 +94,7 @@ export default function PasswordRequirements({ policy, password }: Props) {
                     ) : (
                         <Circle className="size-3.5 shrink-0" />
                     )}
-                    {t(requirement.labelKey, requirement.labelValues)}
+                    {t(requirement.labelKey, requirement.labelValues ?? {})}
                 </li>
             ))}
         </ul>

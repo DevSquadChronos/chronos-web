@@ -128,7 +128,9 @@ export default function CustomRoleSheet({
                             <Input
                                 id="custom_role_name"
                                 maxLength={255}
-                                placeholder={t('roles.customRole.namePlaceholder')}
+                                placeholder={t(
+                                    'roles.customRole.namePlaceholder',
+                                )}
                                 value={draftName}
                                 onChange={(event) => {
                                     setDraftName(event.target.value);
@@ -139,7 +141,9 @@ export default function CustomRoleSheet({
                                 }}
                                 onBlur={() => {
                                     if (isNamedRole && !draftName.trim()) {
-                                        setNameError(t('roles.customRole.nameRequired'));
+                                        setNameError(
+                                            t('roles.customRole.nameRequired'),
+                                        );
                                     }
                                 }}
                                 aria-invalid={Boolean(
@@ -180,7 +184,12 @@ export default function CustomRoleSheet({
                                                     : 'text-slate-400'
                                             }`}
                                         >
-                                            {t(PERMISSION_GROUP_LABEL_KEYS[group])} </p>
+                                            {t(
+                                                PERMISSION_GROUP_LABEL_KEYS[
+                                                    group
+                                                ],
+                                            )}{' '}
+                                        </p>
                                         {groupKeys.length > 1 && (
                                             <Button
                                                 type="button"
@@ -194,7 +203,9 @@ export default function CustomRoleSheet({
                                                     )
                                                 }
                                             >
-                                                {t('roles.customRole.selectAll')}
+                                                {t(
+                                                    'roles.customRole.selectAll',
+                                                )}
                                             </Button>
                                         )}
                                     </div>
@@ -240,7 +251,9 @@ export default function CustomRoleSheet({
 
                 <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                        {t('roles.customRole.selectedCount', { count: draftPermissionKeys.length })}
+                        {t('roles.customRole.selectedCount', {
+                            count: draftPermissionKeys.length,
+                        })}
                     </p>
                     <div className="flex gap-3">
                         <Button
@@ -248,7 +261,8 @@ export default function CustomRoleSheet({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            {t('common.cancel')} </Button>
+                            {t('common.cancel')}{' '}
+                        </Button>
                         <Button
                             type="button"
                             onClick={handleSave}
@@ -257,7 +271,9 @@ export default function CustomRoleSheet({
                             }
                         >
                             {processing && <Spinner />}
-                            {isNamedRole ? t('roles.customRole.create') : t('common.save')}
+                            {isNamedRole
+                                ? t('roles.customRole.create')
+                                : t('common.save')}
                         </Button>
                     </div>
                 </SheetFooter>

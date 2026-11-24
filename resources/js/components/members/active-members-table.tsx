@@ -158,7 +158,9 @@ export default function ActiveMembersTable({
                                         )}
                                         {member.deactivatedAt && (
                                             <Badge variant="neutral">
-                                                {t('members.status.deactivated')}
+                                                {t(
+                                                    'members.status.deactivated',
+                                                )}
                                             </Badge>
                                         )}
                                     </div>
@@ -201,9 +203,12 @@ export default function ActiveMembersTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {t('members.rowActions.openFor', {
-                                                        name: member.name,
-                                                    })}
+                                                    {t(
+                                                        'members.rowActions.openFor',
+                                                        {
+                                                            name: member.name,
+                                                        },
+                                                    )}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>

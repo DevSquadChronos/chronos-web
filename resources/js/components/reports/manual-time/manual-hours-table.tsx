@@ -93,7 +93,9 @@ export default function ManualHoursTable({ summary, action }: Props) {
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label={t('reports.manualTime.hoursByPerson.title')}
+                            aria-label={t(
+                                'reports.manualTime.hoursByPerson.title',
+                            )}
                             className="min-w-[760px]"
                         >
                             <div role="rowgroup">
@@ -111,8 +113,7 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                             role="columnheader"
                                             className={cn(
                                                 'whitespace-nowrap',
-                                                column.alignEnd &&
-                                                    'text-right',
+                                                column.alignEnd && 'text-right',
                                             )}
                                         >
                                             {t(column.labelKey)}

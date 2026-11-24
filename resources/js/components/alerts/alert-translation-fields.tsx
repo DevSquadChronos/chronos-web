@@ -82,7 +82,9 @@ export default function AlertTranslationFields({
             </div>
             <AlertMessageField
                 id={`alert-message-${language}`}
-                label={t('alerts.translation.messageLabel', { language: label })}
+                label={t('alerts.translation.messageLabel', {
+                    language: label,
+                })}
                 value={messageTranslations[language]}
                 variables={variables}
                 error={messageError}

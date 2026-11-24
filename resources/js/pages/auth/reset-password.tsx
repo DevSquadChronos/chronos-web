@@ -68,7 +68,9 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     autoComplete="new-password"
-                                    placeholder={t('auth.fields.confirmPassword')}
+                                    placeholder={t(
+                                        'auth.fields.confirmPassword',
+                                    )}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError

@@ -75,8 +75,12 @@ function MemberRow({
                     <p className="text-[13px]/[18px] text-muted-foreground">
                         {member.role} ·{' '}
                         {member.expectedWeeklyHours === null
-                            ? t('orgSettings.workHours.workspaceDefault', { hours: number(workspaceDefault) })
-                            : t('orgSettings.workHours.hoursPerWeek', { hours: number(member.expectedWeeklyHours) })}
+                            ? t('orgSettings.workHours.workspaceDefault', {
+                                  hours: number(workspaceDefault),
+                              })
+                            : t('orgSettings.workHours.hoursPerWeek', {
+                                  hours: number(member.expectedWeeklyHours),
+                              })}
                     </p>
                 </div>
             </div>
@@ -94,7 +98,9 @@ function MemberRow({
                                 htmlFor={`hours-${member.userId}`}
                                 className="sr-only"
                             >
-                                {t('orgSettings.workHours.memberHoursLabel', { name: member.name })}
+                                {t('orgSettings.workHours.memberHoursLabel', {
+                                    name: member.name,
+                                })}
                             </Label>
                             <HoursInput
                                 id={`hours-${member.userId}`}
@@ -112,7 +118,8 @@ function MemberRow({
                             variant="outline"
                             disabled={processing}
                         >
-                            {t('common.save')} </Button>
+                            {t('common.save')}{' '}
+                        </Button>
                         {member.expectedWeeklyHours === null ? null : (
                             <Button
                                 type="button"
@@ -164,20 +171,28 @@ export default function WorkHours() {
                             <CardContent className="space-y-6">
                                 <Heading
                                     variant="small"
-                                    title={t('orgSettings.workHours.expectedHours')}
-                                    description={t('orgSettings.workHours.expectedHoursDescription')}
+                                    title={t(
+                                        'orgSettings.workHours.expectedHours',
+                                    )}
+                                    description={t(
+                                        'orgSettings.workHours.expectedHoursDescription',
+                                    )}
                                 />
                                 <div className="flex flex-wrap items-end gap-3">
                                     <div className="grid gap-2">
                                         <Label htmlFor="expected_weekly_hours">
-                                            {t('orgSettings.workHours.workspaceDefaultLabel')}
+                                            {t(
+                                                'orgSettings.workHours.workspaceDefaultLabel',
+                                            )}
                                         </Label>
                                         <HoursInput
                                             id="expected_weekly_hours"
                                             defaultValue={expectedWeeklyHours}
                                         />
                                     </div>
-                                    <Button disabled={processing}>{t('common.save')}</Button>
+                                    <Button disabled={processing}>
+                                        {t('common.save')}
+                                    </Button>
                                 </div>
                                 <InputError
                                     message={errors.expected_weekly_hours}
@@ -192,7 +207,9 @@ export default function WorkHours() {
                         <Heading
                             variant="small"
                             title={t('orgSettings.workHours.perMember')}
-                            description={t('orgSettings.workHours.perMemberDescription')}
+                            description={t(
+                                'orgSettings.workHours.perMemberDescription',
+                            )}
                         />
                         <ul className="divide-y divide-divider">
                             {members.map((member) => (

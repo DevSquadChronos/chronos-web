@@ -79,7 +79,9 @@ export default function ProjectShow({
                 titleClassName="min-w-0 text-2xl font-bold tracking-normal"
                 description={
                     <TruncatedText
-                        text={project.description ?? t('projects.noDescription')}
+                        text={
+                            project.description ?? t('projects.noDescription')
+                        }
                         className="line-clamp-2 wrap-anywhere"
                     />
                 }

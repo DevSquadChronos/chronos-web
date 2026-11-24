@@ -40,7 +40,9 @@ export default function DisconnectJiraDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('orgSettings.jira.disconnectTitle')}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('orgSettings.jira.disconnectTitle')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('orgSettings.jira.disconnectDescription', { site })}
                     </AlertDialogDescription>
@@ -56,7 +58,8 @@ export default function DisconnectJiraDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('misc.disconnect')} </AlertDialogAction>
+                        {t('misc.disconnect')}{' '}
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

@@ -198,7 +198,9 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
                                         <AlertDialogTitle>
-                                            {t('layout.profileAvatar.removeTitle')}
+                                            {t(
+                                                'layout.profileAvatar.removeTitle',
+                                            )}
                                         </AlertDialogTitle>
                                         <AlertDialogDescription>
                                             {t(
@@ -221,7 +223,9 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                                             }}
                                         >
                                             {removal.processing && <Spinner />}
-                                            {t('layout.profileAvatar.removeConfirm')}
+                                            {t(
+                                                'layout.profileAvatar.removeConfirm',
+                                            )}
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>

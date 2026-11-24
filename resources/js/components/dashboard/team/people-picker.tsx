@@ -147,9 +147,12 @@ export default function PeoplePicker({
                                         <span className="truncate">{name}</span>
                                         <button
                                             type="button"
-                                            aria-label={t('dashboard.people.remove', {
-                                                name,
-                                            })}
+                                            aria-label={t(
+                                                'dashboard.people.remove',
+                                                {
+                                                    name,
+                                                },
+                                            )}
                                             onClick={() =>
                                                 onChange(
                                                     value.filter(
@@ -181,8 +184,8 @@ export default function PeoplePicker({
                                     hasChips
                                         ? undefined
                                         : t('dashboard.people.allPeople', {
-                                              count:
-                                                  personOptions.active.length,
+                                              count: personOptions.active
+                                                  .length,
                                           })
                                 }
                                 className="h-5 min-w-0 flex-[1_0_80px] bg-transparent text-sm/5 font-medium text-foreground outline-none placeholder:text-muted-foreground"

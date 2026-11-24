@@ -9,10 +9,7 @@ type Props = {
     readonly status: number;
 };
 
-const messages: Record<
-    number,
-    { titleKey: string; descriptionKey: string }
-> = {
+const messages: Record<number, { titleKey: string; descriptionKey: string }> = {
     403: {
         titleKey: 'errors.forbidden.title',
         descriptionKey: 'errors.forbidden.description',

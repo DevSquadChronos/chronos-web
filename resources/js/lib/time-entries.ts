@@ -1,4 +1,7 @@
-import { DEFAULT_LOCALE_TAG, formatDuration as formatLocaleDuration } from '@/lib/format';
+import {
+    DEFAULT_LOCALE_TAG,
+    formatDuration as formatLocaleDuration,
+} from '@/lib/format';
 
 const SECONDS_IN_DAY = 86400;
 
@@ -33,9 +36,7 @@ export type TimeFormat = '12h' | '24h';
  * locale (pt and es). The 12h markers stay English so `parseClock` keeps
  * reading the typed period.
  */
-export function timeFormatFor(
-    locale: string = DEFAULT_LOCALE_TAG,
-): TimeFormat {
+export function timeFormatFor(locale: string = DEFAULT_LOCALE_TAG): TimeFormat {
     return locale.toLowerCase().startsWith('en') ? '12h' : '24h';
 }
 

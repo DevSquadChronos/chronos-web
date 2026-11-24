@@ -126,9 +126,7 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                                 : row.label}
                         </TableCell>
                         <TableCell className={isTask ? undefined : numeric}>
-                            {isTask
-                                ? row.project?.name
-                                : number(row.taskCount)}
+                            {isTask ? row.project?.name : number(row.taskCount)}
                         </TableCell>
                         <TableCell className={numeric}>
                             {number(row.points)}

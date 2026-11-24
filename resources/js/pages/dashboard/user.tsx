@@ -142,7 +142,9 @@ export default function UserDashboard() {
                     </SectionCard>
                 ) : (
                     <Card className={SECTION_CARD_CLASSES}>
-                        <SectionCardHeader title={t('dashboard.timeline.title')} />
+                        <SectionCardHeader
+                            title={t('dashboard.timeline.title')}
+                        />
                         <SectionEmptyState
                             icon={CalendarDays}
                             tone="no-results"

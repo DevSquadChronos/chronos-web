@@ -314,7 +314,10 @@ function Table({
                                     )}
                                 </div>
                                 <div role="cell" className="text-right">
-                                    {formatPercentage(person.idlePercent, locale)}
+                                    {formatPercentage(
+                                        person.idlePercent,
+                                        locale,
+                                    )}
                                 </div>
                                 <div role="cell">
                                     <ActivityShare

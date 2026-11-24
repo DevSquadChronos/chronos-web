@@ -34,14 +34,18 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{t('orgSettings.integrations.apiKey')}</DialogTitle>
+                    <DialogTitle>
+                        {t('orgSettings.integrations.apiKey')}
+                    </DialogTitle>
                     <DialogDescription>
                         {t('orgSettings.integrations.apiKeyDescription')}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="external-api-key">{t('orgSettings.integrations.apiKey')}</Label>
+                    <Label htmlFor="external-api-key">
+                        {t('orgSettings.integrations.apiKey')}
+                    </Label>
                     <div className="flex gap-2">
                         <Input
                             id="external-api-key"
@@ -63,7 +67,8 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
 
                 <DialogFooter>
                     <Button type="button" onClick={onClose}>
-                        {t('orgSettings.integrations.done')} </Button>
+                        {t('orgSettings.integrations.done')}{' '}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

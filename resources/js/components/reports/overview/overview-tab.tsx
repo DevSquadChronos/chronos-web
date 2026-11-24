@@ -44,7 +44,12 @@ export default function OverviewTab({
     const { t } = useTranslation();
     const { locale } = useFormat();
     const { overview } = usePage<Pick<ReportsPageProps, 'overview'>>().props;
-    const range = formatDateRange(window.startDate, window.endDate, true, locale);
+    const range = formatDateRange(
+        window.startDate,
+        window.endDate,
+        true,
+        locale,
+    );
     const filterContext = [
         ...labelsOf(filters.projects, projectOptions),
         ...labelsOf(filters.teams, teamOptions),

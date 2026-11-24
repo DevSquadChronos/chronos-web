@@ -41,7 +41,9 @@ export default function RegenerateExternalApiKeyDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('orgSettings.integrations.regenerateTitle')}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('orgSettings.integrations.regenerateTitle')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('orgSettings.integrations.regenerateDescription')}
                     </AlertDialogDescription>
@@ -56,7 +58,8 @@ export default function RegenerateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('orgSettings.integrations.regenerateKey')} </AlertDialogAction>
+                        {t('orgSettings.integrations.regenerateKey')}{' '}
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

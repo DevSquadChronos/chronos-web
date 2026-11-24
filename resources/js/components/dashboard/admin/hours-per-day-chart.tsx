@@ -60,11 +60,7 @@ function columnLabel(
         return formatDate(date, { weekday: 'short' }, locale);
     }
 
-    return formatDate(
-        date,
-        { month: '2-digit', day: '2-digit' },
-        locale,
-    );
+    return formatDate(date, { month: '2-digit', day: '2-digit' }, locale);
 }
 
 function barHeight(

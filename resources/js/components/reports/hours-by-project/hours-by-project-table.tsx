@@ -568,8 +568,14 @@ function TableContent({ data, groupBy }: Props) {
                             columns={PROJECT_COLUMNS}
                             labels={[
                                 { label: t('reports.columns.project') },
-                                { label: t('reports.columns.people'), end: true },
-                                { label: t('reports.columns.tracked'), end: true },
+                                {
+                                    label: t('reports.columns.people'),
+                                    end: true,
+                                },
+                                {
+                                    label: t('reports.columns.tracked'),
+                                    end: true,
+                                },
                                 { label: t('reports.columns.share') },
                             ]}
                         />
@@ -578,8 +584,14 @@ function TableContent({ data, groupBy }: Props) {
                             columns={PERSON_COLUMNS}
                             labels={[
                                 { label: t('reports.columns.person') },
-                                { label: t('reports.columns.projects'), end: true },
-                                { label: t('reports.columns.tracked'), end: true },
+                                {
+                                    label: t('reports.columns.projects'),
+                                    end: true,
+                                },
+                                {
+                                    label: t('reports.columns.tracked'),
+                                    end: true,
+                                },
                                 { label: t('reports.columns.mainProject') },
                             ]}
                         />

@@ -42,12 +42,18 @@ export default function General({ organization }: Props) {
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title={t('orgSettings.general.sectionTitle')}
-                                        description={t('orgSettings.general.sectionDescription')}
+                                        title={t(
+                                            'orgSettings.general.sectionTitle',
+                                        )}
+                                        description={t(
+                                            'orgSettings.general.sectionDescription',
+                                        )}
                                     />
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="name">{t('common.name')}</Label>
+                                        <Label htmlFor="name">
+                                            {t('common.name')}
+                                        </Label>
                                         <Input
                                             id="name"
                                             type="text"
@@ -64,7 +70,9 @@ export default function General({ organization }: Props) {
                         </Card>
 
                         <div className="flex justify-end">
-                            <Button disabled={processing}>{t('common.save')}</Button>
+                            <Button disabled={processing}>
+                                {t('common.save')}
+                            </Button>
                         </div>
                     </>
                 )}
@@ -89,16 +97,22 @@ export default function General({ organization }: Props) {
                             <Heading
                                 variant="small"
                                 title={t('orgSettings.general.securityTitle')}
-                                description={t('orgSettings.general.securityDescription')}
+                                description={t(
+                                    'orgSettings.general.securityDescription',
+                                )}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="require_two_factor">
-                                        {t('orgSettings.general.requireTwoFactor')}
+                                        {t(
+                                            'orgSettings.general.requireTwoFactor',
+                                        )}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        {t('orgSettings.general.requireTwoFactorHelp')}
+                                        {t(
+                                            'orgSettings.general.requireTwoFactorHelp',
+                                        )}
                                     </p>
                                 </div>
                                 <Switch
@@ -129,7 +143,8 @@ export default function General({ organization }: Props) {
                         disabled={twoFactorForm.processing}
                         data-test="update-two-factor-requirement-button"
                     >
-                        {t('common.save')} </Button>
+                        {t('common.save')}{' '}
+                    </Button>
                 </div>
             </form>
         </>

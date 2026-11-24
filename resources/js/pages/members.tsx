@@ -179,7 +179,9 @@ export default function Members({
                         <MembersFilterBar
                             searchValue={pendingSearch}
                             onSearchChange={setPendingSearch}
-                            searchPlaceholder={t('members.filters.searchPending')}
+                            searchPlaceholder={t(
+                                'members.filters.searchPending',
+                            )}
                             roleValue={pendingFilters.role}
                             onRoleChange={setPendingRole}
                             roles={roles}

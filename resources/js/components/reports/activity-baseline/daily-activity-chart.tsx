@@ -42,11 +42,7 @@ export function formatDay(
     );
 }
 
-function columnLabel(
-    date: string,
-    dayCount: number,
-    locale: string,
-): string {
+function columnLabel(date: string, dayCount: number, locale: string): string {
     const day = new Date(`${date}T00:00:00Z`);
 
     return dayCount > DENSE_AFTER_DAYS
@@ -322,7 +318,9 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                                 className="bg-tekhelet dark:bg-thistle"
                             />
                             <LegendItem
-                                label={t('reports.dailyActivity.legend.outside')}
+                                label={t(
+                                    'reports.dailyActivity.legend.outside',
+                                )}
                                 className="bg-danger-600"
                             />
                         </div>

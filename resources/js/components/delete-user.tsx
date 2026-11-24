@@ -58,7 +58,9 @@ export default function DeleteUser({ hasPassword }: Props) {
     return (
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-                <p className="text-sm font-medium">{t('settings.deleteAccount.title')}</p>
+                <p className="text-sm font-medium">
+                    {t('settings.deleteAccount.title')}
+                </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
                     {t('settings.deleteAccount.description')}
                 </p>
@@ -79,15 +81,20 @@ export default function DeleteUser({ hasPassword }: Props) {
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {hasPassword
-                                ? t('settings.deleteAccount.confirmWithPassword')
-                                : t('settings.deleteAccount.confirmWithoutPassword')}
+                                ? t(
+                                      'settings.deleteAccount.confirmWithPassword',
+                                  )
+                                : t(
+                                      'settings.deleteAccount.confirmWithoutPassword',
+                                  )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
                     {hasPassword && (
                         <div className="grid gap-2">
                             <Label htmlFor="password" className="sr-only">
-                                {t('settings.deleteAccount.password')} </Label>
+                                {t('settings.deleteAccount.password')}{' '}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
@@ -96,7 +103,9 @@ export default function DeleteUser({ hasPassword }: Props) {
                                 onChange={(event) =>
                                     setData('password', event.target.value)
                                 }
-                                placeholder={t('settings.deleteAccount.password')}
+                                placeholder={t(
+                                    'settings.deleteAccount.password',
+                                )}
                                 autoComplete="current-password"
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
@@ -110,7 +119,9 @@ export default function DeleteUser({ hasPassword }: Props) {
                     )}
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t('common.cancel')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             disabled={processing}

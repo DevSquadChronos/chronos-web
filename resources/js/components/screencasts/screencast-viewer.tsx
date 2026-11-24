@@ -160,16 +160,21 @@ export default function ScreencastViewer({
                                               position: position + 1,
                                               time,
                                           })
-                                        : t('screencasts.viewer.screencastAlt', {
-                                              time,
-                                          })
+                                        : t(
+                                              'screencasts.viewer.screencastAlt',
+                                              {
+                                                  time,
+                                              },
+                                          )
                                 }
                                 className="max-h-[68vh] min-w-0 flex-1 object-contain"
                             />
                         ) : (
                             <ImageOffIcon
                                 key={capture.id}
-                                aria-label={t('screencasts.viewer.imageUnavailable')}
+                                aria-label={t(
+                                    'screencasts.viewer.imageUnavailable',
+                                )}
                                 className="m-12 size-10 text-muted-foreground"
                             />
                         ),

@@ -38,7 +38,9 @@ export default function InvalidateExternalApiKeyDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('orgSettings.integrations.invalidateTitle')}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('orgSettings.integrations.invalidateTitle')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t('orgSettings.integrations.invalidateDescription')}
                     </AlertDialogDescription>
@@ -54,7 +56,8 @@ export default function InvalidateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('orgSettings.integrations.invalidate')} </AlertDialogAction>
+                        {t('orgSettings.integrations.invalidate')}{' '}
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

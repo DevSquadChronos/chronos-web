@@ -6,11 +6,11 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
-import i18n, { applyLocale } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import OrganizationSettingsLayout from '@/layouts/organization-settings/layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import i18n, { applyLocale } from '@/lib/i18n';
 import type { FlashToast } from '@/types/ui';
 
 const appName = import.meta.env.VITE_APP_NAME || 'DevSquad Time Tracker';

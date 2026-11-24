@@ -277,12 +277,11 @@ function ShortcutLegend() {
 
     return (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-muted-foreground">
-            <span className="font-semibold">{t('time.shortcuts.keyboard')}</span>
+            <span className="font-semibold">
+                {t('time.shortcuts.keyboard')}
+            </span>
             {SHORTCUTS.map((shortcut) => (
-                <span
-                    key={shortcut.keys}
-                    className="flex items-center gap-1.5"
-                >
+                <span key={shortcut.keys} className="flex items-center gap-1.5">
                     <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                         {shortcut.keys}
                     </kbd>

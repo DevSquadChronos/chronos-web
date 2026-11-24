@@ -61,7 +61,9 @@ export default function DeleteOrganization({ organization }: Props) {
     return (
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-                <p className="text-sm font-medium">{t('orgSettings.deleteOrganization.title')}</p>
+                <p className="text-sm font-medium">
+                    {t('orgSettings.deleteOrganization.title')}
+                </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
                     {t('orgSettings.deleteOrganization.description')}
                 </p>
@@ -82,19 +84,37 @@ export default function DeleteOrganization({ organization }: Props) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle className="wrap-anywhere">
-                            {t('orgSettings.deleteOrganization.dialogTitle', { name: organization.name })}
+                            {t('orgSettings.deleteOrganization.dialogTitle', {
+                                name: organization.name,
+                            })}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {t('orgSettings.deleteOrganization.dialogDescription')}
+                            {t(
+                                'orgSettings.deleteOrganization.dialogDescription',
+                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
                     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                        <li>{t('orgSettings.deleteOrganization.items.members')}</li>
-                        <li>{t('orgSettings.deleteOrganization.items.projects')}</li>
-                        <li>{t('orgSettings.deleteOrganization.items.tasks')}</li>
-                        <li>{t('orgSettings.deleteOrganization.items.trackedTime')}</li>
-                        <li>{t('orgSettings.deleteOrganization.items.screenshots')}</li>
+                        <li>
+                            {t('orgSettings.deleteOrganization.items.members')}
+                        </li>
+                        <li>
+                            {t('orgSettings.deleteOrganization.items.projects')}
+                        </li>
+                        <li>
+                            {t('orgSettings.deleteOrganization.items.tasks')}
+                        </li>
+                        <li>
+                            {t(
+                                'orgSettings.deleteOrganization.items.trackedTime',
+                            )}
+                        </li>
+                        <li>
+                            {t(
+                                'orgSettings.deleteOrganization.items.screenshots',
+                            )}
+                        </li>
                     </ul>
 
                     <p className="text-sm wrap-anywhere text-muted-foreground">
@@ -129,7 +149,9 @@ export default function DeleteOrganization({ organization }: Props) {
                     </div>
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t('common.cancel')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             data-test="confirm-delete-organization-button"

@@ -94,14 +94,18 @@ export default function MemberMonitoringSheet({
             key: 'screenshot_capture' as const,
             label: t('orgSettings.monitoring.fields.screenshotCapture'),
             inheritedFrom: member.inheritedFrom.screenshotCapture,
-            inheritedLabel: member.inherited.screenshotCapture ? t('misc.on') : t('misc.off'),
+            inheritedLabel: member.inherited.screenshotCapture
+                ? t('misc.on')
+                : t('misc.off'),
             options: booleanOptions,
         },
         {
             key: 'blur_screenshots' as const,
             label: t('orgSettings.monitoring.fields.blurScreenshots'),
             inheritedFrom: member.inheritedFrom.blurScreenshots,
-            inheritedLabel: member.inherited.blurScreenshots ? t('misc.on') : t('misc.off'),
+            inheritedLabel: member.inherited.blurScreenshots
+                ? t('misc.on')
+                : t('misc.off'),
             options: booleanOptions,
         },
         {
@@ -134,14 +138,18 @@ export default function MemberMonitoringSheet({
             key: 'usb_monitoring' as const,
             label: t('orgSettings.monitoring.fields.usbMonitoring'),
             inheritedFrom: member.inheritedFrom.usbMonitoring,
-            inheritedLabel: member.inherited.usbMonitoring ? t('misc.on') : t('misc.off'),
+            inheritedLabel: member.inherited.usbMonitoring
+                ? t('misc.on')
+                : t('misc.off'),
             options: booleanOptions,
         },
         {
             key: 'git_remote_monitoring' as const,
             label: t('orgSettings.monitoring.fields.gitRemoteMonitoring'),
             inheritedFrom: member.inheritedFrom.gitRemoteMonitoring,
-            inheritedLabel: member.inherited.gitRemoteMonitoring ? t('misc.on') : t('misc.off'),
+            inheritedLabel: member.inherited.gitRemoteMonitoring
+                ? t('misc.on')
+                : t('misc.off'),
             options: booleanOptions,
         },
     ];
@@ -189,7 +197,9 @@ export default function MemberMonitoringSheet({
                         <div className="flex items-center gap-3">
                             <UserAvatar user={member} />
                             <SheetTitle className="wrap-anywhere">
-                                {t('orgSettings.monitoring.sheetTitle', { name: member.name })}
+                                {t('orgSettings.monitoring.sheetTitle', {
+                                    name: member.name,
+                                })}
                             </SheetTitle>
                         </div>
                         <SheetDescription>
@@ -256,7 +266,10 @@ export default function MemberMonitoringSheet({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value={INHERIT}>
-                                                {inheritLabel(field.inheritedFrom, field.inheritedLabel)}
+                                                {inheritLabel(
+                                                    field.inheritedFrom,
+                                                    field.inheritedLabel,
+                                                )}
                                             </SelectItem>
                                             {field.options.map((option) => (
                                                 <SelectItem
@@ -278,10 +291,12 @@ export default function MemberMonitoringSheet({
                                 variant="outline-neutral"
                                 onClick={() => setOpen(false)}
                             >
-                                {t('common.cancel')} </Button>
+                                {t('common.cancel')}{' '}
+                            </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                {t('common.save')} </Button>
+                                {t('common.save')}{' '}
+                            </Button>
                         </SheetFooter>
                     </form>
                 </SheetContent>

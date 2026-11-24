@@ -112,7 +112,9 @@ export default function Register({
                                     required
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder={t('auth.fields.confirmPassword')}
+                                    placeholder={t(
+                                        'auth.fields.confirmPassword',
+                                    )}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError

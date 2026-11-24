@@ -165,10 +165,14 @@ export default function AllowedDomainsTab({
                                         {t('members.domains.columns.joinsAs')}
                                     </TableHead>
                                     <TableHead>
-                                        {t('members.domains.columns.approvedBy')}
+                                        {t(
+                                            'members.domains.columns.approvedBy',
+                                        )}
                                     </TableHead>
                                     <TableHead>
-                                        {t('members.domains.columns.approvedOn')}
+                                        {t(
+                                            'members.domains.columns.approvedOn',
+                                        )}
                                     </TableHead>
                                     <TableHead className="w-px">
                                         <span className="sr-only">

@@ -52,7 +52,9 @@ export default function DeleteTimeEntryDialog({
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('time.delete.title')}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('time.delete.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         {entry !== null &&
                             (forOtherMember
@@ -103,7 +105,9 @@ export default function DeleteTimeEntryDialog({
                 </div>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('time.delete.keep')}</AlertDialogCancel>
+                    <AlertDialogCancel>
+                        {t('time.delete.keep')}
+                    </AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing || reason.trim() === ''}

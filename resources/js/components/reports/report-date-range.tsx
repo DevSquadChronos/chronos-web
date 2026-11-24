@@ -69,7 +69,12 @@ export default function ReportDateRange({
         ...shortcut,
         label: t(shortcut.labelKey),
     }));
-    const label = formatDateRange(window.startDate, window.endDate, true, locale);
+    const label = formatDateRange(
+        window.startDate,
+        window.endDate,
+        true,
+        locale,
+    );
 
     return (
         <DateRangePicker
@@ -94,7 +99,9 @@ export default function ReportDateRange({
             trigger={
                 <button
                     type="button"
-                    aria-label={t('reports.dateRange.ariaLabel', { range: label })}
+                    aria-label={t('reports.dateRange.ariaLabel', {
+                        range: label,
+                    })}
                     className="select select-sm h-10 w-auto gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground"
                 >
                     <CalendarIcon className="size-4" aria-hidden="true" />

@@ -68,9 +68,7 @@ export default function UnusualActivitySection({ period }: Props) {
     };
 
     if (summary.trackedSeconds === 0) {
-        return (
-            <NothingToShowYet body={t('dashboard.empty.teamBody')} />
-        );
+        return <NothingToShowYet body={t('dashboard.empty.teamBody')} />;
     }
 
     if (unusualActivity.alerts.length === 0) {
@@ -86,13 +84,7 @@ export default function UnusualActivitySection({ period }: Props) {
     return (
         <ul className="flex flex-col gap-4">
             {unusualActivity.alerts.map((alert) => {
-                const {
-                    key,
-                    icon: Icon,
-                    chip,
-                    title,
-                    body,
-                } = describe(alert);
+                const { key, icon: Icon, chip, title, body } = describe(alert);
 
                 return (
                     <li

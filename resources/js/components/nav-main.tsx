@@ -86,7 +86,9 @@ export function NavMain({
                                                 >
                                                     <a href={subItem.url}>
                                                         <span>
-                                                            {t(subItem.titleKey)}
+                                                            {t(
+                                                                subItem.titleKey,
+                                                            )}
                                                         </span>
                                                     </a>
                                                 </SidebarMenuSubButton>

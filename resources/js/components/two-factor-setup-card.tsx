@@ -359,7 +359,9 @@ export default function TwoFactorSetupCard({
                                         );
                                     }}
                                 >
-                                    {t('auth.twoFactor.regenerateRecoveryCodes')}
+                                    {t(
+                                        'auth.twoFactor.regenerateRecoveryCodes',
+                                    )}
                                 </Button>
 
                                 <AlertDialog>
@@ -375,12 +377,18 @@ export default function TwoFactorSetupCard({
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>
-                                                {t('auth.twoFactor.disableTitle')}
+                                                {t(
+                                                    'auth.twoFactor.disableTitle',
+                                                )}
                                             </AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {requiredByOrganization
-                                                    ? t('auth.twoFactor.disableRequiredByOrganization')
-                                                    : t('auth.twoFactor.disableOptional')}
+                                                    ? t(
+                                                          'auth.twoFactor.disableRequiredByOrganization',
+                                                      )
+                                                    : t(
+                                                          'auth.twoFactor.disableOptional',
+                                                      )}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>

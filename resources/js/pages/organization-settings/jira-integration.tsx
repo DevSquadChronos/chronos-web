@@ -162,8 +162,7 @@ export default function JiraIntegration({
         const timezone = resolveBrowserTimezone();
 
         if (
-            localDateOf(connection.lastSyncedAt, timezone) ===
-            todayIn(timezone)
+            localDateOf(connection.lastSyncedAt, timezone) === todayIn(timezone)
         ) {
             return t('orgSettings.jira.todayAt', {
                 time: formatTimeOfDay(
@@ -262,7 +261,8 @@ export default function JiraIntegration({
                                 })}
                                 className="hover:text-foreground"
                             >
-                                {t('orgSettings.integrations.title')} </Link>
+                                {t('orgSettings.integrations.title')}{' '}
+                            </Link>
                         </li>
                         <li aria-hidden>
                             <ChevronRight className="size-4" />
@@ -291,7 +291,9 @@ export default function JiraIntegration({
                                         {t(jiraIntegration.nameKey)}
                                     </h2>
                                     {jira ? (
-                                        <Badge variant="green">{t('misc.connected')}</Badge>
+                                        <Badge variant="green">
+                                            {t('misc.connected')}
+                                        </Badge>
                                     ) : (
                                         <Badge variant="neutral">
                                             {t('misc.notConnected')}
@@ -318,7 +320,9 @@ export default function JiraIntegration({
                                                     : undefined
                                             }
                                         />
-                                        {syncing ? t('misc.syncing') : t('misc.syncNow')}
+                                        {syncing
+                                            ? t('misc.syncing')
+                                            : t('misc.syncNow')}
                                     </Button>
 
                                     <DropdownMenu>
@@ -327,7 +331,9 @@ export default function JiraIntegration({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={t('orgSettings.jira.actionsLabel')}
+                                                aria-label={t(
+                                                    'orgSettings.jira.actionsLabel',
+                                                )}
                                             >
                                                 <Ellipsis />
                                             </Button>
@@ -340,7 +346,8 @@ export default function JiraIntegration({
                                                 }
                                             >
                                                 <Unplug />
-                                                {t('misc.disconnect')} </DropdownMenuItem>
+                                                {t('misc.disconnect')}{' '}
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>
@@ -362,21 +369,26 @@ export default function JiraIntegration({
                             <dl className="grid gap-4 border-t pt-6 text-sm @min-[640px]:grid-cols-3">
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t('orgSettings.jira.site')} </dt>
+                                        {t('orgSettings.jira.site')}{' '}
+                                    </dt>
                                     <dd className="font-medium break-words">
                                         {jira.site}
                                     </dd>
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t('orgSettings.jira.connectedByLabel')} </dt>
+                                        {t(
+                                            'orgSettings.jira.connectedByLabel',
+                                        )}{' '}
+                                    </dt>
                                     <dd className="font-medium break-words">
                                         {connectedByLabel(jira)}
                                     </dd>
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t('orgSettings.jira.lastSync')} </dt>
+                                        {t('orgSettings.jira.lastSync')}{' '}
+                                    </dt>
                                     <dd className="font-medium">
                                         {lastSyncLabel(jira)}
                                     </dd>

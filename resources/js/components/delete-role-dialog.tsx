@@ -52,9 +52,13 @@ export default function DeleteRoleDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{t('roles.deleteDialog.title')}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('roles.deleteDialog.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('roles.deleteDialog.description', { name: role.label })}
+                        {t('roles.deleteDialog.description', {
+                            name: role.label,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -68,7 +72,8 @@ export default function DeleteRoleDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('roles.deleteDialog.confirm')} </AlertDialogAction>
+                        {t('roles.deleteDialog.confirm')}{' '}
+                    </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

@@ -83,11 +83,7 @@ export function TimeEntryReadRow({
     const { locale } = useFormat();
     const timeFormat = timeFormatFor(locale);
     const muted = entry.isRunning && 'text-muted-foreground';
-    const startedLabel = formatTime(
-        entry.startedAt,
-        timezone,
-        timeFormat,
-    );
+    const startedLabel = formatTime(entry.startedAt, timezone, timeFormat);
 
     return (
         <Row
@@ -584,7 +580,9 @@ export function TimeEntryEditRow({
                         onClick={onCancel}
                         disabled={processing}
                         aria-label={
-                            isAddRow ? t('common.clear') : t('time.rows.cancelEdit')
+                            isAddRow
+                                ? t('common.clear')
+                                : t('time.rows.cancelEdit')
                         }
                         className="text-muted-foreground hover:text-foreground"
                     >

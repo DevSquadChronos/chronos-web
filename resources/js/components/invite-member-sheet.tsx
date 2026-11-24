@@ -4,8 +4,8 @@ import { Fragment, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
-import { localizePermissions } from '@/components/members/permission-copy';
 import InputError from '@/components/input-error';
+import { localizePermissions } from '@/components/members/permission-copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -321,10 +321,13 @@ export default function InviteMemberSheet({
                                                 key={email}
                                                 className="text-sm text-destructive"
                                             >
-                                                {t('members.invite.emailError', {
-                                                    email,
-                                                    message,
-                                                })}
+                                                {t(
+                                                    'members.invite.emailError',
+                                                    {
+                                                        email,
+                                                        message,
+                                                    },
+                                                )}
                                             </p>
                                         );
                                     })}
@@ -333,7 +336,9 @@ export default function InviteMemberSheet({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="role">{t('common.role')}</Label>
+                                    <Label htmlFor="role">
+                                        {t('common.role')}
+                                    </Label>
                                     <Select
                                         name="role"
                                         required

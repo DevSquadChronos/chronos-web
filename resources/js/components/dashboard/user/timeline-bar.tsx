@@ -304,15 +304,18 @@ export default function TimelineBar({
                             <TooltipTrigger asChild>
                                 <button
                                     type="button"
-                                    aria-label={t('dashboard.timeline.carriedAria', {
-                                        label: carriedOver.label,
-                                        time: clockLabel(
-                                            carriedOver.endedAt,
-                                            timezone,
-                                            timeFormat,
-                                            locale,
-                                        ),
-                                    })}
+                                    aria-label={t(
+                                        'dashboard.timeline.carriedAria',
+                                        {
+                                            label: carriedOver.label,
+                                            time: clockLabel(
+                                                carriedOver.endedAt,
+                                                timezone,
+                                                timeFormat,
+                                                locale,
+                                            ),
+                                        },
+                                    )}
                                     className="absolute inset-y-0 origin-left cursor-default rounded-[6px] bg-timeline-worked/35 [background-image:repeating-linear-gradient(135deg,transparent,transparent_5px,var(--color-card)_5px,var(--color-card)_6px)] ring-1 ring-card ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     style={{
                                         left: `${percent(0)}%`,

@@ -25,7 +25,9 @@ function Cards({ overview, caption }: Props) {
                 label={t('reports.overview.cards.tracked')}
                 icon={Clock}
                 value={
-                    totals ? formatHoursMinutes(totals.trackedSeconds, locale) : '—'
+                    totals
+                        ? formatHoursMinutes(totals.trackedSeconds, locale)
+                        : '—'
                 }
                 meta={totals ? caption : loading}
             />
@@ -71,7 +73,9 @@ function Cards({ overview, caption }: Props) {
                 label={t('reports.overview.cards.manualTime')}
                 icon={PenLine}
                 value={
-                    totals ? formatPercentage(totals.manualPercent, locale) : '—'
+                    totals
+                        ? formatPercentage(totals.manualPercent, locale)
+                        : '—'
                 }
                 meta={
                     totals
@@ -88,9 +92,7 @@ function Cards({ overview, caption }: Props) {
                 label={t('reports.overview.cards.offExpected')}
                 icon={TriangleAlert}
                 value={
-                    totals
-                        ? number(totals.belowCount + totals.aboveCount)
-                        : '—'
+                    totals ? number(totals.belowCount + totals.aboveCount) : '—'
                 }
                 meta={
                     totals

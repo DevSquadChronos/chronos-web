@@ -51,12 +51,18 @@ export default function Profile({
                                     <div className="space-y-6">
                                         <Heading
                                             variant="small"
-                                            title={t('settings.profile.heading')}
-                                            description={t('settings.profile.headingDescription')}
+                                            title={t(
+                                                'settings.profile.heading',
+                                            )}
+                                            description={t(
+                                                'settings.profile.headingDescription',
+                                            )}
                                         />
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="name">{t('common.name')}</Label>
+                                            <Label htmlFor="name">
+                                                {t('common.name')}
+                                            </Label>
 
                                             <Input
                                                 id="name"
@@ -65,7 +71,9 @@ export default function Profile({
                                                 name="name"
                                                 required
                                                 autoComplete="name"
-                                                placeholder={t('settings.profile.fullName')}
+                                                placeholder={t(
+                                                    'settings.profile.fullName',
+                                                )}
                                                 aria-invalid={Boolean(
                                                     errors.name,
                                                 )}
@@ -78,7 +86,11 @@ export default function Profile({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="email">{t('settings.profile.emailAddress')}</Label>
+                                            <Label htmlFor="email">
+                                                {t(
+                                                    'settings.profile.emailAddress',
+                                                )}
+                                            </Label>
 
                                             <Input
                                                 id="email"
@@ -88,7 +100,9 @@ export default function Profile({
                                                 name="email"
                                                 required
                                                 autoComplete="username"
-                                                placeholder={t('settings.profile.emailAddress')}
+                                                placeholder={t(
+                                                    'settings.profile.emailAddress',
+                                                )}
                                                 aria-invalid={Boolean(
                                                     errors.email,
                                                 )}
@@ -105,20 +119,26 @@ export default function Profile({
                                                 null && (
                                                 <div>
                                                     <p className="-mt-4 text-sm text-muted-foreground">
-                                                        {t('settings.profile.unverifiedEmail')}{' '}
+                                                        {t(
+                                                            'settings.profile.unverifiedEmail',
+                                                        )}{' '}
                                                         <Link
                                                             href={send()}
                                                             as="button"
                                                             className="text-foreground underline decoration-slate-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-slate-500"
                                                         >
-                                                            {t('settings.profile.resendVerification')}
+                                                            {t(
+                                                                'settings.profile.resendVerification',
+                                                            )}
                                                         </Link>
                                                     </p>
 
                                                     {status ===
                                                         'verification-link-sent' && (
                                                         <div className="mt-2 text-sm font-medium text-green-600 dark:text-green-400">
-                                                            {t('settings.profile.verificationSent')}
+                                                            {t(
+                                                                'settings.profile.verificationSent',
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
@@ -132,7 +152,8 @@ export default function Profile({
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    {t('common.save')} </Button>
+                                    {t('common.save')}{' '}
+                                </Button>
                             </div>
                         </>
                     )}

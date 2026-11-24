@@ -1,8 +1,4 @@
-import {
-    DEFAULT_LOCALE_TAG,
-    formatDuration,
-    formatNumber,
-} from '@/lib/format';
+import { DEFAULT_LOCALE_TAG, formatDuration, formatNumber } from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,

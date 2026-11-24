@@ -289,6 +289,7 @@ export default function MemberShow({
                                         const Icon = getPermissionIcon(
                                             permission.key,
                                         );
+
                                         return (
                                             <div
                                                 key={permission.key}

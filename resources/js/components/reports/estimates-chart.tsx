@@ -172,7 +172,10 @@ export default function EstimatesChart({ group, rows, view }: Props) {
         t('reports.estimates.sprintShort', { number });
     const chartConfig = useMemo<ChartConfig>(
         () => ({
-            tracked: { ...CHART_CONFIG.tracked, label: t(CHART_LABEL_KEYS.tracked) },
+            tracked: {
+                ...CHART_CONFIG.tracked,
+                label: t(CHART_LABEL_KEYS.tracked),
+            },
             estimated: {
                 ...CHART_CONFIG.estimated,
                 label: t(CHART_LABEL_KEYS.estimated),
@@ -228,7 +231,8 @@ export default function EstimatesChart({ group, rows, view }: Props) {
                                 formatter={(value, name) => (
                                     <span className="flex w-full justify-between gap-4">
                                         <span className="text-muted-foreground">
-                                            {chartConfig[String(name)]?.label ?? name}
+                                            {chartConfig[String(name)]?.label ??
+                                                name}
                                         </span>
                                         <span className="font-mono tabular-nums">
                                             {formatHours(

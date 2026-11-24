@@ -177,12 +177,18 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
-                <HoursPerDayChart title={t('dashboard.admin.charts.hoursPerDay')} />
-                <TimeByProjectChart title={t('dashboard.admin.charts.byProject')} />
+                <HoursPerDayChart
+                    title={t('dashboard.admin.charts.hoursPerDay')}
+                />
+                <TimeByProjectChart
+                    title={t('dashboard.admin.charts.byProject')}
+                />
             </div>
 
             {showsOtherPeople ? (
-                <TeamActivityList title={t('dashboard.admin.charts.teamActivity')} />
+                <TeamActivityList
+                    title={t('dashboard.admin.charts.teamActivity')}
+                />
             ) : null}
         </>
     );
