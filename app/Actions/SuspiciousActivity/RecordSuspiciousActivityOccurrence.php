@@ -85,6 +85,7 @@ class RecordSuspiciousActivityOccurrence
                 'severity'         => $severity,
                 'command_rule'     => $rule,
                 'subject'          => $subject,
+                'occurrences'      => 1,
                 'started_at'       => $occurredAt,
                 'last_occurred_at' => $occurredAt,
             ]);
