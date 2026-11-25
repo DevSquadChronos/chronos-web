@@ -20,7 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Lets an MCP request through only for an active member of the organization in
  * the route, with either their MCP token for that organization or an OAuth
  * token from an AI assistant they connected to it. Other organizations stay
- * hidden behind a 404.
+ * hidden behind a 404. Both tokens follow the organization's two-factor
+ * requirement, even one turned on after the token was created.
  */
 class EnsureMcpOrganizationToken
 {
@@ -37,6 +38,12 @@ class EnsureMcpOrganizationToken
 
         abort_unless($user->isMemberOf($organization), 404);
 
+        abort_if(
+            $organization->requiresTwoFactor() && !$user->hasEnabledTwoFactorAuthentication(),
+            403,
+            'This Chronos organization requires two-factor authentication. Turn it on in your Chronos account to use MCP.',
+        );
+
         abort_unless(
             $this->tokenCanAccess($user, $organization),
             403,
@@ -47,16 +54,10 @@ class EnsureMcpOrganizationToken
     }
 
     /**
-     * Both tokens follow the organization's two-factor requirement, even one
-     * turned on after the token was created. An OAuth connection works only in
-     * the first organization it reaches.
+     * An OAuth connection works only in the first organization it reaches.
      */
     private function tokenCanAccess(User $user, Organization $organization): bool
     {
-        if ($organization->requiresTwoFactor() && !$user->hasEnabledTwoFactorAuthentication()) {
-            return false;
-        }
-
         /** @var AccessToken<mixed>|PersonalAccessToken $token */
         $token = $user->currentAccessToken();
 

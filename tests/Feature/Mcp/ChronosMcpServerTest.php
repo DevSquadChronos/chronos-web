@@ -88,7 +88,7 @@ test('an mcp token stops working when the organization starts requiring two-fact
 
     mcpRequest($organization, $token, 'tools/list')
         ->assertForbidden()
-        ->assertJsonPath('message', 'This token cannot access this Chronos organization through MCP.');
+        ->assertJsonPath('message', 'This Chronos organization requires two-factor authentication. Turn it on in your Chronos account to use MCP.');
 
     $owner->forceFill([
         'two_factor_secret'       => Fortify::currentEncrypter()->encrypt('JBSWY3DPEHPK3PXP'),

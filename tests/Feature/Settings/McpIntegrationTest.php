@@ -270,6 +270,32 @@ test('the card lists an assistant everywhere until it reaches an organization, t
     expect($listed($otherOrganization))->toBe(0);
 });
 
+test('an assistant tied to an organization the person left is listed everywhere so it can be disconnected', function (): void {
+    $owner             = User::factory()->withOrganization()->create();
+    $organization      = $owner->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $otherOrganization->users()->attach($owner, ['role_id' => $otherOrganization->roleIdFor('member')]);
+
+    $connection = connectMcpAssistant($owner, 'Claude');
+
+    mcpRequest($otherOrganization, $connection['accessToken'], 'tools/list')->assertOk();
+
+    $otherOrganization->users()->updateExistingPivot($owner->id, ['deactivated_at' => now()]);
+
+    actingAs($owner)
+        ->get(route('integrations.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('mcp.connections', 1)
+            ->where('mcp.connections.0.id', $connection['clientId']));
+
+    actingAs($owner)
+        ->delete(mcpConnectionRoute($organization, $connection['clientId']))
+        ->assertRedirect();
+
+    expect(McpOAuthConnection::query()->withoutGlobalScopes()->whereBelongsTo($owner)->exists())->toBeFalse();
+});
+
 test("another person's connection to another organization does not hide the assistant", function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

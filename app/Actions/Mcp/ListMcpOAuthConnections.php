@@ -16,8 +16,9 @@ use Stancl\Tenancy\Database\TenantScope;
 
 /**
  * The AI assistants a person connected with OAuth that work in the
- * organization: the ones that reached it, and the ones that have not reached
- * any organization yet. A connection stays alive while its access token or
+ * organization: the ones that reached it, the ones that have not reached any
+ * organization yet, and the ones tied to an organization the person is no
+ * longer an active member of, so they can still be disconnected. A connection stays alive while its access token or
  * its refresh token still works. Each assistant registers its own client
  * right before the person connects it, so the client's creation is the
  * connection date. The assistant gets a new access token each time it
@@ -36,6 +37,7 @@ class ListMcpOAuthConnections
                 ->withoutGlobalScope(TenantScope::class)
                 ->whereBelongsTo($user)
                 ->whereNot('organization_id', $organization->id)
+                ->whereIn('organization_id', $user->organizations()->wherePivotNull('deactivated_at')->select('organizations.id'))
                 ->select('client_id'))
             ->whereHas('tokens', fn(Builder $query): Builder => $ownTokens($query)
                 ->where('revoked', false)

@@ -346,7 +346,7 @@ test('an organization that requires two-factor refuses connections of people wit
 
     mcpRequest($organization, connectMcpAssistant($owner)['accessToken'], 'tools/list')
         ->assertForbidden()
-        ->assertJsonPath('message', 'This token cannot access this Chronos organization through MCP.');
+        ->assertJsonPath('message', 'This Chronos organization requires two-factor authentication. Turn it on in your Chronos account to use MCP.');
 
     expect(McpOAuthConnection::query()->withoutGlobalScopes()->exists())->toBeFalse();
 });
