@@ -53,7 +53,7 @@ class Role extends Model
 
     public function label(): string
     {
-        return DefaultOrganizationRoles::displayName($this->name);
+        return $this->name;
     }
 
     public static function generateUniqueSlug(string $name): string

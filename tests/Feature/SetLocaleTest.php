@@ -44,3 +44,36 @@ test('an unsupported stored language falls back to english', function (): void {
 
     expect(app()->getLocale())->toBe('en');
 });
+
+test('the language is remembered in a plain cookie', function (Language $language): void {
+    $user = User::factory()->speaking($language)->create();
+
+    actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertCookie('language', $language->value, false);
+})->with([
+    'portuguese' => [Language::Pt],
+    'spanish'    => [Language::Es],
+]);
+
+test('a guest is remembered as english', function (): void {
+    get(route('login'))->assertCookie('language', 'en', false);
+});
+
+test('the cookie is not sent again while it already matches', function (): void {
+    $user = User::factory()->speaking(Language::Pt)->create();
+
+    actingAs($user)
+        ->withUnencryptedCookie('language', 'pt')
+        ->get(route('profile.edit'))
+        ->assertCookieMissing('language');
+});
+
+test('changing the language refreshes the cookie', function (): void {
+    $user = User::factory()->speaking(Language::Pt)->create();
+
+    actingAs($user)
+        ->withUnencryptedCookie('language', 'pt')
+        ->patch(route('language.update'), ['language' => 'es'])
+        ->assertCookie('language', 'es', false);
+});

@@ -134,19 +134,16 @@ test('a suspicious command alert is written in each admin language and leaves th
         ->and(App::getLocale())->toBe('en');
 });
 
-test('built-in role names are translated on display and custom names are kept', function (): void {
-    App::setLocale('pt');
-
-    expect(DefaultOrganizationRoles::displayName('Owner'))->toBe('Proprietário')
-        ->and(DefaultOrganizationRoles::displayName('Release Captain'))->toBe('Release Captain');
-});
-
-test('the shared organization role follows the member language', function (): void {
+test('role names are shown as stored whatever the member language', function (): void {
     $owner = User::factory()->withOrganization()->speaking(Language::Es)->create();
 
     actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn($page) => $page->where('roles.0.label', 'Owner'));
+
+    actingAs($owner)
         ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
-        ->assertInertia(fn($page) => $page->where('organizations.0.role', 'Propietario'));
+        ->assertInertia(fn($page) => $page->where('organizations.0.role', 'Owner'));
 });
 
 test('permission names and descriptions on the roles page follow the member language', function (Language $language, string $label, string $description): void {

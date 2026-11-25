@@ -363,10 +363,6 @@
     "No teams": "Nenhuma equipe",
     "1 person": "1 pessoa",
     ":count people": ":count pessoas",
-    "Owner": "Proprietário",
-    "Workspace Admin": "Administrador do workspace",
-    "Product Manager": "Gerente de produto",
-    "Developer": "Desenvolvedor",
     "Every :duration added to a task": "A cada :duration adicionada a uma tarefa",
     "Idle above :percent% · after :duration tracked": "Ociosidade acima de :percent% · após :duration registradas"
 }

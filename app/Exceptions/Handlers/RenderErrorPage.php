@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Exceptions\Handlers;
 
+use App\Enums\Language;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Http\Request;
 use Inertia\ExceptionResponse;
 
 /**
@@ -29,7 +32,18 @@ class RenderErrorPage
             return null;
         }
 
-        return $response->render('errors/error', ['status' => $status]);
+        return $response->render('errors/error', [
+            'status' => $status,
+            'locale' => $this->locale($response->request),
+        ]);
+    }
+
+    /** The shared `locale` prop is missing when the error is thrown early, so it is read from the plain language cookie. */
+    private function locale(Request $request): string
+    {
+        $cookie = $request->cookie(SetLocale::COOKIE);
+
+        return (Language::tryFrom(is_string($cookie) ? $cookie : '') ?? Language::default())->value;
     }
 
     private function isExcluded(ExceptionResponse $response): bool

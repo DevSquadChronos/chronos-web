@@ -363,10 +363,6 @@
     "No teams": "No teams",
     "1 person": "1 person",
     ":count people": ":count people",
-    "Owner": "Owner",
-    "Workspace Admin": "Workspace Admin",
-    "Product Manager": "Product Manager",
-    "Developer": "Developer",
     "Every :duration added to a task": "Every :duration added to a task",
     "Idle above :percent% · after :duration tracked": "Idle above :percent% · after :duration tracked"
 }

@@ -85,7 +85,7 @@ class BuildReportFilterOptions
             ->get()
             ->map(fn(Role $role) => [
                 'value' => $role->slug,
-                'label' => $role->label(),
+                'label' => $role->name,
                 'count' => (int) ($counts[$role->id] ?? 0),
             ])
             ->all();

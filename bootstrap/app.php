@@ -51,7 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         'middleware' => ['auth:sanctum', 'throttle:api'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', SetLocale::COOKIE]);
 
         $middleware->alias(['password.confirm' => RequirePasswordWhenSet::class]);
 
