@@ -28,6 +28,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property string $slug
  * @property string $expected_weekly_hours
  * @property CarbonInterface|null $two_factor_required_at
+ * @property bool $pto_requests_enabled
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -45,6 +46,12 @@ class Organization extends Tenant
 
     #[\Override]
     protected $table = 'organizations';
+
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = [
+        'pto_requests_enabled' => true,
+    ];
 
     public function getIncrementing(): bool
     {
@@ -78,7 +85,7 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'expected_weekly_hours', 'two_factor_required_at', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'expected_weekly_hours', 'two_factor_required_at', 'pto_requests_enabled', 'created_at', 'updated_at'];
     }
 
     /** @return array<string, string> */
@@ -86,6 +93,7 @@ class Organization extends Tenant
     {
         return [
             'two_factor_required_at' => 'datetime',
+            'pto_requests_enabled'   => 'boolean',
         ];
     }
 
@@ -97,6 +105,11 @@ class Organization extends Tenant
     public function requiresTwoFactor(): bool
     {
         return $this->two_factor_required_at !== null;
+    }
+
+    public function allowsPtoRequests(): bool
+    {
+        return $this->pto_requests_enabled;
     }
 
     public function dashboardUrl(): string
