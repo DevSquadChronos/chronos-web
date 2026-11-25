@@ -9,6 +9,7 @@ use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 
 class ResolveCompanyDashboardQuery
@@ -30,6 +31,9 @@ class ResolveCompanyDashboardQuery
             ->map(fn(mixed $id) => (int) $id)
             ->all();
 
+        /** @var User $viewer */
+        $viewer = $request->user();
+
         if ($roleSlug === null) {
             $userIds = $this->withFormerMembers($organization, $userIds, $window->previous()->from, $window->to);
         }
@@ -40,6 +44,7 @@ class ResolveCompanyDashboardQuery
             previous: $window->previous(),
             roleSlug: $roleSlug,
             userIds: $userIds,
+            viewer: $viewer,
         );
     }
 

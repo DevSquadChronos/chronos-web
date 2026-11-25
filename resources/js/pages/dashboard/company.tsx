@@ -119,7 +119,7 @@ export default function CompanyDashboard() {
 
                 <section className="flex flex-col gap-4">
                     <SectionTitle>Risk and security</SectionTitle>
-                    <RiskSection />
+                    <RiskSection organization={organization} />
                 </section>
             </div>
         </>
