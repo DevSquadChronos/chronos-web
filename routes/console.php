@@ -13,3 +13,5 @@ Artisan::command('inspire', function () {
 Schedule::command('tracking-submissions:prune')->daily();
 
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
+
+Schedule::command('team-summaries:send')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

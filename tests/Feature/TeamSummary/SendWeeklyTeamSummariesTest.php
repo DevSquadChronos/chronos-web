@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(fn() => Notification::fake());
+
+test('admins get last week\'s summary on Monday at 07:00 in the organization\'s time zone', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    $pia = summaryMember($organization, 'Pia Dev');
+
+    summaryTrack($organization, $pia, $project, '2026-11-17 09:00:00', 28800);
+    summaryTrack($organization, $pia, $project, '2026-11-15 22:00:00', 3600);
+    summaryTrack($organization, $pia, $project, '2026-11-23 06:00:00', 3600);
+
+    summarySend();
+
+    $sent = summariesSentTo($admin);
+
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0]->organizationName)->toBe($organization->name)
+        ->and($sent[0]->weekLabel)->toBe('Mon, Nov 16 – Sun, Nov 22')
+        ->and($sent[0]->reasonRole)->toBe('an admin')
+        ->and($sent[0]->reportsUrl)->toBe(route('reports.index', [
+            'organization' => $organization->slug,
+            'period'       => 'range',
+            'start'        => '2026-11-16',
+            'end'          => '2026-11-22',
+            'tab'          => 'overview',
+        ]))
+        ->and(summaryRows($sent[0])['Pia Dev']['trackedSeconds'])->toBe(28800);
+});
+
+test('nothing is sent before 07:00 on Monday', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization(now: '2026-11-23 06:45:00');
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    summarySend();
+
+    Notification::assertNothingSentTo($admin);
+});
+
+test('a run later on Monday still sends the week that was missed at 07:00', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization(now: '2026-11-23 09:30:00');
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    summarySend();
+
+    expect(summariesSentTo($admin))->toHaveCount(1);
+});
+
+test('nothing is sent on other days of the week', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization(now: '2026-11-24 07:00:00');
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    summarySend();
+
+    Notification::assertNothingSentTo($admin);
+});
+
+test('half-hour time zones get the summary at their own 07:00', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization('Asia/Kolkata');
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    summarySend();
+
+    expect(summariesSentTo($admin))->toHaveCount(1);
+});
+
+test('running again in the same week does not send a second email', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    summarySend();
+    test()->travel(15)->minutes();
+    summarySend();
+
+    expect(summariesSentTo($admin))->toHaveCount(1);
+});
+
+test('owners and admins get it, members and deactivated admins do not', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    $owner   = summaryMember($organization, 'Olivia Owner', DefaultOrganizationRoles::OWNER);
+    $pia     = summaryMember($organization, 'Pia Dev');
+    $retired = summaryMember($organization, 'Rita Retired', DefaultOrganizationRoles::ADMIN);
+
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $retired->id)
+        ->update(['deactivated_at' => now()]);
+
+    summaryWorkWeek($organization, $pia, $project);
+
+    summarySend();
+
+    expect(summariesSentTo($admin))->toHaveCount(1)
+        ->and(summariesSentTo($owner))->toHaveCount(1)
+        ->and(summariesSentTo($pia))->toBeEmpty()
+        ->and(summariesSentTo($retired))->toBeEmpty()
+        ->and(array_keys(summaryRows(summariesSentTo($admin)[0])))->not->toContain('Rita Retired');
+});
+
+test('rows list every active member sorted by name with all their hours, manual time included', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    $zoe = summaryMember($organization, 'Zoe Ux');
+    $bob = summaryMember($organization, 'bob Backend');
+
+    summaryTrack($organization, $zoe, $project, '2026-11-17 09:00:00', 3600);
+    summaryTrack($organization, $zoe, $project, '2026-11-18 09:00:00', 1800, manual: true);
+    summaryTrack($organization, $bob, $project, '2026-11-21 10:00:00', 600);
+
+    summarySend();
+
+    $rows = summaryRows(summariesSentTo($admin)[0]);
+
+    expect(array_keys($rows))->toBe(['Ada Admin', 'bob Backend', 'Zoe Ux'])
+        ->and($rows['Zoe Ux']['trackedSeconds'])->toBe(5400)
+        ->and($rows['bob Backend']['trackedSeconds'])->toBe(600)
+        ->and($rows['Zoe Ux']['targetSeconds'])->toBe(5 * 28800);
+});

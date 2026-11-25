@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\DTO\TeamSummary;
+
+use App\Enums\TeamSummaryFlag;
+
+class TeamSummaryRowDTO
+{
+    /**
+     * @param list<TeamSummaryFlag> $flags
+     */
+    public function __construct(
+        public readonly int $userId,
+        public readonly string $name,
+        public readonly int $trackedSeconds,
+        public readonly int $targetSeconds,
+        public readonly array $flags = [],
+    ) {}
+
+    public function isFlagged(): bool
+    {
+        return $this->flags !== [];
+    }
+}
