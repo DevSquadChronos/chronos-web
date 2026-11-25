@@ -256,3 +256,51 @@ test('a trigger merged into a reviewed event keeps it reviewed', function (): vo
             ->and($event->status_changed_by)->toBe($reviewer->id);
     });
 });
+
+test('a more severe trigger merged into a dismissed event reopens it and returns it for the alert', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $reviewer     = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    $organization->run(function () use ($member, $reviewer): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'history_tampering']);
+
+        SuspiciousActivityEvent::query()->sole()->forceFill([
+            'status'            => SecurityEventStatus::Dismissed,
+            'status_changed_by' => $reviewer->id,
+            'status_changed_at' => now(),
+        ])->save();
+
+        $reopened = app(RecordSuspiciousActivityOccurrence::class)->handle(
+            $member->id,
+            SuspiciousActivityPattern::SuspiciousCommand,
+            Str::uuid()->toString(),
+            CarbonImmutable::parse('2026-11-10 10:04:00'),
+            ['rule' => 'chronos_tampering'],
+        );
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($reopened?->is($event))->toBeTrue()
+            ->and($event->occurrences)->toBe(2)
+            ->and($event->severity)->toBe(SecurityEventSeverity::High)
+            ->and($event->status)->toBe(SecurityEventStatus::Open)
+            ->and($event->status_changed_by)->toBeNull()
+            ->and($event->status_changed_at)->toBeNull();
+    });
+});
+
+test('a less severe trigger merged into a dismissed event leaves it dismissed', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'chronos_tampering']);
+
+        SuspiciousActivityEvent::query()->sole()->forceFill(['status' => SecurityEventStatus::Dismissed])->save();
+
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:04:00', details: ['rule' => 'history_tampering']);
+
+        expect(SuspiciousActivityEvent::query()->sole()->status)->toBe(SecurityEventStatus::Dismissed);
+    });
+});

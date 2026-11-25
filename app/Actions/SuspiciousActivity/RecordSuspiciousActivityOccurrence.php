@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\SuspiciousActivity;
 
+use App\Enums\SecurityEventStatus;
 use App\Enums\SuspiciousActivityPattern;
 use App\Enums\SuspiciousCommandRule;
 use App\Models\Organization;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * still lands in the right event; otherwise it starts a new one. Replaying a client event id records nothing. The
  * cache lock keeps two parallel triggers from each opening an event, and the row lock on the matched event keeps a
  * merge from overwriting another one even if the cache lock expires. A merged trigger only ever raises the event's
- * severity, taking over its command rule when it does, and never touches the review status.
+ * severity, taking over its command rule when it does. It keeps the review status, except that a more severe trigger
+ * reopens a reviewed or dismissed event so it counts as open again and the admins are alerted.
  */
 class RecordSuspiciousActivityOccurrence
 {
@@ -57,7 +59,7 @@ class RecordSuspiciousActivityOccurrence
                     'details'                      => $details,
                 ]);
 
-                return $event->wasRecentlyCreated ? $event : null;
+                return $event->wasRecentlyCreated || $event->wasChanged('status') ? $event : null;
             }));
     }
 
@@ -90,14 +92,19 @@ class RecordSuspiciousActivityOccurrence
 
         $raisesSeverity = $severity->value > $event->severity->value;
 
-        $event->update([
-            'occurrences'      => $event->occurrences + 1,
-            'started_at'       => $occurredAt->min($event->started_at),
-            'last_occurred_at' => $occurredAt->max($event->last_occurred_at),
-            'severity'         => $raisesSeverity ? $severity : $event->severity,
-            'command_rule'     => $raisesSeverity ? $rule : $event->command_rule,
-            'subject'          => $event->subject ?? $subject,
-        ]);
+        $reopens        = $raisesSeverity && $event->status !== SecurityEventStatus::Open;
+
+        $event->forceFill([
+            'occurrences'       => $event->occurrences + 1,
+            'started_at'        => $occurredAt->min($event->started_at),
+            'last_occurred_at'  => $occurredAt->max($event->last_occurred_at),
+            'severity'          => $raisesSeverity ? $severity : $event->severity,
+            'command_rule'      => $raisesSeverity ? $rule : $event->command_rule,
+            'subject'           => $event->subject ?? $subject,
+            'status'            => $reopens ? SecurityEventStatus::Open : $event->status,
+            'status_changed_by' => $reopens ? null : $event->status_changed_by,
+            'status_changed_at' => $reopens ? null : $event->status_changed_at,
+        ])->save();
 
         return $event;
     }
