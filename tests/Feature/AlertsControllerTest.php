@@ -1392,6 +1392,28 @@ test('saving an alert updates and clears its variants', function (): void {
         ->and($settings['message_translations'])->toBeNull();
 });
 
+test('saving an alert keeps the variants it was not sent', function (array $sent, array $expected): void {
+    [$owner, $organization] = alertsOwner();
+
+    $alert  = $organization->run(fn() => Alert::factory()->hourly()->translated()->create());
+    $stored = alertSettings($organization, $alert);
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload($sent))
+        ->assertSessionHasNoErrors();
+
+    $settings = alertSettings($organization, $alert);
+
+    expect($settings['name_translations'])->toBe($expected['name_translations'] ?? $stored['name_translations'])
+        ->and($settings['message_translations'])->toBe($stored['message_translations']);
+})->with([
+    'no translation keys'    => [[], []],
+    'only name translations' => [
+        ['name_translations' => ['pt' => 'Novo nome', 'es' => '']],
+        ['name_translations' => ['pt' => 'Novo nome']],
+    ],
+]);
+
 test('the alert sheet returns the stored variants and the default messages per language', function (): void {
     [$owner, $organization] = alertsOwner();
 
