@@ -46,7 +46,7 @@ class MonitoringController
         $roleModels = Role::query()->orderBy('id')->get();
         $rolesById  = $roleModels->keyBy('id');
 
-        $resolveMonitoringSettings->preload();
+        $resolveMonitoringSettings->preload($memberPage->pluck('id')->all());
 
         $settings = $resolveMonitoringSettings->handle();
         $roles    = $roleModels

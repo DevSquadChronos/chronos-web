@@ -11,6 +11,7 @@ use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class ResolveMonitoringSettings
@@ -18,13 +19,27 @@ class ResolveMonitoringSettings
     /** @var Collection<string, MonitoringSetting>|null */
     private ?Collection $preloaded = null;
 
+    /** @var array<int, int>|null */
+    private ?array $preloadedUserIds = null;
+
     /**
-     * Loads every monitoring row of the current organization in one query so
-     * resolving many roles and members does not query once per lookup.
+     * Loads the organization and role rows plus the given members' rows in one
+     * query so resolving many roles and members does not query once per lookup.
+     * Members outside $userIds are still resolved, with a query of their own.
+     *
+     * @param  array<int, int>|null  $userIds  null preloads every member row
      */
-    public function preload(): static
+    public function preload(?array $userIds = null): static
     {
-        $this->preloaded = MonitoringSetting::query()
+        $this->preloadedUserIds = $userIds;
+        $this->preloaded        = MonitoringSetting::query()
+            ->when($userIds !== null, fn(Builder $query) => $query->where(
+                fn(Builder $query) => $query
+                    ->where('scope_type', '!=', MonitoringScope::User)
+                    ->orWhere(fn(Builder $query) => $query
+                        ->where('scope_type', MonitoringScope::User)
+                        ->whereIn('scope_id', $userIds)),
+            ))
             ->get()
             ->keyBy(fn(MonitoringSetting $setting): string => $setting->scope_type->value . ':' . $setting->scope_id);
 
@@ -40,9 +55,11 @@ class ResolveMonitoringSettings
 
     public function overrideForUser(User $user): ?MonitoringSetting
     {
-        return $this->preloaded instanceof Collection
-            ? $this->preloaded->get(MonitoringScope::User->value . ':' . $user->id)
-            : MonitoringSetting::forUser($user);
+        if ($this->preloaded instanceof Collection && ($this->preloadedUserIds === null || in_array($user->id, $this->preloadedUserIds, true))) {
+            return $this->preloaded->get(MonitoringScope::User->value . ':' . $user->id);
+        }
+
+        return MonitoringSetting::forUser($user);
     }
 
     private function organizationSetting(): ?MonitoringSetting

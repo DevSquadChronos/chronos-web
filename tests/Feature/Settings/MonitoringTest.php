@@ -1733,3 +1733,31 @@ test('the monitoring page runs a constant number of queries regardless of member
     expect($queries)->toHaveSameSize($baseline)
         ->and(queriesTouching($queries, 'monitoring_settings'))->toBe(1);
 });
+
+test('preloading only some members still resolves every member correctly', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $preloaded    = memberOf($organization);
+    $outside      = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $organization->run(function () use ($preloaded, $outside, $role): void {
+        MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
+        MonitoringSetting::storeForRole($role, ['blur_screenshots' => true]);
+        MonitoringSetting::storeForUser($preloaded, ['idle_reminder_minutes' => IdleReminder::ThreeMinutes->value]);
+        MonitoringSetting::storeForUser($outside, ['idle_reminder_minutes' => IdleReminder::TenMinutes->value]);
+
+        $plain   = new ResolveMonitoringSettings();
+        $partial = new ResolveMonitoringSettings()->preload([$preloaded->id]);
+
+        $preloadedQueries = capturedQueries(fn() => $partial->handle($role, $preloaded) && $partial->sources($role, $preloaded));
+        $outsideQueries   = capturedQueries(fn() => $partial->handle($role, $outside));
+
+        expect($preloadedQueries)->toBeEmpty()
+            ->and($outsideQueries)->not->toBeEmpty()
+            ->and($partial->handle($role, $preloaded))->toEqual($plain->handle($role, $preloaded))
+            ->and($partial->handle($role, $outside))->toEqual($plain->handle($role, $outside))
+            ->and($partial->handle($role, $outside)['idleReminder'])->toBe(IdleReminder::TenMinutes)
+            ->and($partial->sources($role, $outside))->toEqual($plain->sources($role, $outside));
+    });
+});
