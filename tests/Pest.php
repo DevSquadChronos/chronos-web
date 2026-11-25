@@ -203,6 +203,15 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
+/** @return array{Organization, User, User} organization, approver (Manager), requester (Member) */
+function approvalFixture(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    return [$organization, activeMemberOf($organization, DefaultOrganizationRoles::MANAGER), activeMemberOf($organization)];
+}
+
 function taskReachableBy(Organization $organization, User $member): int
 {
     return $organization->run(function () use ($member): int {

@@ -7,8 +7,6 @@ use App\Enums\TimeEntrySource;
 use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\TimeEntry;
-use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
@@ -16,15 +14,6 @@ use function Pest\Laravel\actingAs;
 function approveTimeOffUrl(Organization $organization, PtoRequest $request): string
 {
     return route('timeOff.approve', ['organization' => $organization->slug, 'ptoRequest' => $request->id]);
-}
-
-/** @return array{Organization, User, User} organization, approver (Manager), requester (Member) */
-function approvalFixture(): array
-{
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    return [$organization, activeMemberOf($organization, DefaultOrganizationRoles::MANAGER), activeMemberOf($organization)];
 }
 
 test('an approver approves a pending request and a purple pto entry is created', function (): void {
