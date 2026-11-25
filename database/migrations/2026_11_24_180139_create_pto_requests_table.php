@@ -13,6 +13,7 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->unsignedBigInteger('user_id');
+            $table->uuid('batch_id')->nullable()->index();
             $table->date('date');
             $table->unsignedInteger('expected_seconds');
             $table->string('status')->default('pending');
