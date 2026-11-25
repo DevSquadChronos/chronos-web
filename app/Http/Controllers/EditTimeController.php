@@ -315,7 +315,7 @@ class EditTimeController
         return $this->visibleTo(
             TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to'])->with('project:id,name'),
             $subject,
-        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
+        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source']);
     }
 
     /**
@@ -381,7 +381,7 @@ class EditTimeController
 
     /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, label: string}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, isPto: bool, label: string}>
      */
     private function timeline(Collection $day): array
     {
@@ -393,6 +393,7 @@ class EditTimeController
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'isPto'              => $entry->isPto(),
                 'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
