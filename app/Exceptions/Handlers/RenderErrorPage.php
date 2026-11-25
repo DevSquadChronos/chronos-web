@@ -9,9 +9,9 @@ use Inertia\ExceptionResponse;
 /**
  * Renders the Chronos error page for failed browser requests.
  *
- * API calls, JSON requests and third-party tooling (Telescope, Horizon,
- * Log Viewer, health check, broadcasting) keep their default responses. The
- * OAuth consent page shows its own messages.
+ * API and MCP calls, OAuth discovery, JSON requests and third-party tooling
+ * (Telescope, Horizon, Log Viewer, health check, broadcasting) keep their
+ * default responses. The OAuth consent page shows its own messages.
  */
 class RenderErrorPage
 {
@@ -47,7 +47,7 @@ class RenderErrorPage
     /** @return list<string> */
     private function excludedPaths(): array
     {
-        $paths = ['api', 'api/*', 'up', 'broadcasting/*', 'log-viewer', 'log-viewer/*', 'oauth/*'];
+        $paths = ['api', 'api/*', 'mcp', 'mcp/*', '.well-known/*', 'oauth/*', 'up', 'broadcasting/*', 'log-viewer', 'log-viewer/*'];
 
         foreach ([config('telescope.path'), config('horizon.path')] as $toolPath) {
             if (is_string($toolPath)) {

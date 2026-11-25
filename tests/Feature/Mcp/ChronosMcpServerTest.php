@@ -6,6 +6,7 @@ use App\Models\User;
 use Laravel\Fortify\Fortify;
 
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
 
 test('an mcp token lists the read-only chronos tools', function (): void {
     $owner        = User::factory()->withOrganization()->create();
@@ -36,6 +37,25 @@ test('a desktop token cannot use the mcp server', function (): void {
     $organization = $owner->currentOrganization;
 
     mcpRequest($organization, $owner->createToken('dtt-app')->plainTextToken, 'tools/list')->assertForbidden();
+});
+
+test('mcp errors stay json for clients that also accept html', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $stranger     = User::factory()->withOrganization()->create()->currentOrganization;
+    $request      = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'];
+    $headers      = fn(string $token): array => ['Accept' => '*/*', 'Authorization' => "Bearer {$token}"];
+
+    post(route('mcp.chronos', ['organization' => $stranger->slug]), $request, $headers(mcpTokenFor($owner, $organization)))
+        ->assertNotFound()
+        ->assertHeader('Content-Type', 'application/json');
+
+    app('auth')->forgetGuards();
+
+    post(route('mcp.chronos', ['organization' => $organization->slug]), $request, $headers($owner->createToken('dtt-app')->plainTextToken))
+        ->assertForbidden()
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertJsonPath('message', 'This token cannot access this Chronos organization through MCP.');
 });
 
 test("a token made for one organization cannot read another of the user's organizations", function (): void {
