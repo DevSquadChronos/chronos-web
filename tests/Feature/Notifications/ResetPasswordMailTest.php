@@ -9,7 +9,7 @@ use Illuminate\Mail\Markdown;
 test('the reset password email keeps its subject and reset link', function (): void {
     $user = User::factory()->create(['name' => 'Ana Souza', 'email' => 'ana.souza@example.com']);
 
-    $mail = new ResetPassword('reset-token-123')->toMail($user);
+    $mail     = new ResetPassword('reset-token-123')->toMail($user);
     $resetUrl = url(route('password.reset', ['token' => 'reset-token-123', 'email' => 'ana.souza@example.com'], false));
 
     expect($mail->subject)->toBe('Reset your password')

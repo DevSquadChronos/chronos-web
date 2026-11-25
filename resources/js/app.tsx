@@ -37,7 +37,7 @@ router.on('flash', (event) => {
     toast[data.type](data.message);
 });
 
-createInertiaApp({
+void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
@@ -45,6 +45,7 @@ createInertiaApp({
             case name.startsWith('onboarding/'):
                 return AuthLayout;
             case name.startsWith('invitations/'):
+            case name.startsWith('errors/'):
                 return [];
             case name.startsWith('organization-settings/'):
                 return [AppLayout, OrganizationSettingsLayout];
