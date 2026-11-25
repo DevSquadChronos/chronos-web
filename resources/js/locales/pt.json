@@ -1294,7 +1294,7 @@
         }
     },
     "taskTemplates": {
-        "title": "Modelos de tarefass",
+        "title": "Modelos de tarefas",
         "description": "Conjuntos de tarefas reutilizáveis que você pode aplicar a qualquer projeto.",
         "newTemplate": "Novo modelo",
         "backToTemplates": "Voltar para modelos de tarefas",

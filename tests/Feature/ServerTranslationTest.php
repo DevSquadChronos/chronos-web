@@ -149,6 +149,20 @@ test('the shared organization role follows the member language', function (): vo
         ->assertInertia(fn($page) => $page->where('organizations.0.role', 'Propietario'));
 });
 
+test('permission names and descriptions on the roles page follow the member language', function (Language $language, string $label, string $description): void {
+    $owner = User::factory()->withOrganization()->speaking($language)->create();
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn($page) => $page
+            ->where('permissions.0.label', $label)
+            ->where('permissions.0.description', $description));
+})->with([
+    'portuguese' => [Language::Pt, 'Gerenciar configurações', 'Alterar configurações da organização'],
+    'spanish'    => [Language::Es, 'Gestionar la configuración', 'Cambiar la configuración de la organización'],
+    'english'    => [Language::En, 'Manage settings', 'Change organization settings'],
+]);
+
 test('connection failure messages are written in the active language', function (): void {
     App::setLocale('pt');
 
