@@ -30,10 +30,7 @@ class ResolveWeeklyTargets
             return [];
         }
 
-        $workdays = array_values(array_filter(
-            array_map(fn(array $day) => $day['date'], $window->daySpans()),
-            fn(string $date) => !CarbonImmutable::parse($date)->isWeekend(),
-        ));
+        $workdays = array_column($window->endedWorkdays(), 'date');
 
         /** @var array<int, ?int> $defaults */
         $defaults = OrganizationUser::query()

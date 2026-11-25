@@ -8,6 +8,7 @@ use App\Enums\DashboardPeriod;
 use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -70,6 +71,7 @@ test('a week across two months uses each day\'s own month target', function (): 
 
     $pia = summaryMember($organization, 'Pia Dev');
     $organization->run(fn() => MonthlyHourTarget::factory()->perWorkday(360)->create(['user_id' => $pia->id, 'month' => '2026-11-01']));
+    test()->travelTo(CarbonImmutable::parse('2026-12-07 07:00:00', 'America/Sao_Paulo'));
 
     expect(weeklyTarget($organization, $pia, '2026-11-30', '2026-12-06'))->toBe(21600 + 4 * 28800);
 });

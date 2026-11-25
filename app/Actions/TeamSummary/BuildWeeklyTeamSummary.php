@@ -17,9 +17,7 @@ use App\Enums\DashboardScope;
 use App\Enums\ReportTab;
 use App\Enums\TeamSummaryFlag;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 
 class BuildWeeklyTeamSummary
 {
@@ -50,26 +48,18 @@ class BuildWeeklyTeamSummary
             ->sortBy(fn(User $person) => mb_strtolower($person->name))
             ->values();
 
-        $joinedDates = [];
-
-        foreach ($people as $person) {
-            /** @var OrganizationUser $membership */
-            $membership = $person->pivot;
-
-            if ($membership->created_at !== null) {
-                $joinedDates[$person->id] = $membership->created_at->setTimezone($window->timezone)->toDateString();
-            }
-        }
+        /** @var array<int, string> $joinedDates */
+        $joinedDates = $people
+            ->mapWithKeys(fn(User $person) => [$person->id => $person->pivot->created_at?->setTimezone($window->timezone)->toDateString()])
+            ->filter()
+            ->all();
 
         $ids        = $people->pluck('id')->all();
         $measured   = $this->measureTrackedTime->perPerson($ids, $window, null, includeRunning: false, withPto: false);
         $daily      = $this->measureDailyTrackedTime->handle($ids, $window, null);
         $ptoSeconds = $this->measurePtoDays->handle($ids, $window);
         $targets    = $this->resolveWeeklyTargets->handle($organization, $ids, $window, $ptoSeconds, $joinedDates);
-        $workdays   = array_values(array_filter(
-            array_map(fn(array $day) => $day['date'], $window->daySpans()),
-            fn(string $date) => !CarbonImmutable::parse($date)->isWeekend(),
-        ));
+        $workdays   = array_column($window->endedWorkdays(), 'date');
 
         $highManualIds = $this->highManualIds($ids, $window);
 

@@ -13,7 +13,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Queue;
-use Illuminate\Support\Str;
 
 #[Queue(QueuePriority::GeneralNotification->value)]
 class WeeklyTeamSummary extends Notification implements ShouldQueue
@@ -42,9 +41,11 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $flagged = count(array_filter($this->rows, fn(TeamSummaryRowDTO $row) => $row->isFlagged()));
-        $heading = $flagged === 0
-            ? 'Everyone is on track'
-            : $flagged . ' ' . Str::plural('person', $flagged) . ' ' . ($flagged === 1 ? 'needs' : 'need') . ' attention';
+        $heading = match ($flagged) {
+            0       => 'Everyone is on track',
+            1       => '1 person needs attention',
+            default => "{$flagged} people need attention",
+        };
 
         return new MailMessage()
             ->subject($flagged === 0 ? 'Your team last week' : "Your team last week: {$heading}")
