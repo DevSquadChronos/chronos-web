@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
+use App\Http\Controllers\Api\TargetHoursDailyGoalController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
@@ -100,6 +101,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                         Route::get('timezone', ShowMemberTimezoneController::class)
                             ->name('timezone.show');
+
+                        Route::get('target-hours/daily-goal', TargetHoursDailyGoalController::class)
+                            ->name('target-hours.daily-goal.show');
                     });
 
                     Route::put('timezone', UpdateMemberTimezoneController::class)
