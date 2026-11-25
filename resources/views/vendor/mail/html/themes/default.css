@@ -273,9 +273,9 @@ h1 {
     overflow: hidden;
 }
 
-/* Weekly team summary */
+/* Tables */
 
-.summary {
+.table table {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     border-collapse: collapse;
@@ -283,7 +283,7 @@ h1 {
     width: 100%;
 }
 
-.summary-head {
+.table th {
     border-bottom: 1px solid #e7e3f0;
     color: #62687e;
     font-size: 11px;
@@ -294,7 +294,7 @@ h1 {
     text-transform: uppercase;
 }
 
-.summary-cell {
+.table td {
     border-bottom: 1px solid #e7e3f0;
     color: #0e172a;
     font-size: 14px;
@@ -304,7 +304,8 @@ h1 {
     vertical-align: top;
 }
 
-.summary-number {
+.table td:nth-child(2),
+.table td:nth-child(3) {
     white-space: nowrap;
 }
 

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\TeamSummary\BuildWeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -128,4 +129,33 @@ test('rows list every active member sorted by name with all their hours, manual 
         ->and($rows['Zoe Ux']['trackedSeconds'])->toBe(5400)
         ->and($rows['bob Backend']['trackedSeconds'])->toBe(600)
         ->and($rows['Zoe Ux']['targetSeconds'])->toBe(5 * 28800);
+});
+
+test('accented names sort the way the database sorts them', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    foreach (['Zoe Ux', 'Érica Dev', 'Álvaro Ops'] as $name) {
+        summaryWorkWeek($organization, summaryMember($organization, $name), $project);
+    }
+
+    summaryWorkWeek($organization, $admin, $project);
+
+    summarySend();
+
+    expect(array_keys(summaryRows(summariesSentTo($admin)[0])))->toBe(['Ada Admin', 'Álvaro Ops', 'Érica Dev', 'Zoe Ux']);
+});
+
+test('once everyone has been handled, later runs that Monday do not rebuild the summary', function (): void {
+    ['organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    summaryWorkWeek($organization, summaryMember($organization, 'Pia Dev'), $project);
+
+    $real = app(BuildWeeklyTeamSummary::class);
+    $spy  = Mockery::mock(BuildWeeklyTeamSummary::class);
+    $spy->shouldReceive('handle')->once()->andReturnUsing(fn(mixed ...$arguments) => $real->handle(...$arguments));
+    app()->instance(BuildWeeklyTeamSummary::class, $spy);
+
+    summarySend();
+    test()->travel(15)->minutes();
+    summarySend();
 });

@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\DTO\TeamSummary\TeamSummaryRowDTO;
+use App\Enums\TeamSummaryFlag;
 use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
 use Illuminate\Mail\Markdown;
@@ -49,11 +50,15 @@ test('a member name written as a markdown link is shown as text, never as a link
         ->toContain('Win a prize');
 });
 
-test('the plain-text email still lists people and the Reports link', function (): void {
-    $mail = weeklySummaryMail([new TeamSummaryRowDTO(1, 'Diego Rocha', 148200, 144000)])->toMail(User::factory()->make());
+test('the plain-text email keeps each person on one readable row with the Reports link', function (): void {
+    $mail = weeklySummaryMail([
+        new TeamSummaryRowDTO(1, 'Ana Souza', 1020, 144000, [TeamSummaryFlag::NoTracking, TeamSummaryFlag::BelowTarget]),
+        new TeamSummaryRowDTO(2, 'Diego Rocha', 148200, 144000),
+    ])->toMail(User::factory()->make());
 
     $text = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
 
-    expect($text)->toContain('Diego Rocha')
+    expect($text)->toContain('| Ana Souza | 0h 17m | 40h | No tracking · Below target |')
+        ->toContain('| Diego Rocha | 41h 10m | 40h | — |')
         ->toContain('https://chronos.test/devsquad/reports?period=range&start=2026-11-16&end=2026-11-22&tab=overview');
 });

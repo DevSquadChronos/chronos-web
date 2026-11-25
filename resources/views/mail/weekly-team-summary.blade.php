@@ -11,16 +11,13 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 
 <p>Here's how {{ $organizationName }} tracked time from {{ $weekLabel }}.</p>
 
-<table class="summary" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<thead>
-<tr><th class="summary-head">Person</th><th class="summary-head">Hours</th><th class="summary-head">Target</th><th class="summary-head">Flags</th></tr>
-</thead>
-<tbody>
+<x-mail::table>
+| Person | Hours | Target | Flags |
+| :--- | :--- | :--- | :--- |
 @foreach ($rows as $row)
-<tr><td class="summary-cell">{{ $row['name'] }}</td><td class="summary-cell summary-number">{{ $row['hours'] }}</td><td class="summary-cell summary-number">{{ $row['target'] }}</td><td class="summary-cell">@forelse ($row['flags'] as $flag)<span class="summary-flag">{{ $flag }}</span> @empty — @endforelse</td></tr>
+| {{ $row['name'] }} | {{ $row['hours'] }} | {{ $row['target'] }} | @forelse ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@empty—@endforelse |
 @endforeach
-</tbody>
-</table>
+</x-mail::table>
 
 <x-mail::button :url="$reportsUrl">
 Open Reports

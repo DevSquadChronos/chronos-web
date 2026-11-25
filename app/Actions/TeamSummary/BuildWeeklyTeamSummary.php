@@ -44,9 +44,8 @@ class BuildWeeklyTeamSummary
 
         $people = $organization->users()
             ->whereIn('users.id', $userIds)
-            ->get(['users.id', 'users.name'])
-            ->sortBy(fn(User $person) => mb_strtolower($person->name))
-            ->values();
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name']);
 
         /** @var array<int, string> $joinedDates */
         $joinedDates = $people

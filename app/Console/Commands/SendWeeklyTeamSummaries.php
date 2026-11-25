@@ -12,6 +12,7 @@ use App\Enums\DashboardPeriod;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
+use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -33,6 +34,8 @@ class SendWeeklyTeamSummaries extends Command
     private int $sent = 0;
 
     private int $skipped = 0;
+
+    private int $failedRecipients = 0;
 
     public function handle(BuildWeeklyTeamSummary $buildSummary, ResolveTeamSummaryRecipients $resolveRecipients): int
     {
@@ -61,13 +64,14 @@ class SendWeeklyTeamSummaries extends Command
         });
 
         Log::info('team-summaries:send complete', [
-            'organizations' => $organizations,
-            'sent'          => $this->sent,
-            'skipped'       => $this->skipped,
-            'failed'        => $failed,
+            'organizations'     => $organizations,
+            'sent'              => $this->sent,
+            'skipped'           => $this->skipped,
+            'failed'            => $failed,
+            'failed_recipients' => $this->failedRecipients,
         ]);
 
-        $this->info("Sent {$this->sent} weekly team summary email(s) across {$organizations} organization(s); {$this->skipped} skipped; {$failed} failed.");
+        $this->info("Sent {$this->sent} weekly team summary email(s) across {$organizations} organization(s); {$this->skipped} skipped; {$failed} organization(s) and {$this->failedRecipients} recipient(s) failed.");
 
         return self::SUCCESS;
     }
@@ -78,9 +82,17 @@ class SendWeeklyTeamSummaries extends Command
         $sunday = $monday->addDays(6);
         $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, $monday->toDateString(), $sunday->toDateString(), $now->timezoneName);
 
-        $recipients = $resolveRecipients->handle($organization);
-        $memberIds  = array_values(array_unique(array_merge(...array_map(fn(array $recipient) => $recipient['memberIds'], $recipients))));
-        $rows       = $buildSummary->handle($organization, $memberIds, $window);
+        $recipients = array_values(array_filter(
+            $resolveRecipients->handle($organization),
+            fn(array $recipient) => !Cache::has($this->claimKey($organization, $recipient['user'], $monday)),
+        ));
+
+        if ($recipients === []) {
+            return;
+        }
+
+        $memberIds = array_values(array_unique(array_merge(...array_map(fn(array $recipient) => $recipient['memberIds'], $recipients))));
+        $rows      = $buildSummary->handle($organization, $memberIds, $window);
 
         $weekLabel  = $monday->format('D, M j') . ' – ' . $sunday->format('D, M j');
         $reportsUrl = route('reports.index', [
@@ -92,7 +104,12 @@ class SendWeeklyTeamSummaries extends Command
         ]);
 
         foreach ($recipients as $recipient) {
+            $claimKey      = $this->claimKey($organization, $recipient['user'], $monday);
             $recipientRows = array_values(array_intersect_key($rows, array_flip($recipient['memberIds'])));
+
+            if (!Cache::add($claimKey, true, now()->addDays(8))) {
+                continue;
+            }
 
             if (!array_any($recipientRows, fn(TeamSummaryRowDTO $row) => $row->trackedSeconds > 0)) {
                 $this->skipped++;
@@ -100,21 +117,31 @@ class SendWeeklyTeamSummaries extends Command
                 continue;
             }
 
-            if (!Cache::add(self::CLAIM_PREFIX . "{$organization->id}:{$recipient['user']->id}:{$monday->toDateString()}", true, now()->addDays(8))) {
-                $this->skipped++;
+            try {
+                $recipient['user']->notify(new WeeklyTeamSummary(
+                    organizationName: $organization->name,
+                    weekLabel: $weekLabel,
+                    reportsUrl: $reportsUrl,
+                    reasonRole: $recipient['role'] === DefaultOrganizationRoles::MANAGER ? 'a project manager' : 'an admin',
+                    rows: $recipientRows,
+                ));
 
-                continue;
+                $this->sent++;
+            } catch (Throwable $exception) {
+                Cache::forget($claimKey);
+                $this->failedRecipients++;
+
+                Log::error('team-summaries:send failed for recipient', [
+                    'organization_id' => $organization->id,
+                    'user_id'         => $recipient['user']->id,
+                    'exception'       => $exception,
+                ]);
             }
-
-            $recipient['user']->notify(new WeeklyTeamSummary(
-                organizationName: $organization->name,
-                weekLabel: $weekLabel,
-                reportsUrl: $reportsUrl,
-                reasonRole: $recipient['role'] === DefaultOrganizationRoles::MANAGER ? 'a project manager' : 'an admin',
-                rows: $recipientRows,
-            ));
-
-            $this->sent++;
         }
+    }
+
+    private function claimKey(Organization $organization, User $user, CarbonImmutable $monday): string
+    {
+        return self::CLAIM_PREFIX . "{$organization->id}:{$user->id}:{$monday->toDateString()}";
     }
 }

@@ -50,7 +50,7 @@ test('a manager whose people tracked nothing is skipped while the admin still ge
         ->and(summariesSentTo($admin))->toHaveCount(1);
 });
 
-test('a skipped week can still be sent later if time is added before the next run', function (): void {
+test('a week with no activity at the first run is not sent later that Monday', function (): void {
     ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
 
     $pia = summaryMember($organization, 'Pia Dev');
@@ -60,5 +60,5 @@ test('a skipped week can still be sent later if time is added before the next ru
     test()->travel(15)->minutes();
     summarySend();
 
-    expect(summariesSentTo($admin))->toHaveCount(1);
+    expect(summariesSentTo($admin))->toBeEmpty();
 });
