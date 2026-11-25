@@ -192,3 +192,15 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 </laravel-boost-guidelines>
+
+## Translations (English, Português, Español)
+
+Every new or changed user-facing text ships translated in English, Português (pt) and Español (es) in the same change. The language comes from `users.language`. Do not leave a string in English only.
+
+- **Front end (`resources/js/**/*.tsx`):** never hard-code UI text. Use `const { t } = useTranslation()` and `t('area.key')`, and add the key to `resources/js/locales/{en,pt,es}.json` (nested by area, shared words under `common.*`, plurals as `key_one` / `key_other`, parameters as `{{name}}`). Do not build keys with template literals. Option lists keep a `labelKey` / `titleKey` and are translated at render.
+- **Dates, numbers and durations:** use `useFormat()` or the helpers in `resources/js/lib/format.ts` and pass the locale. Do not call `toLocaleString` / `Intl` with a fixed locale.
+- **Server (PHP):** wrap every user-facing string in `__('English sentence')`: toasts, validation messages, enum labels, notifications and mail, and exception messages shown to users. Add the sentence as a key to `lang/{en,pt,es}.json` (the English file maps it to itself). Use `:placeholder` parameters. Laravel's own messages live in `lang/{pt,es}/*.php`; new validation field names go in the `attributes` of `lang/{en,pt,es}/validation.php`.
+- **Never translate user-entered data:** role, project, task template and alert names, and anything else people name themselves, are shown as stored.
+- **Where the language applies:** the portal follows the member (`SetLocale`, web only). Emails sent to a member use that member's language. The Desktop API stays in English.
+- **Copy:** write natural Brazilian Portuguese and neutral Spanish. The pt and es texts are AI-written and need a native read before release.
+- **Checks:** `tests/Feature/Architecture/TranslationParityTest.php` and `TranslationKeyUsageTest.php` fail on a missing key or a different placeholder, and ESLint blocks hard-coded JSX text. Run `php artisan test --compact tests/Feature/Architecture` and `pnpm run lint` after touching any text.
