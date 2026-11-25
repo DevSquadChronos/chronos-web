@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
+use App\Http\Controllers\Api\External\PtoController as ExternalPtoController;
 use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
 use App\Http\Controllers\Api\External\WorklogController as ExternalWorklogController;
@@ -172,5 +173,6 @@ Route::prefix('external')
         Route::get('users', ExternalUsersController::class)->name('users.index');
         Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
         Route::post('activity/edit-time', ExternalEditTimeController::class)->name('activity.edit-time');
+        Route::post('activity/pto', ExternalPtoController::class)->name('activity.pto');
         Route::get('stats/total', ExternalStatsController::class)->name('stats.total');
     });
