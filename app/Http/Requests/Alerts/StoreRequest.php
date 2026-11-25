@@ -66,10 +66,11 @@ class StoreRequest extends FormRequest
     #[\Override]
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'name_translations'    => $this->variants('name_translations'),
-            'message_translations' => $this->variants('message_translations'),
-        ]);
+        foreach (['name_translations', 'message_translations'] as $key) {
+            if ($this->has($key)) {
+                $this->merge([$key => $this->variants($key)]);
+            }
+        }
     }
 
     private function variants(string $key): mixed
