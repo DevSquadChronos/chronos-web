@@ -137,7 +137,7 @@ function PersonLabel({
     );
 }
 
-function ExpandButton({
+export function ExpandButton({
     panelId,
     expanded,
     label,
@@ -201,15 +201,13 @@ export function HeadRow({
     );
 }
 
-function NestedTable({
+export function NestedTable({
     caption,
-    firstColumn,
-    shareColumn,
+    labels,
     children,
 }: {
     readonly caption: string;
-    readonly firstColumn: string;
-    readonly shareColumn: string;
+    readonly labels: readonly { label: string; end?: boolean }[];
     readonly children: ReactNode;
 }) {
     return (
@@ -222,11 +220,7 @@ function NestedTable({
                 <HeadRow
                     columns={NESTED_COLUMNS}
                     hasToggle={false}
-                    labels={[
-                        { label: firstColumn },
-                        { label: 'Tracked', end: true },
-                        { label: shareColumn },
-                    ]}
+                    labels={labels}
                 />
             </div>
             <div role="rowgroup">{children}</div>
@@ -234,7 +228,7 @@ function NestedTable({
     );
 }
 
-function DetailRow({
+export function DetailRow({
     panelId,
     children,
 }: {
@@ -256,7 +250,7 @@ function DetailRow({
     );
 }
 
-function NestedRow({ children }: { readonly children: ReactNode }) {
+export function NestedRow({ children }: { readonly children: ReactNode }) {
     return (
         <div
             role="row"
@@ -373,8 +367,11 @@ function ProjectGroupRows({
                 <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`People on ${project.name}`}
-                        firstColumn="Person"
-                        shareColumn="Share of project"
+                        labels={[
+                            { label: 'Person' },
+                            { label: 'Tracked', end: true },
+                            { label: 'Share of project' },
+                        ]}
                     >
                         {project.people.map((person) => (
                             <ProjectPersonRow
@@ -444,8 +441,11 @@ function PersonGroupRows({
                 <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`Projects of ${person.name}`}
-                        firstColumn="Project"
-                        shareColumn="Share of person"
+                        labels={[
+                            { label: 'Project' },
+                            { label: 'Tracked', end: true },
+                            { label: 'Share of person' },
+                        ]}
                     >
                         {person.projects.map((project) => (
                             <PersonProjectRow

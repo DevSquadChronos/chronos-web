@@ -82,6 +82,25 @@ test('a person with a PTO and no tracked time is on time off', function (): void
         ->and($row['bands'][0]['label'])->toBe('PTO');
 });
 
+test('a part-day PTO with no tracked time is not time off and still shows its band', function (): void {
+    $owner  = User::factory()->withOrganization()->create();
+    $member = TodayReport::member($owner->currentOrganization, 'Dora');
+
+    $owner->currentOrganization->run(fn() => TimeEntry::factory()->pto()->forUser($member->id)->create([
+        'started_at'       => '2026-11-04 13:00:00',
+        'ended_at'         => '2026-11-04 17:00:00',
+        'captured_seconds' => 4 * 3600,
+        'tracked_seconds'  => 4 * 3600,
+    ]));
+
+    $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
+
+    expect($row['status'])->toBe('not_started')
+        ->and($row['workedSeconds'])->toBe(14400)
+        ->and($row['bands'])->toHaveCount(1)
+        ->and($row['bands'][0]['isPto'])->toBeTrue();
+});
+
 test('working and paused people come first, then not started, then time off', function (): void {
     $owner   = User::factory()->withOrganization()->create(['name' => 'Zelda']);
     $org     = $owner->currentOrganization;

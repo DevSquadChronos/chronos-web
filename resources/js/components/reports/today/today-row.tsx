@@ -1,12 +1,10 @@
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import UserAvatar from '@/components/user-avatar';
 import { formatDashboardDuration } from '@/lib/dashboard';
-import { formatTime } from '@/lib/time-entries';
+import { EDIT_TIME_FORMAT, formatTime } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { TodayRow as TodayRowData } from '@/types/reports';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
-
-const WINDOW = { from: 7 * 3600, to: 20 * 3600 } as const;
 
 type Props = {
     readonly row: Readonly<TodayRowData>;
@@ -20,7 +18,7 @@ const STATUS_LABELS: Record<
 > = {
     working: () => 'Working now',
     paused: (row) =>
-        `On a pause since ${formatTime(row.pausedSince, row.timezone, '24h')}`,
+        `On a pause since ${formatTime(row.pausedSince, row.timezone, EDIT_TIME_FORMAT)}`,
     not_started: () => 'Not started',
     time_off: () => 'Time off today',
 };
@@ -36,11 +34,15 @@ function summaryOf(row: Readonly<TodayRowData>) {
         { label: 'Worked', value: formatDashboardDuration(row.workedSeconds) },
         {
             label: 'Started',
-            value: formatTime(row.startedAt, row.timezone, '24h'),
+            value: formatTime(row.startedAt, row.timezone, EDIT_TIME_FORMAT),
         },
         {
             label: 'Expected end',
-            value: formatTime(row.expectedEndAt, row.timezone, '24h'),
+            value: formatTime(
+                row.expectedEndAt,
+                row.timezone,
+                EDIT_TIME_FORMAT,
+            ),
         },
         {
             label: 'Left today',
@@ -50,18 +52,17 @@ function summaryOf(row: Readonly<TodayRowData>) {
 }
 
 function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
-    const bands = row.status === 'time_off' ? [] : row.bands;
-
     return {
         date: row.date,
         startedAt: row.startedAt,
         finishedAt: null,
         trackedSeconds: row.workedSeconds,
-        bands: bands.map((band, index) => ({
+        bands: row.bands.map((band, index) => ({
             id: index,
             startedAt: band.startedAt,
             endedAt: band.endedAt,
-            isManuallyAdjusted: band.label === 'PTO',
+            isManuallyAdjusted: false,
+            isPto: band.isPto,
             label: band.label,
         })),
     };
@@ -103,7 +104,9 @@ export default function TodayRow({ row }: Props) {
             <TimelineBar
                 day={dayOf(row)}
                 timezone={row.timezone}
-                range={WINDOW}
+                timeFormat={EDIT_TIME_FORMAT}
+                fullDay
+                tickEveryHours={4}
                 summary={summaryOf(row)}
                 showLegend={false}
                 compact

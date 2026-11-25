@@ -46,6 +46,7 @@ class BuildOverviewReport
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
         $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false);
+        $withPto       = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $dailyActivity = $this->measureDailyActivity->handle($userIds, $window, $projectIds);
 
@@ -60,7 +61,7 @@ class BuildOverviewReport
         $baseline = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
         $ptoDays  = $this->measurePtoDays->handle($userIds, $window);
 
-        $people = array_map(function (User $person) use ($measured, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
+        $people = array_map(function (User $person) use ($measured, $withPto, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
             $ptoDates           = $ptoDays[$person->id] ?? [];
             $expectedSeconds    = $this->expectedSeconds($workdays, $ptoDates);
             $pastTrackedSeconds = array_sum(array_filter($flagDailyTracked[$person->id] ?? [], fn(string $date) => $date < $today, ARRAY_FILTER_USE_KEY));
@@ -70,7 +71,8 @@ class BuildOverviewReport
                 name: $person->name,
                 avatar: $person->avatar,
                 role: $person->getAttribute('role_name'),
-                trackedSeconds: $measured[$person->id]['trackedSeconds'],
+                trackedSeconds: $withPto[$person->id]['trackedSeconds'],
+                workedSeconds: $measured[$person->id]['trackedSeconds'],
                 idleSeconds: $measured[$person->id]['idleSeconds'],
                 meetingSeconds: $measured[$person->id]['meetingSeconds'],
                 manualSeconds: $measured[$person->id]['manualSeconds'],

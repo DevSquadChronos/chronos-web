@@ -205,3 +205,17 @@ test('the log is deferred on the manual time tab only', function (): void {
     expect($page('manual-time')['deferredProps']['manual-time'] ?? [])->toContain('manualEditLog')
         ->and($page('overview')['props'])->not->toHaveKey('manualEditLog');
 });
+
+test('the edit log leaves out paid time off', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+
+    manualTimeAdded($organization, $alice, $project, 3600);
+    manualTimeAdjustment($organization, reportsPto($organization, $alice, '2026-10-21 09:00:00'), TimeEntryAdjustmentAction::Created, [
+        'before' => [],
+        'after'  => manualTimeSnapshot('2026-10-21 09:00:00', '2026-10-21 17:00:00', $project->id),
+    ]);
+
+    expect(manualEditLog($owner)['total'])->toBe(1);
+});
