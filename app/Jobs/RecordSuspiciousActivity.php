@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Jobs;
 
 use App\Actions\SuspiciousActivity\AlertAdminsOfSuspiciousCommand;
+use App\Actions\SuspiciousActivity\EmailAdminsOfCriticalSuspiciousCommand;
 use App\Actions\SuspiciousActivity\RecordSuspiciousActivityOccurrence;
 use App\Enums\QueuePriority;
 use App\Enums\SuspiciousActivityPattern;
@@ -49,12 +50,15 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
         return [1, 5, 10];
     }
 
-    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand): void
+    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand, EmailAdminsOfCriticalSuspiciousCommand $emailAdminsOfCriticalSuspiciousCommand): void
     {
         $openedEvent = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details);
 
         if ($openedEvent instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
-            $alertAdminsOfSuspiciousCommand->handle($openedEvent, $this->details['rule'] ?? null);
+            $rule = $this->details['rule'] ?? null;
+
+            $alertAdminsOfSuspiciousCommand->handle($openedEvent, $rule);
+            $emailAdminsOfCriticalSuspiciousCommand->handle($openedEvent, $rule);
         }
     }
 }
