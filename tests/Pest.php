@@ -767,6 +767,7 @@ function reportsPto(Organization $organization, User $user, string $startedAt): 
     $organization->run(fn() => TimeEntry::factory()->pto()->create([
         'user_id'    => $user->id,
         'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
+        'ended_at'   => CarbonImmutable::parse($startedAt, 'UTC')->addHours(8),
     ]));
 }
 

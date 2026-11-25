@@ -26,7 +26,7 @@ class UserResource extends JsonResource
             'id'             => $this->id,
             'name'           => $this->name,
             'email'          => $this->email,
-            'timezone'       => $this->resolvedTimezone(),
+            'timezone'       => tenant()->resolvedTimezone(),
             'deactivated_at' => $membership->deactivated_at?->toIso8601ZuluString('millisecond'),
         ];
     }

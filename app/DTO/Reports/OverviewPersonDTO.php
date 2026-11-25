@@ -11,7 +11,7 @@ class OverviewPersonDTO
 {
     /**
      * @param list<ReportFlag> $flags
-     * @param list<array{seconds: int, state: OverviewDayState}> $days
+     * @param list<array{seconds: int, ptoSeconds: int, state: OverviewDayState}> $days
      */
     public function __construct(
         public readonly int $userId,
@@ -44,7 +44,7 @@ class OverviewPersonDTO
     }
 
     /**
-     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, state: string}>}
+     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, ptoSeconds: int, state: string}>}
      */
     public function toArray(): array
     {
@@ -63,7 +63,7 @@ class OverviewPersonDTO
             'activityPercent' => $this->activityPercent,
             'expectedSeconds' => $this->expectedSeconds,
             'flags'           => array_map(fn(ReportFlag $flag) => $flag->value, $this->flags),
-            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'state' => $day['state']->value], $this->days),
+            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'ptoSeconds' => $day['ptoSeconds'], 'state' => $day['state']->value], $this->days),
         ];
     }
 }
