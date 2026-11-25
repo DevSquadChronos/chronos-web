@@ -43,12 +43,13 @@ class WriteEstimatesCsv
             fputcsv($handle, [...$this->text($lead), ...$this->figures($row), $this->accuracy($row)], escape: '');
         }
 
-        $total = $report['total'];
+        $total      = $report['total'];
+        $totalLabel = (string) __('Total');
 
         fputcsv($handle, [
-            ...($isTask ? [__('Total'), '', ''] : [__('Total'), $total['taskCount']]),
+            ...($isTask ? [$totalLabel, '', ''] : [$totalLabel, $total['taskCount']]),
             ...$this->figures($total),
-            __(':percent% of estimate', ['percent' => $total['percentOfEstimate']]),
+            (string) __(':percent% of estimate', ['percent' => $total['percentOfEstimate']]),
         ], escape: '');
     }
 

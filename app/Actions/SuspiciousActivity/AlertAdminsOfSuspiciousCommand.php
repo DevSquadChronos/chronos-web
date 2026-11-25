@@ -50,7 +50,7 @@ class AlertAdminsOfSuspiciousCommand
     /** @return list<int> */
     private function recipientIds(Organization $organization, int $memberId): array
     {
-        return DB::table('organization_user')
+        return array_values(DB::table('organization_user')
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->where('organization_user.organization_id', $organization->id)
             ->whereNull('organization_user.deactivated_at')
@@ -58,6 +58,6 @@ class AlertAdminsOfSuspiciousCommand
             ->where('organization_user.user_id', '!=', $memberId)
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id): int => (int) $id)
-            ->all();
+            ->all());
     }
 }

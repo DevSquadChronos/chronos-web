@@ -471,7 +471,7 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => $row->project_id === null ? __('PTO') : ($labels[(int) $row->project_id] ?? __('Unknown')),
+                'label'     => (string) ($row->project_id === null ? __('PTO') : ($labels[(int) $row->project_id] ?? __('Unknown'))),
                 'seconds'   => (int) $row->total_seconds,
             ])
             ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
