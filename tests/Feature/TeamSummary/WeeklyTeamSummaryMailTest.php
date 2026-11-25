@@ -34,9 +34,11 @@ test('the email counts the whole team, lists only the people who need attention 
     ]);
 
     expect($html)->toContain('Weekly team summary')
-        ->toContain('2 people need attention')
+        ->toContain('Your team last week')
+        ->toContain('Needs attention (2)')
+        ->toContain('1 on track · 2 need attention')
         ->toContain('Mon, Nov 16 – Sun, Nov 22')
-        ->toContain('3 people · No tracking 1 · Below target 1 · High manual time 1 · On track 1')
+        ->toContain('No tracking 1 · Below target 1 · High manual time 1')
         ->toContain('Ana Souza')
         ->toContain('0h 17m')
         ->toContain('Bruno Lima')
@@ -56,7 +58,7 @@ test('only the first ten people who need attention are listed, the rest are coun
 
     $html = weeklySummaryHtml($rows);
 
-    expect($html)->toContain('12 people need attention')
+    expect($html)->toContain('Needs attention (12)')
         ->toContain('Person 10')
         ->not->toContain('Person 11')
         ->toContain('+2 more people need attention. See everyone in Reports.');
@@ -68,7 +70,7 @@ test('a week with nobody flagged shows the counts without a table', function ():
 
     expect($mail->subject)->toBe('Your team last week')
         ->and($html)->toContain('Everyone is on track')
-        ->toContain('1 person · No tracking 0 · Below target 0 · High manual time 0 · On track 1')
+        ->toContain('1 on track · 0 need attention')
         ->not->toContain('Diego Rocha')
         ->not->toContain('class="table"');
 });
@@ -91,6 +93,37 @@ test('the plain-text email keeps each person on one readable row with the Report
     $text = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
 
     expect($text)->toContain('| Ana Souza | 0h 17m | 40h | No tracking · Below target |')
-        ->toContain('2 people · No tracking 1 · Below target 1 · High manual time 0 · On track 1')
+        ->toContain('No tracking 1 · Below target 1 · High manual time 0')
         ->toContain('https://chronos.test/devsquad/reports?period=range&start=2026-11-16&end=2026-11-22&tab=overview');
 });
+
+test('the overview adds up the week: hours against target, change since last week, manual share, hours by day and top projects', function (): void {
+    $week = ['2026-11-16' => 0, '2026-11-17' => 0, '2026-11-18' => 0, '2026-11-19' => 0, '2026-11-20' => 0, '2026-11-21' => 0, '2026-11-22' => 0];
+
+    $mail = weeklySummaryMail([
+        new TeamSummaryRowDTO(1, 'Ana Souza', 36000, 144000, [TeamSummaryFlag::BelowTarget], manualSeconds: 7200, previousSeconds: 54000, dailySeconds: [...$week, '2026-11-16' => 36000], projectSeconds: ['Hermes' => 36000]),
+        new TeamSummaryRowDTO(2, 'Diego Rocha', 144000, 144000, previousSeconds: 108000, dailySeconds: [...$week, '2026-11-16' => 28800, '2026-11-17' => 57600, '2026-11-18' => 57600], projectSeconds: ['Apollo' => 108000, 'Hermes' => 36000]),
+    ])->toMail(User::factory()->make());
+
+    $text = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
+
+    expect($text)->toMatch('/Hours tracked\s+50h\s+of 80h target\s+·\s+63%/u')
+        ->toMatch('/Vs previous week\s+▲\x{FE0E}? 11%\s+45h the week before/u')
+        ->toMatch('/Manual time\s+4%\s+2h added by hand/u')
+        ->toContain('Mon · 18h')
+        ->toContain('Tue · 16h')
+        ->toContain('Sun · 0h')
+        ->toContain('Busiest day: Mon, 18h.')
+        ->toContain('| Apollo | 30h | 60% |')
+        ->toContain('| Hermes | 20h | 40% |');
+});
+
+test('the change since last week is green when hours went up, red when they went down and plain when flat', function (int $previousSeconds, string $expected, string $unexpected): void {
+    $html = weeklySummaryHtml([new TeamSummaryRowDTO(1, 'Diego Rocha', 144000, 144000, previousSeconds: $previousSeconds)]);
+
+    expect($html)->toContain($expected)->not->toContain($unexpected);
+})->with([
+    'up'   => [72000, 'class="change-up"', 'class="change-down"'],
+    'down' => [288000, 'class="change-down"', 'class="change-up"'],
+    'flat' => [144000, '0%', 'class="change-'],
+]);

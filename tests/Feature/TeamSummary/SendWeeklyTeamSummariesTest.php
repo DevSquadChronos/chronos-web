@@ -159,3 +159,21 @@ test('once everyone has been handled, later runs that Monday do not rebuild the 
     test()->travel(15)->minutes();
     summarySend();
 });
+
+test('each row carries the week\'s daily hours, projects and the previous week\'s hours', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $apollo] = summaryOrganization();
+
+    $hermes = $organization->run(fn() => App\Models\Project::factory()->create(['name' => 'Hermes']));
+    $pia    = summaryMember($organization, 'Pia Dev');
+    summaryTrack($organization, $pia, $apollo, '2026-11-16 09:00:00', 7200);
+    summaryTrack($organization, $pia, $hermes, '2026-11-18 09:00:00', 3600);
+    summaryTrack($organization, $pia, $apollo, '2026-11-10 09:00:00', 1800);
+
+    summarySend();
+
+    $row = collect(summariesSentTo($admin)[0]->rows)->firstWhere('name', 'Pia Dev');
+
+    expect($row->previousSeconds)->toBe(1800)
+        ->and($row->dailySeconds)->toBe(['2026-11-16' => 7200, '2026-11-17' => 0, '2026-11-18' => 3600, '2026-11-19' => 0, '2026-11-20' => 0, '2026-11-21' => 0, '2026-11-22' => 0])
+        ->and($row->projectSeconds)->toEqualCanonicalizing(['Apollo' => 7200, 'Hermes' => 3600]);
+});

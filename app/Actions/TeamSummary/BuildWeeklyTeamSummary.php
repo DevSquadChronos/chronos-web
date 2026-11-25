@@ -17,6 +17,8 @@ use App\Enums\DashboardScope;
 use App\Enums\ReportTab;
 use App\Enums\TeamSummaryFlag;
 use App\Models\Organization;
+use App\Models\Project;
+use App\Models\TimeEntry;
 use App\Models\User;
 
 class BuildWeeklyTeamSummary
@@ -61,7 +63,10 @@ class BuildWeeklyTeamSummary
         $targets    = $this->resolveWeeklyTargets->handle($organization, $ids, $window, $ptoSeconds, $joinedDates);
         $workdays   = array_column($window->endedWorkdays(), 'date');
 
-        $highManualIds = $this->highManualIds($ids, $window);
+        $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), null, includeRunning: false, withPto: false);
+        $manualRows = $this->manualTimeRows($ids, $window);
+        $projects   = $this->projectSeconds($ids, $window);
+        $weekDays   = array_fill_keys(array_reverse($window->days()), 0);
 
         $flagged   = [];
         $unflagged = [];
@@ -78,7 +83,7 @@ class BuildWeeklyTeamSummary
             $flags = array_values(array_filter([
                 $missedWorkday ? TeamSummaryFlag::NoTracking : null,
                 $target > 0 && $tracked * 100 < $target * BuildOverviewReport::BELOW_EXPECTED_PERCENT ? TeamSummaryFlag::BelowTarget : null,
-                in_array($person->id, $highManualIds, true) ? TeamSummaryFlag::HighManualTime : null,
+                ($manualRows[$person->id] ?? null)?->isHighManual ? TeamSummaryFlag::HighManualTime : null,
             ]));
 
             $row = new TeamSummaryRowDTO(
@@ -87,6 +92,10 @@ class BuildWeeklyTeamSummary
                 trackedSeconds: $tracked,
                 targetSeconds: $target,
                 flags: $flags,
+                manualSeconds: $manualRows[$person->id]->manualSeconds ?? 0,
+                previousSeconds: $previous[$person->id]['trackedSeconds'],
+                dailySeconds: array_replace($weekDays, $daily[$person->id] ?? []),
+                projectSeconds: $projects[$person->id] ?? [],
             );
 
             if ($row->isFlagged()) {
@@ -103,13 +112,13 @@ class BuildWeeklyTeamSummary
     }
 
     /**
-     * People over the Manual Time report's limit, read through the report itself so the
-     * email flags the same people as Needs Attention.
+     * The Manual Time report's rows for these people, read through the report itself so
+     * the email flags the same people as Needs Attention.
      *
      * @param array<int, int> $userIds
-     * @return list<int>
+     * @return array<int, ManualTimeRowDTO> keyed by user id, only people with manual time
      */
-    private function highManualIds(array $userIds, DashboardWindowDTO $window): array
+    private function manualTimeRows(array $userIds, DashboardWindowDTO $window): array
     {
         $summary = $this->buildManualTimeSummary->handle(new ReportQueryDTO(
             window: $window,
@@ -124,9 +133,34 @@ class BuildWeeklyTeamSummary
             visiblePeopleIds: null,
         ));
 
-        return array_values(array_map(
-            fn(ManualTimeRowDTO $row) => $row->userId,
-            array_filter($summary->rows, fn(ManualTimeRowDTO $row) => $row->isHighManual),
-        ));
+        return array_column($summary->rows, null, 'userId');
+    }
+
+    /**
+     * @param array<int, int> $userIds
+     * @return array<int, array<string, int>> tracked seconds per user and project name
+     */
+    private function projectSeconds(array $userIds, DashboardWindowDTO $window): array
+    {
+        $totals = TimeEntry::query()
+            ->forPeopleBetween($userIds, $window->from, $window->to)
+            ->withoutPto()
+            ->whereNotNull('ended_at')
+            ->toBase()
+            ->select('user_id', 'project_id')
+            ->selectRaw('SUM(tracked_seconds) as seconds')
+            ->groupBy('user_id', 'project_id')
+            ->get();
+
+        $names   = Project::query()->whereKey($totals->pluck('project_id')->filter()->unique()->all())->pluck('name', 'id');
+        $seconds = [];
+
+        foreach ($totals as $total) {
+            $name = (string) ($names[$total->project_id] ?? 'No project');
+
+            $seconds[(int) $total->user_id][$name] = ($seconds[(int) $total->user_id][$name] ?? 0) + (int) $total->seconds;
+        }
+
+        return $seconds;
     }
 }

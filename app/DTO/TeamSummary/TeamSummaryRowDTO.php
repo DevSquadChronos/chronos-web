@@ -10,6 +10,8 @@ class TeamSummaryRowDTO
 {
     /**
      * @param list<TeamSummaryFlag> $flags
+     * @param array<string, int> $dailySeconds tracked seconds per date of the week, PTO excluded
+     * @param array<string, int> $projectSeconds tracked seconds per project name
      */
     public function __construct(
         public readonly int $userId,
@@ -17,6 +19,10 @@ class TeamSummaryRowDTO
         public readonly int $trackedSeconds,
         public readonly int $targetSeconds,
         public readonly array $flags = [],
+        public readonly int $manualSeconds = 0,
+        public readonly int $previousSeconds = 0,
+        public readonly array $dailySeconds = [],
+        public readonly array $projectSeconds = [],
     ) {}
 
     public function isFlagged(): bool
