@@ -249,15 +249,15 @@ test('the projects list ignores product managers and tasks of another organizati
 
 test('the security page only lists and counts the current organization events', function (): void {
     $owner = User::factory()->withOrganization()->create();
-    $a     = $owner->currentOrganization;
+    $ownOrganization     = $owner->currentOrganization;
 
-    $b = User::factory()->withOrganization()->create()->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $own = $a->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->at(now()->subHour())->create());
-    $b->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->at(now()->subHour())->create());
+    $own = $ownOrganization->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->at(now()->subHour())->create());
+    $otherOrganization->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->at(now()->subHour())->create());
 
     actingAs($owner)
-        ->get(route('security.index', ['organization' => $a->slug]))
+        ->get(route('security.index', ['organization' => $ownOrganization->slug]))
         ->assertInertia(fn($page) => $page
             ->has('events.data', 1)
             ->where('events.data.0.id', $own->id)
@@ -268,15 +268,15 @@ test('the security page only lists and counts the current organization events', 
 
 test('the security export never includes another organization events', function (): void {
     $owner = User::factory()->withOrganization()->create();
-    $a     = $owner->currentOrganization;
+    $ownOrganization     = $owner->currentOrganization;
 
-    $b = User::factory()->withOrganization()->create()->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $a->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->subject('OWN-DRIVE')->at(now()->subHour())->create());
-    $b->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->subject('FOREIGN-DRIVE')->at(now()->subHour())->create());
+    $ownOrganization->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->subject('OWN-DRIVE')->at(now()->subHour())->create());
+    $otherOrganization->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->subject('FOREIGN-DRIVE')->at(now()->subHour())->create());
 
     $content = actingAs($owner)
-        ->get(route('security.export', ['organization' => $a->slug]))
+        ->get(route('security.export', ['organization' => $ownOrganization->slug]))
         ->assertOk()
         ->streamedContent();
 

@@ -35,7 +35,7 @@ const TYPES: SecurityType[] = ['command', 'device', 'pattern'];
 
 const STATUSES: SecurityStatus[] = ['open', 'reviewed', 'dismissed'];
 
-const FILTER_CLASSES = 'h-[42px] w-full shrink-0 sm:w-[168px]';
+const FILTER_CLASSES = 'h-10.5 w-full shrink-0 sm:w-42';
 
 type PresetShortcut = ScreencastsShortcut & {
     period: Exclude<SecurityPeriod, 'range'>;
@@ -239,7 +239,7 @@ export default function SecurityToolbar({
                     aria-label="Search events or people"
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
-                    className="w-full max-w-full shrink-0 sm:ms-auto sm:w-[260px] [&>input]:h-[42px]"
+                    className="w-full max-w-full shrink-0 sm:ms-auto sm:w-65 [&>input]:h-10.5"
                 />
             </div>
         </div>

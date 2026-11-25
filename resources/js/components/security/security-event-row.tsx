@@ -99,7 +99,7 @@ export default function SecurityEventRow({
 
     return (
         <>
-            <TableRow className="h-[60px] hover:bg-accent/60">
+            <TableRow className="h-15 hover:bg-accent/60">
                 <TableCell className="py-3">
                     <ExpandButton
                         panelId={panelId}

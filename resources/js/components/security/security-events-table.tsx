@@ -103,20 +103,20 @@ export default function SecurityEventsTable({
 
     return (
         <Table
-            className="min-w-[950px] table-fixed"
+            className="min-w-237.5 table-fixed"
             aria-busy={loading ? true : undefined}
             footer={loading || failure ? undefined : footer}
         >
             <caption className="sr-only">Security events</caption>
             <colgroup>
-                <col className="w-[48px]" />
-                <col className="w-[130px]" />
-                <col className="w-[100px]" />
-                <col className="w-[130px]" />
+                <col className="w-12" />
+                <col className="w-32.5" />
+                <col className="w-25" />
+                <col className="w-32.5" />
                 <col />
                 <col className="w-[22%]" />
-                <col className="w-[110px]" />
-                <col className="w-[56px]" />
+                <col className="w-27.5" />
+                <col className="w-14" />
             </colgroup>
             <TableHeader>
                 <TableRow>
@@ -151,7 +151,7 @@ export default function SecurityEventsTable({
                     SKELETON_ROWS.map((row) => (
                         <tr
                             key={row}
-                            className="h-[60px] border-t border-divider first:border-t-0"
+                            className="h-15 border-t border-divider first:border-t-0"
                         >
                             <td colSpan={SECURITY_COLUMNS} className="px-6">
                                 <SkeletonBlock className="h-3 w-3/4" />

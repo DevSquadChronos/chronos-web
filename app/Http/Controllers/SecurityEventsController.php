@@ -19,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use stdClass;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SecurityEventsController
@@ -62,16 +63,16 @@ class SecurityEventsController
     /**
      * Everyone with an event in the organization, including people who have since left it.
      *
-     * @return array<int, array{value: string, label: string}>
+     * @return array<int, stdClass>
      */
     private function people(): array
     {
         return User::query()
+            ->toBase()
+            ->selectRaw('CAST(id AS CHAR) AS value, name AS label')
             ->whereIn('id', SuspiciousActivityEvent::query()->select('user_id'))
             ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
-            ->values()
+            ->get()
             ->all();
     }
 

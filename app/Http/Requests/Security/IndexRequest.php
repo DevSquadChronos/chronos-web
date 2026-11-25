@@ -47,7 +47,7 @@ class IndexRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || $this->period() !== SecurityPeriod::Range) {
+            if ($this->period() !== SecurityPeriod::Range || $validator->errors()->isNotEmpty()) {
                 return;
             }
 
