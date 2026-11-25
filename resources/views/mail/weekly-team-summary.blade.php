@@ -11,13 +11,21 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 
 <p>Here's how {{ $organizationName }} tracked time from {{ $weekLabel }}.</p>
 
+<p class="summary-counts">{{ $peopleCount }} {{ $peopleCount === 1 ? 'person' : 'people' }}@foreach ($flagCounts as $label => $count) · {{ $label }} {{ $count }}@endforeach · On track {{ $onTrackCount }}</p>
+
+@if ($rows !== [])
 <x-mail::table>
 | Person | Hours | Target | Flags |
 | :--- | :--- | :--- | :--- |
 @foreach ($rows as $row)
-| {{ $row['name'] }} | {{ $row['hours'] }} | {{ $row['target'] }} | @forelse ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@empty—@endforelse |
+| {{ $row['name'] }} | {{ $row['hours'] }} | {{ $row['target'] }} | @foreach ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@endforeach |
 @endforeach
 </x-mail::table>
+@endif
+
+@if ($moreCount > 0)
+<p>+{{ $moreCount }} more {{ $moreCount === 1 ? 'person needs' : 'people need' }} attention. See everyone in Reports.</p>
+@endif
 
 <x-mail::button :url="$reportsUrl">
 Open Reports

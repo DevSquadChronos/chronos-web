@@ -34,7 +34,8 @@ class BuildWeeklyTeamSummary
      * and the flags that say who needs attention.
      *
      * @param array<int, int> $userIds
-     * @return array<int, TeamSummaryRowDTO> keyed by user id, flagged people first, then by name
+     * @return array<int, TeamSummaryRowDTO> keyed by user id: flagged people first, worst first (most flags,
+     *                                        then the biggest gap to target, then name), then everyone else by name
      */
     public function handle(Organization $organization, array $userIds, DashboardWindowDTO $window): array
     {
@@ -94,6 +95,9 @@ class BuildWeeklyTeamSummary
                 $unflagged[$person->id] = $row;
             }
         }
+
+        uasort($flagged, fn(TeamSummaryRowDTO $a, TeamSummaryRowDTO $b) => [count($b->flags), $b->targetSeconds - $b->trackedSeconds]
+            <=> [count($a->flags), $a->targetSeconds - $a->trackedSeconds]);
 
         return $flagged + $unflagged;
     }

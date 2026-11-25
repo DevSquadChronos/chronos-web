@@ -157,6 +157,19 @@ test('flagged people come first, then everyone by name', function (): void {
         ->and($summary->toMail($admin)->subject)->toBe('Your team last week: 2 people need attention');
 });
 
+test('the people who need attention most come first: most flags, then the biggest gap to target', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    summaryWorkWeek($organization, $admin, $project);
+    summaryMember($organization, 'Ivy Idle');
+    summaryWorkWeek($organization, summaryMember($organization, 'Zed Close'), $project, 21600);
+    summaryWorkWeek($organization, summaryMember($organization, 'Pat Far'), $project, 3600);
+
+    summarySend();
+
+    expect(array_keys(summaryRows(summariesSentTo($admin)[0])))->toBe(['Ivy Idle', 'Pat Far', 'Zed Close', 'Ada Admin']);
+});
+
 test('a week with nobody flagged reads as everyone on track', function (): void {
     ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
 

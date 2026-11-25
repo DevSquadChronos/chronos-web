@@ -309,6 +309,12 @@ h1 {
     white-space: nowrap;
 }
 
+.summary-counts {
+    color: #62687e;
+    font-size: 13px;
+    line-height: 20px;
+}
+
 .summary-flag {
     background-color: #fdecec;
     border-radius: 6px;

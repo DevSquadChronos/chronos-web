@@ -19,8 +19,11 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    private const int SHOWN_PEOPLE = 10;
+
     /**
-     * @param list<TeamSummaryRowDTO> $rows sorted the way they are shown
+     * @param list<TeamSummaryRowDTO> $rows everyone in the recipient's scope, flagged people first and worst first;
+     *                                   the email counts them all and lists the first flagged ones
      */
     public function __construct(
         public readonly string $organizationName,
@@ -40,12 +43,19 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $flagged = count(array_filter($this->rows, fn(TeamSummaryRowDTO $row) => $row->isFlagged()));
-        $heading = match ($flagged) {
+        $flaggedRows = array_values(array_filter($this->rows, fn(TeamSummaryRowDTO $row) => $row->isFlagged()));
+        $flagged     = count($flaggedRows);
+        $heading     = match ($flagged) {
             0       => 'Everyone is on track',
             1       => '1 person needs attention',
             default => "{$flagged} people need attention",
         };
+
+        $flagCounts = [];
+
+        foreach (TeamSummaryFlag::cases() as $flag) {
+            $flagCounts[$flag->label()] = count(array_filter($flaggedRows, fn(TeamSummaryRowDTO $row) => in_array($flag, $row->flags, true)));
+        }
 
         return new MailMessage()
             ->subject($flagged === 0 ? 'Your team last week' : "Your team last week: {$heading}")
@@ -55,12 +65,16 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
                 'reportsUrl'       => $this->reportsUrl,
                 'reasonRole'       => $this->reasonRole,
                 'heading'          => $heading,
+                'peopleCount'      => count($this->rows),
+                'onTrackCount'     => count($this->rows) - $flagged,
+                'flagCounts'       => $flagCounts,
+                'moreCount'        => max(0, $flagged - self::SHOWN_PEOPLE),
                 'rows'             => array_map(fn(TeamSummaryRowDTO $row) => [
                     'name'   => $row->name,
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),
                     'flags'  => array_map(fn(TeamSummaryFlag $flag) => $flag->label(), $row->flags),
-                ], $this->rows),
+                ], array_slice($flaggedRows, 0, self::SHOWN_PEOPLE)),
             ]);
     }
 
