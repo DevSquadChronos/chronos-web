@@ -31,9 +31,9 @@ class NovemberFullCoverageSeeder extends Seeder
         $from = Carbon::parse('2026-11-01')->startOfDay();
         $to   = Carbon::today();
 
-        foreach (Organization::query()->get() as $organization) {
+        Organization::query()->each(function (Organization $organization) use ($from, $to): void {
             $organization->run(fn() => $this->seedOrganization($organization, $from, $to));
-        }
+        });
     }
 
     private function seedOrganization(Organization $organization, Carbon $from, Carbon $to): void
@@ -90,13 +90,14 @@ class NovemberFullCoverageSeeder extends Seeder
             return 0;
         }
 
+        /** @var Collection<int, array{0: int, 1: int}> $blocked */
         $blocked = $entries
-            ->map(fn(TimeEntry $entry): array => [$entry->started_at->timestamp, ($entry->ended_at ?? $entry->started_at)->timestamp])
-            ->push([$day->copy()->setTime(self::LUNCH_START_HOUR, 0)->timestamp, $day->copy()->setTime(self::LUNCH_END_HOUR, 0)->timestamp])
+            ->map(fn(TimeEntry $entry): array => [$entry->started_at->getTimestamp(), ($entry->ended_at ?? $entry->started_at)->getTimestamp()])
+            ->push([$day->copy()->setTime(self::LUNCH_START_HOUR, 0)->getTimestamp(), $day->copy()->setTime(self::LUNCH_END_HOUR, 0)->getTimestamp()])
             ->sortBy(0)
             ->values();
 
-        $cursor  = $day->copy()->setTime(self::DAY_START_HOUR, 0)->timestamp;
+        $cursor  = $day->copy()->setTime(self::DAY_START_HOUR, 0)->getTimestamp();
         $created = 0;
 
         while ($missingSeconds > 0) {
