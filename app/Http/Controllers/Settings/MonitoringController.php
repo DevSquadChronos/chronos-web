@@ -46,13 +46,17 @@ class MonitoringController
         $roleModels = Role::query()->orderBy('id')->get();
         $rolesById  = $roleModels->keyBy('id');
 
+        $resolveMonitoringSettings->preload();
+
         $settings = $resolveMonitoringSettings->handle();
-        $roles    = RoleMonitoringResource::collection($roleModels)->resolve();
-        $members  = $memberPage->through(function (User $member) use ($rolesById) {
+        $roles    = $roleModels
+            ->map(fn(Role $role) => new RoleMonitoringResource($role, $resolveMonitoringSettings)->resolve())
+            ->all();
+        $members = $memberPage->through(function (User $member) use ($rolesById, $resolveMonitoringSettings) {
             /** @var OrganizationUser $membership */
             $membership = $member->pivot;
 
-            return new MonitoringMemberResource($member, $rolesById->get($membership->role_id))->resolve();
+            return new MonitoringMemberResource($member, $rolesById->get($membership->role_id), $resolveMonitoringSettings)->resolve();
         });
 
         return Inertia::render('organization-settings/monitoring', [

@@ -1712,3 +1712,24 @@ test('a monitoring member row carries the uploaded icon instead of the google ph
 
     expectUploadedIcon($row['avatar']);
 });
+
+test('the monitoring page runs a constant number of queries regardless of member count', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $visit = fn() => capturedQueries(fn() => actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk());
+
+    $visit();
+    $baseline = $visit();
+
+    foreach (range(1, 8) as $ignored) {
+        memberOf($organization);
+    }
+
+    $queries = $visit();
+
+    expect($queries)->toHaveSameSize($baseline)
+        ->and(queriesTouching($queries, 'monitoring_settings'))->toBe(1);
+});

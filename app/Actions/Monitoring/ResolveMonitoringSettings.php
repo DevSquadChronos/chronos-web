@@ -6,13 +6,52 @@ namespace App\Actions\Monitoring;
 
 use App\Enums\IdleReminder;
 use App\Enums\MonitoringLayer;
+use App\Enums\MonitoringScope;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 class ResolveMonitoringSettings
 {
+    /** @var Collection<string, MonitoringSetting>|null */
+    private ?Collection $preloaded = null;
+
+    /**
+     * Loads every monitoring row of the current organization in one query so
+     * resolving many roles and members does not query once per lookup.
+     */
+    public function preload(): static
+    {
+        $this->preloaded = MonitoringSetting::query()
+            ->get()
+            ->keyBy(fn(MonitoringSetting $setting): string => $setting->scope_type->value . ':' . $setting->scope_id);
+
+        return $this;
+    }
+
+    public function overrideForRole(Role $role): ?MonitoringSetting
+    {
+        return $this->preloaded instanceof Collection
+            ? $this->preloaded->get(MonitoringScope::Role->value . ':' . $role->id)
+            : MonitoringSetting::forRole($role);
+    }
+
+    public function overrideForUser(User $user): ?MonitoringSetting
+    {
+        return $this->preloaded instanceof Collection
+            ? $this->preloaded->get(MonitoringScope::User->value . ':' . $user->id)
+            : MonitoringSetting::forUser($user);
+    }
+
+    private function organizationSetting(): ?MonitoringSetting
+    {
+        return $this->preloaded instanceof Collection
+            ? $this->preloaded->get(MonitoringScope::Organization->value . ':' . tenant()?->getTenantKey())
+            : MonitoringSetting::forOrganization();
+    }
+
     /**
      * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, gitRemoteMonitoring: bool, membersCanDeleteScreenshots: bool}
      */
@@ -35,9 +74,9 @@ class ResolveMonitoringSettings
     public function handle(?Role $role = null, ?User $user = null): array
     {
         $defaults     = self::defaults();
-        $organization = MonitoringSetting::forOrganization();
-        $roleSetting  = $role instanceof Role ? MonitoringSetting::forRole($role) : null;
-        $userSetting  = $user instanceof User ? MonitoringSetting::forUser($user) : null;
+        $organization = $this->organizationSetting();
+        $roleSetting  = $role instanceof Role ? $this->overrideForRole($role) : null;
+        $userSetting  = $user instanceof User ? $this->overrideForUser($user) : null;
 
         return [
             'screenshotCapture' => $userSetting->screenshot_capture
@@ -74,8 +113,8 @@ class ResolveMonitoringSettings
      */
     public function sources(?Role $role = null, ?User $user = null): array
     {
-        $roleSetting = $role instanceof Role ? MonitoringSetting::forRole($role) : null;
-        $userSetting = $user instanceof User ? MonitoringSetting::forUser($user) : null;
+        $roleSetting = $role instanceof Role ? $this->overrideForRole($role) : null;
+        $userSetting = $user instanceof User ? $this->overrideForUser($user) : null;
 
         $layerFor = fn(string $column): MonitoringLayer => match (true) {
             $userSetting?->getAttribute($column) !== null => MonitoringLayer::Member,
