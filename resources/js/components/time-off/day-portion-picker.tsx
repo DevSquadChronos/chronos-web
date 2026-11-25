@@ -10,7 +10,6 @@ type Props = {
 };
 
 const STEP = 0.5;
-const PRESETS = [1, 2, 4];
 
 const formatHours = (hours: number): string => {
     const whole = Math.floor(hours);
@@ -31,7 +30,6 @@ const STEP_BUTTON_CLASSES =
 
 export default function DayPortionPicker({ hours, maxHours, onChange }: Props) {
     const isPartial = hours !== null;
-    const presets = PRESETS.filter((preset) => preset < maxHours);
     const clamp = (value: number) => Math.min(maxHours, Math.max(STEP, value));
 
     return (
@@ -59,7 +57,7 @@ export default function DayPortionPicker({ hours, maxHours, onChange }: Props) {
                     type="button"
                     role="radio"
                     aria-checked={isPartial}
-                    onClick={() => onChange(clamp(presets[1] ?? maxHours / 2))}
+                    onClick={() => onChange(clamp(maxHours / 2))}
                     className={cn(
                         OPTION_CLASSES,
                         isPartial
@@ -72,56 +70,34 @@ export default function DayPortionPicker({ hours, maxHours, onChange }: Props) {
             </div>
 
             {isPartial && (
-                <>
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-border px-3 py-2">
-                        <button
-                            type="button"
-                            aria-label="Remove 30 minutes"
-                            disabled={hours <= STEP}
-                            onClick={() => onChange(clamp(hours - STEP))}
-                            className={STEP_BUTTON_CLASSES}
-                        >
-                            <MinusIcon className="size-4" />
-                        </button>
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-border px-3 py-2">
+                    <button
+                        type="button"
+                        aria-label="Remove 30 minutes"
+                        disabled={hours <= STEP}
+                        onClick={() => onChange(clamp(hours - STEP))}
+                        className={STEP_BUTTON_CLASSES}
+                    >
+                        <MinusIcon className="size-4" />
+                    </button>
 
-                        <output
-                            aria-live="polite"
-                            className="text-lg font-semibold text-foreground tabular-nums"
-                        >
-                            {formatHours(hours)}
-                        </output>
+                    <output
+                        aria-live="polite"
+                        className="text-lg font-semibold text-foreground tabular-nums"
+                    >
+                        {formatHours(hours)}
+                    </output>
 
-                        <button
-                            type="button"
-                            aria-label="Add 30 minutes"
-                            disabled={hours >= maxHours}
-                            onClick={() => onChange(clamp(hours + STEP))}
-                            className={STEP_BUTTON_CLASSES}
-                        >
-                            <PlusIcon className="size-4" />
-                        </button>
-                    </div>
-
-                    <ul className="flex flex-wrap gap-2">
-                        {presets.map((preset) => (
-                            <li key={preset}>
-                                <button
-                                    type="button"
-                                    aria-pressed={hours === preset}
-                                    onClick={() => onChange(preset)}
-                                    className={cn(
-                                        'rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                        hours === preset
-                                            ? 'border-segment bg-segment text-white'
-                                            : 'border-input bg-card text-foreground hover:bg-accent',
-                                    )}
-                                >
-                                    {formatHours(preset)}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </>
+                    <button
+                        type="button"
+                        aria-label="Add 30 minutes"
+                        disabled={hours >= maxHours}
+                        onClick={() => onChange(clamp(hours + STEP))}
+                        className={STEP_BUTTON_CLASSES}
+                    >
+                        <PlusIcon className="size-4" />
+                    </button>
+                </div>
             )}
         </div>
     );
