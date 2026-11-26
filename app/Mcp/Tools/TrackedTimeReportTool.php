@@ -89,7 +89,7 @@ class TrackedTimeReportTool extends Tool
      */
     private function totalsWithoutIdle(TeamDashboardQueryDTO $query, MeasureTrackedTime $measureTrackedTime): array
     {
-        $measured = collect($measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withIdle: false));
+        $measured = collect($measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withActivity: false));
 
         return [
             'trackedSeconds' => (int) $measured->sum('trackedSeconds'),

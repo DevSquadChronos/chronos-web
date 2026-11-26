@@ -22,6 +22,7 @@ class ScreenshotFactory extends Factory
         return [
             'organization_id'            => fn(array $attributes) => $this->organizationIdFrom(TimeEntry::class, $attributes['time_entry_id'] ?? null),
             'time_entry_id'              => fn(array $attributes) => TimeEntry::factory()->state(['organization_id' => $attributes['organization_id']]),
+            'user_id'                    => fn(array $attributes) => TimeEntry::query()->withoutGlobalScopes()->whereKey($attributes['time_entry_id'])->value('user_id'),
             'tracking_session_period_id' => TrackingSessionPeriod::factory(),
             'captured_at'                => now(),
             'duration_seconds'           => 600,

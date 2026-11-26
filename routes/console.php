@@ -19,3 +19,5 @@ Schedule::command('passport:purge')->daily();
 Schedule::command('mcp:prune-oauth-clients')->daily();
 
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
+
+Schedule::command('activity-summary:advance')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

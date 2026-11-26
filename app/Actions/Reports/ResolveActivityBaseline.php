@@ -4,14 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\DTO\Dashboard\DashboardWindowDTO;
-use App\Models\Activity;
-use App\Models\TrackingSession;
+use App\Models\ActivitySlot;
+use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 class ResolveActivityBaseline
 {
     public const int BASELINE_DAYS = 56;
+
+    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /**
      * @param array<int, int> $userIds
@@ -24,21 +29,29 @@ class ResolveActivityBaseline
             return [];
         }
 
-        $format      = new Activity()->getDateFormat();
-        $periodStart = CarbonImmutable::parse($window->startDate, $window->timezone)->startOfDay();
+        /** @var Organization $organization */
+        $organization = tenant();
+        $periodStart  = CarbonImmutable::parse($window->startDate, $window->timezone)->startOfDay()->utc();
 
-        $sessions = TrackingSession::query()
-            ->select('id', 'user_id')
-            ->forPeopleOnProjects($userIds, $visibleProjectIds);
+        [$inVisible, $visibleBindings] = ActivitySlot::inProjects('project_id', $visibleProjectIds);
 
-        return Activity::query()
-            ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
-            ->where('activities.captured_at', '>=', $periodStart->subDays(self::BASELINE_DAYS)->utc()->format($format))
-            ->where('activities.captured_at', '<', $periodStart->utc()->format($format))
-            ->toBase()
-            ->selectRaw('sessions.user_id as user_id, ROUND(AVG(GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent))) as usual')
-            ->groupBy('sessions.user_id')
+        $parts = $this->readActivitySlots->handle(
+            $organization,
+            $userIds,
+            $periodStart->subDays(self::BASELINE_DAYS),
+            $periodStart,
+            fn(Builder $slots) => $slots
+                ->selectRaw("user_id, SUM(CASE WHEN {$inVisible} THEN activity_sum END) as activity, SUM(CASE WHEN {$inVisible} THEN samples END) as samples", [...$visibleBindings, ...$visibleBindings])
+                ->groupBy('user_id'),
+            byHour: true,
+        );
+
+        return DB::query()
+            ->fromSub($parts, 'parts')
+            ->selectRaw('user_id, ROUND(SUM(activity) / SUM(samples)) as usual')
+            ->groupBy('user_id')
             ->get()
+            ->filter(fn(object $row) => $row->usual !== null)
             ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->usual])
             ->all();
     }

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ImageOffIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,6 +9,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import type { CaptureGroup } from '@/types/screencasts';
 
 function formatInZone(
@@ -17,10 +18,21 @@ function formatInZone(
     options: Intl.DateTimeFormatOptions,
     locale = 'en-GB',
 ): string {
-    return new Intl.DateTimeFormat(locale, {
+    return dateTimeFormat(locale, {
         ...options,
         timeZone: timezone,
     }).format(new Date(capturedAt));
+}
+
+/** Warms the browser cache with the previous and next screencasts so arrowing through them is instant. */
+function preloadNeighbours(groups: CaptureGroup[], index: number): void {
+    for (const neighbour of [groups[index - 1], groups[index + 1]]) {
+        for (const capture of neighbour?.captures ?? []) {
+            if (capture.imageUrl !== null) {
+                new Image().src = capture.imageUrl;
+            }
+        }
+    }
 }
 
 type Props = Readonly<{
@@ -43,6 +55,12 @@ export default function ScreencastViewer({
     const openerRef = useRef<HTMLElement | null>(null);
     const group = openIndex === null ? undefined : groups[openIndex];
     const lastIndex = groups.length - 1;
+
+    useEffect(() => {
+        if (openIndex !== null) {
+            preloadNeighbours(groups, openIndex);
+        }
+    }, [groups, openIndex]);
 
     const goTo = (index: number) => {
         onIndexChange(Math.min(Math.max(index, 0), lastIndex));
@@ -155,10 +173,10 @@ export default function ScreencastViewer({
 
                 <div className="flex min-h-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-border bg-muted">
                     {group.captures.map((capture, position) =>
-                        capture.thumbnailUrl ? (
+                        capture.imageUrl ? (
                             <img
                                 key={capture.id}
-                                src={capture.thumbnailUrl}
+                                src={capture.imageUrl}
                                 alt={
                                     group.captures.length > 1
                                         ? `Screen ${position + 1} of the screencast from ${time}`
