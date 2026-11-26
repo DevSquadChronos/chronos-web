@@ -150,3 +150,31 @@ test('the web admin does not need a csrf token to authorize a channel', function
 
     webBroadcastingAuth("private-users.{$user->id}", $user)->assertOk();
 });
+
+test('an owner can authorize the time doctor progress channel of their organization', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    webBroadcastingAuth("private-organizations.{$owner->currentOrganization->id}.time-doctor.progress", $owner)
+        ->assertOk()
+        ->assertJsonStructure(['auth']);
+});
+
+test('a member who cannot manage integrations cannot authorize the time doctor progress channel', function (): void {
+    $owner  = User::factory()->withOrganization()->create();
+    $member = activeMemberOf($owner->currentOrganization);
+
+    webBroadcastingAuth("private-organizations.{$owner->currentOrganization->id}.time-doctor.progress", $member)->assertForbidden();
+});
+
+test('an admin of another organization cannot authorize the time doctor progress channel', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+    $other = User::factory()->withOrganization()->create();
+
+    webBroadcastingAuth("private-organizations.{$owner->currentOrganization->id}.time-doctor.progress", $other)->assertForbidden();
+});
+
+test('malformed or unknown organization ids are refused on the time doctor progress channel', function (string $organizationId): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    webBroadcastingAuth("private-organizations.{$organizationId}.time-doctor.progress", $owner)->assertForbidden();
+})->with(['unknown' => ['999999'], 'trailing letters' => ['1abc'], 'leading zero' => ['01']]);
