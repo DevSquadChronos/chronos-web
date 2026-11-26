@@ -24,8 +24,8 @@ class MeasureTrackedTime
     /**
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
-     * @param bool $includeRunning
-     * @param bool $withActivity
+     * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
+     * @param bool $withActivity Skips the activity scan, the costly part, when only tracked and manual seconds are read; idle and meeting seconds are then 0.
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int}>
      */

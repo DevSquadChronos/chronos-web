@@ -11,6 +11,7 @@ export type CompanyKpis = {
     trackedSeconds: number;
     trackedChange: MetricChange;
     avgPerPersonDaySeconds: number;
+    avgPerPersonMonthSeconds: number;
     avgPerPersonChange: MetricChange;
     idlePercent: number;
     idleChange: MetricChange;
