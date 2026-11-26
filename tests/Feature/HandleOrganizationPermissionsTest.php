@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -99,6 +100,20 @@ test('refreshOrganizationPermissions clears the memoized role', function (): voi
 
     expect($queryCount)->toBeGreaterThan(0)
         ->and($role->label())->toBe('Product Manager');
+});
+
+test('refreshOrganizationPermissions clears the memoized ownership and role slug', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    expect($owner->isOwnerOf($organization))->toBeTrue()
+        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+
+    $organization->users()->updateExistingPivot($owner, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $owner->refreshOrganizationPermissions($organization);
+
+    expect($owner->isOwnerOf($organization))->toBeFalse()
+        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('isOwnerOf still reflects the owner pivot role', function (): void {

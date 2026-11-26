@@ -52,15 +52,7 @@ class OrganizationUser extends Pivot implements AuditableContract
     /** The slug of the member's role in the organization, or null when they are not a member. */
     public static function roleSlugOf(Organization $organization, User $user): ?string
     {
-        $organizationId = $organization->id;
-
-        $slug = once(fn(): mixed => static::query()
-            ->where('organization_user.organization_id', $organizationId)
-            ->where('organization_user.user_id', $user->id)
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->value('roles.slug'));
-
-        return is_string($slug) ? $slug : null;
+        return $user->organizationRoleSlug($organization);
     }
 
     public function isDeactivated(): bool

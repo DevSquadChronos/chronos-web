@@ -6,6 +6,7 @@ namespace App\Models\Traits;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +18,24 @@ trait HandleOrganizationPermissions
 
     /** @var array<int, Role|null> */
     private array $organizationRoleCache = [];
+
+    /** @var array<int, string|null> */
+    private array $organizationRoleSlugCache = [];
+
+    public function organizationRoleSlug(Organization $organization): ?string
+    {
+        if (array_key_exists($organization->id, $this->organizationRoleSlugCache)) {
+            return $this->organizationRoleSlugCache[$organization->id];
+        }
+
+        $slug = OrganizationUser::query()
+            ->where('organization_user.organization_id', $organization->id)
+            ->where('organization_user.user_id', $this->id)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->value('roles.slug');
+
+        return $this->organizationRoleSlugCache[$organization->id] = is_string($slug) ? $slug : null;
+    }
 
     public function organizationRole(Organization $organization): ?Role
     {
@@ -114,7 +133,7 @@ trait HandleOrganizationPermissions
 
     public function refreshOrganizationPermissions(Organization $organization): void
     {
-        unset($this->organizationRoleCache[$organization->id]);
+        unset($this->organizationRoleCache[$organization->id], $this->organizationRoleSlugCache[$organization->id]);
 
         if (app()->runningUnitTests()) {
             return;
