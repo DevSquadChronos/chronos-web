@@ -1,4 +1,4 @@
-import { Form, Head, useForm } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { update as updateOrganizationCreation } from '@/routes/organization/organizationCreation';
 import { update as updateTwoFactor } from '@/routes/organization/twoFactor';
 
 type Props = {
@@ -15,9 +16,14 @@ type Props = {
         slug: string;
         requireTwoFactor: boolean;
     };
+    readonly canManageOrganizationCreation: boolean;
 };
 
-export default function General({ organization }: Props) {
+export default function General({
+    organization,
+    canManageOrganizationCreation,
+}: Props) {
+    const { can } = usePage().props;
     const twoFactorForm = useForm({
         require_two_factor: organization.requireTwoFactor,
     });
@@ -136,6 +142,89 @@ export default function General({ organization }: Props) {
                     </Button>
                 </div>
             </form>
+
+            {canManageOrganizationCreation && (
+                <OrganizationCreationForm
+                    organizationSlug={organization.slug}
+                    enabled={can.createOrganization}
+                />
+            )}
         </>
+    );
+}
+
+function OrganizationCreationForm({
+    organizationSlug,
+    enabled,
+}: {
+    readonly organizationSlug: string;
+    readonly enabled: boolean;
+}) {
+    const form = useForm({
+        allow_organization_creation: enabled,
+    });
+
+    return (
+        <form
+            className="mt-4 max-w-3xl space-y-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+
+                form.put(
+                    updateOrganizationCreation.url({
+                        organization: organizationSlug,
+                    }),
+                    { preserveScroll: true },
+                );
+            }}
+        >
+            <Card>
+                <CardContent>
+                    <div className="space-y-6">
+                        <Heading
+                            variant="small"
+                            title="Organization creation"
+                            description="Control whether new organizations can be created on the platform"
+                        />
+
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="allow_organization_creation">
+                                    Allow organization creation
+                                </Label>
+                                <p className="text-sm text-muted-foreground">
+                                    When off, nobody can create a new
+                                    organization. Existing organizations and
+                                    their members are not affected.
+                                </p>
+                            </div>
+                            <Switch
+                                id="allow_organization_creation"
+                                checked={form.data.allow_organization_creation}
+                                onCheckedChange={(checked) =>
+                                    form.setData(
+                                        'allow_organization_creation',
+                                        checked,
+                                    )
+                                }
+                            />
+                        </div>
+
+                        <InputError
+                            message={form.errors.allow_organization_creation}
+                        />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <div className="flex justify-end">
+                <Button
+                    disabled={form.processing}
+                    data-test="update-organization-creation-button"
+                >
+                    Save
+                </Button>
+            </div>
+        </form>
     );
 }
