@@ -33,6 +33,7 @@ function EmailNotificationsCard({
             { weekly_team_summary_enabled: enabled },
             {
                 preserveScroll: true,
+                preserveState: true,
                 onSuccess: () => {
                     const message = enabled
                         ? 'Weekly team summary turned on'
