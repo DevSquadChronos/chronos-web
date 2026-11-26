@@ -48,12 +48,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
         'prefix'     => 'api',
-        'middleware' => ['auth:sanctum', CheckAbilities::class . ':*', 'throttle:api'],
+        'middleware' => ['auth:sanctum', 'abilities:*', 'throttle:api'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['password.confirm' => RequirePasswordWhenSet::class]);
+        $middleware->alias([
+            'abilities'        => CheckAbilities::class,
+            'password.confirm' => RequirePasswordWhenSet::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
