@@ -6,9 +6,9 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
+import { edit as editTargetHours } from '@/routes/targetHours';
 import { edit as editWorkHours } from '@/routes/workHours';
 import type { Organization } from '@/types';
-import { edit as editTargetHours } from '@/routes/targetHours';
 
 type PageProps = {
     organizations: Organization[];

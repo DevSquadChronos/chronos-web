@@ -17,9 +17,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { dailyTargetLabel, formatTargetDuration } from '@/lib/target-hours';
 import type { MonthOption, MonthTarget } from '@/lib/target-hours';
-import type { Organization } from '@/types';
 import { update as updateDefault } from '@/routes/targetHours/default';
 import { destroy, restore } from '@/routes/targetHours/months';
+import type { Organization } from '@/types';
 
 type PageProps = {
     readonly defaultTargetMinutes: number;
