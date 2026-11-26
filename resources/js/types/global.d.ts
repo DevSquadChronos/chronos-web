@@ -27,6 +27,7 @@ declare module '@inertiajs/core' {
                     viewUserDashboard: boolean;
                     deleteOrganization: boolean;
                     viewCompanyInsights: boolean;
+                    manageWorkHours: boolean;
                     updateMonitoring: boolean;
                     viewReports: boolean;
                 };
