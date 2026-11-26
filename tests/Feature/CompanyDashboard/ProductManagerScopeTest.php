@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TrackingSession;
+use App\Models\UsbDeviceEvent;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\actingAs;
+
+beforeEach(function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-06 23:59:00', 'UTC'));
+});
+
+/**
+ * @return array{organization: Organization, owner: User, manager: User, otherManager: User, developer: User, outsider: User, alpha: Project, gamma: Project}
+ */
+function productManagerWorkspace(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $otherManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $developer    = activeMemberOf($organization);
+    $outsider     = activeMemberOf($organization);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    [$alpha, $gamma] = $organization->run(fn(): array => [
+        Project::factory()->create(['name' => 'Alpha']),
+        Project::factory()->create(['name' => 'Gamma']),
+    ]);
+
+    foreach ([$manager, $otherManager, $owner, $developer] as $member) {
+        attachToProject($organization, $alpha, $member);
+    }
+
+    attachToProject($organization, $gamma, $developer);
+    attachToProject($organization, $gamma, $outsider);
+
+    return compact('organization', 'owner', 'manager', 'otherManager', 'developer', 'outsider', 'alpha', 'gamma');
+}
+
+function hoursOn(Organization $organization, User $member, Project $project, string $startedAt, float $hours): void
+{
+    userDashboardEntry($organization, $member, CarbonImmutable::parse($startedAt, 'UTC'), (int) ($hours * 3600), ['project_id' => $project->id]);
+}
+
+test('a product manager sees only the people they manage and only time on their projects', function (): void {
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    hoursOn($organization, $manager, $alpha, '2026-11-03 09:00', 2);
+    hoursOn($organization, $otherManager, $alpha, '2026-11-03 09:00', 3);
+    hoursOn($organization, $owner, $alpha, '2026-11-03 09:00', 4);
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    $kpis          = companyDashboardSlot($manager, 'kpis');
+    $timeByProject = companyDashboardSlot($manager, 'timeByProject');
+    $allocation    = companyDashboardSlot($manager, 'timeAllocation');
+    $utilization   = companyDashboardSlot($manager, 'utilization');
+
+    expect($kpis['trackedSeconds'])->toBe(5 * 3600)
+        ->and($kpis['activeMembers'])->toBe(1)
+        ->and(collect($timeByProject['rows'])->pluck('name')->all())->toBe(['Alpha'])
+        ->and($timeByProject['rows'][0]['people'])->toBe(1)
+        ->and($timeByProject['totalProjects'])->toBe(1)
+        ->and($allocation['trackedSeconds'])->toBe(5 * 3600)
+        ->and(collect($utilization['teams'])->pluck('slug')->all())->toBe([DefaultOrganizationRoles::MEMBER]);
+});
+
+test('the owner still sees the whole workspace', function (): void {
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    hoursOn($organization, $manager, $alpha, '2026-11-03 09:00', 2);
+    hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    expect(companyDashboardSlot($owner, 'kpis')['trackedSeconds'])->toBe(15 * 3600);
+});
+
+test('overwork counts every hour of a managed person, on any project', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    foreach (range(2, 6) as $day) {
+        hoursOn($organization, $developer, $alpha, "2026-11-0{$day} 08:00", 4);
+        hoursOn($organization, $developer, $gamma, "2026-11-0{$day} 13:00", 6);
+        hoursOn($organization, $outsider, $gamma, "2026-11-0{$day} 08:00", 10);
+    }
+
+    expect(companyDashboardSlot($manager, 'overwork', ['period' => 'week'])['over45h'])->toBe(1)
+        ->and(companyDashboardSlot($manager, 'kpis', ['period' => 'week'])['trackedSeconds'])->toBe(20 * 3600);
+});
+
+test('tracking now only counts managed people running a session on the product manager projects', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    $organization->run(function () use ($developer, $outsider, $gamma): void {
+        $gammaTask = Task::factory()->create(['project_id' => $gamma->id]);
+
+        TrackingSession::factory()->startedBy($developer)->syncedAt(now())->create(['task_id' => $gammaTask->id]);
+        TrackingSession::factory()->startedBy($outsider)->syncedAt(now())->create(['task_id' => $gammaTask->id]);
+    });
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackingNow'])->toBe(0);
+
+    $organization->run(function () use ($developer, $alpha): void {
+        $alphaTask = Task::factory()->create(['project_id' => $alpha->id]);
+
+        TrackingSession::factory()->startedBy($developer)->syncedAt(now())->create(['task_id' => $alphaTask->id]);
+    });
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackingNow'])->toBe(1);
+});
+
+test('risk signals only count managed people', function (): void {
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+
+    $organization->run(function () use ($owner, $otherManager, $developer, $outsider): void {
+        foreach ([$owner, $otherManager, $developer, $outsider] as $member) {
+            UsbDeviceEvent::factory()->by($member)->create(['occurred_at' => '2026-11-03 10:00:00']);
+        }
+    });
+
+    expect(companyDashboardSlot($manager, 'risk')['externalDevices']['count'])->toBe(1);
+});
+
+test('a former member who tracked time on the product manager projects is still counted', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'alpha' => $alpha] = productManagerWorkspace();
+    $former                                                                     = User::factory()->create();
+
+    hoursOn($organization, $former, $alpha, '2026-11-03 09:00', 3);
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(3 * 3600);
+});
+
+test('a product manager without projects sees an empty dashboard', function (): void {
+    ['organization' => $organization, 'developer' => $developer, 'alpha' => $alpha] = productManagerWorkspace();
+    $lonely                                                                         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $lonely->update(['current_organization_id' => $organization->id]);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+
+    $kpis = companyDashboardSlot($lonely, 'kpis');
+
+    expect($kpis['trackedSeconds'])->toBe(0)
+        ->and($kpis['activeMembers'])->toBe(0)
+        ->and(companyDashboardSlot($lonely, 'timeByProject')['rows'])->toBe([]);
+});
+
+test('the team filter only offers roles held by managed people', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'gamma' => $gamma] = productManagerWorkspace();
+    $admin                                                                      = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    attachToProject($organization, $gamma, $admin);
+
+    actingAs($manager)->get(companyDashboardUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('roles', fn($roles) => collect($roles)->pluck('slug')->all() === [DefaultOrganizationRoles::MEMBER]));
+});
+
+test('picking a role outside the product manager scope shows no data', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $admin                                                                                                                    = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    attachToProject($organization, $gamma, $admin);
+
+    hoursOn($organization, $admin, $gamma, '2026-11-03 09:00', 4);
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+
+    $outside = companyDashboardSlot($manager, 'kpis', ['role' => DefaultOrganizationRoles::ADMIN]);
+    $inside  = companyDashboardSlot($manager, 'kpis', ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    expect($outside['trackedSeconds'])->toBe(0)
+        ->and($outside['activeMembers'])->toBe(0)
+        ->and($inside['trackedSeconds'])->toBe(5 * 3600)
+        ->and($inside['activeMembers'])->toBe(1);
+});
+
+test('the previous period comparison only uses managed people on the product manager projects', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $developer, $alpha, '2026-10-02 09:00', 4);
+    hoursOn($organization, $developer, $gamma, '2026-10-02 14:00', 4);
+    hoursOn($organization, $outsider, $gamma, '2026-10-02 09:00', 10);
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackedChange'])->toBe(['value' => 25, 'direction' => 'up']);
+});
