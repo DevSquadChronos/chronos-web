@@ -149,7 +149,7 @@ export default function SummaryMetrics({
                             label="Manual time"
                             seconds={manualSeconds}
                             totalSeconds={trackedSeconds}
-                            tone="warning"
+                            tone="adjusted"
                         />
                         <MetricBar
                             label="Mobile time"

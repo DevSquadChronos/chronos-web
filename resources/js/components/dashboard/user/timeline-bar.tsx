@@ -29,7 +29,7 @@ const BLEND_FILLS = {
         'bg-[color-mix(in_oklab,var(--timeline-pto)_50%,var(--timeline-adjusted))]',
 } as const;
 
-type Kind = keyof typeof KIND_FILLS;
+export type Kind = keyof typeof KIND_FILLS;
 
 const KIND_LABELS: Record<Kind, string> = {
     worked: 'Worked',
@@ -72,6 +72,30 @@ type Props = {
     readonly onSegmentHover?: (id: number | null) => void;
     readonly onSegmentSelect?: (id: number) => void;
 };
+
+export function TimelineLegend({
+    kinds,
+}: Readonly<{ kinds: readonly Kind[] }>) {
+    return (
+        <ul className="flex gap-4">
+            {kinds.map((kind) => (
+                <li
+                    key={kind}
+                    className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
+                >
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'size-2.5 rounded-[3px]',
+                            KIND_FILLS[kind],
+                        )}
+                    />
+                    {KIND_LABELS[kind]}
+                </li>
+            ))}
+        </ul>
+    );
+}
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
     const hour = Math.floor(seconds / HOUR);
@@ -258,23 +282,7 @@ export default function TimelineBar({
                         ))}
                     </dl>
 
-                    <ul className="flex gap-4">
-                        {legendKinds.map((kind) => (
-                            <li
-                                key={kind}
-                                className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'size-2.5 rounded-[3px]',
-                                        KIND_FILLS[kind],
-                                    )}
-                                />
-                                {KIND_LABELS[kind]}
-                            </li>
-                        ))}
-                    </ul>
+                    <TimelineLegend kinds={legendKinds} />
                 </div>
             ) : null}
 
