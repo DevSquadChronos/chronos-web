@@ -11,12 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Laravel\Passport\Client;
-use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * The organization an AI assistant's OAuth connection works in. It is set the
  * first time the assistant calls the MCP server of an organization, and from
- * then on the connection only works there.
+ * then on the connection only works there. It belongs to the person, not to
+ * an organization, so it is read across organizations and not tenant scoped.
  *
  * @property int $id
  * @property int $user_id
@@ -31,7 +31,6 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 ])]
 class McpOAuthConnection extends Model
 {
-    use BelongsToTenant;
     /** @use HasFactory<McpOAuthConnectionFactory> */
     use HasFactory;
 

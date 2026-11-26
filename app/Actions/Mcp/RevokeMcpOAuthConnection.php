@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Passport\AuthCode;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
-use Stancl\Tenancy\Database\TenantScope;
 
 /**
  * Disconnects one AI assistant from a person's account. Its tokens are
@@ -25,7 +24,7 @@ class RevokeMcpOAuthConnection
         DB::transaction(function () use ($user, $client): void {
             AuthCode::query()->where('user_id', $user->id)->whereBelongsTo($client)->delete();
             Token::query()->where('user_id', $user->id)->whereBelongsTo($client)->delete();
-            McpOAuthConnection::query()->withoutGlobalScope(TenantScope::class)->whereBelongsTo($user)->whereBelongsTo($client)->delete();
+            McpOAuthConnection::query()->whereBelongsTo($user)->whereBelongsTo($client)->delete();
         });
     }
 }

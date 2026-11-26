@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Models\McpOAuthConnection;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Passport\AuthCode;
 use Laravel\Passport\Passport;
@@ -81,7 +82,7 @@ test('only known assistants can register', function (string $redirectUri, int $s
 ]);
 
 test('registering has its own rate limit, apart from discovery and tokens', function (): void {
-    foreach (range(1, 30) as $attempt) {
+    foreach (range(1, 120) as $attempt) {
         registerMcpClient();
     }
 
@@ -175,6 +176,28 @@ test('the person approves every connection, even one they approved before', func
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($connection['clientId'])))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('auth/oauth-authorize')->whereType('authToken', 'string'));
+});
+
+test('an assistant cannot skip the consent page with prompt none, even one approved before', function (): void {
+    $owner      = User::factory()->withOrganization()->create();
+    $connection = connectMcpAssistant($owner);
+    $codes      = AuthCode::query()->count();
+
+    actingAs($owner)
+        ->get(route('passport.authorizations.authorize', [...oauthAuthorizeQuery($connection['clientId']), 'prompt' => 'none']))
+        ->assertBadRequest()
+        ->assertInertia(fn(Assert $page) => $page->where('error', 'consent_required')->where('authToken', null));
+
+    expect(AuthCode::query()->count())->toBe($codes);
+});
+
+test('an assistant whose client no longer exists is asked to be added again', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery((string) Str::uuid())))
+        ->assertBadRequest()
+        ->assertInertia(fn(Assert $page) => $page->where('error', 'unknown_client')->where('authToken', null));
 });
 
 test('an assistant cannot sign the person out of chronos', function (): void {
@@ -348,7 +371,7 @@ test('an organization that requires two-factor refuses connections of people wit
         ->assertForbidden()
         ->assertJsonPath('message', 'This Chronos organization requires two-factor authentication. Turn it on in your Chronos account to use MCP.');
 
-    expect(McpOAuthConnection::query()->withoutGlobalScopes()->exists())->toBeFalse();
+    expect(McpOAuthConnection::query()->exists())->toBeFalse();
 });
 
 test('an organization that requires two-factor accepts connections of people with it', function (): void {

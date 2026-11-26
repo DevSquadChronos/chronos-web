@@ -11,6 +11,10 @@ const ERROR_MESSAGES: Record<string, string> = {
         'You cannot connect an AI assistant while you are impersonating another member. Stop impersonating first, then connect it as yourself.',
     expired:
         'This connection request expired or was already used. Start again from the assistant.',
+    consent_required:
+        'This assistant tried to connect without asking you. Start again from the assistant and approve the connection.',
+    unknown_client:
+        'Chronos no longer recognizes this assistant. Remove Chronos from the assistant, add it again, and connect.',
 };
 
 const FALLBACK_ERROR_MESSAGE =

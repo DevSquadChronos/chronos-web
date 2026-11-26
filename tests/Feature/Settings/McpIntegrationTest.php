@@ -293,7 +293,7 @@ test('an assistant tied to an organization the person left is listed everywhere 
         ->delete(mcpConnectionRoute($organization, $connection['clientId']))
         ->assertRedirect();
 
-    expect(McpOAuthConnection::query()->withoutGlobalScopes()->whereBelongsTo($owner)->exists())->toBeFalse();
+    expect(McpOAuthConnection::query()->whereBelongsTo($owner)->exists())->toBeFalse();
 });
 
 test("another person's connection to another organization does not hide the assistant", function (): void {
@@ -332,7 +332,7 @@ test('disconnecting an assistant ends its access and its refresh token', functio
     ])->assertBadRequest();
 
     expect(Token::query()->whereKey($otherToken->getKey())->exists())->toBeTrue()
-        ->and(McpOAuthConnection::query()->withoutGlobalScopes()->whereBelongsTo($owner)->exists())->toBeFalse();
+        ->and(McpOAuthConnection::query()->whereBelongsTo($owner)->exists())->toBeFalse();
 
     actingAs($owner)
         ->get(route('integrations.index', ['organization' => $organization->slug]))

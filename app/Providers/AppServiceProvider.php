@@ -141,7 +141,7 @@ class AppServiceProvider extends ServiceProvider
     private function registerApiRateLimiter(): void
     {
         RateLimiter::for('mcp-oauth', fn(Request $request) => $request->is('oauth/register')
-            ? Limit::perMinute(30)->by('mcp-oauth-register:' . $request->ip())
+            ? Limit::perMinute(120)->by('mcp-oauth-register:' . $request->ip())
             : Limit::perMinute(300)->by('mcp-oauth-discovery:' . $request->ip()));
 
         RateLimiter::for('mcp-oauth-token', fn(Request $request) => Limit::perMinute(60)

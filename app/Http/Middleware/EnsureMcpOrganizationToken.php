@@ -9,11 +9,11 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Support\McpToken;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Laravel\Mcp\Server\Registrar;
 use Laravel\Passport\AccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
-use Stancl\Tenancy\Database\TenantScope;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -71,10 +71,18 @@ class EnsureMcpOrganizationToken
     /** @param  AccessToken<mixed>  $token */
     private function connectionWorksIn(User $user, AccessToken $token, Organization $organization): bool
     {
-        $connection = McpOAuthConnection::query()
-            ->withoutGlobalScope(TenantScope::class)
-            ->firstOrCreate(['user_id' => $user->id, 'client_id' => $token->oauth_client_id]);
+        $connection = McpOAuthConnection::query()->whereBelongsTo($user)->where('client_id', $token->oauth_client_id);
 
-        return $connection->organization()->is($organization);
+        try {
+            $bound = $connection->clone()->first() ?? McpOAuthConnection::query()->forceCreate([
+                'user_id'         => $user->id,
+                'client_id'       => $token->oauth_client_id,
+                'organization_id' => $organization->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            $bound = $connection->clone()->firstOrFail();
+        }
+
+        return $bound->organization()->is($organization);
     }
 }

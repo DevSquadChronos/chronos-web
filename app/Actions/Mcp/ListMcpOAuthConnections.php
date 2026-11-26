@@ -12,7 +12,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Laravel\Passport\Client;
-use Stancl\Tenancy\Database\TenantScope;
 
 /**
  * The AI assistants a person connected with OAuth that work in the
@@ -34,7 +33,6 @@ class ListMcpOAuthConnections
         return Client::query()
             ->where('revoked', false)
             ->whereNotIn('id', McpOAuthConnection::query()
-                ->withoutGlobalScope(TenantScope::class)
                 ->whereBelongsTo($user)
                 ->whereNot('organization_id', $organization->id)
                 ->whereIn('organization_id', $user->organizations()->wherePivotNull('deactivated_at')->select('organizations.id'))
