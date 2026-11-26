@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\UsbDeviceEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -42,4 +43,24 @@ test('the company dashboard only measures the current organization, even for a p
         ->and(companyDashboardSlot($ownerA, 'focus')['companyAverageSeconds'])->toBe(30 * 60)
         ->and(companyDashboardSlot($ownerB, 'kpis')['trackedSeconds'])->toBe(5 * 3600)
         ->and(companyDashboardSlot($ownerB, 'risk')['externalDevices']['count'])->toBe(4);
+});
+
+test('high manual time alerts only use the current organization, even for a person in both', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+    $shared = activeMemberOf($a);
+    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    foreach ([[$a, 3], [$b, 1]] as [$organization, $manualHours]) {
+        $project = $organization->run(fn() => Project::factory()->create());
+        manualTimeEntry($organization, $shared, $project, 3 * 3600, '2026-11-03 09:00:00');
+        manualTimeAdded($organization, $shared, $project, $manualHours * 3600, '2026-11-03 18:00:00');
+    }
+
+    expect(companyDashboardSlot($ownerA, 'needsAttention')['highManualTime']['people'][0]['share'])->toEqual(50.0)
+        ->and(companyDashboardSlot($ownerB, 'needsAttention')['highManualTime']['people'][0]['share'])->toEqual(25.0);
 });
