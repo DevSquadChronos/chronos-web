@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\UsbDeviceEvent;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+
+use function Pest\Laravel\actingAs;
+
+beforeEach(function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-20 12:00:00', 'UTC'));
+});
+
+test('an admin cannot read another organization manual-time users', function (): void {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $b      = $ownerB->currentOrganization;
+
+    actingAs($ownerA)
+        ->getJson(route('dashboard.company.manual-time.users', ['organization' => $b->slug, 'period' => 'month']))
+        ->assertNotFound();
+});
+
+test('an admin cannot read another organization external-device users', function (): void {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $b      = $ownerB->currentOrganization;
+
+    actingAs($ownerA)
+        ->getJson(route('dashboard.company.external-devices.users', ['organization' => $b->slug, 'period' => 'month']))
+        ->assertNotFound();
+});
+
+test('manual-time users only reflect the current organization, even for a person in both', function (): void {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+
+    $shared = activeMemberOf($a);
+    $shared->update(['name' => 'Shared Member']);
+    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $editorInB = activeMemberOf($b);
+    $editorInB->update(['name' => 'B Editor']);
+
+    // Shared has manual time only in A; a different person has it in B.
+    userDashboardEntry($a, $shared, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    userDashboardEntry($b, $editorInB, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+
+    actingAs($ownerB)
+        ->getJson(route('dashboard.company.manual-time.users', ['organization' => $b->slug, 'period' => 'month']))
+        ->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $editorInB->id);
+});
+
+test('external-device users only reflect the current organization, even for a person in both', function (): void {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+
+    $shared = activeMemberOf($a);
+    $shared->update(['name' => 'Shared Member']);
+    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $deviceUserInB = activeMemberOf($b);
+    $deviceUserInB->update(['name' => 'B Device User']);
+
+    // Shared connected a device only in A; a different person did in B.
+    $a->run(fn() => UsbDeviceEvent::factory()->by($shared)->create(['occurred_at' => '2026-11-18 10:00:00']));
+    $b->run(fn() => UsbDeviceEvent::factory()->by($deviceUserInB)->create(['occurred_at' => '2026-11-18 10:00:00']));
+
+    actingAs($ownerB)
+        ->getJson(route('dashboard.company.external-devices.users', ['organization' => $b->slug, 'period' => 'month']))
+        ->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $deviceUserInB->id);
+});
