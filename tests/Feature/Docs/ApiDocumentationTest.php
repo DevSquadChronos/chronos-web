@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\DTO\ApiDocs\DocsPage;
+use App\Services\ApiDocs\ApiDocumentation;
+use Illuminate\Support\Facades\File;
+
+beforeEach(function (): void {
+    $this->docsDirectory = sys_get_temp_dir() . '/api-docs-' . uniqid();
+    File::makeDirectory($this->docsDirectory);
+
+    $this->writePage = function (string $path, string $contents): void {
+        File::ensureDirectoryExists(dirname("{$this->docsDirectory}/{$path}"));
+        File::put("{$this->docsDirectory}/{$path}", $contents);
+    };
+
+    $this->frontMatter = fn(string $title, string $section, int $order): string => "---\ntitle: {$title}\nsection: {$section}\norder: {$order}\n---\n\nBody of {$title}.\n";
+});
+
+afterEach(function (): void {
+    File::deleteDirectory($this->docsDirectory);
+});
+
+test('sections follow the numeric folder prefix and pages follow order then title', function (): void {
+    ($this->writePage)('10-reference/users.md', ($this->frontMatter)('Users', 'Reference', 1));
+    ($this->writePage)('02-auth/keys.md', ($this->frontMatter)('Keys', 'Authentication', 2));
+    ($this->writePage)('02-auth/tokens.md', ($this->frontMatter)('Tokens', 'Authentication', 1));
+    ($this->writePage)('02-auth/basics.md', ($this->frontMatter)('Basics', 'Authentication', 1));
+    ($this->writePage)('01-start/intro.md', ($this->frontMatter)('Intro', 'Getting Started', 1));
+
+    expect((new ApiDocumentation($this->docsDirectory))->navigation())->toBe([
+        ['section' => 'Getting Started', 'pages' => [['slug' => 'intro', 'title' => 'Intro']]],
+        ['section' => 'Authentication', 'pages' => [
+            ['slug' => 'basics', 'title' => 'Basics'],
+            ['slug' => 'tokens', 'title' => 'Tokens'],
+            ['slug' => 'keys', 'title' => 'Keys'],
+        ]],
+        ['section' => 'Reference', 'pages' => [['slug' => 'users', 'title' => 'Users']]],
+    ]);
+});
+
+test('page exposes parsed front matter and the markdown body', function (): void {
+    ($this->writePage)('01-start/intro.md', "---\ntitle: \"Intro: the start\"\nsection: Getting Started\norder: 3\ndescription: A lead.\n---\n\nHello.\n");
+
+    $page = (new ApiDocumentation($this->docsDirectory))->find('intro');
+
+    expect($page)->toBeInstanceOf(DocsPage::class)
+        ->title->toBe('Intro: the start')
+        ->section->toBe('Getting Started')
+        ->order->toBe(3)
+        ->description->toBe('A lead.')
+        ->body->toBe("Hello.\n");
+});
+
+test('neighbours cross section boundaries and stop at both ends', function (): void {
+    ($this->writePage)('01-start/intro.md', ($this->frontMatter)('Intro', 'Getting Started', 1));
+    ($this->writePage)('02-auth/keys.md', ($this->frontMatter)('Keys', 'Authentication', 1));
+    ($this->writePage)('03-ref/users.md', ($this->frontMatter)('Users', 'Reference', 1));
+
+    $docs = new ApiDocumentation($this->docsDirectory);
+
+    expect($docs->neighbours($docs->find('intro')))->toBe(['previous' => null, 'next' => ['slug' => 'keys', 'title' => 'Keys']])
+        ->and($docs->neighbours($docs->find('keys')))->toBe(['previous' => ['slug' => 'intro', 'title' => 'Intro'], 'next' => ['slug' => 'users', 'title' => 'Users']])
+        ->and($docs->neighbours($docs->find('users')))->toBe(['previous' => ['slug' => 'keys', 'title' => 'Keys'], 'next' => null]);
+});
+
+test('find returns null for unknown slugs and files outside a section folder are not pages', function (): void {
+    ($this->writePage)('README.md', '# Authoring');
+    ($this->writePage)('01-start/intro.md', ($this->frontMatter)('Intro', 'Getting Started', 1));
+    ($this->writePage)('01-start/deeper/nested.md', ($this->frontMatter)('Nested', 'Getting Started', 2));
+
+    $docs = new ApiDocumentation($this->docsDirectory);
+
+    expect($docs->find('README'))->toBeNull()
+        ->and($docs->find('nested'))->toBeNull()
+        ->and($docs->find('../README'))->toBeNull()
+        ->and($docs->pages())->toHaveCount(1);
+});
+
+test('a missing directory yields no pages', function (): void {
+    expect((new ApiDocumentation($this->docsDirectory . '/missing'))->pages())->toBeEmpty();
+});
+
+test('invalid pages throw naming the offending file', function (array $files, string $message): void {
+    foreach ($files as $path => $contents) {
+        ($this->writePage)($path, $contents);
+    }
+
+    expect(fn() => (new ApiDocumentation($this->docsDirectory))->pages())
+        ->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'no front matter'   => [['01-a/page.md' => "# Just markdown\n"], '01-a/page.md'],
+    'missing title'     => [['01-a/page.md' => "---\nsection: A\norder: 1\n---\nBody"], 'front matter [title]'],
+    'missing section'   => [['01-a/page.md' => "---\ntitle: T\norder: 1\n---\nBody"], 'front matter [section]'],
+    'bad order'         => [['01-a/page.md' => "---\ntitle: T\nsection: A\norder: first\n---\nBody"], 'front matter [order]'],
+    'bad slug'          => [['01-a/Bad_Slug.md' => "---\ntitle: T\nsection: A\norder: 1\n---\nBody"], '01-a/Bad_Slug.md'],
+    'unprefixed folder' => [['intro/page.md' => "---\ntitle: T\nsection: A\norder: 1\n---\nBody"], 'intro/page.md'],
+    'duplicate slug'    => [[
+        '01-a/page.md' => "---\ntitle: T\nsection: A\norder: 1\n---\nBody",
+        '02-b/page.md' => "---\ntitle: T\nsection: B\norder: 1\n---\nBody",
+    ], 'Docs slug [page]'],
+    'duplicate section prefix' => [[
+        '02-auth/keys.md'     => "---\ntitle: Keys\nsection: Authentication\norder: 1\n---\nBody",
+        '02-billing/plans.md' => "---\ntitle: Plans\nsection: Billing\norder: 1\n---\nBody",
+    ], 'share one numeric prefix'],
+    'mixed section labels' => [[
+        '01-a/one.md' => "---\ntitle: One\nsection: A\norder: 1\n---\nBody",
+        '01-a/two.md' => "---\ntitle: Two\nsection: B\norder: 2\n---\nBody",
+    ], 'must share one [section] label'],
+]);

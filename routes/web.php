@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\Auth\DesktopAuthorizeController;
+use App\Http\Controllers\Docs\ApiDocsIndexController;
+use App\Http\Controllers\Docs\ApiDocsPageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationAcceptController;
@@ -46,6 +48,11 @@ Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::c
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)
     ->middleware('signed')
     ->name('invitations.accept');
+
+Route::prefix('docs/api')->as('docs.api.')->group(function () {
+    Route::get('/', ApiDocsIndexController::class)->name('index');
+    Route::get('{page}', ApiDocsPageController::class)->where('page', '[a-z0-9-]+')->name('show');
+});
 
 require __DIR__ . '/settings.php';
 
