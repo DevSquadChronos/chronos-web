@@ -2,13 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\Actions\Dashboard\MeasureTrackedTime;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
-use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
@@ -56,9 +56,9 @@ test('the time widgets load together and measure the current period once', funct
 
     // One call for the current period, shared by the three widgets, one for the KPI comparison
     // and one for utilization, which leaves out today because it is still in progress.
-    $this->partialMock(MeasureTrackedTime::class, function (MockInterface $mock): void {
-        $mock->shouldReceive('perPerson')->times(3)->passthru();
-    });
+    $measureTrackedTime = Mockery::mock(MeasureTrackedTime::class, [app(ReadActivitySlots::class)])->makePartial();
+    $measureTrackedTime->shouldReceive('perPerson')->times(3)->passthru();
+    $this->instance(MeasureTrackedTime::class, $measureTrackedTime);
 
     actingAs($owner)
         ->get($url, [

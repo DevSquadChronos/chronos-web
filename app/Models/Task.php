@@ -5,9 +5,11 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\TasksBuilder;
+use App\Observers\TaskObserver;
 use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -37,6 +39,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?float $story_points
  * @property ?Carbon $created_at
  */
+#[ObservedBy(TaskObserver::class)]
 #[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'user_id', 'calendar_event_id'])]
 class Task extends Model
 {

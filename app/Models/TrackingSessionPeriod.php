@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Observers\TrackingSessionPeriodObserver;
 use Carbon\CarbonImmutable;
 use Database\Factories\TrackingSessionPeriodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +25,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToPrimaryModel;
  * @property ?Carbon $created_at
  */
 #[Fillable(['tracking_session_id', 'time_entry_id', 'started_at', 'ended_at'])]
+#[ObservedBy(TrackingSessionPeriodObserver::class)]
 class TrackingSessionPeriod extends Model
 {
     use BelongsToPrimaryModel;
