@@ -122,9 +122,7 @@ function Bars({
                                                     'opacity-40',
                                             )}
                                             style={{
-                                                height: isDense
-                                                    ? `${Math.min(day.activity, 100)}%`
-                                                    : `calc(${Math.min(day.activity, 100)}% + 20px)`,
+                                                height: `${Math.min(day.activity, 100)}%`,
                                             }}
                                             onMouseEnter={() =>
                                                 setHovered(day.date)
@@ -133,11 +131,6 @@ function Bars({
                                                 setHovered(null)
                                             }
                                         >
-                                            {isDense ? null : (
-                                                <span className="h-5 font-mono text-xs font-bold text-foreground">
-                                                    {day.activity}%
-                                                </span>
-                                            )}
                                             <span
                                                 className={cn(
                                                     'min-h-[3px] w-full flex-1 rounded-t-md',

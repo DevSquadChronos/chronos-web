@@ -11,6 +11,7 @@ export type CompanyKpis = {
     trackedSeconds: number;
     trackedChange: MetricChange;
     avgPerPersonDaySeconds: number;
+    avgPerPersonMonthSeconds: number;
     avgPerPersonChange: MetricChange;
     idlePercent: number;
     idleChange: MetricChange;
@@ -89,6 +90,20 @@ export type CompanyRisk = {
     externalDevices: { count: number };
 };
 
+export type CompanyNeedsAttention = {
+    highManualTime: {
+        total: number;
+        people: {
+            userId: number;
+            name: string;
+            avatar: string | null;
+            manualSeconds: number;
+            trackedSeconds: number;
+            share: number;
+        }[];
+    };
+};
+
 export type CompanyDashboardPageProps = {
     period: DashboardPeriod;
     window: DashboardWindow & { days: number };
@@ -106,4 +121,5 @@ export type CompanyDashboardPageProps = {
     overwork?: CompanyOverwork;
     focus?: CompanyFocus;
     risk?: CompanyRisk;
+    needsAttention?: CompanyNeedsAttention;
 };

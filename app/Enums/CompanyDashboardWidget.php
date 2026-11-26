@@ -6,6 +6,7 @@ namespace App\Enums;
 
 use App\Actions\Dashboard\CountExternalDevices;
 use App\Actions\Dashboard\DetectOverworkSignals;
+use App\Actions\Dashboard\ListHighManualTime;
 use App\Actions\Dashboard\MeasureCompanyKpis;
 use App\Actions\Dashboard\MeasureFocusTime;
 use App\Actions\Dashboard\MeasureManualTime;
@@ -24,6 +25,7 @@ enum CompanyDashboardWidget: string
     case Overwork       = 'overwork';
     case Focus          = 'focus';
     case Risk           = 'risk';
+    case NeedsAttention = 'needsAttention';
 
     /**
      * Widgets built from the same per-person tracked time share one deferred request.
@@ -54,6 +56,7 @@ enum CompanyDashboardWidget: string
             self::Overwork       => app(DetectOverworkSignals::class)->handle($query),
             self::Focus          => app(MeasureFocusTime::class)->handle($query),
             self::Risk           => app(CountExternalDevices::class)->handle($query),
+            self::NeedsAttention => app(ListHighManualTime::class)->handle($query),
         };
     }
 }
