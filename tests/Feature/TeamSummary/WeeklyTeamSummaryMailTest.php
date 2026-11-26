@@ -69,7 +69,7 @@ test('a week with nobody flagged shows the counts without a table', function ():
     $mail = weeklySummaryMail([new TeamSummaryRowDTO(1, 'Diego Rocha', 148200, 144000)])->toMail(User::factory()->make());
     $html = (string) $mail->render();
 
-    expect($mail->subject)->toBe('Your team last week')
+    expect($mail->subject)->toBe('DevSquad last week')
         ->and($html)->toContain('Everyone is on track')
         ->toContain('1 on track · 0 need attention')
         ->not->toContain('Diego Rocha')
@@ -130,16 +130,18 @@ test('the change since last week is green when hours went up, red when they went
 ]);
 
 test('a manager\'s email is titled after their projects, with the organization under it', function (): void {
-    $html = (string) new WeeklyTeamSummary(
+    $mail = new WeeklyTeamSummary(
         organizationName: 'DevSquad',
         weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
         reportsUrl: 'https://chronos.test/devsquad/reports',
         reasonRole: 'a project manager',
         rows: [new TeamSummaryRowDTO(1, 'Ana Souza', 3600, 144000, [TeamSummaryFlag::BelowTarget])],
         coversOwnProjects: true,
-    )->toMail(User::factory()->make())->render();
+    )->toMail(User::factory()->make());
+    $html = (string) $mail->render();
 
-    expect($html)->toContain('Your projects last week')
+    expect($mail->subject)->toBe('Your projects last week: 1 person needs attention')
+        ->and($html)->toContain('Your projects last week')
         ->not->toContain('DevSquad last week')
         ->toMatch('/DevSquad\s+·\s+Mon, Nov 16 – Sun, Nov 22/u');
 });

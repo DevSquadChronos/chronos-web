@@ -49,13 +49,14 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         $flagged     = count($flaggedRows);
 
         return new MailMessage()
-            ->subject($flagged === 0 ? 'Your team last week' : "Your team last week: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
+            ->subject($flagged === 0 ? $this->title() : "{$this->title()}: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
             ->markdown('mail.weekly-team-summary', [
                 'organizationName'  => $this->organizationName,
                 'weekLabel'         => $this->weekLabel,
                 'reportsUrl'        => $this->reportsUrl,
                 'reasonRole'        => $this->reasonRole,
                 'coversOwnProjects' => $this->coversOwnProjects,
+                'title'             => $this->title(),
                 'overview'          => $this->overview($flagged),
                 'timeSplit'         => $this->timeSplit(),
                 'flaggedCount'      => $flagged,
@@ -136,6 +137,11 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         }
 
         return $counts;
+    }
+
+    private function title(): string
+    {
+        return $this->coversOwnProjects ? 'Your projects last week' : "{$this->organizationName} last week";
     }
 
     private function hours(int $seconds): string

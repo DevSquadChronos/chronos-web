@@ -7,7 +7,7 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 </x-slot:reason>
 
 <p class="label">Weekly team summary</p>
-<h1>@if ($coversOwnProjects) Your projects last week @else {{ $organizationName }} last week @endif</h1>
+<h1>{{ $title }}</h1>
 
 <p class="summary-sub">@if ($coversOwnProjects) {{ $organizationName }} · @endif {{ $weekLabel }}</p>
 

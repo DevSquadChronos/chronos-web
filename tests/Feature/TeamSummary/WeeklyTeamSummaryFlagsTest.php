@@ -154,7 +154,7 @@ test('flagged people come first, then everyone by name', function (): void {
     $summary = summariesSentTo($admin)[0];
 
     expect(array_keys(summaryRows($summary)))->toBe(['bob Short', 'Zed Short', 'Ada Admin', 'Ann Steady'])
-        ->and($summary->toMail($admin)->subject)->toBe('Your team last week: 2 people need attention');
+        ->and($summary->toMail($admin)->subject)->toBe("{$organization->name} last week: 2 people need attention");
 });
 
 test('the people who need attention most come first: most flags, then the biggest gap to target', function (): void {
@@ -179,6 +179,6 @@ test('a week with nobody flagged reads as everyone on track', function (): void 
 
     $mail = summariesSentTo($admin)[0]->toMail($admin);
 
-    expect($mail->subject)->toBe('Your team last week')
+    expect($mail->subject)->toBe("{$organization->name} last week")
         ->and((string) $mail->render())->toContain('Everyone is on track');
 });
