@@ -57,9 +57,9 @@ class MeasureTeamUtilization
         $ended = $query->window->endedSoFar();
 
         return match (true) {
-            $ended === null                             => [],
-            $ended->endDate === $query->window->endDate => $query->trackedTime(),
-            default                                     => $this->measureTrackedTime->perPerson($query->userIds, $ended, $query->projectIds),
+            $ended === null                                                            => [],
+            $ended->endDate === $query->window->endDate && $query->projectIds === null => $query->trackedTime(),
+            default                                                                    => $this->measureTrackedTime->perPerson($query->userIds, $ended),
         };
     }
 

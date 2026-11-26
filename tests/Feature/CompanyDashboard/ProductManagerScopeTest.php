@@ -99,6 +99,19 @@ test('overwork counts every hour of a managed person, on any project', function 
         ->and(companyDashboardSlot($manager, 'kpis', ['period' => 'week'])['trackedSeconds'])->toBe(20 * 3600);
 });
 
+test('utilization counts every hour of a managed person, on any project', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    $teams = collect(companyDashboardSlot($manager, 'utilization')['teams']);
+
+    expect($teams->pluck('slug')->all())->toBe([DefaultOrganizationRoles::MEMBER])
+        ->and($teams->first()['trackedSeconds'])->toBe(12 * 3600);
+});
+
 test('tracking now only counts managed people running a session on the product manager projects', function (): void {
     ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
 
