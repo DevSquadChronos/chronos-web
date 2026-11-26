@@ -65,6 +65,12 @@ class ResolveCompanyDashboardQuery
             ->pluck('user_id')
             ->all();
 
+        $activeMembers = OrganizationUser::query()
+            ->where('organization_id', $organization->id)
+            ->whereNull('deactivated_at')
+            ->pluck('user_id')
+            ->all();
+
         $excluded = OrganizationUser::query()
             ->where('organization_user.organization_id', $organization->id)
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
@@ -75,7 +81,7 @@ class ResolveCompanyDashboardQuery
             ->all();
 
         return $this->sorted(array_diff(
-            [...$projectMembers, ...$this->trackerIds($organization, $from, $to, $projectIds)],
+            [...$projectMembers, ...array_diff($this->trackerIds($organization, $from, $to, $projectIds), $activeMembers)],
             $excluded,
         ));
     }

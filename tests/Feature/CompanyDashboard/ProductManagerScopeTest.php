@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -152,6 +153,28 @@ test('a former member who tracked time on the product manager projects is still 
     hoursOn($organization, $former, $alpha, '2026-11-03 09:00', 3);
 
     expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(3 * 3600);
+});
+
+test('a deactivated member who tracked time on the product manager projects is still counted', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'alpha' => $alpha] = productManagerWorkspace();
+    $deactivated                                                                = activeMemberOf($organization);
+    $organization->users()->updateExistingPivot($deactivated, ['deactivated_at' => now()]);
+
+    hoursOn($organization, $deactivated, $alpha, '2026-11-03 09:00', 3);
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(3 * 3600);
+});
+
+test('an active member removed from the product manager projects leaves the scope, even with time on them', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha] = productManagerWorkspace();
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    DB::table('project_user')->where('project_id', $alpha->id)->where('user_id', $developer->id)->delete();
+
+    $kpis = companyDashboardSlot($manager, 'kpis');
+
+    expect($kpis['trackedSeconds'])->toBe(0)
+        ->and($kpis['activeMembers'])->toBe(0);
 });
 
 test('a product manager without projects sees an empty dashboard', function (): void {
