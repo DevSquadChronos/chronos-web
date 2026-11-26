@@ -46,7 +46,7 @@ class OrganizationInvitationsBuilder extends Builder
             ->when(
                 $sortDirection,
                 fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection),
-                fn(self $query)                        => $query->latest('id')
+                fn(self $query) => $query->latest('id')
             );
     }
 }

@@ -102,7 +102,7 @@ class JiraService
         $response = $this->send(
             self::ACCESSIBLE_RESOURCES_URL,
             fn(PendingRequest $request) => $request->withToken($accessToken)->get(self::ACCESSIBLE_RESOURCES_URL),
-            fn()                        => JiraConnectionFailed::authorizationFailed(),
+            fn() => JiraConnectionFailed::authorizationFailed(),
         );
 
         foreach ($this->listOf($response->json()) as $resource) {

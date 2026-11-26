@@ -252,11 +252,11 @@ test('the organization total is the same under every filter', function (): void 
 
     $queries = [
         [],
-        ['range'   => 30],
+        ['range' => 30],
         ['project' => $projectId],
-        ['person'  => $colleague->id],
-        ['role'    => [DefaultOrganizationRoles::MEMBER]],
-        ['role'    => [DefaultOrganizationRoles::ADMIN]],
+        ['person' => $colleague->id],
+        ['role' => [DefaultOrganizationRoles::MEMBER]],
+        ['role' => [DefaultOrganizationRoles::ADMIN]],
         ['project' => $projectId, 'person' => $colleague->id],
     ];
 
