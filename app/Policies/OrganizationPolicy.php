@@ -95,6 +95,15 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
     }
 
+    public function updateMemberReportsTo(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        if ($membership->organization_id !== $organization->id) {
+            return false;
+        }
+
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
+
     public function deactivateMember(User $user, Organization $organization, OrganizationUser $membership): bool
     {
         return $this->manageMembership($user, $organization, $membership);
