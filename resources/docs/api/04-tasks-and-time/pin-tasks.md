@@ -36,8 +36,8 @@ curl -X PUT "https://<your-chronos-domain>/api/organizations/acme/tasks/412/pin"
 
 ```json
 {
-  "task_id": 412,
-  "pinned_today": true
+    "task_id": 412,
+    "pinned_today": true
 }
 ```
 
@@ -59,14 +59,14 @@ curl -X DELETE "https://<your-chronos-domain>/api/organizations/acme/tasks/412/p
 
 ```json
 {
-  "task_id": 412,
-  "pinned_today": false
+    "task_id": 412,
+    "pinned_today": false
 }
 ```
 
 ## Errors
 
-| Status | When                                                                                                                         |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `403`  | The caller is not a member of the organization. Body: `{"message": "This action is unauthorized."}`.                        |
+| Status | When                                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `403`  | The caller is not a member of the organization. Body: `{"message": "This action is unauthorized."}`.                                        |
 | `404`  | Unknown organization slug, or the task does not exist or is not in the caller's [task list](/docs/api/list-tasks). Body: `{"message": ""}`. |

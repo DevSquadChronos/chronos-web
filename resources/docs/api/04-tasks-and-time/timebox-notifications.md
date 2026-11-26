@@ -24,8 +24,8 @@ Requires a Sanctum access token and organization membership. Rate limited by the
 
 ### Body parameters
 
-| Name   | Type   | Required | Rules                                 | Description                                                                                                   |
-| ------ | ------ | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Name   | Type   | Required | Rules                                 | Description                                                                                                      |
+| ------ | ------ | -------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `kind` | string | yes      | `required`, one of `warning`, `limit` | `warning` is the 10-minute warning, `limit` is the time-is-up notification. `warning` needs `warn_before_limit`. |
 
 ### Example request
@@ -44,32 +44,32 @@ curl -X POST "https://<your-chronos-domain>/api/organizations/acme/tasks/412/tim
 
 ```json
 {
-  "timebox": {
-    "task_id": 412,
-    "limit_seconds": 7200,
-    "counts": "today",
-    "on_limit": "notify_and_pause",
-    "pauses_timer": true,
-    "warn_before_limit": true,
-    "warning_sent": true,
-    "limit_sent": false
-  }
+    "timebox": {
+        "task_id": 412,
+        "limit_seconds": 7200,
+        "counts": "today",
+        "on_limit": "notify_and_pause",
+        "pauses_timer": true,
+        "warn_before_limit": true,
+        "warning_sent": true,
+        "limit_sent": false
+    }
 }
 ```
 
 ### Errors
 
-| Status | When                                                                                                                         |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `403`  | The caller is not a member of the organization. Body: `{"message": "This action is unauthorized."}`.                        |
+| Status | When                                                                                                                                                       |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `403`  | The caller is not a member of the organization. Body: `{"message": "This action is unauthorized."}`.                                                       |
 | `404`  | Unknown organization slug, the task is not in the caller's [task list](/docs/api/list-tasks), or the caller has no timebox on it. Body: `{"message": ""}`. |
-| `422`  | `kind` is missing or not one of `warning`, `limit`, or `kind` is `warning` on a timebox with `warn_before_limit` set to `false`. |
+| `422`  | `kind` is missing or not one of `warning`, `limit`, or `kind` is `warning` on a timebox with `warn_before_limit` set to `false`.                           |
 
 ```json
 {
-  "message": "This timebox has no 10-minute warning.",
-  "errors": {
-    "kind": ["This timebox has no 10-minute warning."]
-  }
+    "message": "This timebox has no 10-minute warning.",
+    "errors": {
+        "kind": ["This timebox has no 10-minute warning."]
+    }
 }
 ```

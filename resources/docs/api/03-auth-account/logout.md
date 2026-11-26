@@ -42,13 +42,13 @@ curl -X POST https://<your-chronos-domain>/api/auth/logout \
 
 ## Errors
 
-| Status | When                                       |
-| ------ | ------------------------------------------ |
-| `401`  | The token is missing, invalid or revoked.  |
+| Status | When                                      |
+| ------ | ----------------------------------------- |
+| `401`  | The token is missing, invalid or revoked. |
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 

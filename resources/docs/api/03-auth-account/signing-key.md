@@ -35,29 +35,29 @@ curl https://<your-chronos-domain>/api/auth/signing-key \
 
 ```json
 {
-  "key_id": "01kb2m7q4x9d3v8e5t6y1z0abc",
-  "key": "q3v9Zk1m0Xw8nB5tR2yLc7HfJ4aPdS6uEoGiNx1TvUw="
+    "key_id": "01kb2m7q4x9d3v8e5t6y1z0abc",
+    "key": "q3v9Zk1m0Xw8nB5tR2yLc7HfJ4aPdS6uEoGiNx1TvUw="
 }
 ```
 
-| Field    | Type   | Notes                                                    |
-| -------- | ------ | -------------------------------------------------------- |
-| `key_id` | string | Lowercase ULID identifying the key.                      |
-| `key`    | string | Base64 encoding of 32 random bytes.                      |
+| Field    | Type   | Notes                               |
+| -------- | ------ | ----------------------------------- |
+| `key_id` | string | Lowercase ULID identifying the key. |
+| `key`    | string | Base64 encoding of 32 random bytes. |
 
 > [!NOTE]
 > The key is rotated when the member logs out through [Logout](/docs/api/logout) or when an administrator runs the `signing-key:rotate` console command. Fetch it again after a rotation. Do not cache the response in shared storage.
 
 ## Errors
 
-| Status | When                                       |
-| ------ | ------------------------------------------ |
-| `401`  | The token is missing, invalid or revoked.  |
-| `429`  | More than 60 requests in a minute.         |
+| Status | When                                      |
+| ------ | ----------------------------------------- |
+| `401`  | The token is missing, invalid or revoked. |
+| `429`  | More than 60 requests in a minute.        |
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 

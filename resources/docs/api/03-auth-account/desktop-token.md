@@ -9,21 +9,21 @@ The desktop app calls this endpoint after the browser sign-in hands it a one-tim
 
 ## Endpoint
 
-| Property       | Value                                      |
-| -------------- | ------------------------------------------ |
-| Method         | `POST`                                     |
-| Path           | `/api/auth/desktop/token`                  |
-| Route name     | `api.auth.desktop.token`                   |
-| Authentication | None                                       |
+| Property       | Value                                                  |
+| -------------- | ------------------------------------------------------ |
+| Method         | `POST`                                                 |
+| Path           | `/api/auth/desktop/token`                              |
+| Route name     | `api.auth.desktop.token`                               |
+| Authentication | None                                                   |
 | Rate limit     | `desktop-token`: 10 requests per minute per IP address |
 
 ## Parameters
 
 Send a JSON body.
 
-| Name            | In   | Type   | Required | Rules                                                                                      |
-| --------------- | ---- | ------ | -------- | ------------------------------------------------------------------------------------------ |
-| `code`          | body | string | yes      | `required`, `string`. The code from the browser callback.                                  |
+| Name            | In   | Type   | Required | Rules                                                                                          |
+| --------------- | ---- | ------ | -------- | ---------------------------------------------------------------------------------------------- |
+| `code`          | body | string | yes      | `required`, `string`. The code from the browser callback.                                      |
 | `code_verifier` | body | string | yes      | `required`, `string`, 43 to 128 characters, only `A-Z a-z 0-9 - . _ ~` (RFC 7636 section 4.1). |
 
 ## Request
@@ -44,13 +44,13 @@ curl -X POST https://<your-chronos-domain>/api/auth/desktop/token \
 
 ```json
 {
-  "token": "42|AbCdEf0123456789exampleTokenValueNotReal",
-  "member": {
-    "id": 7,
-    "email": "alex@example.com",
-    "name": "Alex Example",
-    "avatar": "https://example.com/avatars/alex.png"
-  }
+    "token": "42|AbCdEf0123456789exampleTokenValueNotReal",
+    "member": {
+        "id": 7,
+        "email": "alex@example.com",
+        "name": "Alex Example",
+        "avatar": "https://example.com/avatars/alex.png"
+    }
 }
 ```
 
@@ -64,33 +64,33 @@ curl -X POST https://<your-chronos-domain>/api/auth/desktop/token \
 
 ## Errors
 
-| Status | When                                                                                       |
-| ------ | ------------------------------------------------------------------------------------------ |
+| Status | When                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------- |
 | `400`  | The code is unknown, already used or expired, or its member no longer exists (`invalid_or_expired_code`). |
-| `400`  | `code_verifier` does not match the challenge the code was issued for (`invalid_code_verifier`). |
-| `422`  | `code` or `code_verifier` is missing or malformed. The code is not consumed, so the client can retry. |
-| `429`  | More than 10 requests in a minute from the same IP address.                                |
+| `400`  | `code_verifier` does not match the challenge the code was issued for (`invalid_code_verifier`).           |
+| `422`  | `code` or `code_verifier` is missing or malformed. The code is not consumed, so the client can retry.     |
+| `429`  | More than 10 requests in a minute from the same IP address.                                               |
 
 ```json
 {
-  "error": "invalid_or_expired_code"
+    "error": "invalid_or_expired_code"
 }
 ```
 
 ```json
 {
-  "error": "invalid_code_verifier"
+    "error": "invalid_code_verifier"
 }
 ```
 
 ```json
 {
-  "message": "The code verifier field must be at least 43 characters.",
-  "errors": {
-    "code_verifier": [
-      "The code verifier field must be at least 43 characters."
-    ]
-  }
+    "message": "The code verifier field must be at least 43 characters.",
+    "errors": {
+        "code_verifier": [
+            "The code verifier field must be at least 43 characters."
+        ]
+    }
 }
 ```
 

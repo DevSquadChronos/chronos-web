@@ -23,10 +23,10 @@ Requires a Sanctum access token and organization membership. Rate limited by the
 
 ### Body parameters
 
-| Name          | Type    | Required | Rules                                | Description                                                           |
-| ------------- | ------- | -------- | ------------------------------------ | --------------------------------------------------------------------- |
-| `title`       | string  | yes      | `required`, string, max 255          | Task title.                                                           |
-| `description` | string  | no       | nullable, string, max 1000           | Optional description.                                                 |
+| Name          | Type    | Required | Rules                                           | Description                                                                                         |
+| ------------- | ------- | -------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `title`       | string  | yes      | `required`, string, max 255                     | Task title.                                                                                         |
+| `description` | string  | no       | nullable, string, max 1000                      | Optional description.                                                                               |
 | `project_id`  | integer | yes      | `required`, integer, live project you belong to | Project to create the task in. Archived projects and projects you are not a member of are rejected. |
 
 ### Example request
@@ -45,18 +45,18 @@ curl -X POST "https://<your-chronos-domain>/api/organizations/acme/tasks" \
 
 ```json
 {
-  "task": {
-    "id": 414,
-    "title": "Fix invoice rounding",
-    "jira_key": null,
-    "project": { "id": 9, "name": "Billing" },
-    "tracked_seconds_today": 0,
-    "tracked_seconds_all_time": 0,
-    "pinned_today": true,
-    "requested_by": { "id": 12, "name": "Sam Rivera", "avatar": null },
-    "calendar_event_id": null,
-    "timebox": null
-  }
+    "task": {
+        "id": 414,
+        "title": "Fix invoice rounding",
+        "jira_key": null,
+        "project": { "id": 9, "name": "Billing" },
+        "tracked_seconds_today": 0,
+        "tracked_seconds_all_time": 0,
+        "pinned_today": true,
+        "requested_by": { "id": 12, "name": "Sam Rivera", "avatar": null },
+        "calendar_event_id": null,
+        "timebox": null
+    }
 }
 ```
 
@@ -64,18 +64,18 @@ The task has the same shape as in [List tasks](/docs/api/list-tasks).
 
 ### Errors
 
-| Status | When                                                                                   |
-| ------ | -------------------------------------------------------------------------------------- |
-| `403`  | The caller is not a member of the organization.                                        |
-| `404`  | Unknown organization slug.                                                             |
-| `422`  | Validation failed. Field errors are keyed by body parameter name.                      |
+| Status | When                                                              |
+| ------ | ----------------------------------------------------------------- |
+| `403`  | The caller is not a member of the organization.                   |
+| `404`  | Unknown organization slug.                                        |
+| `422`  | Validation failed. Field errors are keyed by body parameter name. |
 
 ```json
 {
-  "message": "The selected project is not available.",
-  "errors": {
-    "project_id": ["The selected project is not available."]
-  }
+    "message": "The selected project is not available.",
+    "errors": {
+        "project_id": ["The selected project is not available."]
+    }
 }
 ```
 

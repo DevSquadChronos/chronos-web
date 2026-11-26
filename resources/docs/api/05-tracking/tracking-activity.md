@@ -11,8 +11,8 @@ Reports one activity sample: how active the mouse and keyboard were in the sampl
 
 `POST /api/organizations/{organization}/tracking/sessions/{clientSessionId}/activity`
 
-| Auth                                   | Rate limit     | Signature                                           |
-| -------------------------------------- | -------------- | --------------------------------------------------- |
+| Auth                                   | Rate limit     | Signature                                              |
+| -------------------------------------- | -------------- | ------------------------------------------------------ |
 | Bearer token, organization member only | `tracker-sync` | `X-Signature` headers, see the Tracking lifecycle page |
 
 > [!NOTE]
@@ -31,13 +31,13 @@ The caller must own the session. If the session does not exist yet, the request 
 
 ### Body (JSON)
 
-| Field                       | Type    | Required | Rules                                                                                        |
-| --------------------------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
-| `mouse_activity_percent`    | integer | yes      | 0 to 100.                                                                                    |
-| `keyboard_activity_percent` | integer | yes      | 0 to 100.                                                                                    |
-| `keystrokes`                | integer | no       | 0 to 1 000 000, may be `null`.                                                               |
-| `mouse_movements`           | integer | no       | 0 to 1 000 000, may be `null`.                                                               |
-| `meeting_app`               | string  | no       | `zoom`, `microsoft_teams`, `google_meet`, `slack_huddle`, `discord` or `other`; may be `null`. |
+| Field                       | Type    | Required | Rules                                                                                           |
+| --------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `mouse_activity_percent`    | integer | yes      | 0 to 100.                                                                                       |
+| `keyboard_activity_percent` | integer | yes      | 0 to 100.                                                                                       |
+| `keystrokes`                | integer | no       | 0 to 1 000 000, may be `null`.                                                                  |
+| `mouse_movements`           | integer | no       | 0 to 1 000 000, may be `null`.                                                                  |
+| `meeting_app`               | string  | no       | `zoom`, `microsoft_teams`, `google_meet`, `slack_huddle`, `discord` or `other`; may be `null`.  |
 | `captured_at`               | string  | yes      | Date with offset, format `Y-m-d\TH:i:sP`: `2026-09-04T13:05:00+00:00` or `…Z`. No milliseconds. |
 
 A second sample with the same `captured_at` for the same session is ignored, so retries are safe.
@@ -67,20 +67,22 @@ curl -X POST https://<your-chronos-domain>/api/organizations/acme/tracking/sessi
 
 ## Errors
 
-| Status | When                                                                              |
-| ------ | --------------------------------------------------------------------------------- |
-| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on.       |
-| `403`  | Not a member, or the session belongs to another user.                             |
-| `404`  | The session does not exist and the user has no pending upsert for it.             |
-| `422`  | A rule above failed.                                                              |
+| Status        | When                                                                         |
+| ------------- | ---------------------------------------------------------------------------- |
+| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on. |
+| `403`         | Not a member, or the session belongs to another user.                        |
+| `404`         | The session does not exist and the user has no pending upsert for it.        |
+| `422`         | A rule above failed.                                                         |
 
 Example `422`:
 
 ```json
 {
-  "message": "The mouse activity percent field must not be greater than 100.",
-  "errors": {
-    "mouse_activity_percent": ["The mouse activity percent field must not be greater than 100."]
-  }
+    "message": "The mouse activity percent field must not be greater than 100.",
+    "errors": {
+        "mouse_activity_percent": [
+            "The mouse activity percent field must not be greater than 100."
+        ]
+    }
 }
 ```

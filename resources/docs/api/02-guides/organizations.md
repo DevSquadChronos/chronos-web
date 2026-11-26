@@ -7,9 +7,9 @@ description: How the organization slug scopes desktop API requests and what memb
 
 Chronos is multi-tenant: projects, tasks and time entries live inside an organization. How a request picks its organization depends on the API group.
 
-| API group                | Organization comes from                                |
-| ------------------------ | ------------------------------------------------------ |
-| Desktop app API          | The `{organization}` slug in the URL path              |
+| API group                | Organization comes from                                 |
+| ------------------------ | ------------------------------------------------------- |
+| Desktop app API          | The `{organization}` slug in the URL path               |
 | External integration API | The organization that owns the API key, no path segment |
 
 ## The organization slug
@@ -35,15 +35,15 @@ curl https://<your-chronos-domain>/api/organizations \
 
 ```json
 {
-  "organizations": [
-    {
-      "id": 1,
-      "slug": "torp-mcdermott-and-orn-kpfp",
-      "name": "Torp, McDermott and Orn",
-      "role": "member",
-      "is_current": false
-    }
-  ]
+    "organizations": [
+        {
+            "id": 1,
+            "slug": "torp-mcdermott-and-orn-kpfp",
+            "name": "Torp, McDermott and Orn",
+            "role": "member",
+            "is_current": false
+        }
+    ]
 }
 ```
 
@@ -65,7 +65,7 @@ curl https://<your-chronos-domain>/api/organizations/does-not-exist/projects \
 
 ```json
 {
-  "message": ""
+    "message": ""
 }
 ```
 
@@ -75,7 +75,7 @@ If the organization exists but the caller is not an active member of it, the req
 
 ```json
 {
-  "message": "This action is unauthorized."
+    "message": "This action is unauthorized."
 }
 ```
 
@@ -90,10 +90,10 @@ Referencing a project or task the caller cannot use does not produce `403` or `4
 
 ```json
 {
-  "message": "The selected project is not available.",
-  "errors": {
-    "project_id": ["The selected project is not available."]
-  }
+    "message": "The selected project is not available.",
+    "errors": {
+        "project_id": ["The selected project is not available."]
+    }
 }
 ```
 

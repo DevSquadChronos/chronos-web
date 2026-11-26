@@ -37,16 +37,16 @@ curl "https://<your-chronos-domain>/api/organizations/acme/projects" \
 
 ```json
 {
-  "projects": [
-    { "id": 9, "name": "Billing" },
-    { "id": 4, "name": "Mobile app" }
-  ]
+    "projects": [
+        { "id": 9, "name": "Billing" },
+        { "id": 4, "name": "Mobile app" }
+    ]
 }
 ```
 
 ### Errors
 
-| Status | When                                                                                |
-| ------ | ----------------------------------------------------------------------------------- |
+| Status | When                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------- |
 | `403`  | The caller is not a member of the organization. Body: `{"message": "This action is unauthorized."}`. |
-| `404`  | Unknown organization slug. Body: `{"message": ""}`.                                 |
+| `404`  | Unknown organization slug. Body: `{"message": ""}`.                                                  |

@@ -35,19 +35,19 @@ curl https://<your-chronos-domain>/api/auth/me \
 
 ```json
 {
-  "member": {
-    "id": 7,
-    "email": "alex@example.com",
-    "name": "Alex Example",
-    "avatar": "https://example.com/avatars/alex.png"
-  },
-  "preferences": {
-    "track_reminder": {
-      "enabled": true,
-      "first_reminder_minutes": 5
+    "member": {
+        "id": 7,
+        "email": "alex@example.com",
+        "name": "Alex Example",
+        "avatar": "https://example.com/avatars/alex.png"
     },
-    "updated_at": "2026-11-20T09:30:00+00:00"
-  }
+    "preferences": {
+        "track_reminder": {
+            "enabled": true,
+            "first_reminder_minutes": 5
+        },
+        "updated_at": "2026-11-20T09:30:00+00:00"
+    }
 }
 ```
 
@@ -56,13 +56,13 @@ curl https://<your-chronos-domain>/api/auth/me \
 
 ## Errors
 
-| Status | When                                       |
-| ------ | ------------------------------------------ |
-| `401`  | The token is missing, invalid or revoked.  |
+| Status | When                                      |
+| ------ | ----------------------------------------- |
+| `401`  | The token is missing, invalid or revoked. |
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 

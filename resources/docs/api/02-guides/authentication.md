@@ -7,10 +7,10 @@ description: The two credential types, how the desktop app obtains an access tok
 
 Every request sends its credential as a bearer token in the `Authorization` header. Which credential you need depends on the API group.
 
-| Credential           | Used for                                                                  | How you get it                                  |
-| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
-| Organization API key | `/api/external/*`                                                         | Issued for your organization in the web app     |
-| Sanctum access token | `/api/auth/*`, `/api/calendar/*` and `/api/organizations/*` (desktop app) | The desktop token exchange described below      |
+| Credential           | Used for                                                                  | How you get it                              |
+| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------- |
+| Organization API key | `/api/external/*`                                                         | Issued for your organization in the web app |
+| Sanctum access token | `/api/auth/*`, `/api/calendar/*` and `/api/organizations/*` (desktop app) | The desktop token exchange described below  |
 
 ```text
 Authorization: Bearer <token-or-api-key>
@@ -29,7 +29,7 @@ curl https://<your-chronos-domain>/api/external/users \
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 
@@ -58,11 +58,11 @@ https://<your-chronos-domain>/auth/desktop/authorize
   &redirect_uri=dtt-app://auth/callback
 ```
 
-| Parameter               | Rule                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------- |
-| `state`                 | Required, up to 128 characters from `A-Z a-z 0-9 - . _ ~`. Echoed back unchanged.     |
-| `code_challenge`        | Required, exactly 43 characters from `A-Z a-z 0-9 - _`.                               |
-| `code_challenge_method` | Required, must be `S256`.                                                             |
+| Parameter               | Rule                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `state`                 | Required, up to 128 characters from `A-Z a-z 0-9 - . _ ~`. Echoed back unchanged.               |
+| `code_challenge`        | Required, exactly 43 characters from `A-Z a-z 0-9 - _`.                                         |
+| `code_challenge_method` | Required, must be `S256`.                                                                       |
 | `redirect_uri`          | Required, must equal the configured callback exactly. The default is `dtt-app://auth/callback`. |
 
 On success the page redirects the user to `redirect_uri?code=<code>&state=<state>`. Compare `state` with the value you sent before continuing.
@@ -83,24 +83,24 @@ curl -X POST https://<your-chronos-domain>/api/auth/desktop/token \
 
 ```json
 {
-  "token": "<plain-text-token>",
-  "member": {
-    "id": 1,
-    "email": "ora@example.com",
-    "name": "Ora Sporer",
-    "avatar": null
-  }
+    "token": "<plain-text-token>",
+    "member": {
+        "id": 1,
+        "email": "ora@example.com",
+        "name": "Ora Sporer",
+        "avatar": null
+    }
 }
 ```
 
 Store the token securely. It is shown only once.
 
-| Status | Body                                      | Meaning                                               |
-| ------ | ----------------------------------------- | ----------------------------------------------------- |
-| `400`  | `{"error": "invalid_or_expired_code"}`    | Unknown, expired or already used code                 |
-| `400`  | `{"error": "invalid_code_verifier"}`      | The verifier does not match the challenge             |
-| `422`  | Standard validation error                 | `code` or `code_verifier` missing or malformed        |
-| `429`  | `{"message": "Too Many Attempts."}`       | More than 10 attempts per minute from one IP address  |
+| Status | Body                                   | Meaning                                              |
+| ------ | -------------------------------------- | ---------------------------------------------------- |
+| `400`  | `{"error": "invalid_or_expired_code"}` | Unknown, expired or already used code                |
+| `400`  | `{"error": "invalid_code_verifier"}`   | The verifier does not match the challenge            |
+| `422`  | Standard validation error              | `code` or `code_verifier` missing or malformed       |
+| `429`  | `{"message": "Too Many Attempts."}`    | More than 10 attempts per minute from one IP address |
 
 > [!WARNING]
 > A well-formed but wrong `code_verifier` still **consumes** the code. Start again from step 2. A malformed verifier (wrong length or characters) is rejected with `422` before the code is touched, so that case can be retried.
@@ -123,19 +123,19 @@ curl https://<your-chronos-domain>/api/auth/me \
 
 ```json
 {
-  "member": {
-    "id": 1,
-    "email": "ora@example.com",
-    "name": "Ora Sporer",
-    "avatar": null
-  },
-  "preferences": {
-    "track_reminder": {
-      "enabled": false,
-      "first_reminder_minutes": 2
+    "member": {
+        "id": 1,
+        "email": "ora@example.com",
+        "name": "Ora Sporer",
+        "avatar": null
     },
-    "updated_at": null
-  }
+    "preferences": {
+        "track_reminder": {
+            "enabled": false,
+            "first_reminder_minutes": 2
+        },
+        "updated_at": null
+    }
 }
 ```
 
@@ -143,7 +143,7 @@ A missing, malformed, expired or revoked token returns `401`:
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 
@@ -167,32 +167,32 @@ Requests that submit tracking data (`/api/organizations/{organization}/tracking/
 
 1. Fetch your signing key with `GET /api/auth/signing-key`. The response is never cached.
 
-   ```json
-   {
-     "key_id": "01m8c2vp6ke1m2bzhxs9vdtkcx",
-     "key": "fZQgxHM1Du3ioWkpuVXKxqYEjRXTP4btWlFHw+YsYyc="
-   }
-   ```
+    ```json
+    {
+        "key_id": "01m8c2vp6ke1m2bzhxs9vdtkcx",
+        "key": "fZQgxHM1Du3ioWkpuVXKxqYEjRXTP4btWlFHw+YsYyc="
+    }
+    ```
 
-   `key` is 32 random bytes, base64 encoded. Decode it to get the HMAC secret.
+    `key` is 32 random bytes, base64 encoded. Decode it to get the HMAC secret.
 
 2. Build the string to sign, joined by newline characters:
 
-   ```text
-   v1
-   <HTTP METHOD>
-   <request path, without the query string>
-   <sha256 hex digest of the raw request body>
-   ```
+    ```text
+    v1
+    <HTTP METHOD>
+    <request path, without the query string>
+    <sha256 hex digest of the raw request body>
+    ```
 
-   For `multipart/form-data` uploads the last line is the SHA-256 of the form fields sorted by name as `name=value` lines, followed by one `<file field>_sha256=<hex digest of the file>` line per file, also sorted by name.
+    For `multipart/form-data` uploads the last line is the SHA-256 of the form fields sorted by name as `name=value` lines, followed by one `<file field>_sha256=<hex digest of the file>` line per file, also sorted by name.
 
 3. Send the signature and the key id:
 
-   ```text
-   X-Signature: v1=<hex hmac-sha256 of the string to sign>
-   X-Signature-Key-Id: <key_id>
-   ```
+    ```text
+    X-Signature: v1=<hex hmac-sha256 of the string to sign>
+    X-Signature-Key-Id: <key_id>
+    ```
 
 Failures are reported as `{"code": "..."}`: `signature_missing` and `signature_invalid` with status `400`, and `signature_key_outdated` with status `409`. On `409` fetch the signing key again and resend.
 

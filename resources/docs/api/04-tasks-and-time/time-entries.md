@@ -26,10 +26,10 @@ Requires a Sanctum access token and organization membership. Rate limited by the
 
 ### Query parameters
 
-| Name   | Type               | Required | Rules                                                      | Description                                      |
-| ------ | ------------------ | -------- | ---------------------------------------------------------- | ------------------------------------------------ |
-| `from` | ISO 8601 timestamp | yes      | `required`, instant with a time zone                       | Inclusive start of the window.                   |
-| `to`   | ISO 8601 timestamp | yes      | `required`, instant with a time zone, after `from`, span at most 45 days | Exclusive end of the window. |
+| Name   | Type               | Required | Rules                                                                    | Description                    |
+| ------ | ------------------ | -------- | ------------------------------------------------------------------------ | ------------------------------ |
+| `from` | ISO 8601 timestamp | yes      | `required`, instant with a time zone                                     | Inclusive start of the window. |
+| `to`   | ISO 8601 timestamp | yes      | `required`, instant with a time zone, after `from`, span at most 45 days | Exclusive end of the window.   |
 
 Accepted timestamp formats: `2026-09-04T13:00:00Z`, `2026-09-04T13:00:00.000Z`, `2026-09-04T13:00:00+02:00` and `2026-09-04T13:00:00.000+02:00`.
 
@@ -49,36 +49,36 @@ curl -G "https://<your-chronos-domain>/api/organizations/acme/time-entries" \
 
 ```json
 {
-  "entries": [
-    {
-      "id": 90311,
-      "started_at": "2026-09-01T13:02:11.000Z",
-      "ended_at": "2026-09-01T14:32:11.000Z",
-      "tracked_seconds": 5400,
-      "source": "tracked",
-      "project": { "id": 9, "name": "Billing" },
-      "task": { "id": 412, "title": "Fix invoice rounding" }
-    },
-    {
-      "id": 90340,
-      "started_at": "2026-09-02T09:00:00.000Z",
-      "ended_at": null,
-      "tracked_seconds": 1800,
-      "source": "manual",
-      "project": null,
-      "task": null
-    }
-  ]
+    "entries": [
+        {
+            "id": 90311,
+            "started_at": "2026-09-01T13:02:11.000Z",
+            "ended_at": "2026-09-01T14:32:11.000Z",
+            "tracked_seconds": 5400,
+            "source": "tracked",
+            "project": { "id": 9, "name": "Billing" },
+            "task": { "id": 412, "title": "Fix invoice rounding" }
+        },
+        {
+            "id": 90340,
+            "started_at": "2026-09-02T09:00:00.000Z",
+            "ended_at": null,
+            "tracked_seconds": 1800,
+            "source": "manual",
+            "project": null,
+            "task": null
+        }
+    ]
 }
 ```
 
-| Field        | Type           | Description                                                                |
-| ------------ | -------------- | -------------------------------------------------------------------------- |
-| `started_at` | string         | UTC timestamp with milliseconds.                                           |
-| `ended_at`   | string or null | UTC timestamp with milliseconds, `null` when the entry has no end.         |
-| `source`     | string         | One of `tracked`, `manual`, `pto`.                                         |
-| `project`    | object or null | `id` and `name`, `null` when the entry has no project.                     |
-| `task`       | object or null | `id` and `title`, `null` when the entry has no task.                       |
+| Field        | Type           | Description                                                        |
+| ------------ | -------------- | ------------------------------------------------------------------ |
+| `started_at` | string         | UTC timestamp with milliseconds.                                   |
+| `ended_at`   | string or null | UTC timestamp with milliseconds, `null` when the entry has no end. |
+| `source`     | string         | One of `tracked`, `manual`, `pto`.                                 |
+| `project`    | object or null | `id` and `name`, `null` when the entry has no project.             |
+| `task`       | object or null | `id` and `title`, `null` when the entry has no task.               |
 
 ### Errors
 
@@ -90,10 +90,12 @@ curl -G "https://<your-chronos-domain>/api/organizations/acme/time-entries" \
 
 ```json
 {
-  "message": "The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z.",
-  "errors": {
-    "to": ["The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."]
-  }
+    "message": "The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z.",
+    "errors": {
+        "to": [
+            "The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."
+        ]
+    }
 }
 ```
 

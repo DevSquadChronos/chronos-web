@@ -11,8 +11,8 @@ Reports a chunk of elapsed tracking time for a session. The server adds `elapsed
 
 `PATCH /api/organizations/{organization}/tracking/sessions/{clientSessionId}/time`
 
-| Auth                                   | Rate limit     | Signature                                           |
-| -------------------------------------- | -------------- | --------------------------------------------------- |
+| Auth                                   | Rate limit     | Signature                                              |
+| -------------------------------------- | -------------- | ------------------------------------------------------ |
 | Bearer token, organization member only | `tracker-sync` | `X-Signature` headers, see the Tracking lifecycle page |
 
 > [!NOTE]
@@ -31,9 +31,9 @@ The caller must own the session. If the session does not exist yet, the request 
 
 ### Body (JSON)
 
-| Field         | Type    | Required | Rules                                                                                 |
-| ------------- | ------- | -------- | ------------------------------------------------------------------------------------- |
-| `elapsed_ms`  | integer | yes      | 1 to 90 000 (at most 90 seconds per report).                                          |
+| Field         | Type    | Required | Rules                                                                                           |
+| ------------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `elapsed_ms`  | integer | yes      | 1 to 90 000 (at most 90 seconds per report).                                                    |
 | `captured_at` | string  | yes      | Date with offset, format `Y-m-d\TH:i:sP`: `2026-09-04T13:01:00+00:00` or `…Z`. No milliseconds. |
 
 > [!WARNING]
@@ -57,20 +57,20 @@ curl -X PATCH https://<your-chronos-domain>/api/organizations/acme/tracking/sess
 
 ## Errors
 
-| Status | When                                                                              |
-| ------ | --------------------------------------------------------------------------------- |
-| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on.       |
-| `403`  | Not a member, or the session belongs to another user.                             |
-| `404`  | The session does not exist and the user has no pending upsert for it.             |
-| `422`  | A rule above failed.                                                              |
+| Status        | When                                                                         |
+| ------------- | ---------------------------------------------------------------------------- |
+| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on. |
+| `403`         | Not a member, or the session belongs to another user.                        |
+| `404`         | The session does not exist and the user has no pending upsert for it.        |
+| `422`         | A rule above failed.                                                         |
 
 Example `422`:
 
 ```json
 {
-  "message": "The elapsed ms field must not be greater than 90000.",
-  "errors": {
-    "elapsed_ms": ["The elapsed ms field must not be greater than 90000."]
-  }
+    "message": "The elapsed ms field must not be greater than 90000.",
+    "errors": {
+        "elapsed_ms": ["The elapsed ms field must not be greater than 90000."]
+    }
 }
 ```

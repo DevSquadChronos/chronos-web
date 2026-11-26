@@ -23,10 +23,10 @@ Requires a Sanctum access token and organization membership. Rate limited by the
 
 ### Query parameters
 
-| Name   | Type               | Required                 | Rules                                                                        | Description                                                       |
-| ------ | ------------------ | ------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `from` | ISO 8601 timestamp | when `to` is sent        | nullable, `required_with:to`, instant with a time zone                       | Start of the window `tracked_seconds_today` is measured over.     |
-| `to`   | ISO 8601 timestamp | when `from` is sent      | nullable, `required_with:from`, instant with a time zone, after `from`, span at most 48 hours | End of the window.                                                |
+| Name   | Type               | Required            | Rules                                                                                         | Description                                                   |
+| ------ | ------------------ | ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `from` | ISO 8601 timestamp | when `to` is sent   | nullable, `required_with:to`, instant with a time zone                                        | Start of the window `tracked_seconds_today` is measured over. |
+| `to`   | ISO 8601 timestamp | when `from` is sent | nullable, `required_with:from`, instant with a time zone, after `from`, span at most 48 hours | End of the window.                                            |
 
 Accepted timestamp formats: `2026-09-04T13:00:00Z`, `2026-09-04T13:00:00.000Z`, `2026-09-04T13:00:00+02:00` and `2026-09-04T13:00:00.000+02:00`.
 
@@ -49,55 +49,59 @@ curl -G "https://<your-chronos-domain>/api/organizations/acme/tasks" \
 
 ```json
 {
-  "tasks": [
-    {
-      "id": 412,
-      "title": "Fix invoice rounding",
-      "jira_key": "ACME-87",
-      "project": { "id": 9, "name": "Billing" },
-      "tracked_seconds_today": 5400,
-      "tracked_seconds_all_time": 28800,
-      "pinned_today": true,
-      "requested_by": { "id": 31, "name": "Dana Whitfield", "avatar": null },
-      "calendar_event_id": null,
-      "timebox": {
-        "task_id": 412,
-        "limit_seconds": 7200,
-        "counts": "today",
-        "on_limit": "notify_and_pause",
-        "pauses_timer": true,
-        "warn_before_limit": true,
-        "warning_sent": false,
-        "limit_sent": false,
-        "tracked_seconds": 5400,
-        "remaining_seconds": 1800
-      }
-    },
-    {
-      "id": 413,
-      "title": "Write release notes",
-      "jira_key": null,
-      "project": { "id": 9, "name": "Billing" },
-      "tracked_seconds_today": 0,
-      "tracked_seconds_all_time": 0,
-      "pinned_today": false,
-      "requested_by": null,
-      "calendar_event_id": null,
-      "timebox": null
-    }
-  ]
+    "tasks": [
+        {
+            "id": 412,
+            "title": "Fix invoice rounding",
+            "jira_key": "ACME-87",
+            "project": { "id": 9, "name": "Billing" },
+            "tracked_seconds_today": 5400,
+            "tracked_seconds_all_time": 28800,
+            "pinned_today": true,
+            "requested_by": {
+                "id": 31,
+                "name": "Dana Whitfield",
+                "avatar": null
+            },
+            "calendar_event_id": null,
+            "timebox": {
+                "task_id": 412,
+                "limit_seconds": 7200,
+                "counts": "today",
+                "on_limit": "notify_and_pause",
+                "pauses_timer": true,
+                "warn_before_limit": true,
+                "warning_sent": false,
+                "limit_sent": false,
+                "tracked_seconds": 5400,
+                "remaining_seconds": 1800
+            }
+        },
+        {
+            "id": 413,
+            "title": "Write release notes",
+            "jira_key": null,
+            "project": { "id": 9, "name": "Billing" },
+            "tracked_seconds_today": 0,
+            "tracked_seconds_all_time": 0,
+            "pinned_today": false,
+            "requested_by": null,
+            "calendar_event_id": null,
+            "timebox": null
+        }
+    ]
 }
 ```
 
-| Field                      | Type           | Description                                                                                          |
-| -------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `jira_key`                 | string or null | Jira issue key, only for tasks imported from Jira.                                                   |
-| `pinned_today`             | boolean        | Whether the caller pinned the task for their current calendar day, in the timezone of their profile. |
-| `requested_by`             | object or null | `id`, `name` and `avatar` of the member who requested the task.                                      |
-| `calendar_event_id`        | string or null | Google Calendar event the task was created from.                                                     |
-| `timebox`                  | object or null | The caller's own timebox. See [Timeboxes](/docs/api/timeboxes) for the base fields.                  |
-| `timebox.tracked_seconds`  | integer or null | Time counted toward the limit: today's time for `counts: today`, all-time for `counts: all_time`.   |
-| `timebox.remaining_seconds`| integer or null | `limit_seconds - tracked_seconds`. Negative once the limit is exceeded.                              |
+| Field                       | Type            | Description                                                                                          |
+| --------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `jira_key`                  | string or null  | Jira issue key, only for tasks imported from Jira.                                                   |
+| `pinned_today`              | boolean         | Whether the caller pinned the task for their current calendar day, in the timezone of their profile. |
+| `requested_by`              | object or null  | `id`, `name` and `avatar` of the member who requested the task.                                      |
+| `calendar_event_id`         | string or null  | Google Calendar event the task was created from.                                                     |
+| `timebox`                   | object or null  | The caller's own timebox. See [Timeboxes](/docs/api/timeboxes) for the base fields.                  |
+| `timebox.tracked_seconds`   | integer or null | Time counted toward the limit: today's time for `counts: today`, all-time for `counts: all_time`.    |
+| `timebox.remaining_seconds` | integer or null | `limit_seconds - tracked_seconds`. Negative once the limit is exceeded.                              |
 
 ### Errors
 
@@ -109,10 +113,10 @@ curl -G "https://<your-chronos-domain>/api/organizations/acme/tasks" \
 
 ```json
 {
-  "message": "The window cannot span more than 48 hours.",
-  "errors": {
-    "to": ["The window cannot span more than 48 hours."]
-  }
+    "message": "The window cannot span more than 48 hours.",
+    "errors": {
+        "to": ["The window cannot span more than 48 hours."]
+    }
 }
 ```
 

@@ -11,8 +11,8 @@ Reports how long the user spent in each application or website during one captur
 
 `POST /api/organizations/{organization}/tracking/sessions/{clientSessionId}/app-usage`
 
-| Auth                                   | Rate limit     | Signature                                           |
-| -------------------------------------- | -------------- | --------------------------------------------------- |
+| Auth                                   | Rate limit     | Signature                                              |
+| -------------------------------------- | -------------- | ------------------------------------------------------ |
 | Bearer token, organization member only | `tracker-sync` | `X-Signature` headers, see the Tracking lifecycle page |
 
 > [!NOTE]
@@ -31,13 +31,13 @@ The caller must own the session. If the session does not exist yet, the request 
 
 ### Body (JSON)
 
-| Field                  | Type    | Required | Rules                                                                                 |
-| ---------------------- | ------- | -------- | ------------------------------------------------------------------------------------- |
+| Field                  | Type    | Required | Rules                                                                                           |
+| ---------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
 | `captured_at`          | string  | yes      | Date with offset, format `Y-m-d\TH:i:sP`: `2026-09-04T13:05:00+00:00` or `…Z`. No milliseconds. |
-| `entries`              | array   | yes      | 1 to 50 entries.                                                                      |
-| `entries.*.kind`       | string  | yes      | `application` or `website`.                                                           |
-| `entries.*.identifier` | string  | yes      | Up to 255 characters. Trimmed and lowercased by the server before validation.         |
-| `entries.*.seconds`    | integer | yes      | 1 to 3600.                                                                            |
+| `entries`              | array   | yes      | 1 to 50 entries.                                                                                |
+| `entries.*.kind`       | string  | yes      | `application` or `website`.                                                                     |
+| `entries.*.identifier` | string  | yes      | Up to 255 characters. Trimmed and lowercased by the server before validation.                   |
+| `entries.*.seconds`    | integer | yes      | 1 to 3600.                                                                                      |
 
 Extra rules, checked after the field rules pass:
 
@@ -68,21 +68,23 @@ curl -X POST https://<your-chronos-domain>/api/organizations/acme/tracking/sessi
 
 ## Errors
 
-| Status | When                                                                              |
-| ------ | --------------------------------------------------------------------------------- |
-| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on.       |
-| `403`  | Not a member, or the session belongs to another user.                             |
-| `404`  | The session does not exist and the user has no pending upsert for it.             |
-| `422`  | A rule above failed.                                                              |
+| Status        | When                                                                         |
+| ------------- | ---------------------------------------------------------------------------- |
+| `400` / `409` | Signature headers missing, invalid or outdated, only when enforcement is on. |
+| `403`         | Not a member, or the session belongs to another user.                        |
+| `404`         | The session does not exist and the user has no pending upsert for it.        |
+| `422`         | A rule above failed.                                                         |
 
 Example `422`:
 
 ```json
 {
-  "message": "A site must be a bare domain, without scheme, port, path, query or credentials.",
-  "errors": {
-    "entries.1.identifier": ["A site must be a bare domain, without scheme, port, path, query or credentials."]
-  }
+    "message": "A site must be a bare domain, without scheme, port, path, query or credentials.",
+    "errors": {
+        "entries.1.identifier": [
+            "A site must be a bare domain, without scheme, port, path, query or credentials."
+        ]
+    }
 }
 ```
 

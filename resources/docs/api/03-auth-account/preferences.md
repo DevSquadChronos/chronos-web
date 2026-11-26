@@ -9,23 +9,23 @@ Preferences belong to the member, not to an organization. `GET` reads them and `
 
 ## Endpoint
 
-| Property       | Value                                          |
-| -------------- | ---------------------------------------------- |
-| Methods        | `GET`, `PATCH`                                 |
-| Path           | `/api/auth/preferences`                        |
+| Property       | Value                                                      |
+| -------------- | ---------------------------------------------------------- |
+| Methods        | `GET`, `PATCH`                                             |
+| Path           | `/api/auth/preferences`                                    |
 | Route names    | `api.auth.preferences.show`, `api.auth.preferences.update` |
-| Authentication | Sanctum access token (`Authorization: Bearer`) |
-| Rate limit     | `api`: 60 requests per minute per member       |
+| Authentication | Sanctum access token (`Authorization: Bearer`)             |
+| Rate limit     | `api`: 60 requests per minute per member                   |
 
 ## Parameters
 
 `GET` takes no parameters. `PATCH` takes a JSON body:
 
-| Name                                    | In   | Type    | Required | Rules                                                                 |
-| --------------------------------------- | ---- | ------- | -------- | --------------------------------------------------------------------- |
-| `track_reminder`                        | body | object  | yes      | `required`, `array`. Only the keys `enabled` and `first_reminder_minutes` are allowed. |
+| Name                                    | In   | Type    | Required | Rules                                                                                     |
+| --------------------------------------- | ---- | ------- | -------- | ----------------------------------------------------------------------------------------- |
+| `track_reminder`                        | body | object  | yes      | `required`, `array`. Only the keys `enabled` and `first_reminder_minutes` are allowed.    |
 | `track_reminder.enabled`                | body | boolean | no       | When present: required, strict boolean. Only JSON `true` or `false`, not `1` or `"true"`. |
-| `track_reminder.first_reminder_minutes` | body | integer | no       | When present: required, strict integer between 1 and 120. Not a numeric string. |
+| `track_reminder.first_reminder_minutes` | body | integer | no       | When present: required, strict integer between 1 and 120. Not a numeric string.           |
 
 ## Request
 
@@ -58,11 +58,11 @@ curl -X PATCH https://<your-chronos-domain>/api/auth/preferences \
 
 ```json
 {
-  "track_reminder": {
-    "enabled": true,
-    "first_reminder_minutes": 5
-  },
-  "updated_at": "2026-11-20T09:30:00+00:00"
+    "track_reminder": {
+        "enabled": true,
+        "first_reminder_minutes": 5
+    },
+    "updated_at": "2026-11-20T09:30:00+00:00"
 }
 ```
 
@@ -71,31 +71,29 @@ curl -X PATCH https://<your-chronos-domain>/api/auth/preferences \
 
 ## Errors
 
-| Status | When                                                                                  |
-| ------ | ------------------------------------------------------------------------------------- |
-| `401`  | The token is missing, invalid or revoked.                                             |
+| Status | When                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------- |
+| `401`  | The token is missing, invalid or revoked.                                                                 |
 | `422`  | `PATCH` body is invalid: `track_reminder` missing, an unknown key, or a value of the wrong type or range. |
-| `429`  | More than 60 requests in a minute.                                                    |
+| `429`  | More than 60 requests in a minute.                                                                        |
 
 ```json
 {
-  "message": "The track reminder field is required.",
-  "errors": {
-    "track_reminder": [
-      "The track reminder field is required."
-    ]
-  }
+    "message": "The track reminder field is required.",
+    "errors": {
+        "track_reminder": ["The track reminder field is required."]
+    }
 }
 ```
 
 ```json
 {
-  "message": "The track reminder.first reminder minutes field must be between 1 and 120.",
-  "errors": {
-    "track_reminder.first_reminder_minutes": [
-      "The track reminder.first reminder minutes field must be between 1 and 120."
-    ]
-  }
+    "message": "The track reminder.first reminder minutes field must be between 1 and 120.",
+    "errors": {
+        "track_reminder.first_reminder_minutes": [
+            "The track reminder.first reminder minutes field must be between 1 and 120."
+        ]
+    }
 }
 ```
 

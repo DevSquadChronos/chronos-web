@@ -9,17 +9,17 @@ Every response under `/api` is JSON, even for errors and even if you forget the 
 
 ## Status codes
 
-| Status | Meaning                                  | Body                                                  |
-| ------ | ---------------------------------------- | ----------------------------------------------------- |
-| `400`  | Rejected token exchange or signature     | `{"error": "..."}` or `{"code": "..."}`               |
-| `401`  | Missing, invalid or expired credential   | `{"message": "Unauthenticated."}`                     |
-| `403`  | Authenticated but not allowed            | `{"message": "This action is unauthorized."}`         |
-| `404`  | Unknown route or unknown organization    | `{"message": "..."}`                                  |
-| `405`  | Wrong HTTP method for the route          | `{"message": "..."}`                                  |
-| `409`  | Outdated signing key                     | `{"code": "signature_key_outdated"}`                  |
-| `422`  | Validation failed                        | `{"message": "...", "errors": {...}}`                 |
-| `429`  | Rate limit exceeded                      | `{"message": "Too Many Attempts."}`                   |
-| `500`  | Unexpected server error                  | `{"message": "Server Error"}`                         |
+| Status | Meaning                                | Body                                          |
+| ------ | -------------------------------------- | --------------------------------------------- |
+| `400`  | Rejected token exchange or signature   | `{"error": "..."}` or `{"code": "..."}`       |
+| `401`  | Missing, invalid or expired credential | `{"message": "Unauthenticated."}`             |
+| `403`  | Authenticated but not allowed          | `{"message": "This action is unauthorized."}` |
+| `404`  | Unknown route or unknown organization  | `{"message": "..."}`                          |
+| `405`  | Wrong HTTP method for the route        | `{"message": "..."}`                          |
+| `409`  | Outdated signing key                   | `{"code": "signature_key_outdated"}`          |
+| `422`  | Validation failed                      | `{"message": "...", "errors": {...}}`         |
+| `429`  | Rate limit exceeded                    | `{"message": "Too Many Attempts."}`           |
+| `500`  | Unexpected server error                | `{"message": "Server Error"}`                 |
 
 > [!WARNING]
 > Three body shapes exist: `message` (most errors), `error` (desktop token exchange) and `code` (payload signatures). Do not assume every error has a `message` key.
@@ -30,7 +30,7 @@ Returned for a missing, unknown, expired or revoked token, and for an unknown ex
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 
@@ -40,7 +40,7 @@ The credential is valid but the caller may not act on this resource, for example
 
 ```json
 {
-  "message": "This action is unauthorized."
+    "message": "This action is unauthorized."
 }
 ```
 
@@ -50,7 +50,7 @@ An unknown route names the path:
 
 ```json
 {
-  "message": "The route api/nothing-here could not be found."
+    "message": "The route api/nothing-here could not be found."
 }
 ```
 
@@ -58,7 +58,7 @@ An unknown organization slug returns an empty message instead:
 
 ```json
 {
-  "message": ""
+    "message": ""
 }
 ```
 
@@ -66,7 +66,7 @@ A known path with the wrong method lists the supported ones:
 
 ```json
 {
-  "message": "The DELETE method is not supported for route api/organizations. Supported methods: GET, HEAD."
+    "message": "The DELETE method is not supported for route api/organizations. Supported methods: GET, HEAD."
 }
 ```
 
@@ -86,11 +86,11 @@ curl -X POST https://<your-chronos-domain>/api/organizations/<slug>/tasks \
 
 ```json
 {
-  "message": "The title field is required. (and 1 more error)",
-  "errors": {
-    "title": ["The title field is required."],
-    "project_id": ["The project id field is required."]
-  }
+    "message": "The title field is required. (and 1 more error)",
+    "errors": {
+        "title": ["The title field is required."],
+        "project_id": ["The project id field is required."]
+    }
 }
 ```
 
@@ -98,10 +98,10 @@ A rule that depends on other data fails on the field it concerns:
 
 ```json
 {
-  "message": "The selected project is not available.",
-  "errors": {
-    "project_id": ["The selected project is not available."]
-  }
+    "message": "The selected project is not available.",
+    "errors": {
+        "project_id": ["The selected project is not available."]
+    }
 }
 ```
 
@@ -109,12 +109,12 @@ Submitting a tracking session whose period ends before it starts reports the fai
 
 ```json
 {
-  "message": "The selected task is not available in this organization. (and 2 more errors)",
-  "errors": {
-    "task_id": ["The selected task is not available in this organization."],
-    "periods.0.ended_at": ["A period cannot end before it started."],
-    "periods": ["A running session must have an open period."]
-  }
+    "message": "The selected task is not available in this organization. (and 2 more errors)",
+    "errors": {
+        "task_id": ["The selected task is not available in this organization."],
+        "periods.0.ended_at": ["A period cannot end before it started."],
+        "periods": ["A running session must have an open period."]
+    }
 }
 ```
 
@@ -122,11 +122,15 @@ Timestamps that are not ISO 8601 instants with a time zone fail with this messag
 
 ```json
 {
-  "message": "The from must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z. (and 1 more error)",
-  "errors": {
-    "from": ["The from must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."],
-    "to": ["The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."]
-  }
+    "message": "The from must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z. (and 1 more error)",
+    "errors": {
+        "from": [
+            "The from must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."
+        ],
+        "to": [
+            "The to must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z."
+        ]
+    }
 }
 ```
 
@@ -137,7 +141,7 @@ Timestamps that are not ISO 8601 instants with a time zone fail with this messag
 
 ```json
 {
-  "message": "Too Many Attempts."
+    "message": "Too Many Attempts."
 }
 ```
 
@@ -147,7 +151,7 @@ The response carries `Retry-After` and `X-RateLimit-*` headers. See [Rate limiti
 
 ```json
 {
-  "message": "Server Error"
+    "message": "Server Error"
 }
 ```
 

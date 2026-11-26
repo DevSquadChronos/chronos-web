@@ -9,12 +9,12 @@ Returns every organization the signed-in member is an active member of, with the
 
 ## Endpoint
 
-| Property       | Value                                                                  |
-| -------------- | ---------------------------------------------------------------------- |
-| Method         | `GET`                                                                  |
-| Path           | `/api/organizations`                                                   |
-| Route name     | `api.organizations.index`                                              |
-| Authentication | Sanctum access token (`Authorization: Bearer`)                         |
+| Property       | Value                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Method         | `GET`                                                                                            |
+| Path           | `/api/organizations`                                                                             |
+| Route name     | `api.organizations.index`                                                                        |
+| Authentication | Sanctum access token (`Authorization: Bearer`)                                                   |
 | Rate limit     | `tracker-read`: 120 requests per minute per member by default (set by `DTT_APP_READ_RATE_LIMIT`) |
 
 ## Parameters
@@ -35,45 +35,45 @@ curl https://<your-chronos-domain>/api/organizations \
 
 ```json
 {
-  "organizations": [
-    {
-      "id": 3,
-      "slug": "acme-co",
-      "name": "Acme Co",
-      "role": "owner",
-      "is_current": true
-    },
-    {
-      "id": 9,
-      "slug": "globex",
-      "name": "Globex",
-      "role": "member",
-      "is_current": false
-    }
-  ]
+    "organizations": [
+        {
+            "id": 3,
+            "slug": "acme-co",
+            "name": "Acme Co",
+            "role": "owner",
+            "is_current": true
+        },
+        {
+            "id": 9,
+            "slug": "globex",
+            "name": "Globex",
+            "role": "member",
+            "is_current": false
+        }
+    ]
 }
 ```
 
-| Field        | Type            | Notes                                                                       |
-| ------------ | --------------- | --------------------------------------------------------------------------- |
-| `id`         | integer         | Organization id.                                                            |
-| `slug`       | string          | Use it as `{organization}` in organization-scoped paths.                    |
-| `name`       | string          | Display name.                                                               |
-| `role`       | string or null  | The member's role slug: `owner`, `admin`, `manager`, `member`, or the slug of a custom role. |
-| `is_current` | boolean         | `true` for the organization the member last selected in the web app.        |
+| Field        | Type           | Notes                                                                                        |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------- |
+| `id`         | integer        | Organization id.                                                                             |
+| `slug`       | string         | Use it as `{organization}` in organization-scoped paths.                                     |
+| `name`       | string         | Display name.                                                                                |
+| `role`       | string or null | The member's role slug: `owner`, `admin`, `manager`, `member`, or the slug of a custom role. |
+| `is_current` | boolean        | `true` for the organization the member last selected in the web app.                         |
 
 Organizations are sorted by `name`. Memberships that were deactivated are left out. A member with no active membership gets `"organizations": []`.
 
 ## Errors
 
-| Status | When                                       |
-| ------ | ------------------------------------------ |
-| `401`  | The token is missing, invalid or revoked.  |
-| `429`  | Over the `tracker-read` limit.             |
+| Status | When                                      |
+| ------ | ----------------------------------------- |
+| `401`  | The token is missing, invalid or revoked. |
+| `429`  | Over the `tracker-read` limit.            |
 
 ```json
 {
-  "message": "Unauthenticated."
+    "message": "Unauthenticated."
 }
 ```
 

@@ -12,14 +12,14 @@ The tracker endpoints let a client report work as it happens: one **tracking ses
 
 ## Endpoints at a glance
 
-| Endpoint                                              | Purpose                                      | Limiter        | Response |
-| ----------------------------------------------------- | -------------------------------------------- | -------------- | -------- |
-| `GET tracking/sessions/active`                        | Read the caller's latest session             | `tracker-read` | `200`    |
-| `POST tracking/sessions`                              | Create or replace a session (upsert)         | `tracker-sync` | `202`    |
-| `POST tracking/sessions/{clientSessionId}/screenshots` | Upload one screenshot (multipart)            | `tracker-sync` | `202`    |
-| `POST tracking/sessions/{clientSessionId}/activity`   | Report one activity sample                   | `tracker-sync` | `202`    |
-| `POST tracking/sessions/{clientSessionId}/app-usage`  | Report time spent in apps and sites          | `tracker-sync` | `202`    |
-| `PATCH tracking/sessions/{clientSessionId}/time`      | Report elapsed time since the last report    | `tracker-sync` | `202`    |
+| Endpoint                                               | Purpose                                   | Limiter        | Response |
+| ------------------------------------------------------ | ----------------------------------------- | -------------- | -------- |
+| `GET tracking/sessions/active`                         | Read the caller's latest session          | `tracker-read` | `200`    |
+| `POST tracking/sessions`                               | Create or replace a session (upsert)      | `tracker-sync` | `202`    |
+| `POST tracking/sessions/{clientSessionId}/screenshots` | Upload one screenshot (multipart)         | `tracker-sync` | `202`    |
+| `POST tracking/sessions/{clientSessionId}/activity`    | Report one activity sample                | `tracker-sync` | `202`    |
+| `POST tracking/sessions/{clientSessionId}/app-usage`   | Report time spent in apps and sites       | `tracker-sync` | `202`    |
+| `PATCH tracking/sessions/{clientSessionId}/time`       | Report elapsed time since the last report | `tracker-sync` | `202`    |
 
 The device and security event endpoints (USB devices, Git remotes, suspicious activity) are independent of sessions; see their own pages at the end of this section.
 
@@ -34,12 +34,12 @@ The device and security event endpoints (USB devices, Git remotes, suspicious ac
 
 The client generates every identifier, so any request can be retried safely after a network failure.
 
-| Identifier          | Where                                      | Retry behavior                                                                                       |
-| ------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `client_session_id` | Session upsert body, `{clientSessionId}`   | A session is keyed by this UUID and the user. Re-sending replaces its state; no duplicate is created. |
-| `client_id`         | Screenshot body                            | Re-uploading the same `client_id` updates the existing screenshot instead of adding another one.      |
-| `captured_at`       | Activity body                              | A second activity sample with the same `captured_at` for the session is ignored.                      |
-| `client_event_id`   | USB, Git remote and suspicious activity    | Replaying an id never records a second event.                                                         |
+| Identifier          | Where                                    | Retry behavior                                                                                        |
+| ------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `client_session_id` | Session upsert body, `{clientSessionId}` | A session is keyed by this UUID and the user. Re-sending replaces its state; no duplicate is created. |
+| `client_id`         | Screenshot body                          | Re-uploading the same `client_id` updates the existing screenshot instead of adding another one.      |
+| `captured_at`       | Activity body                            | A second activity sample with the same `captured_at` for the session is ignored.                      |
+| `client_event_id`   | USB, Git remote and suspicious activity  | Replaying an id never records a second event.                                                         |
 
 A session that already exists for another user is rejected with `403`.
 
@@ -57,10 +57,10 @@ A child request for a session that neither exists nor has a pending upsert from 
 
 The session endpoints (`POST tracking/sessions`, its screenshots, activity and app usage children, and `PATCH …/time`) go through a payload signature check. The check only rejects requests when the deployment enforces it, but clients should **always send the headers**.
 
-| Header               | Value                                                          |
-| -------------------- | -------------------------------------------------------------- |
+| Header               | Value                                                               |
+| -------------------- | ------------------------------------------------------------------- |
 | `X-Signature`        | `v1=` followed by the lowercase hex HMAC-SHA256 of the string below |
-| `X-Signature-Key-Id` | The `key_id` returned by `GET /api/auth/signing-key`           |
+| `X-Signature-Key-Id` | The `key_id` returned by `GET /api/auth/signing-key`                |
 
 The HMAC key is the base64-decoded `key` from the same response. The signed string is four lines joined by `\n`:
 
@@ -93,11 +93,11 @@ curl -X PATCH "https://<your-chronos-domain>$PATH_ONLY" \
 
 When enforcement is on, failures answer with a JSON body carrying a `code`:
 
-| Status | `code`                   | Meaning                                                                   |
-| ------ | ------------------------ | ------------------------------------------------------------------------- |
-| `400`  | `signature_missing`      | No `X-Signature` header.                                                  |
-| `409`  | `signature_key_outdated` | The key id is missing or no longer current. Fetch the signing key again.  |
-| `400`  | `signature_invalid`      | The signature does not match the request.                                 |
+| Status | `code`                   | Meaning                                                                  |
+| ------ | ------------------------ | ------------------------------------------------------------------------ |
+| `400`  | `signature_missing`      | No `X-Signature` header.                                                 |
+| `409`  | `signature_key_outdated` | The key id is missing or no longer current. Fetch the signing key again. |
+| `400`  | `signature_invalid`      | The signature does not match the request.                                |
 
 ## Device and security events
 

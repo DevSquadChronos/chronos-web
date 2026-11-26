@@ -9,13 +9,13 @@ Requests are counted per minute against a named limit. Going over the limit answ
 
 ## Limits
 
-| Limit          | Default            | Counted per                  | Applies to                                                                                       |
-| -------------- | ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `desktop-token`| 10 per minute      | IP address                   | Desktop token exchange                                                                           |
-| `api`          | 60 per minute      | User, or IP if unauthenticated | Signing key and preferences endpoints                                                          |
-| `tracker-read` | 120 per minute     | User, or IP if unauthenticated | Desktop read endpoints: organization list, calendar events, tasks, projects, time summary, time entries, active session, monitoring settings |
-| `tracker-sync` | 300 per minute     | User, or IP if unauthenticated | Desktop write endpoints: tasks, pins, timeboxes, tracking sessions and their uploads, USB, git and suspicious activity events |
-| `external-api` | 600 per minute     | API key **and** IP address   | Every `/api/external/*` endpoint                                                                 |
+| Limit           | Default        | Counted per                    | Applies to                                                                                                                                   |
+| --------------- | -------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `desktop-token` | 10 per minute  | IP address                     | Desktop token exchange                                                                                                                       |
+| `api`           | 60 per minute  | User, or IP if unauthenticated | Signing key and preferences endpoints                                                                                                        |
+| `tracker-read`  | 120 per minute | User, or IP if unauthenticated | Desktop read endpoints: organization list, calendar events, tasks, projects, time summary, time entries, active session, monitoring settings |
+| `tracker-sync`  | 300 per minute | User, or IP if unauthenticated | Desktop write endpoints: tasks, pins, timeboxes, tracking sessions and their uploads, USB, git and suspicious activity events                |
+| `external-api`  | 600 per minute | API key **and** IP address     | Every `/api/external/*` endpoint                                                                                                             |
 
 `tracker-read` (`DTT_APP_READ_RATE_LIMIT`), `tracker-sync` (`DTT_APP_SYNC_RATE_LIMIT`) and `external-api` (`EXTERNAL_API_RATE_LIMIT`) are configurable on self-hosted installs.
 
@@ -31,17 +31,17 @@ Requests are counted per minute against a named limit. Going over the limit answ
 
 Every response from a rate limited endpoint reports the state of the limit:
 
-| Header                  | Meaning                                         |
-| ----------------------- | ----------------------------------------------- |
-| `X-RateLimit-Limit`     | Requests allowed in the window                  |
-| `X-RateLimit-Remaining` | Requests left in the current window             |
+| Header                  | Meaning                             |
+| ----------------------- | ----------------------------------- |
+| `X-RateLimit-Limit`     | Requests allowed in the window      |
+| `X-RateLimit-Remaining` | Requests left in the current window |
 
 A `429` response adds:
 
-| Header                | Meaning                                              |
-| --------------------- | ---------------------------------------------------- |
-| `Retry-After`         | Seconds to wait before the next attempt              |
-| `X-RateLimit-Reset`   | Unix timestamp when the limit resets                 |
+| Header              | Meaning                                 |
+| ------------------- | --------------------------------------- |
+| `Retry-After`       | Seconds to wait before the next attempt |
+| `X-RateLimit-Reset` | Unix timestamp when the limit resets    |
 
 ```bash
 curl -i https://<your-chronos-domain>/api/organizations \
@@ -60,7 +60,7 @@ Content-Type: application/json
 
 ```json
 {
-  "message": "Too Many Attempts."
+    "message": "Too Many Attempts."
 }
 ```
 
