@@ -4,20 +4,21 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\Builders\ProjectsBuilder;
 use App\DTO\Dashboard\AdminDashboardQueryDTO;
 use App\Enums\AdminDashboardWidget;
 use App\Enums\DashboardScope;
-use App\Models\Activity;
+use App\Models\ActivitySlot;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\Screenshot;
-use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -31,6 +32,8 @@ use Inertia\OptionalProp;
 class AdminDashboardWidgets
 {
     private const int ONLINE_WINDOW_MINUTES = 15;
+
+    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
     public function resolve(AdminDashboardWidget $widget, AdminDashboardQueryDTO $query): array | LengthAwarePaginatorContract
@@ -169,44 +172,42 @@ class AdminDashboardWidgets
     /** @return array<int, int> */
     private function idleSamplesByUser(AdminDashboardQueryDTO $query): array
     {
-        $from   = Carbon::today()->subDays($query->range - 1)->startOfDay();
-        $to     = Carbon::today()->endOfDay();
-        $format = new Activity()->getDateFormat();
+        /** @var Organization $organization */
+        $organization = tenant();
+        $today        = CarbonImmutable::now('UTC')->startOfDay();
 
-        $tasksIn = fn(array $projectIds) => Task::query()->whereIn('project_id', $projectIds)->select('id');
+        $userIds = TrackingSession::query()
+            ->distinct()
+            ->when($query->visibleUserIds !== null, fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
+            ->when($query->userId, fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId))
+            ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->memberIdsForRoles($roleSlugs)))
+            ->pluck('user_id')
+            ->map(fn(mixed $id) => (int) $id)
+            ->all();
 
-        $sessions = TrackingSession::query()
-            ->select('id', 'user_id')
-            ->when(
-                $query->visibleUserIds !== null,
-                fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? [])
-            )
-            ->when(
-                $query->visibleProjectIds !== null,
-                fn(Builder $sessions) => $sessions->whereIn('task_id', $tasksIn($query->visibleProjectIds ?? []))
-            )
-            ->when(
-                $query->projectIds,
-                fn(Builder $sessions, array $projectIds) => $sessions->whereIn('task_id', $tasksIn($projectIds))
-            )
-            ->when(
-                $query->userId,
-                fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId)
-            )
-            ->when(
-                $query->roleSlugs,
-                fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->memberIdsForRoles($roleSlugs))
-            );
+        if ($userIds === []) {
+            return [];
+        }
 
-        return Activity::query()
-            ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
-            ->where('activities.mouse_activity_percent', 0)
-            ->where('activities.keyboard_activity_percent', 0)
-            ->whereNull('activities.meeting_app')
-            ->whereBetween('activities.captured_at', [$from->format($format), $to->format($format)])
-            ->toBase()
-            ->selectRaw('sessions.user_id as user_id, COUNT(*) as samples')
-            ->groupBy('sessions.user_id')
+        [$inVisible, $visibleBindings]   = ActivitySlot::inProjects('project_id', $query->visibleProjectIds);
+        [$inSelected, $selectedBindings] = ActivitySlot::inProjects('project_id', $query->projectIds === [] ? null : $query->projectIds);
+
+        $parts = $this->readActivitySlots->handle(
+            $organization,
+            $userIds,
+            $today->subDays($query->range - 1),
+            $today->addDay(),
+            fn(QueryBuilder $slots) => $slots
+                ->whereRaw("{$inVisible} AND {$inSelected}", [...$visibleBindings, ...$selectedBindings])
+                ->selectRaw('user_id, SUM(zero_samples) as samples')
+                ->groupBy('user_id'),
+            byHour: true,
+        );
+
+        return DB::query()
+            ->fromSub($parts, 'parts')
+            ->selectRaw('user_id, SUM(samples) as samples')
+            ->groupBy('user_id')
             ->get()
             ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->samples])
             ->all();

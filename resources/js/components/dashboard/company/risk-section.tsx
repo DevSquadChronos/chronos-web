@@ -6,8 +6,8 @@ import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import NeedsAttentionCard from './needs-attention-card';
 import NotAvailableYet from './not-available-yet';
-import PlaceholderCard from './placeholder-card';
 
 type RiskCardProps = {
     readonly icon: LucideIcon;
@@ -39,7 +39,11 @@ function ExternalDevicesCount() {
     );
 }
 
-export default function RiskSection() {
+export default function RiskSection({
+    organization,
+}: {
+    readonly organization: string;
+}) {
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
@@ -62,10 +66,7 @@ export default function RiskSection() {
                 </RiskCard>
             </div>
 
-            <PlaceholderCard
-                title="Needs attention"
-                subtitle="Open security items"
-            />
+            <NeedsAttentionCard organization={organization} />
         </div>
     );
 }

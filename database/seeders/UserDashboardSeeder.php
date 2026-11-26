@@ -20,6 +20,7 @@ use GdImage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -88,6 +89,9 @@ class UserDashboardSeeder extends Seeder
                 $this->seedDay($organization, $user, $day, $projects, $images, $daysAgo % 3 === 1);
             }
         });
+
+        // Bulk inserts skip the model observers, so rebuild the activity summary from the seeded history.
+        Artisan::call('activity-summary:backfill', ['--organization' => [$organization->id]]);
     }
 
     /** @return Collection<int, Project> */

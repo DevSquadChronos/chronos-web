@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('screenshots', function (Blueprint $table) {
+        Schema::create('screenshots', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('user_id');
             $table->uuid('client_id')->nullable()->unique();
             $table->foreignId('tracking_session_period_id')->constrained()->cascadeOnDelete();
             $table->foreignId('time_entry_id')->constrained()->cascadeOnDelete();
@@ -23,11 +24,13 @@ return new class extends Migration {
             $table->unsignedInteger('mouse_movements')->nullable();
             $table->string('disk')->nullable();
             $table->string('path')->nullable();
+            $table->string('thumbnail_path')->nullable();
             $table->unsignedTinyInteger('display_index')->nullable();
             $table->softDeletes();
             $table->timestamps();
 
             $table->index(['organization_id', 'captured_at']);
+            $table->index(['organization_id', 'user_id', 'captured_at']);
         });
     }
 

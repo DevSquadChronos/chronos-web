@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\Auth\ShowPreferencesController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
+use App\Http\Controllers\Api\TargetHoursDailyGoalController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
@@ -50,6 +53,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/signing-key', SigningKeyController::class)
         ->middleware('throttle:api')
         ->name('api.auth.signing-key');
+
+    Route::middleware('throttle:api')->group(function (): void {
+        Route::get('auth/preferences', ShowPreferencesController::class)
+            ->name('api.auth.preferences.show');
+
+        Route::patch('auth/preferences', UpdatePreferencesController::class)
+            ->name('api.auth.preferences.update');
+    });
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
@@ -85,6 +96,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                         Route::get('monitoring-settings', MonitoringSettingsController::class)
                             ->name('monitoring-settings.show');
+
+                        Route::get('target-hours/daily-goal', TargetHoursDailyGoalController::class)
+                            ->name('target-hours.daily-goal.show');
                     });
 
                     Route::middleware('throttle:tracker-sync')->group(function (): void {
