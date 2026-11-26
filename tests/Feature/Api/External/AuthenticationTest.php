@@ -40,7 +40,15 @@ test('every external api route lives under the consumer-agnostic prefix', functi
     expect($uris)->toBe([
         'api/external/activity/edit-time',
         'api/external/activity/worklog',
+        'api/external/organization',
+        'api/external/projects',
+        'api/external/projects',
+        'api/external/projects/{projectId}/members',
+        'api/external/projects/{projectId}/members',
+        'api/external/projects/{projectId}/members/{userId}',
         'api/external/stats/total',
+        'api/external/tasks',
+        'api/external/time-entries',
         'api/external/users',
     ]);
 });

@@ -1,6 +1,7 @@
 import { Download, Users } from 'lucide-react';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import InfoTip from '@/components/info-tip';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import {
@@ -8,6 +9,7 @@ import {
     TABLE_HEAD_BAND_CLASSES,
     formatHoursMinutes,
 } from '@/lib/dashboard';
+import { METRIC_HINTS } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { AppsMeetingsReport } from '@/types/reports';
 
@@ -62,9 +64,14 @@ export default function MeetingTimeTable({
         <section className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-base/6 font-bold text-foreground">
-                        Time in meetings
-                    </h2>
+                    <div className="-my-1 flex items-center gap-0.5">
+                        <h2 className="text-base/6 font-bold text-foreground">
+                            Time in meetings
+                        </h2>
+                        <InfoTip label={METRIC_HINTS.meeting.label}>
+                            {METRIC_HINTS.meeting.text}
+                        </InfoTip>
+                    </div>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         Time in calls detected on each person&apos;s computer ·{' '}
                         {rangeLabel}
