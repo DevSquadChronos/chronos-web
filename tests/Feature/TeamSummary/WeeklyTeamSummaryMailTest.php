@@ -34,7 +34,8 @@ test('the email counts the whole team, lists only the people who need attention 
     ]);
 
     expect($html)->toContain('Weekly team summary')
-        ->toContain('Your team last week')
+        ->toContain('DevSquad last week')
+        ->not->toContain('Your projects last week')
         ->toContain('Needs attention (2)')
         ->toContain('1 on track · 2 need attention')
         ->toContain('Mon, Nov 16 – Sun, Nov 22')
@@ -127,3 +128,18 @@ test('the change since last week is green when hours went up, red when they went
     'down' => [288000, 'class="change-down"', 'class="change-up"'],
     'flat' => [144000, '0%', 'class="change-'],
 ]);
+
+test('a manager\'s email is titled after their projects, with the organization under it', function (): void {
+    $html = (string) new WeeklyTeamSummary(
+        organizationName: 'DevSquad',
+        weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
+        reportsUrl: 'https://chronos.test/devsquad/reports',
+        reasonRole: 'a project manager',
+        rows: [new TeamSummaryRowDTO(1, 'Ana Souza', 3600, 144000, [TeamSummaryFlag::BelowTarget])],
+        coversOwnProjects: true,
+    )->toMail(User::factory()->make())->render();
+
+    expect($html)->toContain('Your projects last week')
+        ->not->toContain('DevSquad last week')
+        ->toMatch('/DevSquad\s+·\s+Mon, Nov 16 – Sun, Nov 22/u');
+});

@@ -24,6 +24,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     /**
      * @param list<TeamSummaryRowDTO> $rows everyone in the recipient's scope, flagged people first and worst first;
      *                                   the email counts them all and lists the first flagged ones
+     * @param bool $coversOwnProjects true for a manager, whose email covers only the projects they belong to
      */
     public function __construct(
         public readonly string $organizationName,
@@ -31,6 +32,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         public readonly string $reportsUrl,
         public readonly string $reasonRole,
         public readonly array $rows,
+        public readonly bool $coversOwnProjects = false,
     ) {}
 
     /**
@@ -49,16 +51,17 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         return new MailMessage()
             ->subject($flagged === 0 ? 'Your team last week' : "Your team last week: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
             ->markdown('mail.weekly-team-summary', [
-                'organizationName' => $this->organizationName,
-                'weekLabel'        => $this->weekLabel,
-                'reportsUrl'       => $this->reportsUrl,
-                'reasonRole'       => $this->reasonRole,
-                'overview'         => $this->overview($flagged),
-                'timeSplit'        => $this->timeSplit(),
-                'flaggedCount'     => $flagged,
-                'flagCounts'       => implode(' · ', array_map(fn(string $label, int $count) => "{$label} {$count}", array_keys($this->flagCounts($flaggedRows)), $this->flagCounts($flaggedRows))),
-                'moreCount'        => max(0, $flagged - self::SHOWN_PEOPLE),
-                'rows'             => array_map(fn(TeamSummaryRowDTO $row) => [
+                'organizationName'  => $this->organizationName,
+                'weekLabel'         => $this->weekLabel,
+                'reportsUrl'        => $this->reportsUrl,
+                'reasonRole'        => $this->reasonRole,
+                'coversOwnProjects' => $this->coversOwnProjects,
+                'overview'          => $this->overview($flagged),
+                'timeSplit'         => $this->timeSplit(),
+                'flaggedCount'      => $flagged,
+                'flagCounts'        => implode(' · ', array_map(fn(string $label, int $count) => "{$label} {$count}", array_keys($this->flagCounts($flaggedRows)), $this->flagCounts($flaggedRows))),
+                'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
+                'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
                     'name'   => $row->name,
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),

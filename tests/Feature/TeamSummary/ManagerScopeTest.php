@@ -29,7 +29,8 @@ test('a manager only sees members of the projects they belong to', function (): 
 
     expect($sent)->toHaveCount(1)
         ->and(array_keys(summaryRows($sent[0])))->toEqualCanonicalizing(['Pat Manager', 'Alice Apollo'])
-        ->and($sent[0]->reasonRole)->toBe('a project manager');
+        ->and($sent[0]->reasonRole)->toBe('a project manager')
+        ->and($sent[0]->coversOwnProjects)->toBeTrue();
 });
 
 test('a person on two of the manager\'s projects is listed once', function (): void {

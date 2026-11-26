@@ -106,7 +106,9 @@ test('owners and admins get it, members and deactivated admins do not', function
     summarySend();
 
     expect(summariesSentTo($admin))->toHaveCount(1)
+        ->and(summariesSentTo($admin)[0]->reasonRole)->toBe('an admin')
         ->and(summariesSentTo($owner))->toHaveCount(1)
+        ->and(summariesSentTo($owner)[0]->reasonRole)->toBe('the owner')
         ->and(summariesSentTo($pia))->toBeEmpty()
         ->and(summariesSentTo($retired))->toBeEmpty()
         ->and(array_keys(summaryRows(summariesSentTo($admin)[0])))->not->toContain('Rita Retired');

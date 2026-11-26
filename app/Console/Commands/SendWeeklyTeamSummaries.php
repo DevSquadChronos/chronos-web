@@ -122,8 +122,13 @@ class SendWeeklyTeamSummaries extends Command
                     organizationName: $organization->name,
                     weekLabel: $weekLabel,
                     reportsUrl: $reportsUrl,
-                    reasonRole: $recipient['role'] === DefaultOrganizationRoles::MANAGER ? 'a project manager' : 'an admin',
+                    reasonRole: match ($recipient['role']) {
+                        DefaultOrganizationRoles::OWNER   => 'the owner',
+                        DefaultOrganizationRoles::MANAGER => 'a project manager',
+                        default                           => 'an admin',
+                    },
                     rows: $recipientRows,
+                    coversOwnProjects: $recipient['role'] === DefaultOrganizationRoles::MANAGER,
                 ));
 
                 $this->sent++;
