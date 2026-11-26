@@ -164,3 +164,18 @@ test('the email never contains the command text', function (): void {
             && !str_contains($data, 'SENTINEL_COMMAND_7F3');
     });
 });
+
+test('the event time renders in english regardless of the recipient locale', function (): void {
+    app()->setLocale('pt');
+
+    $organization = Organization::factory()->create();
+    $organization->update(['timezone' => 'America/Sao_Paulo']);
+    $admin  = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member = activeMemberOf($organization);
+
+    reportCommand($organization, $member);
+
+    Notification::assertSentTo($admin, CriticalSuspiciousCommandDetected::class, function (CriticalSuspiciousCommandDetected $notification) use ($admin): bool {
+        return str_contains(renderCriticalEmail($notification, $admin), 'Nov 16, 2026');
+    });
+});

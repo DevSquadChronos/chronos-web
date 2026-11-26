@@ -14,7 +14,7 @@ Hi there,
 <p>{{ $actorName }} triggered a critical security rule on their computer:</p>
 
 <p><strong>{{ $ruleLabel }}</strong><br>
-{{ $occurredAt->isoFormat('MMM D, YYYY [at] HH:mm') }} ({{ $timezone }})</p>
+{{ $occurredAt->format('M j, Y \a\t H:i') }} ({{ $timezone }})</p>
 
 <x-mail::button :url="$investigateUrl">
 Investigate
