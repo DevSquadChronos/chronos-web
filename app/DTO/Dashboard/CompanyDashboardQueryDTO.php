@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\DTO\Dashboard;
 
 use App\Actions\Dashboard\MeasureTrackedTime;
+use App\Actions\Dashboard\ResolveMemberRoles;
 use App\Models\Organization;
 
 class CompanyDashboardQueryDTO
@@ -30,5 +31,13 @@ class CompanyDashboardQueryDTO
     public function trackedTime(): array
     {
         return once(fn() => app(MeasureTrackedTime::class)->perPerson($this->userIds, $this->window, $this->projectIds));
+    }
+
+    /**
+     * @return array<int, array{slug: string, name: string, active: bool, expectedWeeklyHours: float}>
+     */
+    public function memberRoles(): array
+    {
+        return once(fn() => app(ResolveMemberRoles::class)->handle($this->organization, $this->userIds));
     }
 }

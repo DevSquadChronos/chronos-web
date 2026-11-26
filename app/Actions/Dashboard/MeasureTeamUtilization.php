@@ -16,15 +16,12 @@ class MeasureTeamUtilization
 
     private const int WORKDAYS_PER_WEEK = 5;
 
-    public function __construct(
-        private readonly ResolveMemberRoles $resolveMemberRoles,
-        private readonly MeasureTrackedTime $measureTrackedTime,
-    ) {}
+    public function __construct(private readonly MeasureTrackedTime $measureTrackedTime) {}
 
     /** @return array<string, mixed> */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $members  = array_filter($this->resolveMemberRoles->handle($query->organization, $query->userIds), fn(array $member) => $member['active']);
+        $members  = array_filter($query->memberRoles(), fn(array $member) => $member['active']);
         $measured = $this->endedTrackedTime($query);
         $workdays = count($query->window->endedWorkdays());
         $teams    = [];

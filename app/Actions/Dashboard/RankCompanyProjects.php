@@ -16,8 +16,6 @@ class RankCompanyProjects
 {
     private const int TOP = 6;
 
-    public function __construct(private readonly ResolveMemberRoles $resolveMemberRoles) {}
-
     /**
      * @return array<string, mixed>
      */
@@ -30,7 +28,7 @@ class RankCompanyProjects
 
         $total     = $current->sum('seconds');
         $byProject = $current->groupBy('project_id');
-        $roles     = $this->resolveMemberRoles->handle($query->organization, $query->userIds);
+        $roles     = $query->memberRoles();
 
         $top = $byProject
             ->map(fn(Collection $rows, int $projectId) => ['projectId' => $projectId, 'seconds' => (int) $rows->sum('seconds'), 'rows' => $rows])
