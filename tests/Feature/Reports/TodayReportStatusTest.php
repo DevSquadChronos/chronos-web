@@ -101,6 +101,24 @@ test('a part-day PTO with no tracked time is not time off and still shows its ba
         ->and($row['bands'][0]['isPto'])->toBeTrue();
 });
 
+test('a manually adjusted entry is flagged on its band', function (): void {
+    $owner  = User::factory()->withOrganization()->create();
+    $member = TodayReport::member($owner->currentOrganization, 'Dora');
+
+    $owner->currentOrganization->run(fn() => TimeEntry::factory()->manuallyAdjusted()->forUser($member->id)->create([
+        'started_at'       => '2026-11-04 13:00:00',
+        'ended_at'         => '2026-11-04 14:00:00',
+        'captured_seconds' => 3600,
+        'tracked_seconds'  => 3600,
+    ]));
+
+    $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
+
+    expect($row['bands'])->toHaveCount(1)
+        ->and($row['bands'][0]['isManuallyAdjusted'])->toBeTrue()
+        ->and($row['bands'][0]['isPto'])->toBeFalse();
+});
+
 test('working and paused people come first, then not started, then time off', function (): void {
     $owner   = User::factory()->withOrganization()->create(['name' => 'Zelda']);
     $org     = $owner->currentOrganization;

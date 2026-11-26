@@ -61,7 +61,7 @@ function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
             id: index,
             startedAt: band.startedAt,
             endedAt: band.endedAt,
-            isManuallyAdjusted: false,
+            isManuallyAdjusted: band.isManuallyAdjusted,
             isPto: band.isPto,
             label: band.label,
         })),

@@ -285,6 +285,7 @@ export type TodayBand = {
     endedAt: string;
     label: string;
     isPto: boolean;
+    isManuallyAdjusted: boolean;
 };
 
 export type TodayRow = {
