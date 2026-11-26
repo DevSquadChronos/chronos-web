@@ -17,8 +17,6 @@ use App\Enums\DashboardScope;
 use App\Enums\ReportTab;
 use App\Enums\TeamSummaryFlag;
 use App\Models\Organization;
-use App\Models\Project;
-use App\Models\TimeEntry;
 use App\Models\User;
 
 class BuildWeeklyTeamSummary
@@ -65,8 +63,6 @@ class BuildWeeklyTeamSummary
 
         $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), null, includeRunning: false, withPto: false);
         $manualRows = $this->manualTimeRows($ids, $window);
-        $projects   = $this->projectSeconds($ids, $window);
-        $weekDays   = array_fill_keys(array_reverse($window->days()), 0);
 
         $flagged   = [];
         $unflagged = [];
@@ -94,8 +90,8 @@ class BuildWeeklyTeamSummary
                 flags: $flags,
                 manualSeconds: $manualRows[$person->id]->manualSeconds ?? 0,
                 previousSeconds: $previous[$person->id]['trackedSeconds'],
-                dailySeconds: array_replace($weekDays, $daily[$person->id] ?? []),
-                projectSeconds: $projects[$person->id] ?? [],
+                idleSeconds: (int) round($measured[$person->id]['idleSeconds']),
+                meetingSeconds: (int) round($measured[$person->id]['meetingSeconds']),
             );
 
             if ($row->isFlagged()) {
@@ -134,33 +130,5 @@ class BuildWeeklyTeamSummary
         ));
 
         return array_column($summary->rows, null, 'userId');
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     * @return array<int, array<string, int>> tracked seconds per user and project name
-     */
-    private function projectSeconds(array $userIds, DashboardWindowDTO $window): array
-    {
-        $totals = TimeEntry::query()
-            ->forPeopleBetween($userIds, $window->from, $window->to)
-            ->withoutPto()
-            ->whereNotNull('ended_at')
-            ->toBase()
-            ->select('user_id', 'project_id')
-            ->selectRaw('SUM(tracked_seconds) as seconds')
-            ->groupBy('user_id', 'project_id')
-            ->get();
-
-        $names   = Project::query()->whereKey($totals->pluck('project_id')->filter()->unique()->all())->pluck('name', 'id');
-        $seconds = [];
-
-        foreach ($totals as $total) {
-            $name = (string) ($names[$total->project_id] ?? 'No project');
-
-            $seconds[(int) $total->user_id][$name] = ($seconds[(int) $total->user_id][$name] ?? 0) + (int) $total->seconds;
-        }
-
-        return $seconds;
     }
 }

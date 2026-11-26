@@ -21,8 +21,6 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 
     private const int SHOWN_PEOPLE = 10;
 
-    private const int SHOWN_PROJECTS = 3;
-
     /**
      * @param list<TeamSummaryRowDTO> $rows everyone in the recipient's scope, flagged people first and worst first;
      *                                   the email counts them all and lists the first flagged ones
@@ -56,8 +54,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
                 'reportsUrl'       => $this->reportsUrl,
                 'reasonRole'       => $this->reasonRole,
                 'overview'         => $this->overview($flagged),
-                'days'             => $this->days(),
-                'projects'         => $this->projects(),
+                'timeSplit'        => $this->timeSplit(),
                 'flaggedCount'     => $flagged,
                 'flagCounts'       => implode(' · ', array_map(fn(string $label, int $count) => "{$label} {$count}", array_keys($this->flagCounts($flaggedRows)), $this->flagCounts($flaggedRows))),
                 'moreCount'        => max(0, $flagged - self::SHOWN_PEOPLE),
@@ -71,19 +68,16 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{tracked: string, target: string, percent: ?int, people: int, onTrack: int, change: ?int, previous: string, manualPercent: int, manual: string}
+     * @return array{tracked: string, people: int, onTrack: int, change: ?int, previous: string, manualPercent: int, manual: string}
      */
     private function overview(int $flagged): array
     {
         $tracked  = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->trackedSeconds, $this->rows));
-        $target   = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->targetSeconds, $this->rows));
         $previous = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->previousSeconds, $this->rows));
         $manual   = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->manualSeconds, $this->rows));
 
         return [
             'tracked'       => $this->hours($tracked),
-            'target'        => $this->hours($target),
-            'percent'       => $target > 0 ? (int) round($tracked / $target * 100) : null,
             'people'        => count($this->rows),
             'onTrack'       => count($this->rows) - $flagged,
             'change'        => $previous > 0 ? (int) round(($tracked - $previous) / $previous * 100) : null,
@@ -94,53 +88,36 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     }
 
     /**
-     * @return list<array{label: string, hours: string, percent: int, busiest: bool}>
+     * Where the scope's tracked time went. Idle time excludes meetings, so the parts never overlap;
+     * focused work is whatever is left.
+     *
+     * @return array{total: string, parts: list<array{label: string, hours: string, percent: int, tone: string}>}
      */
-    private function days(): array
+    private function timeSplit(): array
     {
-        $totals = [];
+        $sum = fn(callable $seconds): int => array_sum(array_map($seconds, $this->rows));
 
-        foreach ($this->rows as $row) {
-            foreach ($row->dailySeconds as $date => $seconds) {
-                $totals[$date] = ($totals[$date] ?? 0) + $seconds;
-            }
-        }
+        $tracked  = $sum(fn(TeamSummaryRowDTO $row) => $row->trackedSeconds);
+        $meetings = $sum(fn(TeamSummaryRowDTO $row) => $row->meetingSeconds);
+        $manual   = $sum(fn(TeamSummaryRowDTO $row) => min($row->manualSeconds, $row->trackedSeconds));
+        $idle     = $sum(fn(TeamSummaryRowDTO $row) => $row->idleSeconds);
 
-        ksort($totals);
+        $parts = [
+            ['label' => 'Focused work', 'seconds' => max(0, $tracked - $meetings - $manual - $idle), 'tone' => 'focused'],
+            ['label' => 'Meetings', 'seconds' => $meetings, 'tone' => 'meetings'],
+            ['label' => 'Added by hand', 'seconds' => $manual, 'tone' => 'manual'],
+            ['label' => 'Idle', 'seconds' => $idle, 'tone' => 'idle'],
+        ];
 
-        $max     = max([0, ...$totals]);
-        $busiest = $max > 0 ? array_search($max, $totals, true) : null;
-
-        return array_map(fn(string $date, int $seconds) => [
-            'label'   => CarbonImmutable::parse($date)->format('D'),
-            'hours'   => $this->hours($seconds),
-            'percent' => $max > 0 ? (int) round($seconds / $max * 100) : 0,
-            'busiest' => $date === $busiest,
-        ], array_keys($totals), $totals);
-    }
-
-    /**
-     * @return list<array{name: string, hours: string, percent: int}>
-     */
-    private function projects(): array
-    {
-        $totals = [];
-
-        foreach ($this->rows as $row) {
-            foreach ($row->projectSeconds as $name => $seconds) {
-                $totals[$name] = ($totals[$name] ?? 0) + $seconds;
-            }
-        }
-
-        arsort($totals);
-
-        $all = array_sum($totals);
-
-        return array_map(fn(string $name, int $seconds) => [
-            'name'    => (string) $name,
-            'hours'   => $this->hours($seconds),
-            'percent' => $all > 0 ? (int) round($seconds / $all * 100) : 0,
-        ], array_keys(array_slice($totals, 0, self::SHOWN_PROJECTS, true)), array_slice($totals, 0, self::SHOWN_PROJECTS, true));
+        return [
+            'total' => $this->hours($tracked),
+            'parts' => array_map(fn(array $part) => [
+                'label'   => $part['label'],
+                'hours'   => $this->hours($part['seconds']),
+                'percent' => $tracked > 0 ? (int) round($part['seconds'] / $tracked * 100) : 0,
+                'tone'    => $part['tone'],
+            ], $parts),
+        ];
     }
 
     /**

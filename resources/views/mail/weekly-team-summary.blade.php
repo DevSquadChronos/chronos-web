@@ -13,24 +13,17 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 
 <table class="tiles" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
-<td class="tile" width="50%">
-<p class="tile-label">Hours tracked</p>
-<p class="tile-value">{{ $overview['tracked'] }}</p>
-<p class="tile-detail">of {{ $overview['target'] }} target @if ($overview['percent'] !== null) · {{ $overview['percent'] }}% @endif</p>
-</td>
-<td class="tile" width="50%">
+<td class="tile" width="33%">
 <p class="tile-label">People</p>
 <p class="tile-value">{{ $overview['people'] }}</p>
 <p class="tile-detail">{{ $overview['onTrack'] }} on track · {{ $flaggedCount }} need attention</p>
 </td>
-</tr>
-<tr>
-<td class="tile" width="50%">
+<td class="tile" width="33%">
 <p class="tile-label">Vs previous week</p>
 <p class="tile-value">@if ($overview['change'] === null) — @elseif ($overview['change'] === 0) 0% @elseif ($overview['change'] > 0) <span class="change-up">&#9650;&#65038; {{ $overview['change'] }}%</span> @else <span class="change-down">&#9660;&#65038; {{ abs($overview['change']) }}%</span> @endif</p>
-<p class="tile-detail">{{ $overview['previous'] }} the week before</p>
+<p class="tile-detail">{{ $overview['tracked'] }} · {{ $overview['previous'] }} the week before</p>
 </td>
-<td class="tile" width="50%">
+<td class="tile" width="33%">
 <p class="tile-label">Manual time</p>
 <p class="tile-value">{{ $overview['manualPercent'] }}%</p>
 <p class="tile-detail">{{ $overview['manual'] }} added by hand</p>
@@ -38,31 +31,15 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 </tr>
 </table>
 
-<p class="section-title">Hours by day</p>
+<p class="section-title">Where time went</p>
 
 <table class="bars" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-@foreach ($days as $day)
-<tr><td class="bar-label">{{ $day['label'] }} · {{ $day['hours'] }}</td><td class="bar-cell"><table class="bar-track" width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td class="{{ $day['busiest'] ? 'bar-fill bar-fill-busiest' : 'bar-fill' }}" width="{{ max(1, $day['percent']) }}%"></td><td></td></tr></table></td></tr>
+@foreach ($timeSplit['parts'] as $part)
+<tr><td class="bar-label">{{ $part['label'] }} · {{ $part['hours'] }}</td><td class="bar-cell"><table class="bar-track" width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td class="bar-fill bar-fill-{{ $part['tone'] }}" width="{{ max(1, $part['percent']) }}%"></td><td></td></tr></table></td><td class="bar-value">{{ $part['percent'] }}%</td></tr>
 @endforeach
 </table>
 
-@foreach ($days as $day)
-@if ($day['busiest'])
-<p class="summary-note">Busiest day: {{ $day['label'] }}, {{ $day['hours'] }}.</p>
-@endif
-@endforeach
-
-@if ($projects !== [])
-<p class="section-title">Top projects</p>
-
-<x-mail::table>
-| Project | Hours | Share |
-| :--- | :--- | :--- |
-@foreach ($projects as $project)
-| {{ $project['name'] }} | {{ $project['hours'] }} | {{ $project['percent'] }}% |
-@endforeach
-</x-mail::table>
-@endif
+<p class="summary-note">Out of {{ $timeSplit['total'] }} tracked.</p>
 
 <p class="section-title">Needs attention ({{ $flaggedCount }})</p>
 

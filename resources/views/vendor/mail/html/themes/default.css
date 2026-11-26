@@ -383,7 +383,7 @@ h1 {
     font-size: 13px;
     padding: 3px 12px 3px 0;
     white-space: nowrap;
-    width: 110px;
+    width: 170px;
 }
 
 .bar-cell {
@@ -404,8 +404,29 @@ h1 {
     height: 10px;
 }
 
-.bar-fill-busiest {
+.bar-fill-focused {
     background-color: #5f2087;
+}
+
+.bar-fill-meetings {
+    background-color: #cdb8e3;
+}
+
+.bar-fill-manual {
+    background-color: #f0b45c;
+}
+
+.bar-fill-idle {
+    background-color: #c3c7d4;
+}
+
+.bar-value {
+    color: #62687e;
+    font-size: 12px;
+    padding: 3px 0 3px 10px;
+    text-align: right;
+    white-space: nowrap;
+    width: 40px;
 }
 
 .summary-note {

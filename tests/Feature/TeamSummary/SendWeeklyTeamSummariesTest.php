@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\TeamSummary\BuildWeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -160,20 +161,21 @@ test('once everyone has been handled, later runs that Monday do not rebuild the 
     summarySend();
 });
 
-test('each row carries the week\'s daily hours, projects and the previous week\'s hours', function (): void {
-    ['admin' => $admin, 'organization' => $organization, 'project' => $apollo] = summaryOrganization();
+test('each row carries the previous week\'s hours and the meeting and idle time of the week', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
 
-    $hermes = $organization->run(fn() => App\Models\Project::factory()->create(['name' => 'Hermes']));
-    $pia    = summaryMember($organization, 'Pia Dev');
-    summaryTrack($organization, $pia, $apollo, '2026-11-16 09:00:00', 7200);
-    summaryTrack($organization, $pia, $hermes, '2026-11-18 09:00:00', 3600);
-    summaryTrack($organization, $pia, $apollo, '2026-11-10 09:00:00', 1800);
+    $pia     = summaryMember($organization, 'Pia Dev');
+    $session = reportsSession($organization, $pia, $project);
+    summaryTrack($organization, $pia, $project, '2026-11-17 09:00:00', 7200);
+    summaryTrack($organization, $pia, $project, '2026-11-10 09:00:00', 1800);
+    reportsMeetingSamples($organization, $session, CarbonImmutable::parse('2026-11-17 09:10:00', 'America/Sao_Paulo')->utc()->toDateTimeString(), 3);
+    reportsSamples($organization, $session, CarbonImmutable::parse('2026-11-17 09:30:00', 'America/Sao_Paulo')->utc()->toDateTimeString(), 0, 0, 2);
 
     summarySend();
 
     $row = collect(summariesSentTo($admin)[0]->rows)->firstWhere('name', 'Pia Dev');
 
     expect($row->previousSeconds)->toBe(1800)
-        ->and($row->dailySeconds)->toBe(['2026-11-16' => 7200, '2026-11-17' => 0, '2026-11-18' => 3600, '2026-11-19' => 0, '2026-11-20' => 0, '2026-11-21' => 0, '2026-11-22' => 0])
-        ->and($row->projectSeconds)->toEqualCanonicalizing(['Apollo' => 7200, 'Hermes' => 3600]);
+        ->and($row->meetingSeconds)->toBeGreaterThan(0)
+        ->and($row->idleSeconds)->toBeGreaterThan(0);
 });
