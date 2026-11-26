@@ -151,9 +151,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->ownedOrganizations()
-            ->whereKey($organization)
-            ->exists();
+        $organizationId = $organization->id;
+
+        return once(fn(): bool => $this->ownedOrganizations()
+            ->whereKey($organizationId)
+            ->exists());
     }
 
     /** @return array<int, int> */
