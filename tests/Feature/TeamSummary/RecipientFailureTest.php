@@ -37,5 +37,5 @@ test('one recipient failing does not stop the others and can be retried on the n
         ->withArgs(fn(string $message, array $context) => $message === 'team-summaries:send failed for recipient'
             && $context['organization_id'] === $organization->id
             && $context['user_id'] === $admin->id)
-        ->once();
+        ->atLeast()->once();
 });

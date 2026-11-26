@@ -12,7 +12,6 @@ use App\Enums\DashboardPeriod;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
-use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
@@ -26,8 +25,6 @@ use Throwable;
 #[Description('Email last week\'s team summary to admins and project managers on Monday from 07:00 in each organization\'s time zone')]
 class SendWeeklyTeamSummaries extends Command
 {
-    private const string CLAIM_PREFIX = 'weekly-team-summary:';
-
     private const int SEND_FROM_HOUR = 7;
 
     private int $sent = 0;
@@ -83,7 +80,7 @@ class SendWeeklyTeamSummaries extends Command
 
         $recipients = array_values(array_filter(
             $resolveRecipients->handle($organization),
-            fn(array $recipient) => !Cache::has($this->claimKey($organization, $recipient['user'], $monday)),
+            fn(array $recipient) => !Cache::has(WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $monday->toDateString())),
         ));
 
         if ($recipients === []) {
@@ -103,7 +100,7 @@ class SendWeeklyTeamSummaries extends Command
         ]);
 
         foreach ($recipients as $recipient) {
-            $claimKey      = $this->claimKey($organization, $recipient['user'], $monday);
+            $claimKey      = WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $monday->toDateString());
             $recipientRows = array_values(array_intersect_key($rows, array_flip($recipient['memberIds'])));
 
             if (!Cache::add($claimKey, true, now()->addDays(8))) {
@@ -118,6 +115,9 @@ class SendWeeklyTeamSummaries extends Command
 
             try {
                 $recipient['user']->notify(new WeeklyTeamSummary(
+                    organizationId: $organization->id,
+                    recipientId: $recipient['user']->id,
+                    weekStart: $monday->toDateString(),
                     organizationName: $organization->name,
                     weekLabel: $weekLabel,
                     reportsUrl: $reportsUrl,
@@ -137,10 +137,5 @@ class SendWeeklyTeamSummaries extends Command
                 ]);
             }
         }
-    }
-
-    private function claimKey(Organization $organization, User $user, CarbonImmutable $monday): string
-    {
-        return self::CLAIM_PREFIX . "{$organization->id}:{$user->id}:{$monday->toDateString()}";
     }
 }

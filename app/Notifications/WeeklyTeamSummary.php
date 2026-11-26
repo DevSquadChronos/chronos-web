@@ -14,6 +14,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Queue;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 #[Queue(QueuePriority::GeneralNotification->value)]
 class WeeklyTeamSummary extends Notification implements ShouldQueue
@@ -22,18 +25,46 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 
     private const int SHOWN_PEOPLE = 10;
 
+    private const string CLAIM_PREFIX = 'weekly-team-summary:';
+
     /**
      * @param list<TeamSummaryRowDTO> $rows everyone in the recipient's scope, flagged people first and worst first;
      *                                   the email counts them all and lists the first flagged ones
      * @param string $role the recipient's role slug; a manager's email covers only the projects they belong to
+     * @param string $weekStart the Monday of the summarised week, Y-m-d
      */
     public function __construct(
+        public readonly int $organizationId,
+        public readonly int $recipientId,
+        public readonly string $weekStart,
         public readonly string $organizationName,
         public readonly string $weekLabel,
         public readonly string $reportsUrl,
         public readonly string $role,
         public readonly array $rows,
     ) {}
+
+    /**
+     * The cache key that marks this recipient's summary for the week as handled, so a week is sent once.
+     */
+    public static function claimKey(int $organizationId, int $recipientId, string $weekStart): string
+    {
+        return self::CLAIM_PREFIX . "{$organizationId}:{$recipientId}:{$weekStart}";
+    }
+
+    /**
+     * A delivery that fails in the queue releases the week's claim so the next run retries it.
+     */
+    public function failed(Throwable $exception): void
+    {
+        Cache::forget(self::claimKey($this->organizationId, $this->recipientId, $this->weekStart));
+
+        Log::error('team-summaries:send failed for recipient', [
+            'organization_id' => $this->organizationId,
+            'user_id'         => $this->recipientId,
+            'exception'       => $exception,
+        ]);
+    }
 
     /**
      * @return array<int, string>
@@ -66,7 +97,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
                 'flagCounts'        => $this->flagCounts($flaggedRows),
                 'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
                 'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
-                    'name'   => $row->name,
+                    'name'   => str_replace('|', '&#124;', $row->name),
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),
                     'flags'  => array_map(fn(TeamSummaryFlag $flag) => $flag->label(), $row->flags),
@@ -75,24 +106,35 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     }
 
     /**
-     * The scope's week at a glance. Idle time excludes meetings, so the parts of the split
-     * never overlap; focused work is whatever is left.
+     * The scope's week at a glance. Each person's added-by-hand, meeting and idle time is capped at
+     * what they tracked (activity can sit inside a re-added entry), so the split never passes 100%;
+     * focused work is whatever is left.
      *
      * @return array{tracked: string, people: int, onTrack: int, change: ?int, previous: string, manualPercent: int, manual: string, split: list<array{label: string, hours: string, percent: int, tone: string}>}
      */
     private function overview(int $flagged): array
     {
-        $sum = fn(callable $seconds): int => array_sum(array_map($seconds, $this->rows));
+        $tracked  = 0;
+        $previous = 0;
+        $manual   = 0;
+        $meetings = 0;
+        $idle     = 0;
 
-        $tracked  = $sum(fn(TeamSummaryRowDTO $row) => $row->trackedSeconds);
-        $previous = $sum(fn(TeamSummaryRowDTO $row) => $row->previousSeconds);
-        $manual   = $sum(fn(TeamSummaryRowDTO $row) => min($row->manualSeconds, $row->trackedSeconds));
-        $meetings = $sum(fn(TeamSummaryRowDTO $row) => $row->meetingSeconds);
-        $idle     = $sum(fn(TeamSummaryRowDTO $row) => $row->idleSeconds);
-        $percent  = fn(int $seconds): int => $tracked > 0 ? (int) round($seconds / $tracked * 100) : 0;
+        foreach ($this->rows as $row) {
+            $rowManual   = min($row->manualSeconds, $row->trackedSeconds);
+            $rowMeetings = min($row->meetingSeconds, $row->trackedSeconds - $rowManual);
+
+            $tracked += $row->trackedSeconds;
+            $previous += $row->previousSeconds;
+            $manual += $rowManual;
+            $meetings += $rowMeetings;
+            $idle += min($row->idleSeconds, $row->trackedSeconds - $rowManual - $rowMeetings);
+        }
+
+        $percent = fn(int $seconds): int => $tracked > 0 ? (int) round($seconds / $tracked * 100) : 0;
 
         $split = [
-            ['label' => 'Focused work', 'seconds' => max(0, $tracked - $meetings - $manual - $idle), 'tone' => 'focused'],
+            ['label' => 'Focused work', 'seconds' => $tracked - $meetings - $manual - $idle, 'tone' => 'focused'],
             ['label' => 'Meetings', 'seconds' => $meetings, 'tone' => 'meetings'],
             ['label' => 'Added by hand', 'seconds' => $manual, 'tone' => 'manual'],
             ['label' => 'Idle', 'seconds' => $idle, 'tone' => 'idle'],

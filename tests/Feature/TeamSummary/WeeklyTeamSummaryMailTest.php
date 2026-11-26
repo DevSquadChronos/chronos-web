@@ -8,15 +8,20 @@ use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /** @param list<TeamSummaryRowDTO> $rows */
-function weeklySummaryMail(array $rows): WeeklyTeamSummary
+function weeklySummaryMail(array $rows, string $role = DefaultOrganizationRoles::ADMIN): WeeklyTeamSummary
 {
     return new WeeklyTeamSummary(
+        organizationId: 1,
+        recipientId: 7,
+        weekStart: '2026-11-16',
         organizationName: 'DevSquad',
         weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
         reportsUrl: 'https://chronos.test/devsquad/reports?period=range&start=2026-11-16&end=2026-11-22&tab=overview',
-        role: DefaultOrganizationRoles::ADMIN,
+        role: $role,
         rows: $rows,
     );
 }
@@ -131,13 +136,8 @@ test('the change since last week is green when hours went up, red when they went
 ]);
 
 test('a manager\'s email is titled after their projects, with the organization under it', function (): void {
-    $mail = new WeeklyTeamSummary(
-        organizationName: 'DevSquad',
-        weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
-        reportsUrl: 'https://chronos.test/devsquad/reports',
-        role: DefaultOrganizationRoles::MANAGER,
-        rows: [new TeamSummaryRowDTO(1, 'Ana Souza', 3600, 144000, [TeamSummaryFlag::BelowTarget])],
-    )->toMail(User::factory()->make());
+    $mail = weeklySummaryMail([new TeamSummaryRowDTO(1, 'Ana Souza', 3600, 144000, [TeamSummaryFlag::BelowTarget])], DefaultOrganizationRoles::MANAGER)
+        ->toMail(User::factory()->make());
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe('Your projects last week: 1 person needs attention')
@@ -145,4 +145,45 @@ test('a manager\'s email is titled after their projects, with the organization u
         ->not->toContain('DevSquad last week')
         ->toMatch('/DevSquad\s+·\s+Mon, Nov 16 – Sun, Nov 22/u')
         ->toMatch('#because you(\'|&\#0?39;)re a project manager of DevSquad#');
+});
+
+test('a name with a pipe stays in its own cell and keeps its flags', function (): void {
+    $html = weeklySummaryHtml([
+        new TeamSummaryRowDTO(1, 'Ana | QA', 3600, 144000, [TeamSummaryFlag::NoTracking, TeamSummaryFlag::BelowTarget]),
+    ]);
+
+    $dom = new DOMDocument();
+    @$dom->loadHTML(mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'));
+    $row = collect(iterator_to_array($dom->getElementsByTagName('tr')))
+        ->map(fn(DOMElement $tr) => array_values(array_map(fn(DOMNode $cell) => trim($cell->textContent), array_filter(iterator_to_array($tr->childNodes), fn(DOMNode $node) => $node->nodeName === 'td'))))
+        ->first(fn(array $cells) => count($cells) === 4 && str_starts_with($cells[0], 'Ana'));
+
+    expect($row)->toBe(['Ana | QA', '1h', '40h', 'No tracking · Below target']);
+});
+
+test('time counted as both added by hand and idle never pushes the split past 100%', function (): void {
+    $mail = weeklySummaryMail([
+        new TeamSummaryRowDTO(1, 'Ana Souza', 7200, 144000, [TeamSummaryFlag::BelowTarget], manualSeconds: 7200, idleSeconds: 2880),
+    ])->toMail(User::factory()->make());
+
+    $text = (string) app(Markdown::class)->renderText($mail->markdown, $mail->data());
+
+    expect($text)->toContain('Focused work · 0h')
+        ->toContain('Idle · 0h')
+        ->toMatch('/Added by hand · 2h\s+100%/u');
+});
+
+test('a delivery that fails in the queue releases the week and logs the organization and recipient', function (): void {
+    Cache::put(WeeklyTeamSummary::claimKey(1, 7, '2026-11-16'), true, now()->addDays(8));
+    Log::spy();
+
+    weeklySummaryMail([])->failed(new RuntimeException('Mail server unavailable'));
+
+    expect(Cache::has(WeeklyTeamSummary::claimKey(1, 7, '2026-11-16')))->toBeFalse();
+
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn(string $message, array $context) => $message === 'team-summaries:send failed for recipient'
+            && $context['organization_id'] === 1
+            && $context['user_id'] === 7)
+        ->once();
 });
