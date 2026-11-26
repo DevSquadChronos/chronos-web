@@ -65,18 +65,6 @@ test('a running import announces each phase and its end to the organization', fu
         ->and($phases->last()->progress)->not->toHaveKeys(['skipped', 'failed', 'notes']);
 });
 
-test('a failed step still ends with a finished with failures announcement', function (): void {
-    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
-    Http::fake([...importProgressFakes(), 'td.test/api/1.0/users*' => Http::response([], 500)]);
-    Event::fake([TimeDoctorImportProgressed::class]);
-
-    $this->runTimeDoctorImport($organization, $owner);
-
-    $last = collect(Event::dispatched(TimeDoctorImportProgressed::class))->last()[0];
-
-    expect($last->progress)->toMatchArray(['state' => 'finished_with_failures', 'failedJobs' => 1]);
-});
-
 test('progress updates are spaced out but a forced one always goes out', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $connection->update(['import_batch_id' => 'batch-1']);

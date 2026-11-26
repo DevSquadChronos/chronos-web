@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
-use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
 use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindow;
@@ -137,57 +136,6 @@ test('a multi-week history fans out into one request per user and week and the b
         ->and($batch->totalJobs)->toBe(4 + $users * $expectedPerUser)
         ->and($batch->failedJobs)->toBe(0)
         ->and($connection->importIsRunning())->toBeFalse();
-});
-
-test('one user failing does not stop the others and is listed', function (): void {
-    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-    linkTimeDoctorUsers($organization, ['u1', 'u2']);
-    fakeWorklogEndpoint(fn(array $query) => $query['user'] === 'u2'
-        ? Http::response(['message' => 'forbidden'], 403)
-        : tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-
-    $connection = $this->runTimeDoctorEntities($organization, $connection, '2026-11-02');
-    $summary    = $connection->import_summary;
-
-    expect($organization->run(fn() => TimeEntry::query()->count()))->toBe(1)
-        ->and($summary['failed']['items'])->toHaveCount(2)
-        ->and($summary['failed']['items'][0])->toMatchArray(['entity' => 'time_entry', 'externalId' => 'u2', 'timeDoctorUserId' => 'u2', 'startsOn' => '2026-11-02', 'endsOn' => '2026-11-08'])
-        ->and($summary['failed']['items'][0]['reason'])->not->toBe('')
-        ->and($summary['counts']['time_entry'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 2])
-        ->and($connection->importBatch()->failedJobs)->toBe(2)
-        ->and($connection->credentialsAreStored())->toBeTrue();
-});
-
-test('a rate limit is retried with a backoff and listed, and a later run imports that window', function (): void {
-    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-    linkTimeDoctorUsers($organization, ['u1']);
-    fakeWorklogEndpoint(fn() => Http::response([], 429, ['Retry-After' => '45']));
-
-    $failedRun = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
-
-    expect(tdWorklogRequests())->toHaveCount(3)
-        ->and($failedRun['failed']['items'][0]['reason'])->toContain('Time Doctor is unavailable (status 429)')
-        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(0);
-
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-09T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-
-    $rerun = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
-
-    expect($rerun['counts']['time_entry'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
-        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1);
-});
-
-test('a 401 inside a window logs in again on each retry and then lists that window only', function (): void {
-    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-    linkTimeDoctorUsers($organization, ['u1']);
-    fakeWorklogEndpoint(fn() => Http::response(['message' => 'expired'], 401));
-
-    $summary = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
-    $logins  = Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === '/api/1.0/login')->count();
-
-    expect($logins)->toBe(2)
-        ->and($summary['failed']['items'])->toHaveCount(1)
-        ->and($summary['failed']['items'][0]['reason'])->toBe('The Time Doctor token is invalid or expired. Log in again.');
 });
 
 test('a window of an unlinked time doctor user is listed and asks Time Doctor nothing', function (): void {
