@@ -14,7 +14,6 @@ use App\Enums\ReportTab;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
-use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -122,13 +121,8 @@ class SendWeeklyTeamSummaries extends Command
                     organizationName: $organization->name,
                     weekLabel: $weekLabel,
                     reportsUrl: $reportsUrl,
-                    reasonRole: match ($recipient['role']) {
-                        DefaultOrganizationRoles::OWNER   => 'the owner',
-                        DefaultOrganizationRoles::MANAGER => 'a project manager',
-                        default                           => 'an admin',
-                    },
+                    role: $recipient['role'],
                     rows: $recipientRows,
-                    coversOwnProjects: $recipient['role'] === DefaultOrganizationRoles::MANAGER,
                 ));
 
                 $this->sent++;

@@ -6,6 +6,7 @@ use App\DTO\TeamSummary\TeamSummaryRowDTO;
 use App\Enums\TeamSummaryFlag;
 use App\Models\User;
 use App\Notifications\WeeklyTeamSummary;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Mail\Markdown;
 
 /** @param list<TeamSummaryRowDTO> $rows */
@@ -15,7 +16,7 @@ function weeklySummaryMail(array $rows): WeeklyTeamSummary
         organizationName: 'DevSquad',
         weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
         reportsUrl: 'https://chronos.test/devsquad/reports?period=range&start=2026-11-16&end=2026-11-22&tab=overview',
-        reasonRole: 'an admin',
+        role: DefaultOrganizationRoles::ADMIN,
         rows: $rows,
     );
 }
@@ -134,14 +135,14 @@ test('a manager\'s email is titled after their projects, with the organization u
         organizationName: 'DevSquad',
         weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
         reportsUrl: 'https://chronos.test/devsquad/reports',
-        reasonRole: 'a project manager',
+        role: DefaultOrganizationRoles::MANAGER,
         rows: [new TeamSummaryRowDTO(1, 'Ana Souza', 3600, 144000, [TeamSummaryFlag::BelowTarget])],
-        coversOwnProjects: true,
     )->toMail(User::factory()->make());
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe('Your projects last week: 1 person needs attention')
         ->and($html)->toContain('Your projects last week')
         ->not->toContain('DevSquad last week')
-        ->toMatch('/DevSquad\s+·\s+Mon, Nov 16 – Sun, Nov 22/u');
+        ->toMatch('/DevSquad\s+·\s+Mon, Nov 16 – Sun, Nov 22/u')
+        ->toMatch('#because you(\'|&\#0?39;)re a project manager of DevSquad#');
 });

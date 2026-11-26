@@ -34,12 +34,12 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 <p class="section-title">Where time went</p>
 
 <table class="bars" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-@foreach ($timeSplit['parts'] as $part)
+@foreach ($overview['split'] as $part)
 <tr><td class="bar-label">{{ $part['label'] }} · {{ $part['hours'] }}</td><td class="bar-cell"><table class="bar-track" width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td class="bar-fill bar-fill-{{ $part['tone'] }}" width="{{ max(1, $part['percent']) }}%"></td><td></td></tr></table></td><td class="bar-value">{{ $part['percent'] }}%</td></tr>
 @endforeach
 </table>
 
-<p class="summary-note">Out of {{ $timeSplit['total'] }} tracked.</p>
+<p class="summary-note">Out of {{ $overview['tracked'] }} tracked.</p>
 
 <p class="section-title">Needs attention ({{ $flaggedCount }})</p>
 

@@ -26,7 +26,7 @@ test('admins get last week\'s summary on Monday at 07:00 in the organization\'s 
     expect($sent)->toHaveCount(1)
         ->and($sent[0]->organizationName)->toBe($organization->name)
         ->and($sent[0]->weekLabel)->toBe('Mon, Nov 16 – Sun, Nov 22')
-        ->and($sent[0]->reasonRole)->toBe('an admin')
+        ->and($sent[0]->role)->toBe(DefaultOrganizationRoles::ADMIN)
         ->and($sent[0]->reportsUrl)->toBe(route('reports.index', [
             'organization' => $organization->slug,
             'period'       => 'range',
@@ -106,9 +106,9 @@ test('owners and admins get it, members and deactivated admins do not', function
     summarySend();
 
     expect(summariesSentTo($admin))->toHaveCount(1)
-        ->and(summariesSentTo($admin)[0]->reasonRole)->toBe('an admin')
+        ->and(summariesSentTo($admin)[0]->role)->toBe(DefaultOrganizationRoles::ADMIN)
         ->and(summariesSentTo($owner))->toHaveCount(1)
-        ->and(summariesSentTo($owner)[0]->reasonRole)->toBe('the owner')
+        ->and((string) summariesSentTo($owner)[0]->toMail($owner)->render())->toMatch('#because you(\'|&\#0?39;)re the owner of#')
         ->and(summariesSentTo($pia))->toBeEmpty()
         ->and(summariesSentTo($retired))->toBeEmpty()
         ->and(array_keys(summaryRows(summariesSentTo($admin)[0])))->not->toContain('Rita Retired');

@@ -7,6 +7,7 @@ namespace App\Notifications;
 use App\DTO\TeamSummary\TeamSummaryRowDTO;
 use App\Enums\QueuePriority;
 use App\Enums\TeamSummaryFlag;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,15 +25,14 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     /**
      * @param list<TeamSummaryRowDTO> $rows everyone in the recipient's scope, flagged people first and worst first;
      *                                   the email counts them all and lists the first flagged ones
-     * @param bool $coversOwnProjects true for a manager, whose email covers only the projects they belong to
+     * @param string $role the recipient's role slug; a manager's email covers only the projects they belong to
      */
     public function __construct(
         public readonly string $organizationName,
         public readonly string $weekLabel,
         public readonly string $reportsUrl,
-        public readonly string $reasonRole,
+        public readonly string $role,
         public readonly array $rows,
-        public readonly bool $coversOwnProjects = false,
     ) {}
 
     /**
@@ -51,16 +51,19 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         return new MailMessage()
             ->subject($flagged === 0 ? $this->title() : "{$this->title()}: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
             ->markdown('mail.weekly-team-summary', [
-                'organizationName'  => $this->organizationName,
-                'weekLabel'         => $this->weekLabel,
-                'reportsUrl'        => $this->reportsUrl,
-                'reasonRole'        => $this->reasonRole,
-                'coversOwnProjects' => $this->coversOwnProjects,
+                'organizationName' => $this->organizationName,
+                'weekLabel'        => $this->weekLabel,
+                'reportsUrl'       => $this->reportsUrl,
+                'reasonRole'       => match ($this->role) {
+                    DefaultOrganizationRoles::OWNER   => 'the owner',
+                    DefaultOrganizationRoles::MANAGER => 'a project manager',
+                    default                           => 'an admin',
+                },
+                'coversOwnProjects' => $this->coversOwnProjects(),
                 'title'             => $this->title(),
                 'overview'          => $this->overview($flagged),
-                'timeSplit'         => $this->timeSplit(),
                 'flaggedCount'      => $flagged,
-                'flagCounts'        => implode(' · ', array_map(fn(string $label, int $count) => "{$label} {$count}", array_keys($this->flagCounts($flaggedRows)), $this->flagCounts($flaggedRows))),
+                'flagCounts'        => $this->flagCounts($flaggedRows),
                 'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
                 'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
                     'name'   => $row->name,
@@ -72,41 +75,23 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     }
 
     /**
-     * @return array{tracked: string, people: int, onTrack: int, change: ?int, previous: string, manualPercent: int, manual: string}
+     * The scope's week at a glance. Idle time excludes meetings, so the parts of the split
+     * never overlap; focused work is whatever is left.
+     *
+     * @return array{tracked: string, people: int, onTrack: int, change: ?int, previous: string, manualPercent: int, manual: string, split: list<array{label: string, hours: string, percent: int, tone: string}>}
      */
     private function overview(int $flagged): array
-    {
-        $tracked  = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->trackedSeconds, $this->rows));
-        $previous = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->previousSeconds, $this->rows));
-        $manual   = array_sum(array_map(fn(TeamSummaryRowDTO $row) => $row->manualSeconds, $this->rows));
-
-        return [
-            'tracked'       => $this->hours($tracked),
-            'people'        => count($this->rows),
-            'onTrack'       => count($this->rows) - $flagged,
-            'change'        => $previous > 0 ? (int) round(($tracked - $previous) / $previous * 100) : null,
-            'previous'      => $this->hours($previous),
-            'manualPercent' => $tracked > 0 ? (int) round(min($manual, $tracked) / $tracked * 100) : 0,
-            'manual'        => $this->hours($manual),
-        ];
-    }
-
-    /**
-     * Where the scope's tracked time went. Idle time excludes meetings, so the parts never overlap;
-     * focused work is whatever is left.
-     *
-     * @return array{total: string, parts: list<array{label: string, hours: string, percent: int, tone: string}>}
-     */
-    private function timeSplit(): array
     {
         $sum = fn(callable $seconds): int => array_sum(array_map($seconds, $this->rows));
 
         $tracked  = $sum(fn(TeamSummaryRowDTO $row) => $row->trackedSeconds);
-        $meetings = $sum(fn(TeamSummaryRowDTO $row) => $row->meetingSeconds);
+        $previous = $sum(fn(TeamSummaryRowDTO $row) => $row->previousSeconds);
         $manual   = $sum(fn(TeamSummaryRowDTO $row) => min($row->manualSeconds, $row->trackedSeconds));
+        $meetings = $sum(fn(TeamSummaryRowDTO $row) => $row->meetingSeconds);
         $idle     = $sum(fn(TeamSummaryRowDTO $row) => $row->idleSeconds);
+        $percent  = fn(int $seconds): int => $tracked > 0 ? (int) round($seconds / $tracked * 100) : 0;
 
-        $parts = [
+        $split = [
             ['label' => 'Focused work', 'seconds' => max(0, $tracked - $meetings - $manual - $idle), 'tone' => 'focused'],
             ['label' => 'Meetings', 'seconds' => $meetings, 'tone' => 'meetings'],
             ['label' => 'Added by hand', 'seconds' => $manual, 'tone' => 'manual'],
@@ -114,34 +99,39 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         ];
 
         return [
-            'total' => $this->hours($tracked),
-            'parts' => array_map(fn(array $part) => [
+            'tracked'       => $this->hours($tracked),
+            'people'        => count($this->rows),
+            'onTrack'       => count($this->rows) - $flagged,
+            'change'        => $previous > 0 ? (int) round(($tracked - $previous) / $previous * 100) : null,
+            'previous'      => $this->hours($previous),
+            'manualPercent' => $percent($manual),
+            'manual'        => $this->hours($manual),
+            'split'         => array_map(fn(array $part) => [
                 'label'   => $part['label'],
                 'hours'   => $this->hours($part['seconds']),
-                'percent' => $tracked > 0 ? (int) round($part['seconds'] / $tracked * 100) : 0,
+                'percent' => $percent($part['seconds']),
                 'tone'    => $part['tone'],
-            ], $parts),
+            ], $split),
         ];
     }
 
-    /**
-     * @param list<TeamSummaryRowDTO> $flaggedRows
-     * @return array<string, int>
-     */
-    private function flagCounts(array $flaggedRows): array
+    /** @param list<TeamSummaryRowDTO> $flaggedRows */
+    private function flagCounts(array $flaggedRows): string
     {
-        $counts = [];
+        return implode(' · ', array_map(
+            fn(TeamSummaryFlag $flag) => $flag->label() . ' ' . count(array_filter($flaggedRows, fn(TeamSummaryRowDTO $row) => in_array($flag, $row->flags, true))),
+            TeamSummaryFlag::cases(),
+        ));
+    }
 
-        foreach (TeamSummaryFlag::cases() as $flag) {
-            $counts[$flag->label()] = count(array_filter($flaggedRows, fn(TeamSummaryRowDTO $row) => in_array($flag, $row->flags, true)));
-        }
-
-        return $counts;
+    private function coversOwnProjects(): bool
+    {
+        return $this->role === DefaultOrganizationRoles::MANAGER;
     }
 
     private function title(): string
     {
-        return $this->coversOwnProjects ? 'Your projects last week' : "{$this->organizationName} last week";
+        return $this->coversOwnProjects() ? 'Your projects last week' : "{$this->organizationName} last week";
     }
 
     private function hours(int $seconds): string
