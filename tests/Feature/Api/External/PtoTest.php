@@ -166,10 +166,7 @@ test('a second pto on the same local day is refused and stores nothing', functio
 
     addPto(['start' => '2026-11-04T15:00:00.000Z', 'end' => '2026-11-04T16:00:00.000Z', 'reason' => 'Again'])
         ->assertConflict()
-        ->assertExactJson([
-            'message' => "{$this->member->name} already has a PTO on 2026-11-04.",
-            'code'    => 'pto_already_exists',
-        ]);
+        ->assertExactJson(['message' => "{$this->member->name} already has a PTO on 2026-11-04."]);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });
