@@ -105,9 +105,9 @@ export default function TimeDoctorIntegration({
 
                             <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
                                 <div className="flex items-center gap-2">
-                                    <h1 className="font-semibold">
+                                    <h2 className="font-semibold">
                                         {timeDoctorIntegration.name}
-                                    </h1>
+                                    </h2>
                                     {timeDoctor ? (
                                         <Badge variant="green">Connected</Badge>
                                     ) : (

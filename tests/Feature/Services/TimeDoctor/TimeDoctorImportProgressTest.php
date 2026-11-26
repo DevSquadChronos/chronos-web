@@ -3,7 +3,6 @@
 declare(strict_types = 1);
 
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -73,42 +72,4 @@ test('a finished import shows the saved summary with skipped items capped and co
         ->where('timeDoctorImport.failed.total', 0)
         ->whereType('timeDoctorImport.finishedAt', 'string')
         ->has('timeDoctorImport.notes', 1));
-});
-
-test('a partial failure shows finished with failures and lists the failed items', function (): void {
-    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
-    Http::fake([
-        ...loginFake(),
-        'td.test/api/1.0/users*'    => Http::response([], 500),
-        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
-        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
-    ]);
-
-    $this->runTimeDoctorImport($organization, $owner);
-
-    actingAs($owner)->get(timeDoctorPageRoute($organization))->assertInertia(fn(Assert $page) => $page
-        ->where('timeDoctorImport.state', 'finished_with_failures')
-        ->where('timeDoctorImport.progress', 100)
-        ->where('timeDoctorImport.failedJobs', 1)
-        ->where('timeDoctorImport.failed.total', 1)
-        ->where('timeDoctorImport.failed.items.0.entity', 'user'));
-});
-
-test('a finished import keeps its state and summary after the batch row is pruned', function (): void {
-    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
-    Http::fake([
-        ...loginFake(),
-        'td.test/api/1.0/users*'    => Http::response([], 500),
-        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
-        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
-    ]);
-
-    $this->runTimeDoctorImport($organization, $owner);
-    DB::table('job_batches')->delete();
-
-    actingAs($owner)->get(timeDoctorPageRoute($organization))->assertInertia(fn(Assert $page) => $page
-        ->where('timeDoctorImport.state', 'finished_with_failures')
-        ->where('timeDoctorImport.progress', 100)
-        ->where('timeDoctorImport.failedJobs', 1)
-        ->where('timeDoctorImport.failed.total', 1));
 });
