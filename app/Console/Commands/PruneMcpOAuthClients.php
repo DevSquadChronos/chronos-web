@@ -18,7 +18,7 @@ use Laravel\Passport\Client;
  * sign in again with the client_id it stored.
  */
 #[Signature('mcp:prune-oauth-clients')]
-#[Description('Delete OAuth clients of AI assistants that have no codes or tokens left')]
+#[Description('Delete OAuth clients of AI assistants that were never used')]
 class PruneMcpOAuthClients extends Command
 {
     public function handle(): int
