@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -36,6 +37,25 @@ test('the owner sees the workspace default and every active member override', fu
             ->where('members.0.name', 'Ana Owner')
             ->where('members.0.expectedWeeklyHours', null)
             ->where('members.1.expectedWeeklyHours', 30));
+});
+
+test('admin work hours does not reveal a member personal target', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    OrganizationUser::query()->forMember($organization, $member)->firstOrFail()
+        ->update(['default_target_minutes' => 450]);
+
+    $members = actingAs($owner)
+        ->get(route('workHours.edit', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->viewData('page')['props']['members'];
+
+    foreach ($members as $row) {
+        expect($row)->not->toHaveKey('defaultTargetMinutes')
+            ->and($row)->not->toHaveKey('default_target_minutes');
+    }
 });
 
 test('the owner changes the workspace default', function (): void {

@@ -35,6 +35,7 @@ class ResolveCompanyDashboardQuery
                 previous: $window->previous(),
                 roleSlug: $roleSlug,
                 userIds: $userIds,
+                viewer: $viewer,
             );
         }
 
@@ -47,6 +48,7 @@ class ResolveCompanyDashboardQuery
             previous: $window->previous(),
             roleSlug: $roleSlug,
             userIds: $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug))),
+            viewer: $viewer,
             projectIds: $projectIds,
             scopeUserIds: $scopeUserIds,
         );

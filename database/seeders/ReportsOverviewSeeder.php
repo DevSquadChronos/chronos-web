@@ -16,6 +16,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
@@ -113,6 +114,9 @@ class ReportsOverviewSeeder extends Seeder
 
             $this->flushActivities();
         });
+
+        // Bulk inserts skip the model observers, so rebuild the activity summary from the seeded history.
+        Artisan::call('activity-summary:backfill', ['--organization' => [$organization->id]]);
     }
 
     private function minutesFor(string $persona, CarbonImmutable $day): int

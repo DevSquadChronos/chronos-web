@@ -229,3 +229,26 @@ test('the previous period comparison only uses managed people on the product man
 
     expect(companyDashboardSlot($manager, 'kpis')['trackedChange'])->toBe(['value' => 25, 'direction' => 'up']);
 });
+
+test('needs attention only lists managed people with high manual time', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'alpha' => $alpha] = productManagerWorkspace();
+
+    foreach ([$manager, $otherManager, $developer] as $member) {
+        manualTimeEntry($organization, $member, $alpha, 28 * 3600);
+        manualTimeAdded($organization, $member, $alpha, 12 * 3600);
+    }
+
+    $alert = companyDashboardSlot($manager, 'needsAttention', ['period' => 'range', 'start' => '2026-10-19', 'end' => '2026-10-25'])['highManualTime'];
+
+    expect($alert['total'])->toBe(1)
+        ->and(collect($alert['people'])->pluck('userId')->all())->toBe([$developer->id]);
+});
+
+test('the monthly average per person only counts time on the product manager projects', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
+
+    expect(companyDashboardSlot($manager, 'kpis')['avgPerPersonMonthSeconds'])->toBe(5 * 3600);
+});

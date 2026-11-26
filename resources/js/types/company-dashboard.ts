@@ -11,6 +11,7 @@ export type CompanyKpis = {
     trackedSeconds: number;
     trackedChange: MetricChange;
     avgPerPersonDaySeconds: number;
+    avgPerPersonMonthSeconds: number;
     avgPerPersonChange: MetricChange;
     idlePercent: number;
     idleChange: MetricChange;
@@ -60,6 +61,25 @@ export type CompanyOverwork = {
     byTeam: { slug: string; name: string; people: number }[];
 };
 
+export type OverworkSignalKey = 'over45h' | 'weekends' | 'lateNights';
+
+export type DashboardItemUser = {
+    id: number;
+    name: string;
+    avatarUrl: string | null;
+    value: string;
+};
+
+export type DashboardItemUsersResponse = {
+    label: string;
+    users: DashboardItemUser[];
+};
+
+export type CompanyManualTime = {
+    people: number;
+    totalSeconds: number;
+};
+
 export type CompanyFocus = {
     companyAverageSeconds: number | null;
     change: MetricChange;
@@ -68,6 +88,20 @@ export type CompanyFocus = {
 
 export type CompanyRisk = {
     externalDevices: { count: number };
+};
+
+export type CompanyNeedsAttention = {
+    highManualTime: {
+        total: number;
+        people: {
+            userId: number;
+            name: string;
+            avatar: string | null;
+            manualSeconds: number;
+            trackedSeconds: number;
+            share: number;
+        }[];
+    };
 };
 
 export type CompanyDashboardPageProps = {
@@ -83,7 +117,9 @@ export type CompanyDashboardPageProps = {
     timeByProjectAll?: CompanyTimeByProject;
     timeAllocation?: CompanyTimeAllocation;
     utilization?: CompanyUtilization;
+    manualTime?: CompanyManualTime;
     overwork?: CompanyOverwork;
     focus?: CompanyFocus;
     risk?: CompanyRisk;
+    needsAttention?: CompanyNeedsAttention;
 };
