@@ -100,7 +100,7 @@ class TeamDashboardPeople
         /** @var Organization $organization */
         $organization = tenant();
 
-        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withIdle: $withIdle);
+        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withActivity: $withIdle);
         $workingNow = $this->resolveWorkingNow->handle($query->peopleIds);
         $workdays   = $query->window->endedWorkdays();
         $workedDays = $this->workedDays($query->peopleIds, $workdays);

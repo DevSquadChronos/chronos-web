@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Actions\Mcp\CreateMcpToken;
 use App\Enums\AlertRecipient;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
@@ -36,6 +38,8 @@ use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
+
+use Tests\Concerns\InteractsWithTimeDoctor;
 
 use Tests\TestCase;
 
@@ -52,12 +56,15 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(fn() => Http::preventStrayRequests())
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();
         }
     })
     ->in('Feature');
+
+pest()->use(InteractsWithTimeDoctor::class)->in('Feature/Services/TimeDoctor');
 
 /*
 |--------------------------------------------------------------------------
@@ -1097,4 +1104,19 @@ function mcpTool(User $user, Organization $organization, string $tool, array $ar
     expect($result['isError'])->toBeFalse(json_encode($result['content'] ?? []) ?: '');
 
     return $result['structuredContent'];
+}
+
+function summarizeActivityUntil(Organization $organization, string $until): void
+{
+    $organization->run(fn() => app(SummarizeOrganizationActivity::class)->handle(
+        $organization,
+        CarbonImmutable::parse('2000-01-01', 'UTC'),
+        CarbonImmutable::parse($until, 'UTC'),
+        advanceWatermark: true,
+    ));
+}
+
+function withoutActivitySummary(Organization $organization): void
+{
+    $organization->forceFill(['activity_summarized_until' => null])->save();
 }

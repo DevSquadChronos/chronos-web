@@ -2,6 +2,8 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
+import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
+import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
 import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
@@ -18,6 +20,7 @@ import { store as storeExternalApiKey } from '@/routes/integrations/external-api
 import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import { store as storeMcpToken } from '@/routes/integrations/mcp';
+import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
 import type { Organization } from '@/types';
 
 type OrganizationApiKey = {
@@ -38,11 +41,21 @@ type Mcp = {
     readonly token: McpToken | null;
 };
 
+type TimeDoctorConnection = {
+    readonly companyName: string;
+    readonly connectedAt: string | null;
+    readonly connectedBy: string | null;
+    readonly credentialsStored: boolean;
+    readonly latestImportStatus: string | null;
+};
+
 type Props = {
     readonly jiraConnected: boolean;
     readonly googleCalendar: { email: string } | null;
     readonly externalApi: OrganizationApiKey | null;
     readonly mcp: Mcp;
+    readonly timeDoctor: TimeDoctorConnection | null;
+    readonly timeDoctorCompanies: readonly TimeDoctorCompanyOption[] | null;
 };
 
 type PageProps = {
@@ -101,15 +114,30 @@ function mcpTokenMeta(token: McpToken): string {
     return `Token created on ${createdOn} · Last used ${formatLastUsed(token.lastUsedAt)}${expires}`;
 }
 
+function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
+    const connectedBy = timeDoctor.connectedBy ?? 'a former member';
+    const connectedOn =
+        timeDoctor.connectedAt === null
+            ? ''
+            : ` on ${dateFormat.format(new Date(timeDoctor.connectedAt))}`;
+
+    return `Connected to ${timeDoctor.companyName} by ${connectedBy}${connectedOn}`;
+}
+
 export default function Integrations({
     jiraConnected,
     googleCalendar,
     externalApi,
     mcp,
+    timeDoctor,
+    timeDoctorCompanies,
 }: Props) {
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
+    const [connectTimeDoctorOpen, setConnectTimeDoctorOpen] = useState(
+        timeDoctorCompanies !== null,
+    );
     const [disconnectGoogleCalendarOpen, setDisconnectGoogleCalendarOpen] =
         useState(false);
     const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
@@ -148,6 +176,10 @@ export default function Integrations({
     }
 
     const jiraHref = jiraIntegration({
+        organization: currentOrganization.slug,
+    });
+
+    const timeDoctorHref = timeDoctorIntegration({
         organization: currentOrganization.slug,
     });
 
@@ -292,6 +324,24 @@ export default function Integrations({
         );
     }
 
+    const timeDoctorAction =
+        timeDoctor === null ? (
+            <Button
+                size="sm"
+                variant="outline-neutral"
+                onClick={() => setConnectTimeDoctorOpen(true)}
+            >
+                Connect
+            </Button>
+        ) : (
+            <Button size="sm" variant="ghost" asChild>
+                <Link href={timeDoctorHref}>
+                    Manage
+                    <ChevronRight />
+                </Link>
+            </Button>
+        );
+
     function cardState(integration: Integration) {
         switch (integration.id) {
             case 'jira':
@@ -316,6 +366,13 @@ export default function Integrations({
                     connected: mcp.token !== null,
                     action: mcpAction(),
                     meta: mcp.token === null ? null : mcpTokenMeta(mcp.token),
+                };
+            case 'time-doctor':
+                return {
+                    connected: timeDoctor !== null,
+                    action: timeDoctorAction,
+                    meta:
+                        timeDoctor === null ? null : timeDoctorMeta(timeDoctor),
                 };
             default:
                 return { connected: false, action: null };
@@ -349,6 +406,14 @@ export default function Integrations({
                 open={connectJiraOpen}
                 onOpenChange={setConnectJiraOpen}
                 organization={currentOrganization}
+            />
+
+            <ConnectTimeDoctorSheet
+                open={connectTimeDoctorOpen}
+                onOpenChange={setConnectTimeDoctorOpen}
+                organization={currentOrganization}
+                companies={timeDoctorCompanies}
+                onConnected={() => setConnectTimeDoctorOpen(false)}
             />
 
             <DisconnectGoogleCalendarDialog

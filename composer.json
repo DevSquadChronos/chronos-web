@@ -29,7 +29,8 @@
         "sentry/sentry-laravel": "^4.26",
         "spatie/browsershot": "^5.4",
         "spatie/laravel-pdf": "^2.12",
-        "stancl/tenancy": "^3.10"
+        "stancl/tenancy": "^3.10",
+        "ext-gd": "*"
     },
     "require-dev": {
         "elitedevsquad/sidecar-laravel": "^3.0",
