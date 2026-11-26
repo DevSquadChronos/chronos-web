@@ -9,13 +9,19 @@ use App\Models\Organization;
 
 class CompanyDashboardQueryDTO
 {
-    /** @param list<int> $userIds */
+    /**
+     * @param list<int> $userIds
+     * @param ?array<int, int> $projectIds
+     * @param ?list<int> $scopeUserIds
+     */
     public function __construct(
         public readonly Organization $organization,
         public readonly DashboardWindowDTO $window,
         public readonly DashboardWindowDTO $previous,
         public readonly ?string $roleSlug,
         public readonly array $userIds,
+        public readonly ?array $projectIds = null,
+        public readonly ?array $scopeUserIds = null,
     ) {}
 
     /**
@@ -23,6 +29,6 @@ class CompanyDashboardQueryDTO
      */
     public function trackedTime(): array
     {
-        return once(fn() => app(MeasureTrackedTime::class)->perPerson($this->userIds, $this->window));
+        return once(fn() => app(MeasureTrackedTime::class)->perPerson($this->userIds, $this->window, $this->projectIds));
     }
 }

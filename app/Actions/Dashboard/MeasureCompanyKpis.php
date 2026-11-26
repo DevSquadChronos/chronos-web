@@ -20,7 +20,7 @@ class MeasureCompanyKpis
     public function handle(CompanyDashboardQueryDTO $query): array
     {
         $current  = $this->totals($query->trackedTime(), $query->window);
-        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous), $query->previous);
+        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous, $query->projectIds), $query->previous);
 
         $hasPrevious = $previous['tracked'] > 0;
 
@@ -31,7 +31,7 @@ class MeasureCompanyKpis
             'avgPerPersonChange'     => MetricChange::difference($current['avgPerPersonDay'] / 60, $previous['avgPerPersonDay'] / 60, $hasPrevious),
             'idlePercent'            => $current['idlePercent'],
             'idleChange'             => MetricChange::difference($current['idlePercent'], $previous['idlePercent'], $hasPrevious),
-            'trackingNow'            => count($this->resolveWorkingNow->handle($query->userIds)),
+            'trackingNow'            => count($this->resolveWorkingNow->handle($query->userIds, $query->projectIds)),
             'activeMembers'          => $this->activeMembers($query),
         ];
     }

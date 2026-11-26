@@ -23,8 +23,8 @@ class RankCompanyProjects
      */
     public function handle(CompanyDashboardQueryDTO $query, ?int $limit = self::TOP): array
     {
-        $current  = $this->secondsByProjectAndPerson($query->userIds, $query->window);
-        $previous = $this->secondsByProjectAndPerson($query->userIds, $query->previous)
+        $current  = $this->secondsByProjectAndPerson($query->userIds, $query->window, $query->projectIds);
+        $previous = $this->secondsByProjectAndPerson($query->userIds, $query->previous, $query->projectIds)
             ->groupBy('project_id')
             ->map(fn(Collection $rows) => $rows->sum('seconds'));
 
@@ -55,17 +55,18 @@ class RankCompanyProjects
 
     /**
      * @param list<int> $userIds
+     * @param ?array<int, int> $projectIds
      *
      * @return Collection<int, object{project_id: int, user_id: int, seconds: int}>
      */
-    private function secondsByProjectAndPerson(array $userIds, DashboardWindowDTO $window): Collection
+    private function secondsByProjectAndPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds): Collection
     {
         $format = new TimeEntry()->getDateFormat();
         $now    = CarbonImmutable::now()->lessThan($window->to) ? CarbonImmutable::now() : $window->to;
 
         /** @var Collection<int, object{project_id: int, user_id: int, seconds: int}> $rows */
         $rows = TimeEntry::query()
-            ->forPeopleBetween($userIds, $window->from, $window->to)
+            ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->toBase()
             ->select('project_id', 'user_id')
             ->selectRaw('COALESCE(SUM(CASE WHEN ended_at IS NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, started_at, ?), 0) ELSE tracked_seconds END), 0) as seconds', [$now->format($format)])

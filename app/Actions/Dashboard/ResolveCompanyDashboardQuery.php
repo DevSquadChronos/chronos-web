@@ -9,7 +9,10 @@ use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 class ResolveCompanyDashboardQuery
 {
@@ -18,6 +21,68 @@ class ResolveCompanyDashboardQuery
         $window   = $request->window();
         $roleSlug = $request->roleSlug();
 
+        /** @var User $viewer */
+        $viewer = $request->user();
+
+        if ($viewer->isOwnerOf($organization)) {
+            $userIds = $roleSlug === null
+                ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
+                : $this->memberIds($organization, $roleSlug);
+
+            return new CompanyDashboardQueryDTO(
+                organization: $organization,
+                window: $window,
+                previous: $window->previous(),
+                roleSlug: $roleSlug,
+                userIds: $userIds,
+            );
+        }
+
+        $projectIds   = $viewer->visibleProjectsIn($organization);
+        $scopeUserIds = $this->managedPeople($organization, $viewer, $projectIds, $window->previous()->from, $window->to);
+
+        return new CompanyDashboardQueryDTO(
+            organization: $organization,
+            window: $window,
+            previous: $window->previous(),
+            roleSlug: $roleSlug,
+            userIds: $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug))),
+            projectIds: $projectIds,
+            scopeUserIds: $scopeUserIds,
+        );
+    }
+
+    /**
+     * @param array<int, int> $projectIds
+     *
+     * @return list<int>
+     */
+    private function managedPeople(Organization $organization, User $viewer, array $projectIds, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $projectMembers = DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->whereIn('project_id', $projectIds)
+            ->pluck('user_id')
+            ->all();
+
+        $excluded = OrganizationUser::query()
+            ->where('organization_user.organization_id', $organization->id)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->whereIn('roles.slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::MANAGER])
+            ->pluck('organization_user.user_id')
+            ->map(fn(mixed $id) => (int) $id)
+            ->push($viewer->id)
+            ->all();
+
+        return $this->sorted(array_diff(
+            [...$projectMembers, ...$this->trackerIds($organization, $from, $to, $projectIds)],
+            $excluded,
+        ));
+    }
+
+    /** @return list<int> */
+    private function memberIds(Organization $organization, ?string $roleSlug): array
+    {
         /** @var list<int> $userIds */
         $userIds = OrganizationUser::query()
             ->where('organization_user.organization_id', $organization->id)
@@ -30,41 +95,43 @@ class ResolveCompanyDashboardQuery
             ->map(fn(mixed $id) => (int) $id)
             ->all();
 
-        if ($roleSlug === null) {
-            $userIds = $this->withFormerMembers($organization, $userIds, $window->previous()->from, $window->to);
-        }
-
-        return new CompanyDashboardQueryDTO(
-            organization: $organization,
-            window: $window,
-            previous: $window->previous(),
-            roleSlug: $roleSlug,
-            userIds: $userIds,
-        );
+        return $userIds;
     }
 
     /**
-     * @param list<int> $memberIds
+     * People who tracked time in the window, including former members.
      *
-     * @return list<int>
+     * @param ?array<int, int> $projectIds
+     *
+     * @return array<int, int>
      */
-    private function withFormerMembers(Organization $organization, array $memberIds, CarbonImmutable $from, CarbonImmutable $to): array
+    private function trackerIds(Organization $organization, CarbonImmutable $from, CarbonImmutable $to, ?array $projectIds): array
     {
         $format = new TimeEntry()->getDateFormat();
 
-        /** @var list<int> $trackedIds */
-        $trackedIds = TimeEntry::query()
+        /** @var array<int, int> $trackerIds */
+        $trackerIds = TimeEntry::query()
             ->where('organization_id', $organization->id)
+            ->when($projectIds !== null, fn($query) => $query->whereIn('project_id', $projectIds ?? []))
             ->where('started_at', '>=', $from->format($format))
             ->where('started_at', '<', $to->format($format))
             ->distinct()
             ->pluck('user_id')
-            ->map(fn(mixed $id) => (int) $id)
             ->all();
 
-        $userIds = array_values(array_unique([...$memberIds, ...$trackedIds]));
-        sort($userIds);
+        return $trackerIds;
+    }
 
-        return $userIds;
+    /**
+     * @param array<int, int|string> $userIds
+     *
+     * @return list<int>
+     */
+    private function sorted(array $userIds): array
+    {
+        $unique = array_values(array_unique(array_map(intval(...), $userIds)));
+        sort($unique);
+
+        return $unique;
     }
 }

@@ -59,7 +59,7 @@ class MeasureTeamUtilization
         return match (true) {
             $ended === null                             => [],
             $ended->endDate === $query->window->endDate => $query->trackedTime(),
-            default                                     => $this->measureTrackedTime->perPerson($query->userIds, $ended),
+            default                                     => $this->measureTrackedTime->perPerson($query->userIds, $ended, $query->projectIds),
         };
     }
 

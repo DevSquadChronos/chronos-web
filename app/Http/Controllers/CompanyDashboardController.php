@@ -35,7 +35,7 @@ class CompanyDashboardController
             'timezone'         => $query->window->timezone,
             'previous'         => ['startDate' => $query->previous->startDate, 'endDate' => $query->previous->endDate],
             'filters'          => ['role' => $query->roleSlug],
-            'roles'            => fn() => $this->rolesWithMembers($organization),
+            'roles'            => fn() => $this->rolesWithMembers($organization, $query),
             'companyName'      => $organization->name,
             'getStarted'       => fn() => $checklist->handle($user, $organization),
             'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
@@ -44,7 +44,7 @@ class CompanyDashboardController
     }
 
     /** @return list<array{slug: string, name: string}> */
-    private function rolesWithMembers(Organization $organization): array
+    private function rolesWithMembers(Organization $organization, CompanyDashboardQueryDTO $query): array
     {
         /** @var list<array{slug: string, name: string}> $roles */
         $roles = Role::query()
@@ -52,7 +52,8 @@ class CompanyDashboardController
             ->whereExists(fn($members) => $members
                 ->from('organization_user')
                 ->whereColumn('organization_user.role_id', 'roles.id')
-                ->where('organization_user.organization_id', $organization->id))
+                ->where('organization_user.organization_id', $organization->id)
+                ->when($query->scopeUserIds !== null, fn($scoped) => $scoped->whereIn('organization_user.user_id', $query->scopeUserIds ?? [])))
             ->orderBy('roles.name')
             ->toBase()
             ->get(['roles.slug', 'roles.name'])
