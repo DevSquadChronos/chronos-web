@@ -1,0 +1,106 @@
+import { Link } from '@inertiajs/react';
+import { Menu } from 'lucide-react';
+import type { PropsWithChildren, ReactNode } from 'react';
+import { useState } from 'react';
+import AppearanceToggleTab from '@/components/appearance-tabs';
+import DocsSidebarNav from '@/components/docs/docs-sidebar-nav';
+import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import { home } from '@/routes';
+import { index } from '@/routes/docs/api';
+import type { DocsNavSection } from '@/types/docs';
+
+type Props = PropsWithChildren<{
+    navigation: DocsNavSection[];
+    currentSlug: string;
+    aside?: ReactNode;
+}>;
+
+export default function DocsLayout({
+    navigation,
+    currentSlug,
+    aside,
+    children,
+}: Readonly<Props>) {
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    return (
+        <div className="min-h-svh bg-background text-foreground">
+            <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+                <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-3 px-4 lg:px-6">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="lg:hidden"
+                        aria-label="Open navigation"
+                        onClick={() => setMenuOpen(true)}
+                    >
+                        <Menu className="size-5" />
+                    </Button>
+
+                    <Link
+                        href={index()}
+                        className="flex items-baseline gap-2 no-underline"
+                    >
+                        <span className="text-lg font-extrabold tracking-tight">
+                            Chronos
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                            API Reference
+                        </span>
+                    </Link>
+
+                    <div className="ml-auto flex items-center gap-3">
+                        <AppearanceToggleTab className="hidden sm:inline-flex" />
+                        <Link
+                            href={home()}
+                            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                            Back to app
+                        </Link>
+                    </div>
+                </div>
+            </header>
+
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetContent side="left" className="w-72 overflow-y-auto p-4">
+                    <SheetHeader className="p-0">
+                        <SheetTitle>API Reference</SheetTitle>
+                        <SheetDescription className="sr-only">
+                            Browse the API documentation pages.
+                        </SheetDescription>
+                    </SheetHeader>
+                    <DocsSidebarNav
+                        navigation={navigation}
+                        currentSlug={currentSlug}
+                        onNavigate={() => setMenuOpen(false)}
+                    />
+                </SheetContent>
+            </Sheet>
+
+            <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-x-10 px-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-6 xl:grid-cols-[16rem_minmax(0,1fr)_14rem]">
+                <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] overflow-y-auto py-8 pr-2 lg:block">
+                    <DocsSidebarNav
+                        navigation={navigation}
+                        currentSlug={currentSlug}
+                    />
+                </aside>
+
+                <main className="mx-auto w-full max-w-3xl min-w-0 py-8 lg:py-10">
+                    {children}
+                </main>
+
+                <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] overflow-y-auto py-10 xl:block">
+                    {aside}
+                </aside>
+            </div>
+        </div>
+    );
+}
