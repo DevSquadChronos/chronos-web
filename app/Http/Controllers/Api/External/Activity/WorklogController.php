@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Activity;
 
-use App\Http\Requests\Api\External\WorklogRequest;
+use App\Http\Requests\Api\External\Activity\WorklogRequest;
 use App\Http\Resources\Api\External\TimeEntryResource;
 use App\Models\TimeEntry;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

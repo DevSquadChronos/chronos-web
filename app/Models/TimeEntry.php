@@ -34,6 +34,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $captured_seconds
  * @property int $tracked_seconds
  * @property ?Carbon $manually_adjusted_at
+ * @property ?string $time_doctor_key
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  * @property ?Carbon $deleted_at
@@ -48,6 +49,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'captured_seconds',
     'tracked_seconds',
     'manually_adjusted_at',
+    'time_doctor_key',
 ])]
 #[ObservedBy(TimeEntryObserver::class)]
 class TimeEntry extends Model

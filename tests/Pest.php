@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
@@ -35,6 +36,8 @@ use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+
+use Tests\Concerns\InteractsWithTimeDoctor;
 
 use Tests\TestCase;
 
@@ -51,12 +54,15 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(fn() => Http::preventStrayRequests())
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();
         }
     })
     ->in('Feature');
+
+pest()->use(InteractsWithTimeDoctor::class)->in('Feature/Services/TimeDoctor');
 
 /*
 |--------------------------------------------------------------------------
