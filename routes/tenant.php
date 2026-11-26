@@ -25,6 +25,7 @@ use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationCreationController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\Settings\WorkHoursController;
@@ -77,6 +78,7 @@ Route::prefix('settings')->as('organization.')->group(function () {
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
     Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
+    Route::put('/organization-creation', OrganizationCreationController::class)->name('organizationCreation.update');
 });
 
 Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
