@@ -3,9 +3,11 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
@@ -67,4 +69,30 @@ test('organization name is required', function (): void {
 
 test('organizations table has slug and data columns', function (): void {
     expect(Schema::hasColumns('organizations', ['slug', 'data']))->toBeTrue();
+});
+
+test('the onboarding form creates no organization while organization creation is turned off', function (): void {
+    $user = User::factory()->create();
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasErrors(['name' => 'Creating organizations is currently unavailable.']);
+
+    expect(Organization::where('name', 'Acme Inc')->exists())->toBeFalse()
+        ->and($user->ownedOrganizations()->exists())->toBeFalse();
+});
+
+test('users without an organization still reach the onboarding page while organization creation is turned off', function (): void {
+    $user = User::factory()->create();
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    actingAs($user)
+        ->get(route('onboarding.organization.create'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('onboarding/organization')
+            ->where('can.createOrganization', false));
 });

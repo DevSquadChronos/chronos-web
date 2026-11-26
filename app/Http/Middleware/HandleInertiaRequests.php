@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -46,8 +47,9 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'can' => [
-                'accessAdmin'  => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
-                'organization' => fn(): array => $this->organizationPermissions($user),
+                'accessAdmin'        => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
+                'createOrganization' => fn(): bool => PlatformSetting::current()->allow_organization_creation,
+                'organization'       => fn(): array => $this->organizationPermissions($user),
             ],
             'impersonating'         => $request->session()->has('impersonate'),
             'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,
