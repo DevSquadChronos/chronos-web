@@ -100,8 +100,9 @@ class AggregateTrackedTime
         $projectNames = Project::query()->whereIn('id', $totals->pluck('project_id')->filter())->pluck('name', 'id')->all();
 
         $tasks = Task::query()
+            ->select('id', 'title', 'jira_issue_key', 'estimate_seconds')
             ->whereIn('id', $totals->pluck('task_id')->filter())
-            ->get(['id', 'title', 'jira_issue_key', 'estimate_seconds'])
+            ->get()
             ->keyBy('id');
 
         return $totals

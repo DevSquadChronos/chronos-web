@@ -41,13 +41,12 @@ use App\Http\Middleware\AuthenticateExternalApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
-use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 Route::post('auth/desktop/token', DesktopTokenController::class)
     ->middleware('throttle:desktop-token')
     ->name('api.auth.desktop.token');
 
-Route::middleware(['auth:sanctum', CheckAbilities::class . ':*'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
 
     Route::get('auth/signing-key', SigningKeyController::class)
