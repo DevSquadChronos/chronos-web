@@ -8,12 +8,12 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { users as overworkUsers } from '@/routes/dashboard/company/overwork';
+import { index as reports } from '@/routes/reports';
 import type {
     CompanyDashboardPageProps,
     OverworkSignalKey,
 } from '@/types/company-dashboard';
-import { users as overworkUsers } from '@/routes/dashboard/company/overwork';
-import { index as reports } from '@/routes/reports';
 
 type OverworkTile = {
     key: OverworkSignalKey;

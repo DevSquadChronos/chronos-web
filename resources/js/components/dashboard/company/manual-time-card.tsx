@@ -9,9 +9,9 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { formatHoursMinutes } from '@/lib/dashboard';
-import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import { users as manualTimeUsers } from '@/routes/dashboard/company/manual-time';
 import { index as reports } from '@/routes/reports';
+import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 
 type Props = {
     readonly organization: string;

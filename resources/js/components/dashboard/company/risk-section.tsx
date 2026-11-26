@@ -12,10 +12,10 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import NeedsAttentionCard from './needs-attention-card';
 import NotAvailableYet from './not-available-yet';
-import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 
 type Props = {
     readonly organization: string;

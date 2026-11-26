@@ -3,8 +3,8 @@ import SectionCard, { SectionLink } from '@/components/dashboard/section-card';
 import UserAvatar from '@/components/user-avatar';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import { formatManualShare } from '@/lib/manual-time';
-import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import { index as reportsIndex } from '@/routes/reports';
+import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 
 type Props = {
     readonly organization: string;
