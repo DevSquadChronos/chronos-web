@@ -39,12 +39,12 @@ class StoreInvitationRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $this->validateRole($validator);
+            $this->validateRole($validator, $organization);
             $this->validateEmails($validator, $organization);
         });
     }
 
-    private function validateRole(Validator $validator): void
+    private function validateRole(Validator $validator, Organization $organization): void
     {
         $role = $this->input('role');
 
@@ -57,12 +57,19 @@ class StoreInvitationRequest extends FormRequest
             return;
         }
 
-        $roleExists = Role::query()
+        $assignedRole = Role::query()
+            ->with('rolePermissions')
             ->where('slug', $role)
-            ->exists();
+            ->first();
 
-        if (!$roleExists) {
+        if (!$assignedRole instanceof Role) {
             $validator->errors()->add('role', 'The selected role is invalid.');
+
+            return;
+        }
+
+        if (!$this->user()->canAssignRole($organization, $assignedRole)) {
+            $validator->errors()->add('role', 'You cannot invite someone to a role with permissions you do not have.');
         }
     }
 

@@ -22,6 +22,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { METRIC_HINTS } from '@/lib/reports';
 import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { resolveBrowserTimezone } from '@/lib/timezones';
@@ -120,7 +121,7 @@ function formatPeriodLabel(rangeStart: string, rangeEnd: string): string {
 }
 
 function localDateOf(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-CA', {
+    return dateTimeFormat('en-CA', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -150,7 +151,7 @@ function groupByCaptureMoment(captures: CaptureResource[]): CaptureGroup[] {
 }
 
 function localHourOf(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-CA', {
+    return dateTimeFormat('en-CA', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',

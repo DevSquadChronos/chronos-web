@@ -4,11 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\ActivitySummary\MeasureFocusRuns;
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\DTO\Dashboard\DashboardWindowDTO;
-use App\Models\Activity;
+use App\Models\ActivityFocusRun;
 use App\Models\Organization;
-use App\Models\User;
 use App\Support\MetricChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -16,19 +16,16 @@ use Illuminate\Support\Facades\DB;
 
 class MeasureFocusTime
 {
-    private const int MAX_GAP_SECONDS = 90;
-
-    public function __construct(private readonly ResolveMemberRoles $resolveMemberRoles) {}
+    public function __construct(
+        private readonly ResolveMemberRoles $resolveMemberRoles,
+        private readonly MeasureFocusRuns $measureFocusRuns,
+    ) {}
 
     /** @return array<string, mixed> */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $timezones = User::query()->whereKey($query->userIds)->get(['id', 'timezone'])
-            ->mapWithKeys(fn(User $user) => [$user->id => $user->resolvedTimezone()])
-            ->all();
-
-        $current  = $this->averagePerPerson($query->organization, $query->userIds, $query->window, $timezones);
-        $previous = $this->averagePerPerson($query->organization, $query->userIds, $query->previous, $timezones);
+        $current  = $this->averagePerPerson($query->organization, $query->userIds, $query->window);
+        $previous = $this->averagePerPerson($query->organization, $query->userIds, $query->previous);
 
         $companyAverage  = $this->average($current);
         $previousAverage = $this->average($previous);
@@ -64,70 +61,41 @@ class MeasureFocusTime
 
     /**
      * @param list<int> $userIds
-     * @param array<int, string> $timezones
      *
      * @return array<int, int>
      */
-    private function averagePerPerson(Organization $organization, array $userIds, DashboardWindowDTO $window, array $timezones): array
-    {
-        $longestPerDay = [];
-
-        foreach ($this->blocks($organization, $userIds, $window) as $block) {
-            $userId = (int) $block->user_id;
-            $day    = CarbonImmutable::parse((string) $block->started_at, 'UTC')
-                ->setTimezone($timezones[$userId] ?? 'UTC')
-                ->toDateString();
-
-            $longestPerDay[$userId][$day] = max($longestPerDay[$userId][$day] ?? 0, (int) $block->seconds);
-        }
-
-        return array_map(fn(array $days) => (int) round(array_sum($days) / count($days)), $longestPerDay);
-    }
-
-    /**
-     * @param list<int> $userIds
-     *
-     * @return Collection<int, object{user_id: int|string, started_at: string, seconds: int|string}>
-     */
-    private function blocks(Organization $organization, array $userIds, DashboardWindowDTO $window): Collection
+    private function averagePerPerson(Organization $organization, array $userIds, DashboardWindowDTO $window): array
     {
         if ($userIds === []) {
-            return collect();
+            return [];
         }
 
-        $format = new Activity()->getDateFormat();
+        $format = new ActivityFocusRun()->getDateFormat();
+        $split  = $organization->activity_summarized_until === null
+            ? $window->from
+            : CarbonImmutable::instance($organization->activity_summarized_until)->max($window->from)->min($window->to);
 
-        $samples = Activity::query()
+        [$day, $dayBindings] = DashboardWindowDTO::dayOf($window->daySpans(), 'started_at', $format);
+
+        $runs = ActivityFocusRun::query()
+            ->whereIn('user_id', $userIds)
+            ->where('started_at', '>=', $window->from->format($format))
+            ->where('started_at', '<', $split->format($format))
             ->toBase()
-            ->join('tracking_sessions', 'tracking_sessions.id', '=', 'activities.tracking_session_id')
-            ->where('activities.organization_id', $organization->id)
-            ->where('tracking_sessions.organization_id', $organization->id)
-            ->whereIn('tracking_sessions.user_id', $userIds)
-            ->where('activities.captured_at', '>=', $window->from->format($format))
-            ->where('activities.captured_at', '<', $window->to->format($format))
-            ->select('tracking_sessions.user_id', 'activities.tracking_session_id', 'activities.captured_at')
-            ->selectRaw('GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent) > 0 as is_active')
-            ->selectRaw('LAG(activities.captured_at) OVER (PARTITION BY activities.tracking_session_id ORDER BY activities.captured_at) as previous_at')
-            ->selectRaw('LAG(GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent) > 0) OVER (PARTITION BY activities.tracking_session_id ORDER BY activities.captured_at) as previous_active');
+            ->select('user_id', 'started_at', 'seconds')
+            ->unionAll($this->measureFocusRuns->handle($userIds, $split, $window->to));
 
-        $grouped = DB::query()
-            ->fromSub($samples, 'samples')
-            ->select('user_id', 'tracking_session_id', 'captured_at', 'is_active')
-            ->selectRaw(
-                'SUM(CASE WHEN previous_at IS NULL OR previous_active = 0 OR TIMESTAMPDIFF(SECOND, previous_at, captured_at) > ? THEN 1 ELSE 0 END) OVER (PARTITION BY tracking_session_id ORDER BY captured_at) as block',
-                [self::MAX_GAP_SECONDS],
-            );
+        $longest = [];
 
-        /** @var Collection<int, object{user_id: int|string, started_at: string, seconds: int|string}> $blocks */
-        $blocks = DB::query()
-            ->fromSub($grouped, 'grouped')
-            ->where('is_active', 1)
-            ->groupBy('user_id', 'tracking_session_id', 'block')
-            ->select('user_id')
-            ->selectRaw('MIN(captured_at) as started_at')
-            ->selectRaw('COUNT(*) * ? as seconds', [MeasureTrackedTime::ACTIVITY_SAMPLE_SECONDS])
-            ->get();
+        DB::query()
+            ->fromSub($runs, 'runs')
+            ->selectRaw("user_id, {$day} as day, MAX(seconds) as longest", $dayBindings)
+            ->groupBy('user_id', 'day')
+            ->get()
+            ->each(function (object $row) use (&$longest): void {
+                $longest[(int) $row->user_id][] = (int) $row->longest;
+            });
 
-        return $blocks;
+        return array_map(fn(array $days) => (int) round(array_sum($days) / count($days)), $longest);
     }
 }

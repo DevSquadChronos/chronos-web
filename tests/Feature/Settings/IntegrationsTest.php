@@ -8,12 +8,16 @@ use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\TimeDoctorConnection;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+
+pest()->use(Tests\Concerns\InteractsWithTimeDoctor::class);
 
 dataset('integration pages', [
     'catalog'   => ['integrations.index', 'organization-settings/integrations'],
@@ -139,6 +143,66 @@ test('the jira page lists unlinked projects first and every chronos project as a
             ]));
 });
 
+test('the catalog shows time doctor as not connected', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('integrations.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null)->where('timeDoctorCompanies', null));
+});
+
+test('the catalog shows the time doctor connection without credentials', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
+    $organization = $owner->currentOrganization;
+
+    $connection = $organization->run(fn() => TimeDoctorConnection::factory()->create([
+        'connected_by_user_id' => $owner->id,
+        'company_name'         => 'Acme',
+        'email'                => 'secret-login@example.com',
+        'password'             => 'secret-password',
+        'token'                => 'secret-token',
+    ]));
+
+    $url = route('integrations.index', ['organization' => $organization->slug]);
+
+    $response = actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page
+        ->has('timeDoctor', 5)
+        ->where('timeDoctor.companyName', 'Acme')
+        ->where('timeDoctor.connectedBy', 'Tracy Nice')
+        ->where('timeDoctor.credentialsStored', true)
+        ->where('timeDoctor.latestImportStatus', null)
+        ->whereType('timeDoctor.connectedAt', 'string'));
+
+    expect(json_encode($response->viewData('page')['props']['timeDoctor']))
+        ->not->toContain('secret-login')
+        ->not->toContain('secret-password')
+        ->not->toContain('secret-token');
+
+    Http::fake([
+        'td.test/api/1.0/login'     => Http::response(['data' => ['token' => 'login-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
+    ]);
+    $this->runTimeDoctorImport($organization, $owner);
+    $organization->run(fn() => $connection->fresh()->clearCredentials());
+
+    actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page
+        ->where('timeDoctor.credentialsStored', false)
+        ->where('timeDoctor.latestImportStatus', 'finished'));
+});
+
+test('time doctor is only visible to the connected organization', function (): void {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+
+    $ownerA->currentOrganization->run(fn() => TimeDoctorConnection::factory()->create());
+
+    actingAs($ownerB)
+        ->get(route('integrations.index', ['organization' => $ownerB->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null));
+});
+
 test('managers, developers and custom roles holding ManageOrganization are forbidden from the jira page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -175,6 +239,7 @@ test('a member sees the catalog without the organization jira state', function (
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('organization-settings/integrations')
             ->where('jiraConnected', false)
+            ->where('timeDoctor', null)
             ->where('googleCalendar', null));
 });
 

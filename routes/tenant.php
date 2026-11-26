@@ -7,6 +7,9 @@ use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\CompanyDashboardController;
+use App\Http\Controllers\CompanyDashboardExternalDeviceUsersController;
+use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
+use App\Http\Controllers\CompanyDashboardOverworkUsersController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberRoleController;
@@ -27,22 +30,28 @@ use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\Settings\TargetHoursController;
+use App\Http\Controllers\Settings\TimeDoctorImportController;
+use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
 use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('dashboard')->as('dashboard.')->group(function () {
+Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/', [UserDashboardController::class, 'index'])->name('index');
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
+    Route::get('/company/overwork/{signal}/users', CompanyDashboardOverworkUsersController::class)->name('company.overwork.users');
+    Route::get('/company/manual-time/users', CompanyDashboardManualTimeUsersController::class)->name('company.manual-time.users');
+    Route::get('/company/external-devices/users', CompanyDashboardExternalDeviceUsersController::class)->name('company.external-devices.users');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
 });
 
-Route::prefix('reports')->as('reports.')->group(function () {
+Route::prefix('reports')->as('reports.')->group(function (): void {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
     Route::get('/estimates/export', [ReportsController::class, 'exportEstimates'])->middleware('throttle:10,1')->name('estimates.export');
     Route::post('/estimates/export', [ReportsController::class, 'queueEstimatesExport'])->middleware('throttle:10,1')->name('estimates.export.queue');
@@ -56,7 +65,7 @@ Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/apps-meetings/export', [ReportsController::class, 'exportMeetings'])->middleware('throttle:10,1')->name('apps-meetings.export');
 });
 
-Route::prefix('time')->as('time.')->group(function () {
+Route::prefix('time')->as('time.')->group(function (): void {
     Route::get('/edit', [EditTimeController::class, 'index'])->name('edit');
     Route::put('/day', [EditTimeController::class, 'updateDay'])->name('day.update');
     Route::put('/timezone', [EditTimeController::class, 'updateTimezone'])->name('timezone.update');
@@ -65,13 +74,13 @@ Route::prefix('time')->as('time.')->group(function () {
     Route::delete('/entries/{timeEntry}', [EditTimeController::class, 'destroy'])->name('entries.destroy');
 });
 
-Route::prefix('screencasts')->as('screencasts.')->group(function () {
+Route::prefix('screencasts')->as('screencasts.')->group(function (): void {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
     Route::post('/restore', [ScreencastsController::class, 'restore'])->name('restore');
 });
 
-Route::prefix('settings')->as('organization.')->group(function () {
+Route::prefix('settings')->as('organization.')->group(function (): void {
     Route::get('/general', [OrganizationController::class, 'edit'])->name('edit');
     Route::put('/general', [OrganizationController::class, 'update'])->name('update');
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
@@ -79,7 +88,7 @@ Route::prefix('settings')->as('organization.')->group(function () {
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
 });
 
-Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
+Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void {
     Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
     Route::put('/', [MonitoringController::class, 'update'])->name('update');
     Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
@@ -88,14 +97,23 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
 });
 
-Route::prefix('settings/work-hours')->as('workHours.')->group(function () {
+Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void {
     Route::get('/', [WorkHoursController::class, 'edit'])->name('edit');
     Route::put('/', [WorkHoursController::class, 'update'])->name('update');
     Route::put('/members/{user}', [WorkHoursController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [WorkHoursController::class, 'destroyMember'])->name('members.destroy');
 });
 
-Route::prefix('settings/integrations')->as('integrations.')->group(function () {
+Route::prefix('settings/target-hours')->as('targetHours.')->group(function (): void {
+    Route::get('/', [TargetHoursController::class, 'edit'])->name('edit');
+    Route::put('/default', [TargetHoursController::class, 'updateDefault'])->name('default.update');
+    Route::post('/months', [TargetHoursController::class, 'storeMonth'])->name('months.store');
+    Route::put('/months/{month}', [TargetHoursController::class, 'updateMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.update');
+    Route::delete('/months/{month}', [TargetHoursController::class, 'destroyMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.destroy');
+    Route::post('/months/{month}/restore', [TargetHoursController::class, 'restoreMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.restore');
+});
+
+Route::prefix('settings/integrations')->as('integrations.')->group(function (): void {
     Route::get('/', [IntegrationsController::class, 'index'])->name('index');
     Route::get('/jira', [JiraIntegrationController::class, 'show'])->name('jira.show');
     Route::delete('/jira', [JiraIntegrationController::class, 'destroy'])->name('jira.destroy');
@@ -109,9 +127,17 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
+
+    Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
+        Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
+        Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->name('connect');
+        Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->name('company');
+        Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');
+        Route::post('/imports', [TimeDoctorImportController::class, 'store'])->name('imports.store');
+    });
 });
 
-Route::prefix('roles')->as('roles.')->group(function () {
+Route::prefix('roles')->as('roles.')->group(function (): void {
     Route::get('/', [RolesController::class, 'index'])->name('index');
     Route::post('/', [RolesController::class, 'store'])->name('store');
     Route::patch('/{role}', [RolesController::class, 'update'])->name('update');
@@ -119,7 +145,7 @@ Route::prefix('roles')->as('roles.')->group(function () {
     Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
 });
 
-Route::prefix('projects')->as('projects.')->group(function () {
+Route::prefix('projects')->as('projects.')->group(function (): void {
     Route::get('/', [ProjectsController::class, 'index'])->name('index');
     Route::get('/{project}', [ProjectsController::class, 'show'])->name('show');
     Route::post('/', [ProjectsController::class, 'store'])->name('store');
@@ -134,13 +160,13 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::delete('/{project}/tasks/{task}', [ProjectTasksController::class, 'destroy'])->name('tasks.destroy');
 });
 
-Route::prefix('invitations')->as('invitations.')->group(function () {
+Route::prefix('invitations')->as('invitations.')->group(function (): void {
     Route::post('/', [InvitationController::class, 'store'])->name('store');
     Route::post('/{invitation}/resend', [InvitationController::class, 'resend'])->name('resend');
     Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
 });
 
-Route::prefix('members')->as('members.')->group(function () {
+Route::prefix('members')->as('members.')->group(function (): void {
     Route::get('/', [MembersController::class, 'index'])->name('index');
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
@@ -148,12 +174,12 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
 });
 
-Route::prefix('allowed-domains')->as('allowed-domains.')->group(function () {
+Route::prefix('allowed-domains')->as('allowed-domains.')->group(function (): void {
     Route::post('/', [AllowedDomainsController::class, 'store'])->name('store');
     Route::delete('/{allowedDomain}', [AllowedDomainsController::class, 'destroy'])->name('destroy');
 });
 
-Route::prefix('task-templates')->as('task-templates.')->group(function () {
+Route::prefix('task-templates')->as('task-templates.')->group(function (): void {
     Route::get('/', [TaskTemplatesController::class, 'index'])->name('index');
     Route::get('/options', [TaskTemplatesController::class, 'options'])->name('options');
     Route::get('/{taskTemplate}', [TaskTemplatesController::class, 'show'])->name('show');
@@ -163,7 +189,7 @@ Route::prefix('task-templates')->as('task-templates.')->group(function () {
     Route::delete('/{taskTemplate}', [TaskTemplatesController::class, 'destroy'])->name('destroy');
 });
 
-Route::prefix('alerts')->as('alerts.')->group(function () {
+Route::prefix('alerts')->as('alerts.')->group(function (): void {
     Route::get('/', [AlertsController::class, 'index'])->name('index');
     Route::get('/create', [AlertsController::class, 'create'])->name('create');
     Route::post('/', [AlertsController::class, 'store'])->name('store');
