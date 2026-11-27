@@ -8,6 +8,7 @@ use App\Models\MemberPreference;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Permission;
+use App\Models\PlatformSetting;
 use App\Models\SigningKey;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,7 @@ const UNSCOPED_MODELS = [
     SigningKey::class,
     GoogleCalendarConnection::class,
     MemberPreference::class,
+    PlatformSetting::class,
 ];
 
 /** @return array<int, class-string<Model>> */
