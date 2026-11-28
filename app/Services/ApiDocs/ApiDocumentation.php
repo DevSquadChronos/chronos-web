@@ -57,6 +57,7 @@ class ApiDocumentation
         $this->guardUniqueSlugs($pages);
         $this->guardUniqueSectionPrefixes($pages);
         $this->guardConsistentSections($pages);
+        $this->guardContiguousGroups($pages);
 
         return $this->pages = $pages;
     }
@@ -67,7 +68,10 @@ class ApiDocumentation
     }
 
     /**
-     * @return list<array{section: string, pages: list<array{slug: string, title: string}>}>
+     * Each section lists plain page links and, for pages sharing a `group`, one submenu entry
+     * placed where the group's first page sits.
+     *
+     * @return list<array{section: string, pages: list<array{slug: string, title: string}|array{group: string, pages: list<array{slug: string, title: string}>}>}>
      */
     public function navigation(): array
     {
@@ -75,7 +79,7 @@ class ApiDocumentation
             ->groupBy('sectionPosition')
             ->map(fn(Collection $pages): array => [
                 'section' => $pages->first()->section,
-                'pages'   => array_values($pages->map(fn(DocsPage $page): array => $this->link($page))->all()),
+                'pages'   => $this->entries($pages),
             ])
             ->all();
 
@@ -96,6 +100,32 @@ class ApiDocumentation
             'previous' => $index === false ? null : $link($pages->get($index - 1)),
             'next'     => $index === false ? null : $link($pages->get($index + 1)),
         ];
+    }
+
+    /**
+     * @param Collection<int, DocsPage> $pages
+     *
+     * @return list<array{slug: string, title: string}|array{group: string, pages: list<array{slug: string, title: string}>}>
+     */
+    private function entries(Collection $pages): array
+    {
+        $entries = [];
+
+        foreach ($pages->chunkWhile(fn(DocsPage $next, int $key, Collection $chunk): bool => $next->group === $chunk->last()?->group) as $chunk) {
+            $group = $chunk->first()?->group;
+
+            if ($group === null) {
+                foreach ($chunk as $page) {
+                    $entries[] = $this->link($page);
+                }
+
+                continue;
+            }
+
+            $entries[] = ['group' => $group, 'pages' => array_values($chunk->map(fn(DocsPage $page): array => $this->link($page))->all())];
+        }
+
+        return $entries;
     }
 
     /**
@@ -134,6 +164,7 @@ class ApiDocumentation
             description: ($meta['description'] ?? '') === '' ? null : $meta['description'],
             path: $relative,
             body: $body,
+            group: ($meta['group'] ?? '') === '' ? null : $meta['group'],
         );
     }
 
@@ -192,6 +223,27 @@ class ApiDocumentation
             ->first(fn(Collection $folders): bool => $folders->count() > 1);
 
         throw_if($clash instanceof Collection, InvalidArgumentException::class, sprintf('Docs section folders [%s] share one numeric prefix; give each section folder its own number.', $clash?->implode(', ')));
+    }
+
+    /**
+     * @param Collection<int, DocsPage> $pages
+     */
+    private function guardContiguousGroups(Collection $pages): void
+    {
+        foreach ($pages->groupBy('sectionPosition') as $sectionPages) {
+            $closed   = [];
+            $previous = null;
+
+            foreach ($sectionPages as $page) {
+                if ($page->group !== $previous && $previous !== null) {
+                    $closed[] = $previous;
+                }
+
+                throw_if($page->group !== null && in_array($page->group, $closed, true), InvalidArgumentException::class, sprintf('Docs group [%s] in section [%s] must be contiguous: another page sits between its pages (%s).', $page->group, $page->section, $page->path));
+
+                $previous = $page->group;
+            }
+        }
     }
 
     /**

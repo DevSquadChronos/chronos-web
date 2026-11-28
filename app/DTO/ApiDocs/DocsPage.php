@@ -15,5 +15,6 @@ class DocsPage
         public readonly ?string $description,
         public readonly string $path,
         public readonly string $body,
+        public readonly ?string $group = null,
     ) {}
 }

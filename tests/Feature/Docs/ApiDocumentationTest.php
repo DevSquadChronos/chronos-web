@@ -40,6 +40,42 @@ test('sections follow the numeric folder prefix and pages follow order then titl
     ]);
 });
 
+test('pages sharing a group become one submenu placed at the first member', function (): void {
+    $page = fn(string $title, int $order, ?string $group = null): string => "---\ntitle: {$title}\nsection: API\norder: {$order}\n" . ($group === null ? '' : "group: {$group}\n") . "---\n\nBody.\n";
+
+    ($this->writePage)('01-api/users.md', $page('Users', 1));
+    ($this->writePage)('01-api/list-projects.md', $page('List projects', 2, 'Projects'));
+    ($this->writePage)('01-api/create-project.md', $page('Create project', 3, 'Projects'));
+    ($this->writePage)('01-api/tasks.md', $page('Tasks', 4));
+
+    $docs = new ApiDocumentation($this->docsDirectory);
+
+    expect($docs->navigation())->toBe([
+        ['section' => 'API', 'pages' => [
+            ['slug' => 'users', 'title' => 'Users'],
+            ['group' => 'Projects', 'pages' => [
+                ['slug' => 'list-projects', 'title' => 'List projects'],
+                ['slug' => 'create-project', 'title' => 'Create project'],
+            ]],
+            ['slug' => 'tasks', 'title' => 'Tasks'],
+        ]],
+    ])->and($docs->find('list-projects')->group)->toBe('Projects')
+        ->and($docs->find('users')->group)->toBeNull()
+        ->and($docs->neighbours($docs->find('list-projects')))->toBe([
+            'previous' => ['slug' => 'users', 'title' => 'Users'],
+            'next'     => ['slug' => 'create-project', 'title' => 'Create project'],
+        ]);
+});
+
+test('a group split by another page throws', function (): void {
+    foreach ([['a', 1, "group: G\n"], ['b', 2, ''], ['c', 3, "group: G\n"]] as [$slug, $order, $group]) {
+        ($this->writePage)("01-api/{$slug}.md", "---\ntitle: {$slug}\nsection: API\norder: {$order}\n{$group}---\n\nBody.\n");
+    }
+
+    expect(fn() => (new ApiDocumentation($this->docsDirectory))->pages())
+        ->toThrow(InvalidArgumentException::class, 'Docs group [G] in section [API] must be contiguous');
+});
+
 test('page exposes parsed front matter and the markdown body', function (): void {
     ($this->writePage)('01-start/intro.md', "---\ntitle: \"Intro: the start\"\nsection: Getting Started\norder: 3\ndescription: A lead.\n---\n\nHello.\n");
 

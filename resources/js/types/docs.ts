@@ -3,9 +3,16 @@ export type DocsPageLink = {
     title: string;
 };
 
+export type DocsNavGroup = {
+    group: string;
+    pages: DocsPageLink[];
+};
+
+export type DocsNavEntry = DocsPageLink | DocsNavGroup;
+
 export type DocsNavSection = {
     section: string;
-    pages: DocsPageLink[];
+    pages: DocsNavEntry[];
 };
 
 export type DocsHeading = {
