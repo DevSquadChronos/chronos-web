@@ -6,6 +6,8 @@ use App\Http\Controllers\Auth\DesktopAuthorizeController;
 use App\Http\Controllers\Docs\ApiDocsIndexController;
 use App\Http\Controllers\Docs\ApiDocsMarkdownController;
 use App\Http\Controllers\Docs\ApiDocsPageController;
+use App\Http\Controllers\Docs\LlmsTxtController;
+use App\Http\Controllers\Docs\SitemapController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationAcceptController;
@@ -49,6 +51,9 @@ Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::c
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)
     ->middleware('signed')
     ->name('invitations.accept');
+
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('llms.txt', LlmsTxtController::class)->name('llms');
 
 Route::prefix('docs/api')->as('docs.api.')->group(function () {
     Route::get('/', ApiDocsIndexController::class)->name('index');

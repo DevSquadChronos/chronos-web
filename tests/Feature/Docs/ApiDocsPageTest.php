@@ -67,3 +67,28 @@ test('markdown images use absolute urls', function (): void {
 test('an unknown markdown page is a 404', function (): void {
     $this->get('/docs/api/does-not-exist.md')->assertNotFound();
 });
+
+test('llms.txt lists every page with its markdown url', function (): void {
+    $response = $this->get('/llms.txt')->assertOk();
+
+    app(ApiDocumentation::class)->pages()->each(
+        fn($page) => $response->assertSee(route('docs.api.markdown', $page->slug)),
+    );
+});
+
+test('the sitemap lists every page', function (): void {
+    $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+    app(ApiDocumentation::class)->pages()->each(
+        fn($page) => $response->assertSee(route('docs.api.show', $page->slug)),
+    );
+});
+
+test('robots.txt allows only the docs', function (): void {
+    $robots = file_get_contents(public_path('robots.txt'));
+
+    expect($robots)
+        ->toContain("User-agent: *\nAllow: /docs/\nAllow: /llms.txt\nAllow: /sitemap.xml\nAllow: /images/docs/\nDisallow: /\n")
+        ->toContain('User-agent: GPTBot')
+        ->toContain('User-agent: ClaudeBot');
+});
