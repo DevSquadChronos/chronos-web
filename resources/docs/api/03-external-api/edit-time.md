@@ -77,13 +77,13 @@ The entry has the same shape as the [Worklog](/docs/api/worklog) items.
 
 ### Errors
 
-| Status | When                                                                                                                                                                                                                        |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`  | Missing or unknown API key.                                                                                                                                                                                                 |
-| `409`  | `code` is `overlaps_pto`: the range overlaps a PTO of the member. A PTO cannot be overwritten.                                                                                                                              |
-| `409`  | `code` is `running_entry_overlaps`: a timer running for the member overlaps the range. Retry after it stops.                                                                                                                |
+| Status | When                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `401`  | Missing or unknown API key.                                                                                                                                                                                                    |
+| `409`  | `code` is `overlaps_pto`: the range overlaps a PTO of the member. A PTO cannot be overwritten.                                                                                                                                 |
+| `409`  | `code` is `running_entry_overlaps`: a timer running for the member overlaps the range. Retry after it stops.                                                                                                                   |
 | `422`  | Missing or malformed fields, an unknown `user_id`, `end` not after `start`, `end` in the future, a range over 24 hours, `reason` too long, a project the member is not assigned to or archived, or a task not of that project. |
-| `429`  | Rate limit exceeded.                                                                                                                                                                                                        |
+| `429`  | Rate limit exceeded.                                                                                                                                                                                                           |
 
 ```json
 {

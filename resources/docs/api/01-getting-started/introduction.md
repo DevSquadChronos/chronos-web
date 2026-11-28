@@ -37,16 +37,16 @@ A missing or unknown key is answered with `401 Unauthorized`. See [Authenticatio
 
 ## Endpoints
 
-| Resource        | Endpoints                                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organization    | [`GET /organization`](/docs/api/organization)                                                                                                  |
-| Users           | [`GET /users`](/docs/api/users)                                                                                                                |
-| Projects        | [`GET /projects`](/docs/api/list-projects), [`POST /projects`](/docs/api/create-project)                                                                                        |
-| Project members | [`GET /projects/{projectId}/members`](/docs/api/list-project-members), [`POST /projects/{projectId}/members`](/docs/api/add-project-members), [`DELETE /projects/{projectId}/members/{userId}`](/docs/api/remove-project-member)                                                             |
-| Tasks           | [`GET /tasks`](/docs/api/tasks)                                                                                                                |
-| Time entries    | [`GET /time-entries`](/docs/api/time-entries)                                                                                                  |
-| Activity        | [`GET /activity/worklog`](/docs/api/worklog), [`POST /activity/edit-time`](/docs/api/edit-time), [`POST /activity/pto`](/docs/api/pto) |
-| Stats           | [`GET /stats/total`](/docs/api/stats)                                                                                                          |
+| Resource        | Endpoints                                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organization    | [`GET /organization`](/docs/api/organization)                                                                                                                                                                                    |
+| Users           | [`GET /users`](/docs/api/users)                                                                                                                                                                                                  |
+| Projects        | [`GET /projects`](/docs/api/list-projects), [`POST /projects`](/docs/api/create-project)                                                                                                                                         |
+| Project members | [`GET /projects/{projectId}/members`](/docs/api/list-project-members), [`POST /projects/{projectId}/members`](/docs/api/add-project-members), [`DELETE /projects/{projectId}/members/{userId}`](/docs/api/remove-project-member) |
+| Tasks           | [`GET /tasks`](/docs/api/tasks)                                                                                                                                                                                                  |
+| Time entries    | [`GET /time-entries`](/docs/api/time-entries)                                                                                                                                                                                    |
+| Activity        | [`GET /activity/worklog`](/docs/api/worklog), [`POST /activity/edit-time`](/docs/api/edit-time), [`POST /activity/pto`](/docs/api/pto)                                                                                           |
+| Stats           | [`GET /stats/total`](/docs/api/stats)                                                                                                                                                                                            |
 
 ## Next steps
 

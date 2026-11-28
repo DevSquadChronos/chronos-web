@@ -53,11 +53,11 @@ A project id in the URL that does not exist in your organization (for example `G
 
 Only [Edit time](/docs/api/edit-time) and [Add PTO](/docs/api/pto) answer `409`. Except for a duplicate PTO, the body carries a machine readable `code`:
 
-| `code`                   | Endpoint  | Meaning                                                           |
-| ------------------------ | --------- | ----------------------------------------------------------------- |
-| `overlaps_pto`           | Edit time | The range overlaps a PTO of the member. A PTO is locked.          |
-| `running_entry_overlaps` | Both      | A timer running for the member overlaps the range. Retry later.   |
-| none                     | Add PTO   | The member already has a PTO on that local day. Only `message`.   |
+| `code`                   | Endpoint  | Meaning                                                         |
+| ------------------------ | --------- | --------------------------------------------------------------- |
+| `overlaps_pto`           | Edit time | The range overlaps a PTO of the member. A PTO is locked.        |
+| `running_entry_overlaps` | Both      | A timer running for the member overlaps the range. Retry later. |
+| none                     | Add PTO   | The member already has a PTO on that local day. Only `message`. |
 
 ```json
 {
