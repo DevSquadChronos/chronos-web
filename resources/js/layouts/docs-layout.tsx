@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Menu } from 'lucide-react';
+import { ArrowLeft, Menu } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useState } from 'react';
 import AppearanceToggleTab from '@/components/appearance-tabs';
@@ -61,9 +61,10 @@ export default function DocsLayout({
                         <AppearanceToggleTab className="hidden sm:inline-flex" />
                         <Link
                             href={home()}
-                            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                            className="group inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
                         >
-                            Back to app
+                            <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
+                            Back to Chronos
                         </Link>
                     </div>
                 </div>
