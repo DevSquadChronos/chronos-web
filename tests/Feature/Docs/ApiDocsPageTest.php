@@ -38,7 +38,7 @@ test('path traversal and non-page files are a 404', function (string $path): voi
     'readme lowercase'  => '/docs/api/readme',
     'dot segments'      => '/docs/api/../../.env',
     'nested path'       => '/docs/api/01-getting-started/introduction',
-    'file extension'    => '/docs/api/introduction.md',
+    'file extension'    => '/docs/api/introduction.txt',
 ]);
 
 test('every discovered page renders', function (string $slug): void {
@@ -47,4 +47,23 @@ test('every discovered page renders', function (string $slug): void {
     $slugs = array_map(fn(string $file): string => basename($file, '.md'), glob(__DIR__ . '/../../../resources/docs/api/*/*.md') ?: []);
 
     return array_combine($slugs, array_map(fn(string $slug): array => [$slug], $slugs));
+});
+
+test('a page is served as plain markdown for AI models', function (): void {
+    $this->get('/docs/api/introduction.md')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+        ->assertSee('# Introduction', false)
+        ->assertSee('Chronos External API');
+});
+
+test('markdown images use absolute urls', function (): void {
+    $this->get('/docs/api/authentication.md')
+        ->assertOk()
+        ->assertSee('](' . url('/images/docs/external-api/01-integrations-api-access-card.png') . ')', false)
+        ->assertDontSee('](/images/', false);
+});
+
+test('an unknown markdown page is a 404', function (): void {
+    $this->get('/docs/api/does-not-exist.md')->assertNotFound();
 });

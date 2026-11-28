@@ -27,4 +27,5 @@ export type DocsPage = {
     section: string;
     description: string | null;
     html: string;
+    markdownUrl: string;
 };

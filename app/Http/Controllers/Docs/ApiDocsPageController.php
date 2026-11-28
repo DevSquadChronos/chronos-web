@@ -27,6 +27,7 @@ class ApiDocsPageController
                 'section'     => $current->section,
                 'description' => $current->description,
                 'html'        => $rendered->html,
+                'markdownUrl' => route('docs.api.markdown', $current->slug),
             ],
             'headings'   => $rendered->headings,
             'navigation' => $docs->navigation(),

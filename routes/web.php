@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Auth\DesktopAuthorizeController;
 use App\Http\Controllers\Docs\ApiDocsIndexController;
+use App\Http\Controllers\Docs\ApiDocsMarkdownController;
 use App\Http\Controllers\Docs\ApiDocsPageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
@@ -51,6 +52,7 @@ Route::get('invitations/{token}/accept', InvitationAcceptController::class)
 
 Route::prefix('docs/api')->as('docs.api.')->group(function () {
     Route::get('/', ApiDocsIndexController::class)->name('index');
+    Route::get('{page}.md', ApiDocsMarkdownController::class)->where('page', '[a-z0-9-]+')->name('markdown');
     Route::get('{page}', ApiDocsPageController::class)->where('page', '[a-z0-9-]+')->name('show');
 });
 

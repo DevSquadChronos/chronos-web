@@ -35,6 +35,11 @@ export default function ApiDocsShow({
                 {page.description && (
                     <meta name="description" content={page.description} />
                 )}
+                <link
+                    rel="alternate"
+                    type="text/markdown"
+                    href={page.markdownUrl}
+                />
             </Head>
 
             <p className="mb-2 text-sm font-medium text-brand">
