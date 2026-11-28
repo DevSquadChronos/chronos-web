@@ -32,7 +32,7 @@ const WORKDAY_SECONDS = 28_800;
 const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
 
 const PTO_HATCH_SWATCH_CLASSES =
-    'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_3px,var(--color-card)_3px_6px)]';
+    'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-timeline-pto)_45%,transparent)_0_3px,var(--color-card)_3px_6px)]';
 
 const IN_PROGRESS_CLASSES =
     'border border-dashed border-muted-foreground/40 bg-transparent';
@@ -67,7 +67,7 @@ const STATE_CLASSES: Record<OverviewDayState, string> = {
     short: STATUS_TONE_CLASSES.warning,
     missing: 'bg-muted text-muted-foreground',
     'weekend-off': cn('bg-transparent', DISABLED_TEXT_CLASSES),
-    pto: 'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,var(--color-card)_6px_12px)] text-muted-foreground',
+    pto: 'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-timeline-pto)_35%,transparent)_0_6px,var(--color-card)_6px_12px)] text-foreground',
     'in-progress': cn(IN_PROGRESS_CLASSES, 'text-muted-foreground'),
 };
 

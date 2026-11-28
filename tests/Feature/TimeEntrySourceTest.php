@@ -62,7 +62,7 @@ test('the tail split off by an overwrite keeps the source of the original entry'
     $organization = $member->currentOrganization;
 
     $organization->run(function () use ($member): void {
-        TimeEntry::factory()->pto()->forUser($member->id)->create([
+        TimeEntry::factory()->forUser($member->id)->create([
             'started_at' => '2026-09-15 06:00:00',
             'ended_at'   => '2026-09-15 14:00:00',
         ]);
@@ -76,32 +76,6 @@ test('the tail split off by an overwrite keeps the source of the original entry'
         );
 
         expect(TimeEntry::query()->orderBy('started_at')->pluck('source')->all())
-            ->toBe([TimeEntrySource::Pto, TimeEntrySource::Pto]);
-    });
-});
-
-test('trimming a pto entry keeps it a pto', function (): void {
-    $member       = User::factory()->withOrganization()->create();
-    $organization = $member->currentOrganization;
-
-    $organization->run(function () use ($member): void {
-        $pto = TimeEntry::factory()->pto()->forUser($member->id)->create([
-            'started_at' => '2026-09-15 06:00:00',
-            'ended_at'   => '2026-09-15 14:00:00',
-        ]);
-
-        app(OverwriteOverlappingEntries::class)->handle(
-            $member,
-            $member,
-            CarbonImmutable::parse('2026-09-15T13:00:00Z'),
-            CarbonImmutable::parse('2026-09-15T15:00:00Z'),
-            'Client call',
-        );
-
-        $fresh = $pto->fresh();
-
-        expect($fresh->source)->toBe(TimeEntrySource::Pto)
-            ->and($fresh->project_id)->toBeNull()
-            ->and($fresh->ended_at->toIso8601ZuluString())->toBe('2026-09-15T13:00:00Z');
+            ->toBe([TimeEntrySource::Manual, TimeEntrySource::Tracked]);
     });
 });

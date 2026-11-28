@@ -131,6 +131,7 @@
     --series-2: #01676e;
     --timeline-worked: #4fb3b8;
     --timeline-adjusted: #e8b04a;
+    --timeline-pto: #7a34ad;
     --segment: #0e172a;
     --sidebar: #0e172a;
     --sidebar-foreground: #e7e3f0;
@@ -231,6 +232,7 @@
     --series-2: #3fb8bf;
     --timeline-worked: #5ccfd4;
     --timeline-adjusted: #f5cf85;
+    --timeline-pto: #a77be0;
     --segment: #5f2087;
     --sidebar-material:
         radial-gradient(
@@ -330,6 +332,7 @@
     --color-series-2: var(--series-2);
     --color-timeline-worked: var(--timeline-worked);
     --color-timeline-adjusted: var(--timeline-adjusted);
+    --color-timeline-pto: var(--timeline-pto);
     --color-segment: var(--segment);
 
     --font-sans: var(--font-sans);

@@ -210,6 +210,15 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
+/** @return array{Organization, User, User} organization, approver (Manager), requester (Member) */
+function approvalFixture(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    return [$organization, activeMemberOf($organization, DefaultOrganizationRoles::MANAGER), activeMemberOf($organization)];
+}
+
 function taskReachableBy(Organization $organization, User $member): int
 {
     return $organization->run(function () use ($member): int {
@@ -769,9 +778,9 @@ function reportsTrack(Organization $organization, User $user, Project $project, 
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
 }
 
-function reportsPto(Organization $organization, User $user, string $startedAt): void
+function reportsPto(Organization $organization, User $user, string $startedAt): TimeEntry
 {
-    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+    return $organization->run(fn() => TimeEntry::factory()->pto()->create([
         'user_id'    => $user->id,
         'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
     ]));

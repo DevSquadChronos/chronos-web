@@ -220,7 +220,7 @@ class EvaluateAlerts
             $today    = CarbonImmutable::now($timezone)->toDateString();
             $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
 
-            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter);
+            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
             $tracked  = $measured[$memberId]['trackedSeconds'] ?? 0;
             $idle     = $measured[$memberId]['idleSeconds'] ?? 0;
 

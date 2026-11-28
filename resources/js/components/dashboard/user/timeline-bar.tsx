@@ -20,9 +20,22 @@ const MIN_SEGMENT_SECONDS = 60;
 const KIND_FILLS = {
     worked: 'bg-timeline-worked',
     adjusted: 'bg-timeline-adjusted',
+    pto: 'bg-timeline-pto',
 } as const;
 
-type Kind = keyof typeof KIND_FILLS;
+const BLEND_FILLS = {
+    worked: 'bg-[color-mix(in_oklab,var(--timeline-pto)_50%,var(--timeline-worked))]',
+    adjusted:
+        'bg-[color-mix(in_oklab,var(--timeline-pto)_50%,var(--timeline-adjusted))]',
+} as const;
+
+export type Kind = keyof typeof KIND_FILLS;
+
+const KIND_LABELS: Record<Kind, string> = {
+    worked: 'Worked',
+    adjusted: 'Manual time',
+    pto: 'PTO',
+};
 
 type Segment = {
     readonly id: number;
@@ -51,6 +64,7 @@ type Props = {
     readonly timeFormat?: TimeFormat;
     readonly fullDay?: boolean;
     readonly range?: { readonly from: number; readonly to: number };
+    readonly tickEveryHours?: number;
     readonly summary?: readonly SummaryItem[];
     readonly showLegend?: boolean;
     readonly compact?: boolean;
@@ -58,6 +72,30 @@ type Props = {
     readonly onSegmentHover?: (id: number | null) => void;
     readonly onSegmentSelect?: (id: number) => void;
 };
+
+export function TimelineLegend({
+    kinds,
+}: Readonly<{ kinds: readonly Kind[] }>) {
+    return (
+        <ul className="flex gap-4">
+            {kinds.map((kind) => (
+                <li
+                    key={kind}
+                    className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
+                >
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'size-2.5 rounded-[3px]',
+                            KIND_FILLS[kind],
+                        )}
+                    />
+                    {KIND_LABELS[kind]}
+                </li>
+            ))}
+        </ul>
+    );
+}
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
     const hour = Math.floor(seconds / HOUR);
@@ -75,6 +113,7 @@ export default function TimelineBar({
     timeFormat = '24h',
     fullDay = false,
     range,
+    tickEveryHours,
     summary: summaryOverride,
     showLegend = true,
     compact = false,
@@ -94,38 +133,58 @@ export default function TimelineBar({
             ? null
             : secondsIntoDay(carriedOver.endedAt, day.date, timezone);
 
-    const segments = useMemo<Segment[]>(
-        () =>
-            day.bands
-                .filter(
-                    (band) =>
-                        band.endedAt !== null &&
-                        (Date.parse(band.endedAt) -
-                            Date.parse(band.startedAt)) /
-                            1000 >=
-                            MIN_SEGMENT_SECONDS,
-                )
-                .map((band) => {
-                    const endedAt = band.endedAt as string;
+    const segments = useMemo<Segment[]>(() => {
+        const built = day.bands
+            .filter(
+                (band) =>
+                    band.endedAt !== null &&
+                    (Date.parse(band.endedAt) - Date.parse(band.startedAt)) /
+                        1000 >=
+                        MIN_SEGMENT_SECONDS,
+            )
+            .map((band) => {
+                const endedAt = band.endedAt as string;
 
-                    return {
-                        id: band.id,
-                        label: band.label,
-                        kind: band.isManuallyAdjusted ? 'adjusted' : 'worked',
-                        from: secondsIntoDay(
-                            band.startedAt,
-                            day.date,
-                            timezone,
-                        ),
-                        to: secondsIntoDay(endedAt, day.date, timezone),
-                        clockRange: `${formatTime(band.startedAt, timezone, timeFormat)} – ${formatTime(endedAt, timezone, timeFormat)}`,
-                        duration: formatDashboardDuration(
-                            (Date.parse(endedAt) - Date.parse(band.startedAt)) /
-                                1000,
-                        ),
-                    };
-                }),
-        [day, timeFormat, timezone],
+                return {
+                    id: band.id,
+                    label: band.label,
+                    kind: band.isPto
+                        ? 'pto'
+                        : band.isManuallyAdjusted
+                          ? 'adjusted'
+                          : 'worked',
+                    from: secondsIntoDay(band.startedAt, day.date, timezone),
+                    to: secondsIntoDay(endedAt, day.date, timezone),
+                    clockRange: `${formatTime(band.startedAt, timezone, timeFormat)} – ${formatTime(endedAt, timezone, timeFormat)}`,
+                    duration: formatDashboardDuration(
+                        (Date.parse(endedAt) - Date.parse(band.startedAt)) /
+                            1000,
+                    ),
+                } satisfies Segment;
+            });
+
+        // PTO is painted first so tracked time sits on top of it, solid.
+        return built.sort(
+            (a, b) => Number(b.kind === 'pto') - Number(a.kind === 'pto'),
+        );
+    }, [day, timeFormat, timezone]);
+
+    const blends = useMemo(
+        () =>
+            segments
+                .filter((segment) => segment.kind !== 'pto')
+                .flatMap((segment) =>
+                    segments
+                        .filter((other) => other.kind === 'pto')
+                        .map((pto) => ({
+                            id: `${pto.id}-${segment.id}`,
+                            kind: segment.kind as keyof typeof BLEND_FILLS,
+                            from: Math.max(segment.from, pto.from),
+                            to: Math.min(segment.to, pto.to),
+                        }))
+                        .filter((blend) => blend.to > blend.from),
+                ),
+        [segments],
     );
 
     const hasSegments = segments.length > 0;
@@ -149,7 +208,8 @@ export default function TimelineBar({
         { length: span / HOUR + 1 },
         (_, index) => rangeStart + index * HOUR,
     );
-    const tickStep = hours.length > MAX_HOURLY_TICKS ? 2 : 1;
+    const tickStep =
+        tickEveryHours ?? (hours.length > MAX_HOURLY_TICKS ? 2 : 1);
     const ticks = hours.filter((_, index) => index % tickStep === 0);
     const kinds = (Object.keys(KIND_FILLS) as Kind[]).filter((kind) =>
         segments.some((segment) => segment.kind === kind),
@@ -222,23 +282,7 @@ export default function TimelineBar({
                         ))}
                     </dl>
 
-                    <ul className="flex gap-4">
-                        {legendKinds.map((kind) => (
-                            <li
-                                key={kind}
-                                className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                        'size-2.5 rounded-[3px]',
-                                        KIND_FILLS[kind],
-                                    )}
-                                />
-                                {kind === 'worked' ? 'Worked' : 'Manual time'}
-                            </li>
-                        ))}
-                    </ul>
+                    <TimelineLegend kinds={legendKinds} />
                 </div>
             ) : null}
 
@@ -340,6 +384,21 @@ export default function TimelineBar({
                             </Tooltip>
                         );
                     })}
+
+                    {blends.map((blend) => (
+                        <span
+                            key={blend.id}
+                            aria-hidden="true"
+                            className={cn(
+                                'pointer-events-none absolute inset-y-0 rounded-[6px]',
+                                BLEND_FILLS[blend.kind],
+                            )}
+                            style={{
+                                left: `${percent(blend.from)}%`,
+                                width: `${Math.max(0.4, percent(blend.to) - percent(blend.from))}%`,
+                            }}
+                        />
+                    ))}
                 </div>
 
                 <div aria-hidden="true" className="relative h-4.5">
