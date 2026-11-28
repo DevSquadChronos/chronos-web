@@ -7,6 +7,7 @@ namespace App\Services\ApiDocs;
 use App\DTO\ApiDocs\RenderedDocsPage;
 use App\Services\ApiDocs\Markdown\CalloutProcessor;
 use App\Services\ApiDocs\Markdown\CodeBlockRenderer;
+use App\Services\ApiDocs\Markdown\DarkImageProcessor;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -45,6 +46,7 @@ class MarkdownRenderer
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
         $environment->addExtension(new HeadingPermalinkExtension());
         $environment->addEventListener(DocumentParsedEvent::class, new CalloutProcessor(), -100);
+        $environment->addEventListener(DocumentParsedEvent::class, new DarkImageProcessor(), -100);
         $environment->addRenderer(FencedCode::class, new CodeBlockRenderer(), 10);
 
         $document = (new MarkdownParser($environment))->parse($markdown);

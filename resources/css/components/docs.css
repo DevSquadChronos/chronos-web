@@ -93,6 +93,18 @@
         @apply bg-transparent p-0;
     }
 
+    .docs-prose img {
+        @apply my-6 block h-auto max-w-full rounded-lg border border-border;
+    }
+
+    .docs-prose img.docs-image-light {
+        @apply dark:hidden;
+    }
+
+    .docs-prose img.docs-image-dark {
+        @apply hidden dark:block;
+    }
+
     .docs-prose blockquote {
         @apply rounded-r-lg border-l-4 border-border bg-muted px-4 py-3 text-muted-foreground;
     }
