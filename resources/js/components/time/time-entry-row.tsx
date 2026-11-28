@@ -16,6 +16,7 @@ import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BAND_CELL, BAND_ROW } from '@/lib/band-table';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import {
     EDIT_TIME_FORMAT,
@@ -38,18 +39,12 @@ import type {
 
 export const INTERVAL_ERRORS_ID = 'interval-errors';
 
-const CELL_CLASSES =
-    'px-3 py-2.5 align-middle whitespace-nowrap first:pl-6 last:pr-6';
-
-const ROW_CLASSES =
-    'h-[60px] border-t border-divider text-[13px]/[18px] font-medium text-body first:border-t-0';
-
 export function Cell({ className, ...props }: Readonly<ComponentProps<'td'>>) {
-    return <td className={cn(CELL_CLASSES, className)} {...props} />;
+    return <td className={cn(BAND_CELL, className)} {...props} />;
 }
 
 function Row({ className, ...props }: Readonly<ComponentProps<'tr'>>) {
-    return <tr className={cn(ROW_CLASSES, className)} {...props} />;
+    return <tr className={cn(BAND_ROW, className)} {...props} />;
 }
 
 export type EntryDraft = {

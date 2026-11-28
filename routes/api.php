@@ -11,11 +11,19 @@ use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
-use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
-use App\Http\Controllers\Api\External\PtoController as ExternalPtoController;
+use App\Http\Controllers\Api\External\Activity\EditTimeController as ExternalEditTimeController;
+use App\Http\Controllers\Api\External\Activity\PtoController as ExternalPtoController;
+use App\Http\Controllers\Api\External\Activity\WorklogController as ExternalWorklogController;
+use App\Http\Controllers\Api\External\OrganizationController as ExternalOrganizationController;
+use App\Http\Controllers\Api\External\Projects\Members\DestroyProjectMemberController as ExternalDestroyProjectMemberController;
+use App\Http\Controllers\Api\External\Projects\Members\ProjectMembersController as ExternalProjectMembersController;
+use App\Http\Controllers\Api\External\Projects\Members\StoreProjectMembersController as ExternalStoreProjectMembersController;
+use App\Http\Controllers\Api\External\Projects\ProjectsController as ExternalProjectsController;
+use App\Http\Controllers\Api\External\Projects\StoreProjectController as ExternalStoreProjectController;
 use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
+use App\Http\Controllers\Api\External\TasksController as ExternalTasksController;
+use App\Http\Controllers\Api\External\TimeEntriesController as ExternalTimeEntriesController;
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
-use App\Http\Controllers\Api\External\WorklogController as ExternalWorklogController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
@@ -30,6 +38,7 @@ use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
+use App\Http\Controllers\Api\TargetHoursDailyGoalController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
@@ -96,6 +105,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                         Route::get('monitoring-settings', MonitoringSettingsController::class)
                             ->name('monitoring-settings.show');
+
+                        Route::get('target-hours/daily-goal', TargetHoursDailyGoalController::class)
+                            ->name('target-hours.daily-goal.show');
                     });
 
                     Route::middleware('throttle:tracker-sync')->group(function (): void {
@@ -170,7 +182,20 @@ Route::prefix('external')
     ->name('api.external.')
     ->middleware(['throttle:external-api', AuthenticateExternalApiKey::class])
     ->group(function (): void {
+        Route::get('organization', ExternalOrganizationController::class)->name('organization.show');
         Route::get('users', ExternalUsersController::class)->name('users.index');
+        Route::prefix('projects')->name('projects.')->group(function (): void {
+            Route::get('/', ExternalProjectsController::class)->name('index');
+            Route::post('/', ExternalStoreProjectController::class)->name('store');
+
+            Route::prefix('{projectId}/members')->whereNumber('projectId')->name('members.')->group(function (): void {
+                Route::get('/', ExternalProjectMembersController::class)->name('index');
+                Route::post('/', ExternalStoreProjectMembersController::class)->name('store');
+                Route::delete('{userId}', ExternalDestroyProjectMemberController::class)->whereNumber('userId')->name('destroy');
+            });
+        });
+        Route::get('tasks', ExternalTasksController::class)->name('tasks.index');
+        Route::get('time-entries', ExternalTimeEntriesController::class)->name('time-entries.index');
         Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
         Route::post('activity/edit-time', ExternalEditTimeController::class)->name('activity.edit-time');
         Route::post('activity/pto', ExternalPtoController::class)->name('activity.pto');
