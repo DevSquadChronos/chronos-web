@@ -13,7 +13,7 @@ test('a guest can read the introduction page', function (): void {
             ->where('page.slug', 'introduction')
             ->where('page.title', 'Introduction')
             ->where('page.section', 'Getting Started')
-            ->where('page.html', fn($html) => str_contains((string) $html, 'Chronos API'))
+            ->where('page.html', fn($html) => str_contains((string) $html, 'Chronos External API'))
             ->where('headings.0.id', 'base-url')
             ->where('navigation.0.section', 'Getting Started')
             ->where('navigation.0.pages.0.slug', 'introduction')

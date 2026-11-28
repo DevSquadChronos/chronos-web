@@ -9,38 +9,23 @@ Every response under `/api` is JSON, even for errors and even if you forget the 
 
 ## Status codes
 
-| Status | Meaning                                | Body                                          |
-| ------ | -------------------------------------- | --------------------------------------------- |
-| `400`  | Rejected token exchange or signature   | `{"error": "..."}` or `{"code": "..."}`       |
-| `401`  | Missing, invalid or expired credential | `{"message": "Unauthenticated."}`             |
-| `403`  | Authenticated but not allowed          | `{"message": "This action is unauthorized."}` |
-| `404`  | Unknown route or unknown organization  | `{"message": "..."}`                          |
-| `405`  | Wrong HTTP method for the route        | `{"message": "..."}`                          |
-| `409`  | Outdated signing key                   | `{"code": "signature_key_outdated"}`          |
-| `422`  | Validation failed                      | `{"message": "...", "errors": {...}}`         |
-| `429`  | Rate limit exceeded                    | `{"message": "Too Many Attempts."}`           |
-| `500`  | Unexpected server error                | `{"message": "Server Error"}`                 |
-
-> [!WARNING]
-> Three body shapes exist: `message` (most errors), `error` (desktop token exchange) and `code` (payload signatures). Do not assume every error has a `message` key.
+| Status | Meaning                               | Body                                  |
+| ------ | ------------------------------------- | ------------------------------------- |
+| `401`  | Missing, invalid or unknown API key   | `{"message": "Unauthenticated."}`     |
+| `404`  | Unknown route or unknown resource     | `{"message": "..."}`                  |
+| `405`  | Wrong HTTP method for the route       | `{"message": "..."}`                  |
+| `409`  | Conflict with existing PTO or a timer | `{"message": "...", "code": "..."}`   |
+| `422`  | Validation failed                     | `{"message": "...", "errors": {...}}` |
+| `429`  | Rate limit exceeded                   | `{"message": "Too Many Attempts."}`   |
+| `500`  | Unexpected server error               | `{"message": "Server Error"}`         |
 
 ## 401 Unauthenticated
 
-Returned for a missing, unknown, expired or revoked token, and for an unknown external API key. See [Authentication](/docs/api/authentication).
+Returned for a missing, empty or unknown API key. See [Authentication](/docs/api/authentication).
 
 ```json
 {
     "message": "Unauthenticated."
-}
-```
-
-## 403 Forbidden
-
-The credential is valid but the caller may not act on this resource, for example an organization they are not an active member of. See [Organizations & tenancy](/docs/api/organizations).
-
-```json
-{
-    "message": "This action is unauthorized."
 }
 ```
 
@@ -50,15 +35,7 @@ An unknown route names the path:
 
 ```json
 {
-    "message": "The route api/nothing-here could not be found."
-}
-```
-
-An unknown organization slug returns an empty message instead:
-
-```json
-{
-    "message": ""
+    "message": "The route api/external/nothing-here could not be found."
 }
 ```
 
@@ -66,54 +43,67 @@ A known path with the wrong method lists the supported ones:
 
 ```json
 {
-    "message": "The DELETE method is not supported for route api/organizations. Supported methods: GET, HEAD."
+    "message": "The DELETE method is not supported for route api/external/users. Supported methods: GET, HEAD."
+}
+```
+
+A project id in the URL that does not exist in your organization (for example `GET /projects/999/members`) also answers `404`.
+
+## 409 Conflict
+
+Only [Edit time](/docs/api/edit-time) and [Add PTO](/docs/api/pto) answer `409`. Except for a duplicate PTO, the body carries a machine readable `code`:
+
+| `code`                   | Endpoint  | Meaning                                                           |
+| ------------------------ | --------- | ----------------------------------------------------------------- |
+| `overlaps_pto`           | Edit time | The range overlaps a PTO of the member. A PTO is locked.          |
+| `running_entry_overlaps` | Both      | A timer running for the member overlaps the range. Retry later.   |
+| none                     | Add PTO   | The member already has a PTO on that local day. Only `message`.   |
+
+```json
+{
+    "message": "Ora Sporer has a timer running since 2026-09-04T13:00:00Z that overlaps the time.",
+    "code": "running_entry_overlaps"
+}
+```
+
+A duplicate PTO has no `code`:
+
+```json
+{
+    "message": "Ora Sporer already has a PTO on 2026-09-04."
 }
 ```
 
 ## 422 Validation errors
 
-`errors` maps each failing field to a list of messages. Nested fields use dot notation with the array index, such as `periods.0.ended_at`. `message` holds the first error, followed by a count of the others.
+`errors` maps each failing field to a list of messages. Nested fields use dot notation with the array index, such as `user_ids.0`. `message` holds the first error, followed by a count of the others.
 
-Creating a task without the required fields:
+Creating a project without a name:
 
 ```bash
-curl -X POST https://<your-chronos-domain>/api/organizations/<slug>/tasks \
+curl -X POST https://<your-chronos-domain>/api/external/projects \
   -H "Accept: application/json" \
-  -H "Authorization: Bearer <token>" \
+  -H "Authorization: Bearer <api-key>" \
   -H "Content-Type: application/json" \
-  -d '{"description": "Write the release notes"}'
+  -d '{"description": "Customer portal"}'
 ```
 
 ```json
 {
-    "message": "The title field is required. (and 1 more error)",
+    "message": "The name field is required.",
     "errors": {
-        "title": ["The title field is required."],
-        "project_id": ["The project id field is required."]
+        "name": ["The name field is required."]
     }
 }
 ```
 
-A rule that depends on other data fails on the field it concerns:
+A window longer than the endpoint allows fails on `to`:
 
 ```json
 {
-    "message": "The selected project is not available.",
+    "message": "The window cannot span more than 31 days.",
     "errors": {
-        "project_id": ["The selected project is not available."]
-    }
-}
-```
-
-Submitting a tracking session whose period ends before it starts reports the failing period by index:
-
-```json
-{
-    "message": "The selected task is not available in this organization. (and 2 more errors)",
-    "errors": {
-        "task_id": ["The selected task is not available in this organization."],
-        "periods.0.ended_at": ["A period cannot end before it started."],
-        "periods": ["A running session must have an open period."]
+        "to": ["The window cannot span more than 31 days."]
     }
 }
 ```
@@ -135,7 +125,7 @@ Timestamps that are not ISO 8601 instants with a time zone fail with this messag
 ```
 
 > [!NOTE]
-> Field names in `errors` are the request field names, but the human-readable messages replace underscores with spaces ("The project id field is required."). Match on the key, not the text.
+> Field names in `errors` are the request field names, but the human-readable messages replace underscores with spaces ("The user id field is required."). Match on the key, not the text.
 
 ## 429 Too Many Requests
 
@@ -158,4 +148,4 @@ The response carries `Retry-After` and `X-RateLimit-*` headers. See [Rate limiti
 The body never contains details. Retry with backoff; if the failure persists, report the time of the request to support.
 
 > [!TIP]
-> Treat `400` and `422` as permanent for that exact payload: fix the request instead of retrying. Retry `429` and `5xx` only, after waiting.
+> Treat `409` and `422` as permanent for that exact payload: fix the request instead of retrying. Retry `429` and `5xx` only, after waiting.

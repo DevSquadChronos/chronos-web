@@ -2,38 +2,27 @@
 title: Introduction
 section: Getting Started
 order: 1
-description: What the Chronos API is, where it lives and how requests are authenticated.
+description: What the Chronos External API is, where it lives and how requests are authenticated.
 ---
 
-The Chronos API gives programmatic access to the same time tracking data you see in the web app. Two groups of endpoints exist today, each with its own audience and authentication method.
+The Chronos External API gives your own servers, scripts and reporting tools programmatic access to the time tracking data of your organization: members, projects, tasks, time entries and tracked-time statistics. It can also create projects, manage project members, add manual time and add paid time off (PTO).
 
 ## Base URL
 
-Every endpoint is served under the `/api` prefix of your Chronos domain:
+Every endpoint is served under the `/api/external` prefix of your Chronos domain:
 
 ```text
-https://<your-chronos-domain>/api
+https://<your-chronos-domain>/api/external
 ```
 
 Replace `<your-chronos-domain>` with the domain your organization uses to open Chronos.
 
 > [!NOTE]
-> The API is versioned by route prefix only: everything lives under `/api` and no version segment such as `/v1` exists yet. Breaking changes will be announced in these docs.
-
-## API groups
-
-| Group                    | Prefix                                              | Authentication       | Intended for                                  |
-| ------------------------ | --------------------------------------------------- | -------------------- | --------------------------------------------- |
-| External integration API | `/api/external`                                     | Organization API key | Your own servers, scripts and reporting tools |
-| Desktop app API          | `/api/organizations/{organization}` and `/api/auth` | Sanctum access token | The Chronos desktop tracker                   |
-
-Both groups are rate limited. Requests over the limit receive a `429 Too Many Requests` response.
+> The API is versioned by route prefix only: no version segment such as `/v1` exists yet. Breaking changes will be announced in these docs.
 
 ## Making a request
 
-The API speaks JSON. Send `Accept: application/json` so errors are returned as JSON as well.
-
-External integration requests authenticate with an organization API key sent as a bearer token:
+The API speaks JSON. Send `Accept: application/json` and your organization API key as a bearer token:
 
 ```bash
 curl https://<your-chronos-domain>/api/external/users \
@@ -41,11 +30,24 @@ curl https://<your-chronos-domain>/api/external/users \
   -H "Authorization: Bearer <your-api-key>"
 ```
 
-A missing or unknown key is answered with `401 Unauthorized`.
+A missing or unknown key is answered with `401 Unauthorized`. See [Authentication](/docs/api/authentication).
 
 > [!WARNING]
 > An API key grants access to your whole organization's data. Keep it on the server side and never commit it to a repository.
 
+## Endpoints
+
+| Resource        | Endpoints                                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organization    | [`GET /organization`](/docs/api/organization)                                                                                                  |
+| Users           | [`GET /users`](/docs/api/users)                                                                                                                |
+| Projects        | [`GET /projects`](/docs/api/list-projects), [`POST /projects`](/docs/api/create-project)                                                                                        |
+| Project members | [`GET /projects/{projectId}/members`](/docs/api/list-project-members), [`POST /projects/{projectId}/members`](/docs/api/add-project-members), [`DELETE /projects/{projectId}/members/{userId}`](/docs/api/remove-project-member)                                                             |
+| Tasks           | [`GET /tasks`](/docs/api/tasks)                                                                                                                |
+| Time entries    | [`GET /time-entries`](/docs/api/time-entries)                                                                                                  |
+| Activity        | [`GET /activity/worklog`](/docs/api/worklog), [`POST /activity/edit-time`](/docs/api/edit-time), [`POST /activity/pto`](/docs/api/pto) |
+| Stats           | [`GET /stats/total`](/docs/api/stats)                                                                                                          |
+
 ## Next steps
 
-More guides are on their way: authentication, the external integration endpoints, and the desktop app API reference.
+Read the guides on [Authentication](/docs/api/authentication), [Conventions](/docs/api/conventions), [Errors & validation](/docs/api/errors) and [Rate limiting](/docs/api/rate-limiting) before you start building.
