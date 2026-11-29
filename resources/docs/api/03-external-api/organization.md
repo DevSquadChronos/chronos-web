@@ -16,7 +16,7 @@ Returns the organization the API key belongs to. Use it to verify a key or to re
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/organization" \
+curl "{{ app_url }}/api/external/organization" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

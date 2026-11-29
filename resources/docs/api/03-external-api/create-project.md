@@ -24,7 +24,7 @@ Creates a project in the organization.
 ### Example request
 
 ```bash
-curl -X POST "https://<your-chronos-domain>/api/external/projects" \
+curl -X POST "{{ app_url }}/api/external/projects" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>" \
   -H "Content-Type: application/json" \

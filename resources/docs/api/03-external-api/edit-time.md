@@ -39,7 +39,7 @@ Rules:
 ### Example request
 
 ```bash
-curl -X POST "https://<your-chronos-domain>/api/external/activity/edit-time" \
+curl -X POST "{{ app_url }}/api/external/activity/edit-time" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>" \
   -H "Content-Type: application/json" \

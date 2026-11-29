@@ -29,7 +29,7 @@ Returns time entries whose `time_basis` timestamp falls in the half-open window 
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/time-entries?from=2026-09-01T00:00:00Z&to=2026-09-08T00:00:00Z&user_id=1" \
+curl "{{ app_url }}/api/external/time-entries?from=2026-09-01T00:00:00Z&to=2026-09-08T00:00:00Z&user_id=1" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```
@@ -61,8 +61,8 @@ curl "https://<your-chronos-domain>/api/external/time-entries?from=2026-09-01T00
         }
     ],
     "links": {
-        "first": "https://<your-chronos-domain>/api/external/time-entries?page=1",
-        "last": "https://<your-chronos-domain>/api/external/time-entries?page=1",
+        "first": "{{ app_url }}/api/external/time-entries?page=1",
+        "last": "{{ app_url }}/api/external/time-entries?page=1",
         "prev": null,
         "next": null
     },
@@ -70,7 +70,7 @@ curl "https://<your-chronos-domain>/api/external/time-entries?from=2026-09-01T00
         "current_page": 1,
         "from": 1,
         "last_page": 1,
-        "path": "https://<your-chronos-domain>/api/external/time-entries",
+        "path": "{{ app_url }}/api/external/time-entries",
         "per_page": 200,
         "to": 1,
         "total": 1

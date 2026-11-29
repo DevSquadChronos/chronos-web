@@ -19,7 +19,7 @@ Returns the members assigned to the project ordered by `id`. The response is not
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/projects/4/members" \
+curl "{{ app_url }}/api/external/projects/4/members" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

@@ -12,10 +12,8 @@ The Chronos External API gives your own servers, scripts and reporting tools pro
 Every endpoint is served under the `/api/external` prefix of your Chronos domain:
 
 ```text
-https://<your-chronos-domain>/api/external
+{{ app_url }}/api/external
 ```
-
-Replace `<your-chronos-domain>` with the domain your organization uses to open Chronos.
 
 > [!NOTE]
 > The API is versioned by route prefix only: no version segment such as `/v1` exists yet. Breaking changes will be announced in these docs.
@@ -25,7 +23,7 @@ Replace `<your-chronos-domain>` with the domain your organization uses to open C
 The API speaks JSON. Send `Accept: application/json` and your organization API key as a bearer token:
 
 ```bash
-curl https://<your-chronos-domain>/api/external/users \
+curl {{ app_url }}/api/external/users \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

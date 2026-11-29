@@ -16,7 +16,7 @@ Returns all members of the organization ordered by `id`, including deactivated m
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/users" \
+curl "{{ app_url }}/api/external/users" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

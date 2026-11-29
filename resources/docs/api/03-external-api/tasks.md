@@ -25,7 +25,7 @@ Returns the organization's tasks ordered by `id`. Combine `modified_since` with 
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/tasks?project_id=4&modified_since=2026-09-01T00:00:00Z" \
+curl "{{ app_url }}/api/external/tasks?project_id=4&modified_since=2026-09-01T00:00:00Z" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```
@@ -49,8 +49,8 @@ curl "https://<your-chronos-domain>/api/external/tasks?project_id=4&modified_sin
         }
     ],
     "links": {
-        "first": "https://<your-chronos-domain>/api/external/tasks?page=1",
-        "last": "https://<your-chronos-domain>/api/external/tasks?page=1",
+        "first": "{{ app_url }}/api/external/tasks?page=1",
+        "last": "{{ app_url }}/api/external/tasks?page=1",
         "prev": null,
         "next": null
     },
@@ -58,7 +58,7 @@ curl "https://<your-chronos-domain>/api/external/tasks?project_id=4&modified_sin
         "current_page": 1,
         "from": 1,
         "last_page": 1,
-        "path": "https://<your-chronos-domain>/api/external/tasks",
+        "path": "{{ app_url }}/api/external/tasks",
         "per_page": 200,
         "to": 1,
         "total": 1

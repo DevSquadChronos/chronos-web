@@ -23,7 +23,7 @@ Assigns one or more members to the project.
 ### Example request
 
 ```bash
-curl -X POST "https://<your-chronos-domain>/api/external/projects/4/members" \
+curl -X POST "{{ app_url }}/api/external/projects/4/members" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>" \
   -H "Content-Type: application/json" \

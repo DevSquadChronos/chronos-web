@@ -27,7 +27,7 @@ Returns finished time entries (those with an end time) that start in the half-op
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/activity/worklog?from=2026-09-01T00:00:00Z&to=2026-09-02T00:00:00Z&per_page=100" \
+curl "{{ app_url }}/api/external/activity/worklog?from=2026-09-01T00:00:00Z&to=2026-09-02T00:00:00Z&per_page=100" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```
@@ -58,7 +58,7 @@ curl "https://<your-chronos-domain>/api/external/activity/worklog?from=2026-09-0
         "next": null
     },
     "meta": {
-        "path": "https://<your-chronos-domain>/api/external/activity/worklog",
+        "path": "{{ app_url }}/api/external/activity/worklog",
         "per_page": 100,
         "next_cursor": null,
         "prev_cursor": null

@@ -26,7 +26,7 @@ Returns the organization's projects ordered by `id`, with the Jira project keys 
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/projects?search=mobile&include_archived=false" \
+curl "{{ app_url }}/api/external/projects?search=mobile&include_archived=false" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```
@@ -47,8 +47,8 @@ curl "https://<your-chronos-domain>/api/external/projects?search=mobile&include_
         }
     ],
     "links": {
-        "first": "https://<your-chronos-domain>/api/external/projects?page=1",
-        "last": "https://<your-chronos-domain>/api/external/projects?page=1",
+        "first": "{{ app_url }}/api/external/projects?page=1",
+        "last": "{{ app_url }}/api/external/projects?page=1",
         "prev": null,
         "next": null
     },
@@ -56,7 +56,7 @@ curl "https://<your-chronos-domain>/api/external/projects?search=mobile&include_
         "current_page": 1,
         "from": 1,
         "last_page": 1,
-        "path": "https://<your-chronos-domain>/api/external/projects",
+        "path": "{{ app_url }}/api/external/projects",
         "per_page": 200,
         "to": 1,
         "total": 1

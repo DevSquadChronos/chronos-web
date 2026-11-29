@@ -42,7 +42,7 @@ After you close the dialog, the card shows a **Connected** status, who generated
 [Organization](/docs/api/organization) is a good first call: it returns the organization that owns the key.
 
 ```bash
-curl https://<your-chronos-domain>/api/external/organization \
+curl {{ app_url }}/api/external/organization \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```
@@ -66,7 +66,7 @@ Use the actions on the **Connected** card:
 A missing, empty, mistyped, regenerated or invalidated key is answered with `401`:
 
 ```bash
-curl https://<your-chronos-domain>/api/external/users \
+curl {{ app_url }}/api/external/users \
   -H "Accept: application/json" \
   -H "Authorization: Bearer bad-key"
 ```

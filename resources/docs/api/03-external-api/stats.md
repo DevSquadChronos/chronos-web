@@ -24,7 +24,7 @@ Returns the minutes a member tracked in the half-open window `[from, to)`, and h
 ### Example request
 
 ```bash
-curl "https://<your-chronos-domain>/api/external/stats/total?user_id=1&from=2026-09-01T00:00:00Z&to=2026-09-08T00:00:00Z" \
+curl "{{ app_url }}/api/external/stats/total?user_id=1&from=2026-09-01T00:00:00Z&to=2026-09-08T00:00:00Z" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

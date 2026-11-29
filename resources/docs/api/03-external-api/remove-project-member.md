@@ -17,7 +17,7 @@ Removes the member from the project. `userId` must be numeric. Time already trac
 ### Example request
 
 ```bash
-curl -X DELETE "https://<your-chronos-domain>/api/external/projects/4/members/2" \
+curl -X DELETE "{{ app_url }}/api/external/projects/4/members/2" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <your-api-key>"
 ```

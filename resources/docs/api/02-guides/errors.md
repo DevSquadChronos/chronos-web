@@ -81,7 +81,7 @@ A duplicate PTO has no `code`:
 Creating a project without a name:
 
 ```bash
-curl -X POST https://<your-chronos-domain>/api/external/projects \
+curl -X POST {{ app_url }}/api/external/projects \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <api-key>" \
   -H "Content-Type: application/json" \
