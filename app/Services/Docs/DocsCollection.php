@@ -5,8 +5,8 @@ declare(strict_types = 1);
 namespace App\Services\Docs;
 
 use App\DTO\Docs\DocsPage;
-use Illuminate\Support\Collection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
@@ -38,12 +38,12 @@ class DocsCollection
         return url($this->path);
     }
 
-    public function pageUrl(DocsPage|string $page): string
+    public function pageUrl(DocsPage | string $page): string
     {
         return url($this->path . '/' . ($page instanceof DocsPage ? $page->slug : $page));
     }
 
-    public function markdownUrl(DocsPage|string $page): string
+    public function markdownUrl(DocsPage | string $page): string
     {
         return $this->pageUrl($page) . '.md';
     }
