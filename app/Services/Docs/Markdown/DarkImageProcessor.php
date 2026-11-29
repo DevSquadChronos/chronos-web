@@ -9,13 +9,13 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Node\StringContainerHelper;
 
 /**
- * Adds dark theme support to local images. For `/images/foo.png`, a sibling `/images/foo-dark.png`
- * in the public directory is rendered next to it, and the stylesheet shows one per theme.
- * Images without a dark sibling are left untouched.
+ * Adds dark theme support to local images kept in `light/` and `dark/` folders. For `/images/foo/light/a.png`,
+ * a `/images/foo/dark/a.png` in the public directory is rendered next to it, and the stylesheet shows one
+ * per theme. Images outside a `light/` folder, or without a dark twin, are left untouched.
  */
 class DarkImageProcessor
 {
-    private const string LOCAL_IMAGE_PATTERN = '#^/(?!/)[^?\#]*?(?<!-dark)(\.(?:png|jpe?g|webp|gif))$#i';
+    private const string LIGHT_IMAGE_PATTERN = '#^(/(?!/)(?:[^?\#/]+/)*)light/([^?\#/]+\.(?:png|jpe?g|webp|gif))$#i';
 
     public function __invoke(DocumentParsedEvent $event): void
     {
@@ -44,11 +44,11 @@ class DarkImageProcessor
 
     private function darkUrl(string $url): ?string
     {
-        if (preg_match(self::LOCAL_IMAGE_PATTERN, $url, $match) !== 1 || str_contains($url, '..')) {
+        if (preg_match(self::LIGHT_IMAGE_PATTERN, $url, $match) !== 1 || str_contains($url, '..')) {
             return null;
         }
 
-        $darkUrl = substr($url, 0, -strlen($match[1])) . '-dark' . $match[1];
+        $darkUrl = "{$match[1]}dark/{$match[2]}";
 
         return is_file(public_path(ltrim($darkUrl, '/'))) ? $darkUrl : null;
     }

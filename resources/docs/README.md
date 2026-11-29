@@ -75,6 +75,14 @@ curl https://example.com/api/external/users
 ```
 ````
 
+Images live under `public/images/docs/`. For dark theme support, keep each screenshot in a `light/`
+and a `dark/` folder with the same file name and reference the light one; the dark twin is shown
+automatically in dark mode:
+
+```
+![Settings page](/images/docs/external-api/light/01-settings.png)   # also needs dark/01-settings.png
+```
+
 Callouts use blockquotes with a marker on the first line: `[!NOTE]`, `[!TIP]` or `[!WARNING]`.
 
 ```

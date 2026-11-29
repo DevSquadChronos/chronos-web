@@ -73,10 +73,11 @@ describe('dark images', function (): void {
     beforeEach(function (): void {
         $this->imageDirectory = public_path('images/docs/_markdown-test');
 
-        File::ensureDirectoryExists($this->imageDirectory);
-        File::put($this->imageDirectory . '/both.png', 'light');
-        File::put($this->imageDirectory . '/both-dark.png', 'dark');
-        File::put($this->imageDirectory . '/light-only.png', 'light');
+        File::ensureDirectoryExists($this->imageDirectory . '/light');
+        File::ensureDirectoryExists($this->imageDirectory . '/dark');
+        File::put($this->imageDirectory . '/light/both.png', 'light');
+        File::put($this->imageDirectory . '/dark/both.png', 'dark');
+        File::put($this->imageDirectory . '/light/light-only.png', 'light');
     });
 
     afterEach(function (): void {
@@ -84,28 +85,28 @@ describe('dark images', function (): void {
     });
 
     test('a local image with a dark sibling renders a light and a dark variant', function (): void {
-        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/both.png)');
+        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/light/both.png)');
 
         expect($rendered->html)
-            ->toContain('<img class="docs-image-light" src="/images/docs/_markdown-test/both.png" alt="Card" />')
-            ->toContain('<img class="docs-image-dark" src="/images/docs/_markdown-test/both-dark.png" alt="Card" />');
+            ->toContain('<img class="docs-image-light" src="/images/docs/_markdown-test/light/both.png" alt="Card" />')
+            ->toContain('<img class="docs-image-dark" src="/images/docs/_markdown-test/dark/both.png" alt="Card" />');
     });
 
     test('a local image without a dark sibling stays a single image', function (): void {
-        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/light-only.png)');
+        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/light/light-only.png)');
 
-        expect($rendered->html)->toContain('src="/images/docs/_markdown-test/light-only.png"')
+        expect($rendered->html)->toContain('src="/images/docs/_markdown-test/light/light-only.png"')
             ->not->toContain('docs-image-');
     });
 
-    test('an image already named as dark is not paired again', function (): void {
-        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/both-dark.png)');
+    test('an image already in the dark folder is not paired again', function (): void {
+        $rendered = (new MarkdownRenderer())->render('![Card](/images/docs/_markdown-test/dark/both.png)');
 
-        expect($rendered->html)->not->toContain('docs-image-')->not->toContain('both-dark-dark');
+        expect($rendered->html)->not->toContain('docs-image-');
     });
 
     test('remote and traversal urls are left alone', function (): void {
-        $rendered = (new MarkdownRenderer())->render("![A](https://example.com/both.png)\n\n![B](/images/docs/_markdown-test/../_markdown-test/both.png)");
+        $rendered = (new MarkdownRenderer())->render("![A](https://example.com/light/both.png)\n\n![B](/images/docs/_markdown-test/../_markdown-test/light/both.png)");
 
         expect($rendered->html)->not->toContain('docs-image-');
     });
