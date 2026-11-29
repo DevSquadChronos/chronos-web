@@ -2,14 +2,18 @@
 
 declare(strict_types = 1);
 
-use App\Services\ApiDocs\ApiDocumentation;
+use App\Services\Docs\DocsRegistry;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('a guest can read the introduction page', function (): void {
     $this->get(route('docs.api.show', 'introduction'))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->component('docs/api/show')
+            ->component('docs/show')
+            ->where('collection.key', 'api')
+            ->where('collection.title', 'API Reference')
+            ->where('collection.url', url('docs/api'))
+            ->where('collections.0.key', 'api')
             ->where('page.slug', 'introduction')
             ->where('page.title', 'Introduction')
             ->where('page.section', 'Getting Started')
@@ -17,11 +21,13 @@ test('a guest can read the introduction page', function (): void {
             ->where('headings.0.id', 'base-url')
             ->where('navigation.0.section', 'Getting Started')
             ->where('navigation.0.pages.0.slug', 'introduction')
+            ->where('navigation.0.pages.0.url', url('docs/api/introduction'))
+            ->where('page.markdownUrl', url('docs/api/introduction.md'))
             ->where('previous', null));
 });
 
 test('the index redirects to the first page', function (): void {
-    $first = app(ApiDocumentation::class)->pages()->first();
+    $first = app(DocsRegistry::class)->find('api')->pages()->first();
 
     $this->get(route('docs.api.index'))->assertRedirect(route('docs.api.show', $first->slug));
 });
@@ -71,16 +77,20 @@ test('an unknown markdown page is a 404', function (): void {
 test('llms.txt lists every page with its markdown url', function (): void {
     $response = $this->get('/llms.txt')->assertOk();
 
-    app(ApiDocumentation::class)->pages()->each(
-        fn($page) => $response->assertSee(route('docs.api.markdown', $page->slug)),
+    $api = app(DocsRegistry::class)->find('api');
+
+    $api->pages()->each(
+        fn($page) => $response->assertSee($api->markdownUrl($page)),
     );
 });
 
 test('the sitemap lists every page', function (): void {
     $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
 
-    app(ApiDocumentation::class)->pages()->each(
-        fn($page) => $response->assertSee(route('docs.api.show', $page->slug)),
+    $api = app(DocsRegistry::class)->find('api');
+
+    $api->pages()->each(
+        fn($page) => $response->assertSee($api->pageUrl($page)),
     );
 });
 

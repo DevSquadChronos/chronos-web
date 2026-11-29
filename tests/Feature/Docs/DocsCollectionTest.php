@@ -2,18 +2,20 @@
 
 declare(strict_types = 1);
 
-use App\DTO\ApiDocs\DocsPage;
-use App\Services\ApiDocs\ApiDocumentation;
+use App\DTO\Docs\DocsPage;
+use App\Services\Docs\DocsCollection;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function (): void {
-    $this->docsDirectory = sys_get_temp_dir() . '/api-docs-' . uniqid();
+    $this->docsDirectory = sys_get_temp_dir() . '/docs-collection-' . uniqid();
     File::makeDirectory($this->docsDirectory);
 
     $this->writePage = function (string $path, string $contents): void {
         File::ensureDirectoryExists(dirname("{$this->docsDirectory}/{$path}"));
         File::put("{$this->docsDirectory}/{$path}", $contents);
     };
+
+    $this->makeCollection = fn(string $directory): DocsCollection => new DocsCollection(key: 'test', title: 'Test docs', path: 'docs/test', directory: $directory);
 
     $this->frontMatter = fn(string $title, string $section, int $order): string => "---\ntitle: {$title}\nsection: {$section}\norder: {$order}\n---\n\nBody of {$title}.\n";
 });
@@ -29,14 +31,14 @@ test('sections follow the numeric folder prefix and pages follow order then titl
     ($this->writePage)('02-auth/basics.md', ($this->frontMatter)('Basics', 'Authentication', 1));
     ($this->writePage)('01-start/intro.md', ($this->frontMatter)('Intro', 'Getting Started', 1));
 
-    expect((new ApiDocumentation($this->docsDirectory))->navigation())->toBe([
-        ['section' => 'Getting Started', 'pages' => [['slug' => 'intro', 'title' => 'Intro']]],
+    expect((($this->makeCollection)($this->docsDirectory))->navigation())->toBe([
+        ['section' => 'Getting Started', 'pages' => [['slug' => 'intro', 'title' => 'Intro', 'url' => url('docs/test/intro')]]],
         ['section' => 'Authentication', 'pages' => [
-            ['slug' => 'basics', 'title' => 'Basics'],
-            ['slug' => 'tokens', 'title' => 'Tokens'],
-            ['slug' => 'keys', 'title' => 'Keys'],
+            ['slug' => 'basics', 'title' => 'Basics', 'url' => url('docs/test/basics')],
+            ['slug' => 'tokens', 'title' => 'Tokens', 'url' => url('docs/test/tokens')],
+            ['slug' => 'keys', 'title' => 'Keys', 'url' => url('docs/test/keys')],
         ]],
-        ['section' => 'Reference', 'pages' => [['slug' => 'users', 'title' => 'Users']]],
+        ['section' => 'Reference', 'pages' => [['slug' => 'users', 'title' => 'Users', 'url' => url('docs/test/users')]]],
     ]);
 });
 
@@ -48,22 +50,22 @@ test('pages sharing a group become one submenu placed at the first member', func
     ($this->writePage)('01-api/create-project.md', $page('Create project', 3, 'Projects'));
     ($this->writePage)('01-api/tasks.md', $page('Tasks', 4));
 
-    $docs = new ApiDocumentation($this->docsDirectory);
+    $docs = ($this->makeCollection)($this->docsDirectory);
 
     expect($docs->navigation())->toBe([
         ['section' => 'API', 'pages' => [
-            ['slug' => 'users', 'title' => 'Users'],
+            ['slug' => 'users', 'title' => 'Users', 'url' => url('docs/test/users')],
             ['group' => 'Projects', 'pages' => [
-                ['slug' => 'list-projects', 'title' => 'List projects'],
-                ['slug' => 'create-project', 'title' => 'Create project'],
+                ['slug' => 'list-projects', 'title' => 'List projects', 'url' => url('docs/test/list-projects')],
+                ['slug' => 'create-project', 'title' => 'Create project', 'url' => url('docs/test/create-project')],
             ]],
-            ['slug' => 'tasks', 'title' => 'Tasks'],
+            ['slug' => 'tasks', 'title' => 'Tasks', 'url' => url('docs/test/tasks')],
         ]],
     ])->and($docs->find('list-projects')->group)->toBe('Projects')
         ->and($docs->find('users')->group)->toBeNull()
         ->and($docs->neighbours($docs->find('list-projects')))->toBe([
-            'previous' => ['slug' => 'users', 'title' => 'Users'],
-            'next'     => ['slug' => 'create-project', 'title' => 'Create project'],
+            'previous' => ['slug' => 'users', 'title' => 'Users', 'url' => url('docs/test/users')],
+            'next'     => ['slug' => 'create-project', 'title' => 'Create project', 'url' => url('docs/test/create-project')],
         ]);
 });
 
@@ -72,14 +74,14 @@ test('a group split by another page throws', function (): void {
         ($this->writePage)("01-api/{$slug}.md", "---\ntitle: {$slug}\nsection: API\norder: {$order}\n{$group}---\n\nBody.\n");
     }
 
-    expect(fn() => (new ApiDocumentation($this->docsDirectory))->pages())
+    expect(fn() => (($this->makeCollection)($this->docsDirectory))->pages())
         ->toThrow(InvalidArgumentException::class, 'Docs group [G] in section [API] must be contiguous');
 });
 
 test('page exposes parsed front matter and the markdown body', function (): void {
     ($this->writePage)('01-start/intro.md', "---\ntitle: \"Intro: the start\"\nsection: Getting Started\norder: 3\ndescription: A lead.\n---\n\nHello.\n");
 
-    $page = (new ApiDocumentation($this->docsDirectory))->find('intro');
+    $page = (($this->makeCollection)($this->docsDirectory))->find('intro');
 
     expect($page)->toBeInstanceOf(DocsPage::class)
         ->title->toBe('Intro: the start')
@@ -94,11 +96,11 @@ test('neighbours cross section boundaries and stop at both ends', function (): v
     ($this->writePage)('02-auth/keys.md', ($this->frontMatter)('Keys', 'Authentication', 1));
     ($this->writePage)('03-ref/users.md', ($this->frontMatter)('Users', 'Reference', 1));
 
-    $docs = new ApiDocumentation($this->docsDirectory);
+    $docs = ($this->makeCollection)($this->docsDirectory);
 
-    expect($docs->neighbours($docs->find('intro')))->toBe(['previous' => null, 'next' => ['slug' => 'keys', 'title' => 'Keys']])
-        ->and($docs->neighbours($docs->find('keys')))->toBe(['previous' => ['slug' => 'intro', 'title' => 'Intro'], 'next' => ['slug' => 'users', 'title' => 'Users']])
-        ->and($docs->neighbours($docs->find('users')))->toBe(['previous' => ['slug' => 'keys', 'title' => 'Keys'], 'next' => null]);
+    expect($docs->neighbours($docs->find('intro')))->toBe(['previous' => null, 'next' => ['slug' => 'keys', 'title' => 'Keys', 'url' => url('docs/test/keys')]])
+        ->and($docs->neighbours($docs->find('keys')))->toBe(['previous' => ['slug' => 'intro', 'title' => 'Intro', 'url' => url('docs/test/intro')], 'next' => ['slug' => 'users', 'title' => 'Users', 'url' => url('docs/test/users')]])
+        ->and($docs->neighbours($docs->find('users')))->toBe(['previous' => ['slug' => 'keys', 'title' => 'Keys', 'url' => url('docs/test/keys')], 'next' => null]);
 });
 
 test('find returns null for unknown slugs and files outside a section folder are not pages', function (): void {
@@ -106,7 +108,7 @@ test('find returns null for unknown slugs and files outside a section folder are
     ($this->writePage)('01-start/intro.md', ($this->frontMatter)('Intro', 'Getting Started', 1));
     ($this->writePage)('01-start/deeper/nested.md', ($this->frontMatter)('Nested', 'Getting Started', 2));
 
-    $docs = new ApiDocumentation($this->docsDirectory);
+    $docs = ($this->makeCollection)($this->docsDirectory);
 
     expect($docs->find('README'))->toBeNull()
         ->and($docs->find('nested'))->toBeNull()
@@ -115,7 +117,7 @@ test('find returns null for unknown slugs and files outside a section folder are
 });
 
 test('a missing directory yields no pages', function (): void {
-    expect((new ApiDocumentation($this->docsDirectory . '/missing'))->pages())->toBeEmpty();
+    expect((($this->makeCollection)($this->docsDirectory . '/missing'))->pages())->toBeEmpty();
 });
 
 test('invalid pages throw naming the offending file', function (array $files, string $message): void {
@@ -123,7 +125,7 @@ test('invalid pages throw naming the offending file', function (array $files, st
         ($this->writePage)($path, $contents);
     }
 
-    expect(fn() => (new ApiDocumentation($this->docsDirectory))->pages())
+    expect(fn() => (($this->makeCollection)($this->docsDirectory))->pages())
         ->toThrow(InvalidArgumentException::class, $message);
 })->with([
     'no front matter'   => [['01-a/page.md' => "# Just markdown\n"], '01-a/page.md'],
@@ -151,7 +153,7 @@ test('the app url token in a page body is replaced with the configured APP_URL',
 
     ($this->writePage)('01-start/intro.md', "---\ntitle: Intro\nsection: Getting Started\norder: 1\n---\n\ncurl {{ app_url }}/api/external/users\n");
 
-    $page = (new ApiDocumentation($this->docsDirectory))->find('intro');
+    $page = (($this->makeCollection)($this->docsDirectory))->find('intro');
 
     expect($page->body)->toContain('curl https://chronos.example.com/api/external/users')
         ->not->toContain('{{ app_url }}');

@@ -4,19 +4,20 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Docs;
 
-use App\Services\ApiDocs\ApiDocumentation;
+use App\Services\Docs\DocsRegistry;
 use Illuminate\Http\Response;
 
 /**
  * Serves a docs page as plain markdown so AI models and scripts can read it without running the SPA.
  */
-class ApiDocsMarkdownController
+class DocsMarkdownController
 {
-    public function __invoke(string $page, ApiDocumentation $docs): Response
+    /**
+     * `$collection` comes from the route's defaults, which Laravel appends after the URI parameters.
+     */
+    public function __invoke(string $page, string $collection, DocsRegistry $docs): Response
     {
-        $current = $docs->find($page);
-
-        abort_if($current === null, 404);
+        $current = $docs->findOrFail($collection)->findOrFail($page);
 
         $header = "# {$current->title}\n\n";
 

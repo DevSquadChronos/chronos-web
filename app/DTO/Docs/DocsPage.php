@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\DTO\ApiDocs;
+namespace App\DTO\Docs;
 
 class DocsPage
 {

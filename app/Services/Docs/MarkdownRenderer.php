@@ -2,12 +2,12 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\ApiDocs;
+namespace App\Services\Docs;
 
-use App\DTO\ApiDocs\RenderedDocsPage;
-use App\Services\ApiDocs\Markdown\CalloutProcessor;
-use App\Services\ApiDocs\Markdown\CodeBlockRenderer;
-use App\Services\ApiDocs\Markdown\DarkImageProcessor;
+use App\DTO\Docs\RenderedDocsPage;
+use App\Services\Docs\Markdown\CalloutProcessor;
+use App\Services\Docs\Markdown\CodeBlockRenderer;
+use App\Services\Docs\Markdown\DarkImageProcessor;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;

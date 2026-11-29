@@ -4,8 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Docs;
 
-use App\DTO\ApiDocs\DocsPage;
-use App\Services\ApiDocs\ApiDocumentation;
+use App\DTO\Docs\DocsPage;
+use App\Services\Docs\DocsRegistry;
 use Illuminate\Http\Response;
 
 /**
@@ -13,24 +13,26 @@ use Illuminate\Http\Response;
  */
 class LlmsTxtController
 {
-    public function __invoke(ApiDocumentation $docs): Response
+    public function __invoke(DocsRegistry $docs): Response
     {
         $name = config('app.name');
 
-        $lines = ["# {$name} API documentation", '', "> Reference and guides for the {$name} external API. Every page below is available as plain markdown.", ''];
+        $lines = ["# {$name} documentation", '', "> Guides and reference for {$name}. Every page below is available as plain markdown.", ''];
 
-        foreach ($docs->pages()->groupBy('sectionPosition') as $pages) {
-            $lines[] = '## ' . $pages->first()->section;
-            $lines[] = '';
+        foreach ($docs->collections() as $collection) {
+            foreach ($collection->pages()->groupBy('sectionPosition') as $pages) {
+                $lines[] = "## {$collection->title}: " . $pages->first()->section;
+                $lines[] = '';
 
-            foreach ($pages as $page) {
-                /** @var DocsPage $page */
-                $line = "- [{$page->title}](" . route('docs.api.markdown', $page->slug) . ')';
+                foreach ($pages as $page) {
+                    /** @var DocsPage $page */
+                    $line = "- [{$page->title}](" . $collection->markdownUrl($page) . ')';
 
-                $lines[] = $page->description === null ? $line : "{$line}: {$page->description}";
+                    $lines[] = $page->description === null ? $line : "{$line}: {$page->description}";
+                }
+
+                $lines[] = '';
             }
-
-            $lines[] = '';
         }
 
         return response(implode("\n", $lines), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);

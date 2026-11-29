@@ -2,32 +2,50 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\ApiDocs;
+namespace App\Services\Docs;
 
-use App\DTO\ApiDocs\DocsPage;
+use App\DTO\Docs\DocsPage;
 use Illuminate\Support\Collection;
+use Illuminate\Http\Response;
 use InvalidArgumentException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Discovers hand-written API documentation pages from `resources/docs/api/<NN-section>/<slug>.md`.
- * Navigation is derived from the files' front matter; there is no central nav file.
+ * One documentation set: the hand-written pages under `<directory>/<NN-section>/<slug>.md`, served below
+ * the URL `path`. Navigation is derived from the files' front matter; there is no central nav file.
  */
-class ApiDocumentation
+class DocsCollection
 {
     private const string SLUG_PATTERN = '/^[a-z0-9-]+$/';
 
     private const string SECTION_FOLDER_PATTERN = '/^(\d+)-/';
 
-    private readonly string $directory;
-
     /** @var Collection<int, DocsPage>|null */
     private ?Collection $pages = null;
 
-    public function __construct(?string $directory = null)
+    public function __construct(
+        public readonly string $key,
+        public readonly string $title,
+        public readonly string $path,
+        private readonly string $directory,
+        public readonly ?string $description = null,
+    ) {}
+
+    public function url(): string
     {
-        $this->directory = $directory ?? resource_path('docs/api');
+        return url($this->path);
+    }
+
+    public function pageUrl(DocsPage|string $page): string
+    {
+        return url($this->path . '/' . ($page instanceof DocsPage ? $page->slug : $page));
+    }
+
+    public function markdownUrl(DocsPage|string $page): string
+    {
+        return $this->pageUrl($page) . '.md';
     }
 
     /**
@@ -67,11 +85,21 @@ class ApiDocumentation
         return $this->pages()->first(fn(DocsPage $page): bool => $page->slug === $slug);
     }
 
+    public function findOrFail(string $slug): DocsPage
+    {
+        return $this->find($slug) ?? throw new HttpException(Response::HTTP_NOT_FOUND, "Docs page [{$slug}] not found in collection [{$this->key}].");
+    }
+
+    public function firstOrFail(): DocsPage
+    {
+        return $this->pages()->first() ?? throw new HttpException(Response::HTTP_NOT_FOUND, "Docs collection [{$this->key}] has no pages.");
+    }
+
     /**
      * Each section lists plain page links and, for pages sharing a `group`, one submenu entry
      * placed where the group's first page sits.
      *
-     * @return list<array{section: string, pages: list<array{slug: string, title: string}|array{group: string, pages: list<array{slug: string, title: string}>}>}>
+     * @return list<array{section: string, pages: list<array{slug: string, title: string, url: string}|array{group: string, pages: list<array{slug: string, title: string, url: string}>}>}>
      */
     public function navigation(): array
     {
@@ -87,7 +115,7 @@ class ApiDocumentation
     }
 
     /**
-     * @return array{previous: array{slug: string, title: string}|null, next: array{slug: string, title: string}|null}
+     * @return array{previous: array{slug: string, title: string, url: string}|null, next: array{slug: string, title: string, url: string}|null}
      */
     public function neighbours(DocsPage $current): array
     {
@@ -105,7 +133,7 @@ class ApiDocumentation
     /**
      * @param Collection<int, DocsPage> $pages
      *
-     * @return list<array{slug: string, title: string}|array{group: string, pages: list<array{slug: string, title: string}>}>
+     * @return list<array{slug: string, title: string, url: string}|array{group: string, pages: list<array{slug: string, title: string, url: string}>}>
      */
     private function entries(Collection $pages): array
     {
@@ -129,11 +157,11 @@ class ApiDocumentation
     }
 
     /**
-     * @return array{slug: string, title: string}
+     * @return array{slug: string, title: string, url: string}
      */
     private function link(DocsPage $page): array
     {
-        return ['slug' => $page->slug, 'title' => $page->title];
+        return ['slug' => $page->slug, 'title' => $page->title, 'url' => $this->pageUrl($page)];
     }
 
     private function parse(SplFileInfo $file): DocsPage

@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\ApiDocs\Markdown;
+namespace App\Services\Docs\Markdown;
 
 use InvalidArgumentException;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;

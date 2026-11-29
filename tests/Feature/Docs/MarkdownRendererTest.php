@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Services\ApiDocs\MarkdownRenderer;
+use App\Services\Docs\MarkdownRenderer;
 
 test('h2 and h3 headings get anchor ids and are listed, h1 and h4 are not', function (): void {
     $rendered = (new MarkdownRenderer())->render("# Title\n\n## Base URL\n\n### Rate limits\n\n#### Deep\n");
