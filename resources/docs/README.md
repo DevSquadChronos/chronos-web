@@ -1,24 +1,44 @@
-# API docs authoring
+# Docs authoring
 
-The API documentation at `/docs/api` is built from the markdown files in this folder.
+Documentation is organised in **collections**: independent doc sets, each a folder of markdown
+pages served below its own URL path. Collections are declared in `config/docs.php`:
+
+```php
+'collections' => [
+    'api' => ['title' => 'API Reference', 'path' => 'docs/api'],
+],
+```
+
+| Key           | Required | Notes                                                                    |
+| ------------- | -------- | ------------------------------------------------------------------------ |
+| `title`       | yes      | Header title, and the heading in `llms.txt`.                             |
+| `path`        | yes      | URL path, e.g. `docs` (system docs) or `docs/api`. Collections may nest. |
+| `directory`   | no       | Defaults to `resources/docs/<key>`.                                      |
+| `description` | no       | Used in `llms.txt`.                                                      |
+
+To add a doc set (self-hosting, usage examples, desktop install, ...): add an entry to
+`config/docs.php` and put its pages in `resources/docs/<key>/`. Routes, sidebar, header switcher
+(shown once there are two or more collections), markdown endpoints, `llms.txt` and the sitemap
+all pick it up. A collection at `docs` can sit next to one at `docs/api`; the deeper path wins, so
+do not give an outer page the slug of an inner path segment (a test guards this).
+
 There is no navigation file: the sidebar, ordering and previous/next links are discovered
 from the files themselves. To add a page, create one `.md` file. Nothing else needs editing.
 
 ## Layout
 
 ```
-resources/docs/api/
-  README.md                  # this file, not a page
+resources/docs/<collection>/
   01-getting-started/        # section folder: NN-name
     introduction.md          # page
   02-authentication/
     api-keys.md
 ```
 
-- Pages live exactly one folder deep: `resources/docs/api/<NN-section>/<slug>.md`.
+- Pages live exactly one folder deep: `resources/docs/<collection>/<NN-section>/<slug>.md`.
 - The numeric prefix of the folder orders the sections (`2` before `10`). Keep the prefix unique per section.
-- The page slug is the file name without `.md`, becomes the URL (`/docs/api/<slug>`),
-  must match `[a-z0-9-]+` and must be unique across all sections.
+- The page slug is the file name without `.md`, becomes the URL (`/<collection path>/<slug>`, `/docs/api/<slug>` for the API),
+  must match `[a-z0-9-]+` and must be unique across all sections of its collection.
 
 ## Front matter
 
