@@ -66,7 +66,7 @@ test('a page is served as plain markdown for AI models', function (): void {
 test('markdown images use absolute urls', function (): void {
     $this->get('/docs/api/authentication.md')
         ->assertOk()
-        ->assertSee('](' . url('/images/docs/external-api/01-integrations-api-access-card.png') . ')', false)
+        ->assertSee('](' . url('/images/docs/external-api/light/01-integrations-api-access-card.png') . ')', false)
         ->assertDontSee('](/images/', false);
 });
 

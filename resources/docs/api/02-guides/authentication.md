@@ -20,13 +20,13 @@ An organization admin generates the key in the web app. An organization has one 
 
 Go to **Settings → Integrations**. The **API access** card sits next to Jira, Time Doctor and Google Calendar. Until a key exists, it offers a **Generate key** button.
 
-![The Integrations tab in Settings, with the API access card showing a Generate key button](/images/docs/external-api/01-integrations-api-access-card.png)
+![The Integrations tab in Settings, with the API access card showing a Generate key button](/images/docs/external-api/light/01-integrations-api-access-card.png)
 
 ### 2. Generate and copy the key
 
 Click **Generate key**. A dialog shows the key once, and a toast confirms **API key generated**. Click **Copy** and store the key somewhere safe, such as a secrets manager, before you click **Done**.
 
-![The API key dialog showing the new key with a Copy button](/images/docs/external-api/02-api-key-dialog.png)
+![The API key dialog showing the new key with a Copy button](/images/docs/external-api/light/02-api-key-dialog.png)
 
 > [!NOTE]
 > Keys are stored as a hash. The plain key is shown only when it is generated or regenerated, so store it securely right away. If you lose it, [regenerate](#regenerate-or-invalidate-the-key) it.
@@ -35,7 +35,7 @@ Click **Generate key**. A dialog shows the key once, and a toast confirms **API 
 
 After you close the dialog, the card shows a **Connected** status, who generated the key and when, and when it was last used. **Last used** reads `never` until the first successful request.
 
-![The API access card in its Connected state with Regenerate key and Invalidate actions](/images/docs/external-api/03-api-access-connected.png)
+![The API access card in its Connected state with Regenerate key and Invalidate actions](/images/docs/external-api/light/03-api-access-connected.png)
 
 ## Make your first request
 
@@ -56,7 +56,7 @@ Use the actions on the **Connected** card:
 - **Regenerate key** creates a new key and shows it once, like the first time. The old key stops working immediately, so update every system that uses it.
 - **Invalidate** asks for confirmation, then removes the key. Every system using it loses access immediately. You can generate a new key at any time.
 
-![The Invalidate the API key confirmation dialog](/images/docs/external-api/04-invalidate-confirmation.png)
+![The Invalidate the API key confirmation dialog](/images/docs/external-api/light/04-invalidate-confirmation.png)
 
 > [!NOTE]
 > To rotate a key, regenerate it, deploy the new key, and check that **Last used** moves forward. If a key leaks, invalidate it first and generate a new one afterwards.
