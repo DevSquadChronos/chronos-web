@@ -163,7 +163,7 @@ class ApiDocumentation
             order: $order,
             description: ($meta['description'] ?? '') === '' ? null : $meta['description'],
             path: $relative,
-            body: $body,
+            body: str_replace('{{ app_url }}', rtrim((string) config('app.url'), '/'), $body),
             group: ($meta['group'] ?? '') === '' ? null : $meta['group'],
         );
     }

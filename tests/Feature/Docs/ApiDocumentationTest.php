@@ -145,3 +145,14 @@ test('invalid pages throw naming the offending file', function (array $files, st
         '01-a/two.md' => "---\ntitle: Two\nsection: B\norder: 2\n---\nBody",
     ], 'must share one [section] label'],
 ]);
+
+test('the app url token in a page body is replaced with the configured APP_URL', function (): void {
+    config(['app.url' => 'https://chronos.example.com/']);
+
+    ($this->writePage)('01-start/intro.md', "---\ntitle: Intro\nsection: Getting Started\norder: 1\n---\n\ncurl {{ app_url }}/api/external/users\n");
+
+    $page = (new ApiDocumentation($this->docsDirectory))->find('intro');
+
+    expect($page->body)->toContain('curl https://chronos.example.com/api/external/users')
+        ->not->toContain('{{ app_url }}');
+});
