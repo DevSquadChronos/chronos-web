@@ -7,7 +7,6 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
-import { show } from '@/routes/docs/api';
 import type {
     DocsNavEntry,
     DocsNavGroup,
@@ -16,6 +15,7 @@ import type {
 } from '@/types/docs';
 
 type Props = {
+    readonly label: string;
     readonly navigation: DocsNavSection[];
     readonly currentSlug: string;
     readonly onNavigate?: () => void;
@@ -42,7 +42,7 @@ function DocsPageNavLink({
 
     return (
         <Link
-            href={show(page.slug)}
+            href={page.url}
             onClick={onNavigate}
             aria-current={isCurrent ? 'page' : undefined}
             className={cn(
@@ -109,12 +109,13 @@ function DocsNavGroupMenu({
 }
 
 export default function DocsSidebarNav({
+    label,
     navigation,
     currentSlug,
     onNavigate,
 }: Props) {
     return (
-        <nav aria-label="API documentation" className="space-y-6">
+        <nav aria-label={label} className="space-y-6">
             {navigation.map((section) => (
                 <div key={section.section}>
                     <h2 className="mb-2 px-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">

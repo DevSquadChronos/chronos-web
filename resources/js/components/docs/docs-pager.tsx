@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { show } from '@/routes/docs/api';
 import type { DocsPageLink } from '@/types/docs';
 
 type Props = {
@@ -22,7 +21,7 @@ export default function DocsPager({ previous, next }: Props) {
             className="mt-16 flex flex-col gap-4 sm:flex-row"
         >
             {previous ? (
-                <Link href={show(previous.slug)} className={cardClasses}>
+                <Link href={previous.url} className={cardClasses}>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <ChevronLeft className="size-3.5" />
                         Previous
@@ -34,7 +33,7 @@ export default function DocsPager({ previous, next }: Props) {
             )}
             {next ? (
                 <Link
-                    href={show(next.slug)}
+                    href={next.url}
                     className={`${cardClasses} sm:items-end sm:text-right`}
                 >
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">

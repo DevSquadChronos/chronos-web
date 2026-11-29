@@ -1,6 +1,13 @@
 export type DocsPageLink = {
     slug: string;
     title: string;
+    url: string;
+};
+
+export type DocsCollectionLink = {
+    key: string;
+    title: string;
+    url: string;
 };
 
 export type DocsNavGroup = {

@@ -4,6 +4,7 @@ import DocsPager from '@/components/docs/docs-pager';
 import DocsTableOfContents from '@/components/docs/docs-table-of-contents';
 import DocsLayout from '@/layouts/docs-layout';
 import type {
+    DocsCollectionLink,
     DocsHeading,
     DocsNavSection,
     DocsPage,
@@ -11,6 +12,8 @@ import type {
 } from '@/types/docs';
 
 type Props = {
+    readonly collection: DocsCollectionLink;
+    readonly collections: DocsCollectionLink[];
     readonly page: DocsPage;
     readonly headings: DocsHeading[];
     readonly navigation: DocsNavSection[];
@@ -18,7 +21,9 @@ type Props = {
     readonly next: DocsPageLink | null;
 };
 
-export default function ApiDocsShow({
+export default function DocsShow({
+    collection,
+    collections,
     page,
     headings,
     navigation,
@@ -27,11 +32,13 @@ export default function ApiDocsShow({
 }: Props) {
     return (
         <DocsLayout
+            collection={collection}
+            collections={collections}
             navigation={navigation}
             currentSlug={page.slug}
             aside={<DocsTableOfContents headings={headings} />}
         >
-            <Head title={page.title}>
+            <Head title={`${page.title} · ${collection.title}`}>
                 {page.description && (
                     <meta name="description" content={page.description} />
                 )}

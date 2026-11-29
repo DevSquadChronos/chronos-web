@@ -3,6 +3,7 @@ import { ArrowLeft, Menu } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useState } from 'react';
 import AppearanceToggleTab from '@/components/appearance-tabs';
+import DocsCollectionSwitcher from '@/components/docs/docs-collection-switcher';
 import DocsSidebarNav from '@/components/docs/docs-sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,16 +14,19 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { home } from '@/routes';
-import { index } from '@/routes/docs/api';
-import type { DocsNavSection } from '@/types/docs';
+import type { DocsCollectionLink, DocsNavSection } from '@/types/docs';
 
 type Props = PropsWithChildren<{
+    collection: DocsCollectionLink;
+    collections: DocsCollectionLink[];
     navigation: DocsNavSection[];
     currentSlug: string;
     aside?: ReactNode;
 }>;
 
 export default function DocsLayout({
+    collection,
+    collections,
     navigation,
     currentSlug,
     aside,
@@ -46,16 +50,22 @@ export default function DocsLayout({
                     </Button>
 
                     <Link
-                        href={index()}
+                        href={collection.url}
                         className="flex items-baseline gap-2 no-underline"
                     >
                         <span className="text-lg font-extrabold tracking-tight">
                             Chronos
                         </span>
                         <span className="text-sm text-muted-foreground">
-                            API Reference
+                            {collection.title}
                         </span>
                     </Link>
+
+                    <DocsCollectionSwitcher
+                        collections={collections}
+                        currentKey={collection.key}
+                        className="ml-2 hidden md:flex"
+                    />
 
                     <div className="ml-auto flex items-center gap-3">
                         <AppearanceToggleTab className="hidden sm:inline-flex" />
@@ -73,12 +83,19 @@ export default function DocsLayout({
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetContent side="left" className="w-72 overflow-y-auto p-4">
                     <SheetHeader className="p-0">
-                        <SheetTitle>API Reference</SheetTitle>
+                        <SheetTitle>{collection.title}</SheetTitle>
                         <SheetDescription className="sr-only">
-                            Browse the API documentation pages.
+                            Browse the documentation pages.
                         </SheetDescription>
                     </SheetHeader>
+                    <DocsCollectionSwitcher
+                        collections={collections}
+                        currentKey={collection.key}
+                        onNavigate={() => setMenuOpen(false)}
+                        className="mt-3 flex-wrap"
+                    />
                     <DocsSidebarNav
+                        label={collection.title}
                         navigation={navigation}
                         currentSlug={currentSlug}
                         onNavigate={() => setMenuOpen(false)}
@@ -89,6 +106,7 @@ export default function DocsLayout({
             <div className="mx-auto grid max-w-[90rem] grid-cols-1 gap-x-10 px-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-6 xl:grid-cols-[16rem_minmax(0,1fr)_14rem]">
                 <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] overflow-y-auto py-8 pr-2 lg:block">
                     <DocsSidebarNav
+                        label={collection.title}
                         navigation={navigation}
                         currentSlug={currentSlug}
                     />
