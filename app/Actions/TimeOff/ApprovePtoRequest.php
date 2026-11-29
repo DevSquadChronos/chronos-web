@@ -11,6 +11,7 @@ use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Notifications\PtoRequestApproved;
+use App\Support\PtoDayLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Unlike the integration API, approval never overwrites tracked time: it
  * coexists with the PTO entry. It is refused when that local day already holds
- * a PTO entry.
+ * a PTO entry. It runs under the same per-day lock as the integration API, held until the
+ * transaction commits, so the two flows cannot both pass the check for one day.
  */
 class ApprovePtoRequest
 {
@@ -34,6 +36,16 @@ class ApprovePtoRequest
 
     /** @throws ValidationException */
     public function handle(PtoRequest $ptoRequest, User $approver): PtoRequest
+    {
+        $localDates = array_values(PtoRequest::query()->periodOf($ptoRequest)->get()
+            ->map(fn(PtoRequest $day): string => $day->date->toDateString())
+            ->all());
+
+        return PtoDayLock::run($ptoRequest->organization_id, $ptoRequest->user_id, $localDates, fn(): PtoRequest => $this->approvePeriod($ptoRequest, $approver));
+    }
+
+    /** @throws ValidationException */
+    private function approvePeriod(PtoRequest $ptoRequest, User $approver): PtoRequest
     {
         return DB::transaction(function () use ($ptoRequest, $approver): PtoRequest {
             $days = PtoRequest::query()->with('user')->lockForUpdate()->periodOf($ptoRequest)->get();
