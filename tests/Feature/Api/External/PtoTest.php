@@ -12,6 +12,8 @@ use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 
@@ -232,3 +234,17 @@ test('an invalid pto is refused', function (array $overrides, string $field): vo
     'another organization' => [['user_id' => 'outsider'], 'user_id'],
     'missing member'       => [['user_id' => null], 'user_id'],
 ]);
+
+test('adding a pto holds the lock shared with the web approval while the entry is inserted', function (): void {
+    $heldOnInsert = null;
+
+    DB::listen(function ($query) use (&$heldOnInsert): void {
+        if (str_contains($query->sql, 'insert into `time_entries`') && $heldOnInsert === null) {
+            $heldOnInsert = !Cache::lock("pto-day:{$this->organization->id}:{$this->member->id}:2026-11-04", 1)->get();
+        }
+    });
+
+    addPto()->assertCreated();
+
+    expect($heldOnInsert)->toBeTrue();
+});
