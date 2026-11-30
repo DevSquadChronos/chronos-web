@@ -165,16 +165,18 @@ test('a deactivated member who tracked time on the product manager projects is s
     expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(3 * 3600);
 });
 
-test('an active member removed from the product manager projects leaves the scope, even with time on them', function (): void {
+test('a member removed from the product manager projects keeps their time tracked there, and leaves without it', function (): void {
     ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha] = productManagerWorkspace();
+    $idle                                                                                                  = activeMemberOf($organization);
+    attachToProject($organization, $alpha, $idle);
 
     hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
-    DB::table('project_user')->where('project_id', $alpha->id)->where('user_id', $developer->id)->delete();
+    DB::table('project_user')->where('project_id', $alpha->id)->whereIn('user_id', [$developer->id, $idle->id])->delete();
 
     $kpis = companyDashboardSlot($manager, 'kpis');
 
-    expect($kpis['trackedSeconds'])->toBe(0)
-        ->and($kpis['activeMembers'])->toBe(0);
+    expect($kpis['trackedSeconds'])->toBe(5 * 3600)
+        ->and($kpis['activeMembers'])->toBe(1);
 });
 
 test('a product manager without projects sees an empty dashboard', function (): void {
