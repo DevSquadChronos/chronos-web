@@ -87,8 +87,11 @@ class SendWeeklyTeamSummaries extends Command
             return;
         }
 
-        $memberIds = array_values(array_unique(array_merge(...array_map(fn(array $recipient) => $recipient['memberIds'], $recipients))));
-        $rows      = $buildSummary->handle($organization, $memberIds, $window);
+        $rowsByScope = [];
+
+        foreach ($recipients as $recipient) {
+            $rowsByScope[$this->scopeKey($recipient['projectIds'])] ??= $buildSummary->handle($organization, $recipient['memberIds'], $window, $recipient['projectIds']);
+        }
 
         $weekLabel  = $monday->format('D, M j') . ' – ' . $sunday->format('D, M j');
         $reportsUrl = route('reports.index', [
@@ -101,7 +104,7 @@ class SendWeeklyTeamSummaries extends Command
 
         foreach ($recipients as $recipient) {
             $claimKey      = WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $monday->toDateString());
-            $recipientRows = array_values(array_intersect_key($rows, array_flip($recipient['memberIds'])));
+            $recipientRows = array_values($rowsByScope[$this->scopeKey($recipient['projectIds'])]);
 
             if (!Cache::add($claimKey, true, now()->addDays(8))) {
                 continue;
@@ -137,5 +140,21 @@ class SendWeeklyTeamSummaries extends Command
                 ]);
             }
         }
+    }
+
+    /**
+     * Recipients with the same projects see the same people and hours, so their rows are built once.
+     *
+     * @param ?list<int> $projectIds
+     */
+    private function scopeKey(?array $projectIds): string
+    {
+        if ($projectIds === null) {
+            return 'all';
+        }
+
+        sort($projectIds);
+
+        return implode(',', $projectIds);
     }
 }

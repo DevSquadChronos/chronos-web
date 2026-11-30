@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TeamSummaryFlag;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Support\DefaultOrganizationRoles;
@@ -32,6 +33,28 @@ test('a manager only sees members of the projects they belong to', function (): 
         ->and($sent[0]->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
+test('managers of different projects each get only their own people', function (): void {
+    ['organization' => $organization, 'project' => $apollo] = summaryOrganization();
+
+    $hermes = $organization->run(fn() => Project::factory()->create());
+    $pat    = summaryMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $quinn  = summaryMember($organization, 'Quinn Manager', DefaultOrganizationRoles::MANAGER);
+    $alice  = summaryMember($organization, 'Alice Apollo');
+    $bob    = summaryMember($organization, 'Bob Hermes');
+
+    attachToProject($organization, $apollo, $pat);
+    attachToProject($organization, $apollo, $alice);
+    attachToProject($organization, $hermes, $quinn);
+    attachToProject($organization, $hermes, $bob);
+    summaryWorkWeek($organization, $alice, $apollo);
+    summaryWorkWeek($organization, $bob, $hermes);
+
+    summarySend();
+
+    expect(array_keys(summaryRows(summariesSentTo($pat)[0])))->toEqualCanonicalizing(['Pat Manager', 'Alice Apollo'])
+        ->and(array_keys(summaryRows(summariesSentTo($quinn)[0])))->toEqualCanonicalizing(['Quinn Manager', 'Bob Hermes']);
+});
+
 test('a person on two of the manager\'s projects is listed once', function (): void {
     ['organization' => $organization, 'project' => $apollo] = summaryOrganization();
 
@@ -51,8 +74,8 @@ test('a person on two of the manager\'s projects is listed once', function (): v
     expect(array_keys(summaryRows(summariesSentTo($manager)[0])))->toEqualCanonicalizing(['Pat Manager', 'Alice Both']);
 });
 
-test('a member\'s row counts their hours on projects the manager does not manage', function (): void {
-    ['organization' => $organization, 'project' => $apollo] = summaryOrganization();
+test('a manager\'s rows count only the hours on their projects, as Reports does', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $apollo] = summaryOrganization();
 
     $other   = $organization->run(fn() => Project::factory()->create());
     $manager = summaryMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -67,6 +90,10 @@ test('a member\'s row counts their hours on projects the manager does not manage
     summarySend();
 
     expect(summaryRows(summariesSentTo($manager)[0])['Alice Split'])->toBe([
+        'trackedSeconds' => 5 * 14400,
+        'targetSeconds'  => 5 * 28800,
+        'flags'          => [TeamSummaryFlag::BelowTarget->value],
+    ])->and(summaryRows(summariesSentTo($admin)[0])['Alice Split'])->toBe([
         'trackedSeconds' => 5 * 28800,
         'targetSeconds'  => 5 * 28800,
         'flags'          => [],

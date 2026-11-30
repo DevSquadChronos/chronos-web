@@ -30,14 +30,16 @@ class BuildWeeklyTeamSummary
     ) {}
 
     /**
-     * One row per person with all their hours in the window, whatever the project,
-     * and the flags that say who needs attention.
+     * One row per person with their hours in the window, and the flags that say who
+     * needs attention. Hours and flags count only the given projects, as Reports does
+     * for a manager; null counts every project.
      *
      * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
      * @return array<int, TeamSummaryRowDTO> keyed by user id: flagged people first, worst first (most flags,
      *                                        then the biggest gap to target, then name), then everyone else by name
      */
-    public function handle(Organization $organization, array $userIds, DashboardWindowDTO $window): array
+    public function handle(Organization $organization, array $userIds, DashboardWindowDTO $window, ?array $projectIds = null): array
     {
         if ($userIds === []) {
             return [];
@@ -55,14 +57,14 @@ class BuildWeeklyTeamSummary
             ->all();
 
         $ids        = $people->pluck('id')->all();
-        $measured   = $this->measureTrackedTime->perPerson($ids, $window, null, includeRunning: false, withPto: false);
-        $daily      = $this->measureDailyTrackedTime->handle($ids, $window, null);
+        $measured   = $this->measureTrackedTime->perPerson($ids, $window, $projectIds, includeRunning: false, withPto: false);
+        $daily      = $this->measureDailyTrackedTime->handle($ids, $window, $projectIds);
         $ptoSeconds = $this->measurePtoDays->handle($ids, $window);
         $targets    = $this->resolveWeeklyTargets->handle($organization, $ids, $window, $ptoSeconds, $joinedDates);
         $workdays   = array_column($window->endedWorkdays(), 'date');
 
-        $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), null, includeRunning: false, withPto: false);
-        $manualRows = $this->manualTimeRows($ids, $window);
+        $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), $projectIds, includeRunning: false, withPto: false);
+        $manualRows = $this->manualTimeRows($ids, $window, $projectIds);
 
         $flagged   = [];
         $unflagged = [];
@@ -112,9 +114,10 @@ class BuildWeeklyTeamSummary
      * the email flags the same people as Needs Attention.
      *
      * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
      * @return array<int, ManualTimeRowDTO> keyed by user id, only people with manual time
      */
-    private function manualTimeRows(array $userIds, DashboardWindowDTO $window): array
+    private function manualTimeRows(array $userIds, DashboardWindowDTO $window, ?array $projectIds): array
     {
         $summary = $this->buildManualTimeSummary->handle(new ReportQueryDTO(
             window: $window,
@@ -125,7 +128,7 @@ class BuildWeeklyTeamSummary
             roleSlugs: null,
             selectedPeopleIds: [],
             offeredPeopleIds: null,
-            visibleProjectIds: null,
+            visibleProjectIds: $projectIds,
             visiblePeopleIds: null,
         ));
 

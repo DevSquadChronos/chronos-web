@@ -11,13 +11,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who gets an organization's weekly team summary and whose rows each of them sees:
- * owners and admins see every active member, managers see the active members of
- * the projects they belong to. People who turned the summary off are left out.
+ * owners and admins see every active member and all their hours, managers see the
+ * active members of the projects they belong to and only the hours on those projects,
+ * as in Reports. People who turned the summary off are left out.
  */
 class ResolveTeamSummaryRecipients
 {
     /**
-     * @return list<array{user: User, role: string, memberIds: list<int>}>
+     * @return list<array{user: User, role: string, memberIds: list<int>, projectIds: ?list<int>}> projectIds is null for owners and admins
      */
     public function handle(Organization $organization): array
     {
@@ -43,17 +44,23 @@ class ResolveTeamSummaryRecipients
             ->map(fn(mixed $id) => (int) $id)
             ->all());
 
-        $managedMemberIds = $this->managedMemberIds($organization, array_keys(array_filter($roles, fn(string $role) => $role === DefaultOrganizationRoles::MANAGER)));
+        $managed = $this->managed($organization, array_keys(array_filter($roles, fn(string $role) => $role === DefaultOrganizationRoles::MANAGER)));
 
         $recipients = [];
 
         foreach (User::query()->whereKey(array_keys($roles))->orderBy('id')->get() as $user) {
-            $memberIds = $roles[$user->id] === DefaultOrganizationRoles::MANAGER
-                ? array_values(array_intersect($managedMemberIds[$user->id] ?? [], $activeMemberIds))
+            $isManager = $roles[$user->id] === DefaultOrganizationRoles::MANAGER;
+            $memberIds = $isManager
+                ? array_values(array_intersect($managed[$user->id]['memberIds'] ?? [], $activeMemberIds))
                 : $activeMemberIds;
 
             if ($memberIds !== []) {
-                $recipients[] = ['user' => $user, 'role' => $roles[$user->id], 'memberIds' => $memberIds];
+                $recipients[] = [
+                    'user'       => $user,
+                    'role'       => $roles[$user->id],
+                    'memberIds'  => $memberIds,
+                    'projectIds' => $isManager ? $managed[$user->id]['projectIds'] : null,
+                ];
             }
         }
 
@@ -62,9 +69,9 @@ class ResolveTeamSummaryRecipients
 
     /**
      * @param list<int> $managerIds
-     * @return array<int, list<int>> member ids sharing a project with each manager
+     * @return array<int, array{memberIds: list<int>, projectIds: list<int>}> per manager, the projects they belong to and the member ids on them
      */
-    private function managedMemberIds(Organization $organization, array $managerIds): array
+    private function managed(Organization $organization, array $managerIds): array
     {
         if ($managerIds === []) {
             return [];
@@ -80,11 +87,15 @@ class ResolveTeamSummaryRecipients
             ->where('managed.organization_id', $organization->id)
             ->whereIn('managed.user_id', $managerIds)
             ->distinct()
-            ->get(['managed.user_id as manager_id', 'member.user_id as member_id'])
+            ->get(['managed.user_id as manager_id', 'managed.project_id', 'member.user_id as member_id'])
             ->each(function (object $row) use (&$managed): void {
-                $managed[(int) $row->manager_id][] = (int) $row->member_id;
+                $managed[(int) $row->manager_id]['memberIds'][]  = (int) $row->member_id;
+                $managed[(int) $row->manager_id]['projectIds'][] = (int) $row->project_id;
             });
 
-        return $managed;
+        return array_map(fn(array $scope) => [
+            'memberIds'  => array_values(array_unique($scope['memberIds'])),
+            'projectIds' => array_values(array_unique($scope['projectIds'])),
+        ], $managed);
     }
 }
