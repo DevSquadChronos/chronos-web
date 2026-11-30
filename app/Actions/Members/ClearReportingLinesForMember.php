@@ -7,6 +7,7 @@ namespace App\Actions\Members;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 class ClearReportingLinesForMember
 {
@@ -14,7 +15,7 @@ class ClearReportingLinesForMember
     {
         OrganizationUser::query()
             ->where('organization_id', $organization->id)
-            ->where(function ($query) use ($member): void {
+            ->where(function (Builder $query) use ($member): void {
                 $query
                     ->where('user_id', $member->id)
                     ->orWhere('reports_to_user_id', $member->id);

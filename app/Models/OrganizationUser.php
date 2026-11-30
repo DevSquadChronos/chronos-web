@@ -42,7 +42,6 @@ class OrganizationUser extends Pivot implements AuditableContract
             static::query()
                 ->where('organization_id', $membership->organization_id)
                 ->where('reports_to_user_id', $membership->user_id)
-                ->whereNotNull('reports_to_user_id')
                 ->update(['reports_to_user_id' => null]);
         });
     }

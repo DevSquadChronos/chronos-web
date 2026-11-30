@@ -1,7 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
@@ -114,6 +116,7 @@ export default function MemberShow({
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
+    const [reportsToError, setReportsToError] = useState<string | null>(null);
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -149,7 +152,17 @@ export default function MemberShow({
                 user: member.id,
             }),
             { reports_to: value === 'none' ? null : Number(value) },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => setReportsToError(null),
+                onError: (errors) => {
+                    const message =
+                        errors.reports_to ??
+                        'Could not update the reporting line.';
+                    setReportsToError(message);
+                    toast.error(message);
+                },
+            },
         );
     }
 
@@ -332,6 +345,9 @@ export default function MemberShow({
                                             )}
                                         </SelectContent>
                                     </Select>
+                                    <InputError
+                                        message={reportsToError ?? undefined}
+                                    />
                                     <p className="text-sm text-muted-foreground">
                                         The Product Manager{' '}
                                         {member.name.split(' ')[0]} reports to.
