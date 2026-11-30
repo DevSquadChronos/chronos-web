@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -107,13 +106,13 @@ test('refreshOrganizationPermissions clears the memoized ownership and role slug
     $organization = $owner->currentOrganization;
 
     expect($owner->isOwnerOf($organization))->toBeTrue()
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 
     $organization->users()->updateExistingPivot($owner, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
     $owner->refreshOrganizationPermissions($organization);
 
     expect($owner->isOwnerOf($organization))->toBeFalse()
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::MANAGER);
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('isOwnerOf still reflects the owner pivot role', function (): void {

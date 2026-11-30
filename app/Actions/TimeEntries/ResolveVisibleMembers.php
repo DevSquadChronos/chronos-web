@@ -6,7 +6,6 @@ namespace App\Actions\TimeEntries;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Collection;
@@ -24,7 +23,7 @@ class ResolveVisibleMembers
             return null;
         }
 
-        $role = OrganizationUser::roleSlugOf($organization, $actor);
+        $role = $actor->organizationRoleSlug($organization);
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             return $this->members($organization);

@@ -128,7 +128,7 @@ class OrganizationPolicy
     public function viewCompanyInsights(User $user, Organization $organization): bool
     {
         return $user->isOwnerOf($organization)
-            || OrganizationUser::roleSlugOf($organization, $user) === DefaultOrganizationRoles::MANAGER;
+            || $user->organizationRoleSlug($organization) === DefaultOrganizationRoles::MANAGER;
     }
 
     public function manageWorkHours(User $user, Organization $organization): bool

@@ -24,30 +24,24 @@ class ResolveCompanyDashboardQuery
         /** @var User $viewer */
         $viewer = $request->user();
 
+        $projectIds = $scopeUserIds = null;
+
         if ($viewer->isOwnerOf($organization)) {
             $userIds = $roleSlug === null
                 ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
                 : $this->memberIds($organization, $roleSlug);
-
-            return new CompanyDashboardQueryDTO(
-                organization: $organization,
-                window: $window,
-                previous: $window->previous(),
-                roleSlug: $roleSlug,
-                userIds: $userIds,
-                viewer: $viewer,
-            );
+        } else {
+            $projectIds   = $viewer->visibleProjectsIn($organization);
+            $scopeUserIds = $this->managedPeople($organization, $viewer, $projectIds, $window->previous()->from, $window->to);
+            $userIds      = $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug)));
         }
-
-        $projectIds   = $viewer->visibleProjectsIn($organization);
-        $scopeUserIds = $this->managedPeople($organization, $viewer, $projectIds, $window->previous()->from, $window->to);
 
         return new CompanyDashboardQueryDTO(
             organization: $organization,
             window: $window,
             previous: $window->previous(),
             roleSlug: $roleSlug,
-            userIds: $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug))),
+            userIds: $userIds,
             viewer: $viewer,
             projectIds: $projectIds,
             scopeUserIds: $scopeUserIds,
