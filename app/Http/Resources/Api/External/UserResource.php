@@ -28,6 +28,8 @@ class UserResource extends JsonResource
             'email'          => $this->email,
             'timezone'       => $this->resolvedTimezone(),
             'deactivated_at' => $membership->deactivated_at?->toIso8601ZuluString('millisecond'),
+            'active'         => $membership->deactivated_at === null,
+            'deleted_at'     => null,
         ];
     }
 }

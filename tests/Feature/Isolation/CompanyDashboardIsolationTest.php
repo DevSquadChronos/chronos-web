@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use App\Models\UsbDeviceEvent;
@@ -73,4 +74,24 @@ test('the security items only list the current organization, even for a person i
 
     expect($details($ownerA))->toBe([['command' => 'command in a'], ['deviceName' => 'DRIVE A', 'deviceType' => 'USB storage']])
         ->and($details($ownerB))->toBe([['command' => 'command in b'], ['deviceName' => 'DRIVE B', 'deviceType' => 'USB storage']]);
+});
+
+test('high manual time alerts only use the current organization, even for a person in both', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+    $shared = activeMemberOf($a);
+    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    foreach ([[$a, 3], [$b, 1]] as [$organization, $manualHours]) {
+        $project = $organization->run(fn() => Project::factory()->create());
+        manualTimeEntry($organization, $shared, $project, 3 * 3600, '2026-11-03 09:00:00');
+        manualTimeAdded($organization, $shared, $project, $manualHours * 3600, '2026-11-03 18:00:00');
+    }
+
+    expect(companyDashboardSlot($ownerA, 'needsAttention')['highManualTime']['people'][0]['share'])->toEqual(50.0)
+        ->and(companyDashboardSlot($ownerB, 'needsAttention')['highManualTime']['people'][0]['share'])->toEqual(25.0);
 });

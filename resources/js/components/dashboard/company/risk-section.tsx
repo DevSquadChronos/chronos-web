@@ -1,7 +1,10 @@
 import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, Cpu, Terminal, Usb } from 'lucide-react';
+import { Activity, ChevronRight, Cpu, Terminal, Usb } from 'lucide-react';
 import { useState } from 'react';
+import NeedsAttentionCard from './needs-attention-card';
+import NotAvailableYet from './not-available-yet';
+import SecurityItemsCard from './security-items-card';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
@@ -14,8 +17,6 @@ import {
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
-import NotAvailableYet from './not-available-yet';
-import SecurityItemsCard from './security-items-card';
 
 type Props = {
     readonly organization: string;
@@ -71,8 +72,12 @@ function ExternalDevicesCard({ organization, query }: Props) {
                     <button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className={`${SECTION_CARD_CLASSES} gap-4 p-5 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+                        className={`${SECTION_CARD_CLASSES} group relative gap-4 p-5 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
                     >
+                        <ChevronRight
+                            className="absolute top-4 right-4 size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground"
+                            aria-hidden="true"
+                        />
                         <RiskCardHeader
                             icon={Usb}
                             label="External devices connected"
@@ -126,6 +131,7 @@ export default function RiskSection({ organization, query }: Props) {
             </div>
 
             <SecurityItemsCard />
+            <NeedsAttentionCard organization={organization} />
         </div>
     );
 }

@@ -17,6 +17,7 @@ export type CaptureResource = {
     displayIndex: number | null;
     capturedAt: string;
     thumbnailUrl: string | null;
+    imageUrl: string | null;
     keyboardActivityPercent: number | null;
     mouseActivityPercent: number | null;
     durationSeconds: number;

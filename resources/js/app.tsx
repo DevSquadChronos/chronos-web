@@ -1,6 +1,7 @@
 import '@/sentry';
 
 import { createInertiaApp, router } from '@inertiajs/react';
+import { configureEcho } from '@laravel/echo-react';
 import * as Sentry from '@sentry/react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
@@ -13,6 +14,16 @@ import SettingsLayout from '@/layouts/settings/layout';
 import type { FlashToast } from '@/types/ui';
 
 const appName = import.meta.env.VITE_APP_NAME || 'DevSquad Time Tracker';
+
+configureEcho({
+    broadcaster: 'reverb',
+    key: import.meta.env.VITE_REVERB_APP_KEY,
+    wsHost: import.meta.env.VITE_REVERB_HOST,
+    wsPort: import.meta.env.VITE_REVERB_PORT,
+    wssPort: import.meta.env.VITE_REVERB_PORT,
+    forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'https',
+    enabledTransports: ['ws', 'wss'],
+});
 
 router.on('flash', (event) => {
     const data = (event as CustomEvent).detail?.flash?.toast as

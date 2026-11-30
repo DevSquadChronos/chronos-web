@@ -30,13 +30,14 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property bool $is_calendar
  * @property ?string $description
  * @property ?CarbonImmutable $archived_at
+ * @property ?string $time_doctor_id
  * @property ?Carbon $created_at
  * @property-read int|null $memberCount
  * @property-read EloquentCollection<int, User> $managers
  * @property-read int|null $taskCount
  * @property-read int|null $doneTaskCount
  */
-#[Fillable(['name', 'description', 'is_calendar'])]
+#[Fillable(['name', 'description', 'is_calendar', 'time_doctor_id'])]
 class Project extends Model
 {
     use BelongsToTenant;
@@ -69,6 +70,12 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /** @return HasMany<JiraProject, $this> */
+    public function jiraProjects(): HasMany
+    {
+        return $this->hasMany(JiraProject::class);
     }
 
     /** @return Collection<int, string> */

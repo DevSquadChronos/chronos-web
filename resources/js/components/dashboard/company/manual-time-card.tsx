@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
@@ -33,8 +34,12 @@ function ManualTime({ organization, query, reportsQuery }: Props) {
                     <button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className="rounded-xl border border-border p-4 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="group relative rounded-xl border border-border p-4 pr-10 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
+                        <ChevronRight
+                            className="absolute top-4 right-4 size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground"
+                            aria-hidden="true"
+                        />
                         <p className="text-2xl font-extrabold text-foreground tabular-nums">
                             {manualTime.people}
                         </p>

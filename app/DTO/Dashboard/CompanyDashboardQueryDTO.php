@@ -6,6 +6,7 @@ namespace App\DTO\Dashboard;
 
 use App\Actions\Dashboard\MeasureTrackedTime;
 use App\Models\Organization;
+use App\Models\User;
 
 class CompanyDashboardQueryDTO
 {
@@ -16,6 +17,7 @@ class CompanyDashboardQueryDTO
         public readonly DashboardWindowDTO $previous,
         public readonly ?string $roleSlug,
         public readonly array $userIds,
+        public readonly User $viewer,
     ) {}
 
     /**
