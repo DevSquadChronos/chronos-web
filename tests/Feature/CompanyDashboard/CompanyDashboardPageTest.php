@@ -24,7 +24,7 @@ test('the page carries the header context, team options and an export link, with
         ->assertOk();
 
     expect($response->viewData('page')['deferredProps'])->toEqual([
-        'time'           => ['kpis', 'timeAllocation', 'utilization'],
+        'time'           => ['kpis', 'timeAllocation', 'utilization', 'manualTime'],
         'timeByProject'  => ['timeByProject'],
         'overwork'       => ['overwork'],
         'focus'          => ['focus'],

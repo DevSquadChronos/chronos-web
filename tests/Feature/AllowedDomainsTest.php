@@ -615,3 +615,46 @@ test('a guest cannot remove a domain', function (): void {
 
     expect($organization->allowedDomains()->count())->toBe(1);
 });
+
+test('a manager cannot let members join as a workspace admin', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+
+    storeDomain($manager, $organization, [
+        'domain'       => 'acme.com',
+        'default_role' => DefaultOrganizationRoles::ADMIN,
+    ])->assertSessionHasErrors(['default_role' => 'You cannot let members join with permissions you do not have.']);
+
+    expect($organization->allowedDomains()->count())->toBe(0);
+});
+
+test('a member can let others join with a role within their own permissions', function (string $actorRole, Closure $defaultRole): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $actor = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($actor, ['role_id' => $organization->roleIdFor($actorRole)]);
+
+    $slug = $defaultRole($organization);
+
+    storeDomain($actor, $organization, [
+        'domain'       => 'acme.com',
+        'default_role' => $slug,
+    ])->assertSessionHasNoErrors();
+
+    expect($organization->allowedDomains()->sole()->default_role)->toBe($slug);
+})->with([
+    'workspace admin hands out workspace admin' => [
+        DefaultOrganizationRoles::ADMIN,
+        fn(Organization $organization) => DefaultOrganizationRoles::ADMIN,
+    ],
+    'manager hands out a custom role within the manager permissions' => [
+        DefaultOrganizationRoles::MANAGER,
+        fn(Organization $organization) => $organization->run(
+            fn() => Role::factory()->withPermissions(OrganizationPermission::ManageMembers)->create()->slug
+        ),
+    ],
+]);

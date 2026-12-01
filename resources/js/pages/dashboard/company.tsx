@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import FocusCard from '@/components/dashboard/company/focus-card';
 import KpiCards from '@/components/dashboard/company/kpi-cards';
+import ManualTimeCard from '@/components/dashboard/company/manual-time-card';
 import OverworkCard from '@/components/dashboard/company/overwork-card';
 import PlaceholderCard from '@/components/dashboard/company/placeholder-card';
 import RiskSection from '@/components/dashboard/company/risk-section';
@@ -10,7 +11,11 @@ import TimeByProjectTable from '@/components/dashboard/company/time-by-project-t
 import UtilizationCard from '@/components/dashboard/company/utilization-card';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import GetStartedCard from '@/components/get-started-card';
-import { COMPANY_PERIOD_OPTIONS, dashboardPeriodQuery } from '@/lib/dashboard';
+import {
+    COMPANY_PERIOD_OPTIONS,
+    dashboardPeriodQuery,
+    reportsPeriodQuery,
+} from '@/lib/dashboard';
 import { company as companyDashboard } from '@/routes/dashboard';
 import type { Organization } from '@/types';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
@@ -65,6 +70,7 @@ export default function CompanyDashboard() {
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
     const periodQuery = dashboardPeriodQuery(period, window);
+    const reportsQuery = reportsPeriodQuery(window);
     const filterQuery: Record<string, string> =
         filters.role === null ? {} : { role: filters.role };
 
@@ -112,14 +118,26 @@ export default function CompanyDashboard() {
                             title="Productive time trend"
                             subtitle="Share of tracked time on productive apps and sites · last 8 weeks"
                         />
-                        <OverworkCard />
+                        <OverworkCard
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                            reportsQuery={reportsQuery}
+                        />
+                        <ManualTimeCard
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                            reportsQuery={reportsQuery}
+                        />
                         <FocusCard />
                     </div>
                 </section>
 
                 <section className="flex flex-col gap-4">
                     <SectionTitle>Risk and security</SectionTitle>
-                    <RiskSection organization={organization} />
+                    <RiskSection
+                        organization={organization}
+                        query={{ ...periodQuery, ...filterQuery }}
+                    />
                 </section>
             </div>
         </>
