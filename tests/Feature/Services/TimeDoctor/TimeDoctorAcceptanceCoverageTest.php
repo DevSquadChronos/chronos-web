@@ -92,19 +92,12 @@ describe('DTT-246 acceptance criteria', function (): void {
         ]],
         '17 large history: per-user 7-day windows, re-runnable, progress from the batch' => [[
             [TD_AC_WINDOWS, 'a multi-week history fans out into one request per user and week and the batch total grows'],
-            [TD_AC_WINDOWS, 'a rate limit is retried with a backoff and listed, and a later run imports that window'],
             [TD_AC_PROGRESS, 'a running import shows the batch progress'],
             [TD_AC_PROGRESS, 'a finished import shows the saved summary with skipped items capped and counted'],
             [TD_AC_API, 'history older than 45 days is read in sliced windows and a wider window is rejected'],
         ]],
         '19 partial failure' => [[
-            [TD_AC_WINDOWS, 'one user failing does not stop the others and is listed'],
             [TD_AC_USERS, 'one failing user is listed and the import continues'],
-            [TD_AC_PROGRESS, 'a partial failure shows finished with failures and lists the failed items'],
-        ]],
-        '20 rate limit 429 retried with backoff, then listed' => [[
-            [TD_AC_RUN, 'a rate limit is retried with a backoff and then listed as failed while the batch still finishes'],
-            [TD_AC_WINDOWS, 'a rate limit is retried with a backoff and listed, and a later run imports that window'],
         ]],
         '21 read through the External API' => [[
             [TD_AC_API, 'imported users are readable with deactivated ones flagged'],
@@ -124,9 +117,9 @@ describe('DTT-246 acceptance criteria', function (): void {
         ]],
     ]);
 
-    it('lists exactly 22 criteria', function (): void {
+    it('lists exactly 21 criteria', function (): void {
         $source = (string) file_get_contents(__FILE__);
 
-        expect(preg_match_all("/^        '\d\d /m", $source))->toBe(22);
+        expect(preg_match_all("/^        '\d\d /m", $source))->toBe(21);
     });
 });

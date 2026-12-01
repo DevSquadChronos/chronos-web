@@ -49,6 +49,10 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function roleSlug(): ?string
     {
+        if ($this->relationLoaded('role')) {
+            return $this->role?->slug;
+        }
+
         return $this->role()->value('slug');
     }
 
