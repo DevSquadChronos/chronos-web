@@ -589,6 +589,7 @@ test('idle and meeting time work for periods longer than 7 days', function (bool
 
     if ($summarized) {
         summarizeActivityUntil($organization, '2026-10-07 00:00:00');
+        $organization->run(fn() => Activity::query()->delete());
     }
 
     $thirtyDays = mcpTool($owner, $organization, 'tracked-time-report', ['period' => '30d', 'include_idle' => true]);
