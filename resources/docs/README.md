@@ -105,6 +105,18 @@ Callouts use blockquotes with a marker on the first line: `[!NOTE]`, `[!TIP]` or
 > Keep API keys out of client-side code.
 ```
 
+## Keeping docs in sync
+
+Docs change in the same commit or PR as the behavior they describe (constitution, Principle I).
+
+- A change to the External API updates the matching page in `api/`.
+- A change to a workflow a person sees or does updates `system/`: `02-using-chronos` for web app
+  screens and flows, `03-desktop-app` for what the desktop app shows, records or needs from the
+  server, `04-self-hosting` for install, `.env`, queue, scheduler, storage and update steps.
+- Explain the new flow in the reader's terms (what to do, in what order, what they will see, who is
+  allowed), and rename or remove anything that no longer exists.
+- Internal refactors need no docs change; say so in the PR description.
+
 ## Guard
 
 `tests/Feature/Docs` renders every page. A broken front matter block, a duplicate slug
