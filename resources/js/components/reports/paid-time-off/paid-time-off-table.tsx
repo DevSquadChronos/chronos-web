@@ -1,5 +1,5 @@
 import { CalendarOff } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import {
     DetailRow,
@@ -19,6 +19,28 @@ import type { PaidTimeOffReport, PaidTimeOffRow } from '@/types/reports';
 type Props = {
     readonly report: PaidTimeOffReport;
 };
+
+type SortKey = 'person' | 'requests' | 'seconds';
+
+type Sort = {
+    readonly key: SortKey;
+    readonly direction: 'asc' | 'desc';
+};
+
+function sortRows(
+    rows: readonly PaidTimeOffRow[],
+    { key, direction }: Readonly<Sort>,
+): PaidTimeOffRow[] {
+    const sign = direction === 'asc' ? 1 : -1;
+
+    return [...rows].sort((a, b) => {
+        const byName = a.name.localeCompare(b.name);
+
+        return key === 'person'
+            ? sign * byName
+            : sign * (a[key] - b[key]) || byName;
+    });
+}
 
 const ROW_COLUMNS =
     'grid-cols-[24px_minmax(200px,1.6fr)_minmax(96px,1fr)_minmax(112px,1fr)]';
@@ -100,6 +122,22 @@ function PersonRows({
 export default function PaidTimeOffTable({ report }: Props) {
     const { rows, totals } = report;
     const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+    const [sort, setSort] = useState<Sort>({ key: 'person', direction: 'asc' });
+    const sortedRows = useMemo(() => sortRows(rows, sort), [rows, sort]);
+
+    const sortFor = (key: SortKey) => ({
+        direction: sort.key === key ? sort.direction : null,
+        onToggle: () =>
+            setSort((current) =>
+                current.key === key
+                    ? {
+                          key,
+                          direction:
+                              current.direction === 'asc' ? 'desc' : 'asc',
+                      }
+                    : { key, direction: key === 'person' ? 'asc' : 'desc' },
+            ),
+    });
 
     const toggle = (userId: number) =>
         setExpanded((current) => {
@@ -138,15 +176,26 @@ export default function PaidTimeOffTable({ report }: Props) {
                                 <HeadRow
                                     columns={ROW_COLUMNS}
                                     labels={[
-                                        { label: 'Person' },
-                                        { label: 'Requests', end: true },
-                                        { label: 'Paid time off', end: true },
+                                        {
+                                            label: 'Person',
+                                            sort: sortFor('person'),
+                                        },
+                                        {
+                                            label: 'Requests',
+                                            end: true,
+                                            sort: sortFor('requests'),
+                                        },
+                                        {
+                                            label: 'Paid time off',
+                                            end: true,
+                                            sort: sortFor('seconds'),
+                                        },
                                     ]}
                                 />
                             </div>
 
                             <div role="rowgroup">
-                                {rows.map((row) => (
+                                {sortedRows.map((row) => (
                                     <PersonRows
                                         key={row.userId}
                                         row={row}

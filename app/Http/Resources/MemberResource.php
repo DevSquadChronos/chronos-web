@@ -33,6 +33,10 @@ class MemberResource extends JsonResource
     {
         $role = $this->roles->get($this->pivot->role_id);
 
+        if ($role instanceof Role) {
+            $this->pivot->setRelation('role', $role);
+        }
+
         return [
             'id'            => $this->id,
             'name'          => $this->name,
