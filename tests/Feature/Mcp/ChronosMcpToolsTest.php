@@ -559,28 +559,88 @@ test('idle and meeting time are reported apart, like on the dashboards', functio
         ->and($report['rows'][0])->toMatchArray(['idleSeconds' => 900, 'meetingSeconds' => 1800]);
 });
 
-test('idle time is refused for periods longer than 7 days', function (string $tool, array $arguments): void {
+function mcpIdleDay(Organization $organization, User $user, Task $task, string $start, int $idleMinutes, int $meetingMinutes = 0): void
+{
+    userDashboardEntry($organization, $user, mcpAt($start), 3600, ['project_id' => $task->project_id, 'task_id' => $task->id]);
+
+    $organization->run(function () use ($user, $task, $start, $idleMinutes, $meetingMinutes): void {
+        $session = TrackingSession::factory()->startedBy($user)->create(['task_id' => $task->id]);
+
+        Activity::factory()->idle()->forSession($session)->count($idleMinutes)
+            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($sequence->index)])
+            ->create();
+
+        if ($meetingMinutes > 0) {
+            Activity::factory()->idle()->inMeeting()->forSession($session)->count($meetingMinutes)
+                ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($idleMinutes + $sequence->index)])
+                ->create();
+        }
+    });
+}
+
+test('idle and meeting time work for periods longer than 7 days', function (bool $summarized): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC', 'name' => 'Olivia Owner']);
+    $organization = $owner->currentOrganization;
+    $checkout     = mcpTask($organization, mcpProject($organization, 'Website'), 'Checkout');
+
+    mcpIdleDay($organization, $owner, $checkout, '2026-08-24 09:00', 20);
+    mcpIdleDay($organization, $owner, $checkout, '2026-09-08 09:00', 20, 30);
+    mcpIdleDay($organization, $owner, $checkout, '2026-10-06 09:00', 20);
+
+    if ($summarized) {
+        summarizeActivityUntil($organization, '2026-10-07 00:00:00');
+    }
+
+    $thirtyDays = mcpTool($owner, $organization, 'tracked-time-report', ['period' => '30d', 'include_idle' => true]);
+    $fullRange  = mcpTool($owner, $organization, 'tracked-time-report', ['start' => '2026-08-24', 'end' => '2026-10-07', 'include_idle' => true]);
+    $review     = mcpTool($owner, $organization, 'records-needing-review', ['period' => '30d', 'include_idle' => true]);
+
+    expect($organization->fresh()->activity_summarized_until !== null)->toBe($summarized)
+        ->and($thirtyDays['window'])->toMatchArray(['startDate' => '2026-09-08', 'endDate' => '2026-10-07'])
+        ->and($thirtyDays['totals'])->toMatchArray(['trackedSeconds' => 7200, 'idleSeconds' => 2400, 'meetingSeconds' => 1800])
+        ->and($thirtyDays['rows'][0])->toMatchArray(['idleSeconds' => 2400, 'meetingSeconds' => 1800])
+        ->and($fullRange['totals'])->toMatchArray(['trackedSeconds' => 10800, 'idleSeconds' => 3600, 'meetingSeconds' => 1800])
+        ->and($review['highIdle'])->toBe([[
+            'personId'       => $owner->id,
+            'name'           => 'Olivia Owner',
+            'idlePercent'    => 33,
+            'idleSeconds'    => 2400,
+            'trackedSeconds' => 7200,
+        ]]);
+})->with([
+    'raw activity'     => false,
+    'activity summary' => true,
+]);
+
+test('idle time for long periods only covers what the user can see', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+    $checkout     = mcpTask($organization, mcpProject($organization, 'Website'), 'Checkout');
+
+    mcpIdleDay($organization, $owner, $checkout, '2026-09-10 09:00', 40);
+    mcpIdleDay($organization, $member, $checkout, '2026-09-10 11:00', 10);
+    summarizeActivityUntil($organization, '2026-10-07 00:00:00');
+
+    $memberReport = mcpTool($member, $organization, 'tracked-time-report', ['period' => '30d', 'include_idle' => true]);
+    $ownerReport  = mcpTool($owner, $organization, 'tracked-time-report', ['period' => '30d', 'include_idle' => true]);
+
+    expect(array_column($memberReport['rows'], 'personId'))->toBe([$member->id])
+        ->and($memberReport['totals'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 600])
+        ->and(mcpTool($member, $organization, 'records-needing-review', ['period' => '30d', 'include_idle' => true])['highIdle'])->toBe([])
+        ->and($ownerReport['totals'])->toMatchArray(['trackedSeconds' => 7200, 'idleSeconds' => 3000]);
+});
+
+test('include_idle still needs a range of at most 45 days', function (): void {
     $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $owner->currentOrganization;
 
-    $result = mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/call', ['name' => $tool, 'arguments' => ['include_idle' => true, ...$arguments]])
+    $result = mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/call', ['name' => 'tracked-time-report', 'arguments' => ['start' => '2026-08-23', 'end' => '2026-10-07', 'include_idle' => true]])
         ->assertOk()
         ->json('result');
 
     expect($result['isError'])->toBeTrue()
-        ->and($result['content'][0]['text'])->toContain('include_idle only works for periods of up to 7 days');
-})->with([
-    'report, 30 days'     => ['tracked-time-report', ['period' => '30d']],
-    'report, 8-day range' => ['tracked-time-report', ['start' => '2026-09-01', 'end' => '2026-09-08']],
-    'review, 30 days'     => ['records-needing-review', ['period' => '30d']],
-]);
-
-test('idle time works for 7 days', function (): void {
-    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
-    $organization = $owner->currentOrganization;
-
-    expect(mcpTool($owner, $organization, 'tracked-time-report', ['period' => '7d', 'include_idle' => true])['totals']['idleSeconds'])->toBe(0)
-        ->and(mcpTool($owner, $organization, 'records-needing-review', ['period' => '7d', 'include_idle' => true])['highIdle'])->toBe([]);
+        ->and($result['content'][0]['text'])->toContain('The range cannot span more than 45 days.');
 });
 
 test('paid time off is not listed as a manual entry to review', function (): void {
