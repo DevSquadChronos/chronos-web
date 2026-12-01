@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
+use App\Features\ProductManagerReportingLine;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
 
 class ResolveCompanyDashboardQuery
 {
@@ -31,8 +33,9 @@ class ResolveCompanyDashboardQuery
                 ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
                 : $this->memberIds($organization, $roleSlug);
         } else {
-            $projectIds   = $viewer->visibleProjectsIn($organization);
-            $scopeUserIds = $this->managedPeople($organization, $viewer, $projectIds, $window->previous()->from, $window->to);
+            $reporting    = $this->reportingManagers($organization, $viewer);
+            $projectIds   = $this->projectsOf($organization, [$viewer->id, ...$reporting]);
+            $scopeUserIds = $this->managedPeople($organization, $viewer, $reporting, $projectIds, $window->previous()->from, $window->to);
             $userIds      = $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug)));
         }
 
@@ -49,11 +52,44 @@ class ResolveCompanyDashboardQuery
     }
 
     /**
-     * @param array<int, int> $projectIds
+     * Product Managers who report directly to the viewer, when the reporting line is on for the workspace.
      *
      * @return list<int>
      */
-    private function managedPeople(Organization $organization, User $viewer, array $projectIds, CarbonImmutable $from, CarbonImmutable $to): array
+    private function reportingManagers(Organization $organization, User $viewer): array
+    {
+        if (!Feature::for($organization)->active(ProductManagerReportingLine::class)) {
+            return [];
+        }
+
+        return $this->sorted(OrganizationUser::query()
+            ->where('organization_id', $organization->id)
+            ->where('reports_to_user_id', $viewer->id)
+            ->pluck('user_id')
+            ->all());
+    }
+
+    /**
+     * @param list<int> $userIds
+     *
+     * @return list<int>
+     */
+    private function projectsOf(Organization $organization, array $userIds): array
+    {
+        return $this->sorted(DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->whereIn('user_id', $userIds)
+            ->pluck('project_id')
+            ->all());
+    }
+
+    /**
+     * @param list<int> $reporting
+     * @param list<int> $projectIds
+     *
+     * @return list<int>
+     */
+    private function managedPeople(Organization $organization, User $viewer, array $reporting, array $projectIds, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $projectMembers = DB::table('project_user')
             ->where('organization_id', $organization->id)
@@ -67,11 +103,12 @@ class ResolveCompanyDashboardQuery
             ->whereIn('roles.slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::MANAGER])
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id) => (int) $id)
+            ->diff($reporting)
             ->push($viewer->id)
             ->all();
 
         return $this->sorted(array_diff(
-            [...$projectMembers, ...$this->trackerIds($organization, $from, $to, $projectIds)],
+            [...$projectMembers, ...$this->trackerIds($organization, $from, $to, $projectIds), ...$reporting],
             $excluded,
         ));
     }

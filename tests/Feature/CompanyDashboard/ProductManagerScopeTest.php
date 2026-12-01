@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Features\ProductManagerReportingLine;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -13,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
 
@@ -253,4 +255,65 @@ test('the monthly average per person only counts time on the product manager pro
     hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
 
     expect(companyDashboardSlot($manager, 'kpis')['avgPerPersonMonthSeconds'])->toBe(5 * 3600);
+});
+
+function reportsTo(Organization $organization, User $productManager, User $leader): void
+{
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $productManager->id)
+        ->update(['reports_to_user_id' => $leader->id]);
+}
+
+test('with the reporting line on, a product manager also sees the product managers who report to them and their people', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $reporting                                                                                                                                                                          = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $reporting);
+    reportsTo($organization, $reporting, $manager);
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $otherManager, $alpha, '2026-11-03 09:00', 3);
+    hoursOn($organization, $reporting, $gamma, '2026-11-04 09:00', 2);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    $kpis = companyDashboardSlot($manager, 'kpis');
+
+    expect($kpis['trackedSeconds'])->toBe(13 * 3600)
+        ->and($kpis['activeMembers'])->toBe(3)
+        ->and(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->sort()->values()->all())->toBe(['Alpha', 'Gamma']);
+});
+
+test('with the reporting line on, only direct reports are included, not their own reports', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'outsider' => $outsider, 'gamma' => $gamma] = productManagerWorkspace();
+    $middle                                                                                              = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $bottom                                                                                              = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $bottom);
+    reportsTo($organization, $middle, $manager);
+    reportsTo($organization, $bottom, $middle);
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    hoursOn($organization, $bottom, $gamma, '2026-11-04 09:00', 1);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    $kpis = companyDashboardSlot($manager, 'kpis');
+
+    expect($kpis['trackedSeconds'])->toBe(0)
+        ->and($kpis['activeMembers'])->toBe(2);
+});
+
+test('with the reporting line off, product managers who report to them and their people stay out', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $reporting                                                                                                                                         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $reporting);
+    reportsTo($organization, $reporting, $manager);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $reporting, $gamma, '2026-11-04 09:00', 2);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    $kpis = companyDashboardSlot($manager, 'kpis');
+
+    expect($kpis['trackedSeconds'])->toBe(5 * 3600)
+        ->and($kpis['activeMembers'])->toBe(1);
 });
