@@ -18,7 +18,7 @@ export default function ForgotPassword({
 
     return (
         <>
-            <Head title={t('auth.forgotPassword.headTitle')} />
+            <Head title={t('Forgot password')} />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-400">
@@ -32,7 +32,7 @@ export default function ForgotPassword({
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="email">
-                                    {t('auth.fields.emailAddress')}
+                                    {t('Email address')}
                                 </Label>
                                 <Input
                                     id="email"
@@ -54,7 +54,7 @@ export default function ForgotPassword({
                                 data-test="email-password-reset-link-button"
                             >
                                 {processing && <Spinner />}
-                                {t('auth.forgotPassword.submit')}
+                                {t('Email password reset link')}
                             </Button>
                         </>
                     )}
@@ -62,7 +62,7 @@ export default function ForgotPassword({
 
                 <p className="text-center text-[13px] text-muted-foreground">
                     <Trans
-                        i18nKey="auth.forgotPassword.returnToLogin"
+                        i18nKey="Or, return to <link>log in</link>"
                         components={{
                             link: <TextLink href={login()} />,
                         }}
@@ -74,6 +74,6 @@ export default function ForgotPassword({
 }
 
 ForgotPassword.layout = {
-    titleKey: 'auth.forgotPassword.title',
-    descriptionKey: 'auth.forgotPassword.description',
+    titleKey: 'Forgot password',
+    descriptionKey: 'Enter your email to receive a password reset link',
 };

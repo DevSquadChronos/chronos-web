@@ -16,15 +16,15 @@ export default function SuspiciousActivitySummary({ report }: Props) {
         <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2">
             <MetricCard
                 isFeatured
-                label={t('reports.suspicious.summary.events')}
+                label={t('Suspicious events')}
                 icon={ShieldAlert}
                 value={number(report.totalEvents)}
-                meta={t('reports.suspicious.summary.peopleInvolved', {
+                meta={t('{{count}} people involved', {
                     count: report.people.length,
                 })}
             />
             <MetricCard
-                label={t('reports.suspicious.summary.eventsPerUser')}
+                label={t('Events per user')}
                 icon={Users}
                 value={
                     report.eventsPerUser === null
@@ -34,7 +34,7 @@ export default function SuspiciousActivitySummary({ report }: Props) {
                               maximumFractionDigits: 1,
                           })
                 }
-                meta={t('reports.suspicious.summary.acrossUsers', {
+                meta={t('Across {{count}} tracked users', {
                     count: report.usersInScope,
                 })}
             />

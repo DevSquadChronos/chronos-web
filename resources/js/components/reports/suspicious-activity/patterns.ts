@@ -12,22 +12,21 @@ export const SUSPICIOUS_ACTIVITY_PATTERNS: readonly SuspiciousActivityPattern[] 
 export const PATTERN_LABEL_KEYS: Readonly<
     Record<SuspiciousActivityPattern, string>
 > = {
-    external_device: 'reports.suspicious.patterns.externalDevice.label',
-    suspicious_command: 'reports.suspicious.patterns.suspiciousCommand.label',
-    artificial_activity: 'reports.suspicious.patterns.artificialActivity.label',
-    git_remote_changed: 'reports.suspicious.patterns.gitRemoteChanged.label',
+    external_device: 'External device connected',
+    suspicious_command: 'Suspicious command executed',
+    artificial_activity: 'Artificial activity',
+    git_remote_changed: 'Git remote changed',
 };
 
 export const PATTERN_DESCRIPTION_KEYS: Readonly<
     Record<SuspiciousActivityPattern, string>
 > = {
-    external_device: 'reports.suspicious.patterns.externalDevice.description',
-    suspicious_command:
-        'reports.suspicious.patterns.suspiciousCommand.description',
+    external_device:
+        'An external storage device, such as a USB drive, was connected.',
+    suspicious_command: 'The person ran a command flagged as suspicious.',
     artificial_activity:
-        'reports.suspicious.patterns.artificialActivity.description',
-    git_remote_changed:
-        'reports.suspicious.patterns.gitRemoteChanged.description',
+        'Repetitive, machine-like input that keeps someone looking active without real work, such as a mouse jiggler or an auto-clicker.',
+    git_remote_changed: "A repository's remote was added, changed or removed.",
 };
 
 /**

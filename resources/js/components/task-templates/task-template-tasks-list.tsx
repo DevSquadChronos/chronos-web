@@ -12,7 +12,7 @@ export default function TaskTemplateTasksList({ tasks }: Props) {
     if (tasks.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                {t('taskTemplates.tasks.empty')}
+                {t('No tasks yet.')}
             </p>
         );
     }
@@ -30,10 +30,7 @@ export default function TaskTemplateTasksList({ tasks }: Props) {
                             className="truncate text-sm font-medium"
                         />
                         <TruncatedText
-                            text={
-                                task.description ??
-                                t('taskTemplates.noDescription')
-                            }
+                            text={task.description ?? t('No description.')}
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>

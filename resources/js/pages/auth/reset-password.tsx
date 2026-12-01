@@ -19,7 +19,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
     return (
         <>
-            <Head title={t('auth.resetPassword.headTitle')} />
+            <Head title={t('Reset password')} />
 
             <Form
                 {...update.form()}
@@ -31,9 +31,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                     <>
                         <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('common.email')}
-                                </Label>
+                                <Label htmlFor="email">{t('Email')}</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -47,14 +45,14 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">
-                                    {t('auth.fields.password')}
+                                    {t('Password')}
                                 </Label>
                                 <PasswordInput
                                     id="password"
                                     name="password"
                                     autoComplete="new-password"
                                     autoFocus
-                                    placeholder={t('auth.fields.password')}
+                                    placeholder={t('Password')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError message={errors.password} />
@@ -62,15 +60,13 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    {t('auth.fields.confirmPassword')}
+                                    {t('Confirm password')}
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     autoComplete="new-password"
-                                    placeholder={t(
-                                        'auth.fields.confirmPassword',
-                                    )}
+                                    placeholder={t('Confirm password')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -87,7 +83,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            {t('auth.resetPassword.submit')}
+                            {t('Reset password')}
                         </Button>
                     </>
                 )}
@@ -97,6 +93,6 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
-    titleKey: 'auth.resetPassword.title',
-    descriptionKey: 'auth.resetPassword.description',
+    titleKey: 'Reset password',
+    descriptionKey: 'Please enter your new password below',
 };

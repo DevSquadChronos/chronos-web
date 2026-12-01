@@ -20,7 +20,7 @@ const options: readonly {
 }[] = [
     {
         value: 'light',
-        labelKey: 'layout.appearance.light',
+        labelKey: 'Light',
         icon: Sun,
         activeSegment:
             '[html[data-appearance=light]_&]:bg-sidebar-selected [html[data-appearance=light]_&]:text-sidebar-accent-foreground',
@@ -28,7 +28,7 @@ const options: readonly {
     },
     {
         value: 'dark',
-        labelKey: 'layout.appearance.dark',
+        labelKey: 'Dark',
         icon: Moon,
         activeSegment:
             '[html[data-appearance=dark]_&]:bg-sidebar-selected [html[data-appearance=dark]_&]:text-sidebar-accent-foreground',
@@ -36,7 +36,7 @@ const options: readonly {
     },
     {
         value: 'system',
-        labelKey: 'layout.appearance.system',
+        labelKey: 'System',
         icon: Monitor,
         activeSegment:
             '[html[data-appearance=system]_&]:bg-sidebar-selected [html[data-appearance=system]_&]:text-sidebar-accent-foreground',
@@ -52,16 +52,14 @@ export function ThemeSwitch() {
     const isCollapsed = state === 'collapsed' && !isMobile;
 
     const resolvedLabel =
-        resolvedAppearance === 'dark'
-            ? t('layout.appearance.dark')
-            : t('layout.appearance.light');
+        resolvedAppearance === 'dark' ? t('Dark') : t('Light');
 
     const labelFor = (value: Appearance): string => {
         const option = options.find((candidate) => candidate.value === value);
         const label = option ? t(option.labelKey) : value;
 
         return value === 'system'
-            ? t('nav.theme.systemResolved', {
+            ? t('{{label}} ({{resolved}})', {
                   label,
                   resolved: resolvedLabel,
               })
@@ -69,7 +67,7 @@ export function ThemeSwitch() {
     };
 
     if (isCollapsed) {
-        const tooltip = t('nav.theme.tooltip', {
+        const tooltip = t('Theme: {{label}}', {
             label: labelFor(appearance),
         });
         const next = nextAppearance(appearance);
@@ -81,7 +79,7 @@ export function ThemeSwitch() {
                         variant="nav"
                         className="h-10 text-sidebar-muted"
                         tooltip={tooltip}
-                        aria-label={t('nav.theme.changeTo', {
+                        aria-label={t('{{current}}. Change to {{next}}', {
                             current: tooltip,
                             next: labelFor(next),
                         })}
@@ -105,11 +103,11 @@ export function ThemeSwitch() {
             <SidebarMenuItem>
                 <div className="flex h-10 items-center justify-between gap-2 pr-1 pl-2.5">
                     <span className="text-sm font-medium text-sidebar-muted">
-                        {t('nav.theme.label')}
+                        {t('Theme')}
                     </span>
                     <div
                         role="group"
-                        aria-label={t('nav.theme.label')}
+                        aria-label={t('Theme')}
                         className="flex gap-0.5 rounded-xl bg-sidebar-accent p-0.5"
                     >
                         {options.map(({ value, icon: Icon, activeSegment }) => (

@@ -61,7 +61,7 @@ export default function HourGroup({
         timeZone: timezone,
     });
     const hourHeading = showDate
-        ? t('screencasts.group.dateAndHour', {
+        ? t('{{date}} · {{hour}}', {
               date: date(capturedAt, {
                   weekday: 'short',
                   day: 'numeric',
@@ -84,9 +84,12 @@ export default function HourGroup({
                             onCheckedChange={(checked) =>
                                 onSelectChange(captureIds, checked !== false)
                             }
-                            aria-label={t('screencasts.group.selectAllAt', {
-                                hour: hourHeading,
-                            })}
+                            aria-label={t(
+                                'Select all screencasts at {{hour}}',
+                                {
+                                    hour: hourHeading,
+                                },
+                            )}
                         />
                     )}
                     <h2 className="text-base/6 font-bold whitespace-nowrap text-foreground">
@@ -94,7 +97,7 @@ export default function HourGroup({
                     </h2>
                 </div>
                 <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {t('screencasts.group.count', { count })}
+                    {t('{{count}} screencasts', { count })}
                 </span>
 
                 {selectable && groupChecked === true && (
@@ -110,7 +113,7 @@ export default function HourGroup({
                                 className={DANGER_TRIGGER_CLASS_NAME}
                             >
                                 <Trash2 />
-                                {t('screencasts.group.deleteCount', { count })}
+                                {t('Delete {{count}}', { count })}
                             </Button>
                         }
                     />

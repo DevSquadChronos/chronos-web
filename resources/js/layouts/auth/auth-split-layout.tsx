@@ -41,15 +41,15 @@ export default function AuthSplitLayout({
                 {/* Each span is shown from html[data-appearance], set before first paint, so SSR markup never shows the wrong one. The label is the mode the next click switches to. */}
                 <span className="hidden items-center gap-2 [html[data-appearance=light]_&]:flex">
                     <Moon className="size-4" />
-                    {t('auth.layout.darkMode')}
+                    {t('Dark mode')}
                 </span>
                 <span className="hidden items-center gap-2 [html[data-appearance=dark]_&]:flex">
                     <Monitor className="size-4" />
-                    {t('auth.layout.systemMode')}
+                    {t('System mode')}
                 </span>
                 <span className="hidden items-center gap-2 [html[data-appearance=system]_&]:flex">
                     <Sun className="size-4" />
-                    {t('auth.layout.lightMode')}
+                    {t('Light mode')}
                 </span>
             </button>
 
@@ -76,19 +76,21 @@ export default function AuthSplitLayout({
 
                     <div className="flex flex-col gap-[18px] min-[900px]:my-auto">
                         <h2 className="text-[34px] leading-[1.08] font-extrabold tracking-[-.035em] text-balance text-white min-[900px]:text-[46px]">
-                            {t('auth.layout.headline')}
+                            {t('Every hour, accounted for.')}
                         </h2>
                         <span
                             aria-hidden
                             className="h-0.5 w-14 bg-electric shadow-[0_0_12px_rgba(83,244,255,.7)]"
                         />
                         <p className="max-w-[34ch] text-[17px] leading-[1.6] text-pretty text-[#D9D4E6]">
-                            {t('auth.layout.tagline')}
+                            {t(
+                                'Chronos turns tracked time into clarity — for you and your whole team.',
+                            )}
                         </p>
                     </div>
 
                     <div className="border-t border-[rgba(212,196,234,.14)] pt-6 text-[13px] text-[#B8BCCB]">
-                        {t('auth.layout.builtFor')}
+                        {t('Built for teams like DevSquad')}
                     </div>
                 </aside>
 

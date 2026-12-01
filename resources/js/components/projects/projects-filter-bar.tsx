@@ -74,13 +74,13 @@ export default function ProjectsFilterBar({
     return (
         <div className="flex w-full flex-col gap-3 @min-[640px]:w-auto @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
             <Combobox
-                label={t('projects.filters.manager')}
-                allLabel={t('projects.filters.anyManager')}
-                placeholder={t('projects.filters.manager')}
+                label={t('Manager')}
+                allLabel={t('Any manager')}
+                placeholder={t('Manager')}
                 value={filters.manager}
                 groups={[
                     {
-                        heading: t('projects.filters.managers'),
+                        heading: t('Managers'),
                         options: managerComboboxOptions,
                     },
                 ]}
@@ -93,8 +93,8 @@ export default function ProjectsFilterBar({
             />
 
             <MultiCombobox
-                label={t('projects.filters.members')}
-                placeholder={t('projects.filters.members')}
+                label={t('Members')}
+                placeholder={t('Members')}
                 value={filters.members}
                 options={memberComboboxOptions}
                 onChange={(value) => onFilterChange('members', value)}
@@ -108,8 +108,8 @@ export default function ProjectsFilterBar({
             <Input
                 size="sm"
                 icon={<Search />}
-                placeholder={t('projects.filters.search')}
-                aria-label={t('projects.filters.search')}
+                placeholder={t('Search projects')}
+                aria-label={t('Search projects')}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 className="w-full font-medium @min-[640px]:w-[260px] @min-[640px]:shrink-0"

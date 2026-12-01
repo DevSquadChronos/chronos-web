@@ -37,9 +37,11 @@ export default function EditProjectSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('projects.actions.edit')}</SheetTitle>
+                    <SheetTitle>{t('Edit project')}</SheetTitle>
                     <SheetDescription>
-                        {t('projects.edit.description')}
+                        {t(
+                            'Update the name and description. Everyone in the organization sees these changes.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -58,7 +60,7 @@ export default function EditProjectSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="edit-project-name">
-                                        {t('projects.form.name')}
+                                        {t('Project name')}
                                     </Label>
                                     <Input
                                         id="edit-project-name"
@@ -75,9 +77,9 @@ export default function EditProjectSheet({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="edit-project-description">
-                                        {t('projects.form.description')}
+                                        {t('Description')}
                                         <span className="font-normal text-muted-foreground">
-                                            {t('projects.form.optional')}
+                                            {t('Optional')}
                                         </span>
                                     </Label>
                                     <Textarea
@@ -87,7 +89,7 @@ export default function EditProjectSheet({
                                         rows={5}
                                         className="field-sizing-fixed h-32 resize-none"
                                         placeholder={t(
-                                            'projects.form.descriptionPlaceholder',
+                                            'What is this project for?',
                                         )}
                                         defaultValue={project.description ?? ''}
                                         aria-invalid={Boolean(
@@ -104,11 +106,11 @@ export default function EditProjectSheet({
                                     variant="outline-neutral"
                                     onClick={() => onOpenChange(false)}
                                 >
-                                    {t('common.cancel')}
+                                    {t('Cancel')}
                                 </Button>
                                 <Button type="submit">
                                     {processing && <Spinner />}
-                                    {t('projects.form.saveChanges')}
+                                    {t('Save changes')}
                                 </Button>
                             </SheetFooter>
                         </>

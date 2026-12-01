@@ -12,7 +12,7 @@ export default function OnboardingOrganization() {
 
     return (
         <>
-            <Head title={t('onboarding.organization.headTitle')} />
+            <Head title={t('Name your organization')} />
 
             <Form
                 {...store.form()}
@@ -23,7 +23,7 @@ export default function OnboardingOrganization() {
                     <>
                         <div className="grid gap-2">
                             <Label htmlFor="name">
-                                {t('onboarding.organization.nameLabel')}
+                                {t('Organization name')}
                             </Label>
                             <Input
                                 id="name"
@@ -33,16 +33,14 @@ export default function OnboardingOrganization() {
                                 maxLength={60}
                                 autoFocus
                                 name="name"
-                                placeholder={t(
-                                    'onboarding.organization.namePlaceholder',
-                                )}
+                                placeholder={t('Acme Inc')}
                             />
                             <InputError message={errors.name} />
                         </div>
 
                         <Button type="submit" size="lg" display="block">
                             {processing && <Spinner />}
-                            {t('onboarding.organization.continue')}
+                            {t('Continue')}
                         </Button>
                     </>
                 )}
@@ -52,6 +50,7 @@ export default function OnboardingOrganization() {
 }
 
 OnboardingOrganization.layout = {
-    titleKey: 'onboarding.organization.title',
-    descriptionKey: 'onboarding.organization.description',
+    titleKey: 'Name your organization',
+    descriptionKey:
+        'Give your organization a name before you get started. You can change it later.',
 };

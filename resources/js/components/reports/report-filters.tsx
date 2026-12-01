@@ -47,11 +47,11 @@ export default function ReportFilters({
     const teamGroups = useMemo<ComboboxGroup[]>(
         () => [
             {
-                heading: t('reports.filters.groups.teams'),
+                heading: t('Teams'),
                 options: teamOptions.map((option) => ({
                     value: option.value,
                     label: option.label,
-                    description: t('reports.filters.teamSize', {
+                    description: t('{{count}} people', {
                         count: option.count,
                     }),
                 })),
@@ -63,13 +63,13 @@ export default function ReportFilters({
     const personGroups = useMemo<ComboboxGroup[]>(
         () => [
             {
-                heading: t('reports.filters.groups.people'),
+                heading: t('People'),
                 options: personOptions.active.map(personOption),
             },
             ...(personOptions.deactivated.length > 0
                 ? [
                       {
-                          heading: t('reports.filters.groups.deactivated'),
+                          heading: t('Deactivated'),
                           options: personOptions.deactivated.map(personOption),
                       },
                   ]
@@ -81,7 +81,7 @@ export default function ReportFilters({
     const projectGroups = useMemo<ComboboxGroup[]>(
         () => [
             {
-                heading: t('reports.filters.groups.projects'),
+                heading: t('Projects'),
                 options: [...projectOptions],
             },
         ],
@@ -91,9 +91,9 @@ export default function ReportFilters({
     return (
         <>
             <Combobox
-                label={t('reports.filters.team')}
+                label={t('Team')}
                 triggerIcon={<Users aria-hidden="true" />}
-                allLabel={t('reports.filters.allTeams')}
+                allLabel={t('All teams')}
                 value={filters.teams[0] ?? null}
                 groups={teamGroups}
                 onChange={onTeamChange}
@@ -102,9 +102,9 @@ export default function ReportFilters({
                 className={PICKER_CLASSES}
             />
             <Combobox
-                label={t('reports.filters.person')}
+                label={t('Person')}
                 triggerIcon={<User aria-hidden="true" />}
-                allLabel={t('reports.filters.allPeople')}
+                allLabel={t('All people')}
                 value={filters.people[0] ?? null}
                 groups={personGroups}
                 onChange={onPersonChange}
@@ -113,9 +113,9 @@ export default function ReportFilters({
                 className={PICKER_CLASSES}
             />
             <Combobox
-                label={t('reports.filters.project')}
+                label={t('Project')}
                 triggerIcon={<FolderKanban aria-hidden="true" />}
-                allLabel={t('reports.filters.allProjects')}
+                allLabel={t('All projects')}
                 value={filters.projects[0] ?? null}
                 groups={projectGroups}
                 onChange={onProjectChange}

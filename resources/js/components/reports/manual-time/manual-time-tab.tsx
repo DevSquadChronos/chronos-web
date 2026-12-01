@@ -23,9 +23,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
             <DashboardWidget
                 slot="manualTimeSummary"
                 fallback={
-                    <ManualTimeSkeleton
-                        title={t('reports.manualTime.hoursByPerson.title')}
-                    />
+                    <ManualTimeSkeleton title={t('Manual hours by person')} />
                 }
             >
                 {manualTimeSummary === undefined ? null : (
@@ -37,7 +35,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
                                     { organization },
                                     { query },
                                 )}
-                                label={t('reports.manualTime.exportHours')}
+                                label={t('Export CSV of manual hours')}
                             />
                         }
                     />
@@ -46,11 +44,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
 
             <DashboardWidget
                 slot="manualEditLog"
-                fallback={
-                    <ManualTimeSkeleton
-                        title={t('reports.manualTime.editLog.title')}
-                    />
-                }
+                fallback={<ManualTimeSkeleton title={t('Edit log')} />}
             >
                 {manualEditLog === undefined ? null : (
                     <EditLogTable
@@ -62,7 +56,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
                                     { organization },
                                     { query },
                                 )}
-                                label={t('reports.manualTime.exportLog')}
+                                label={t('Export CSV of the edit log')}
                             />
                         }
                     />

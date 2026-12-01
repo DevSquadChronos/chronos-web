@@ -62,10 +62,12 @@ export default function DeleteOrganization({ organization }: Props) {
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
                 <p className="text-sm font-medium">
-                    {t('orgSettings.deleteOrganization.title')}
+                    {t('Delete this organization')}
                 </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {t('orgSettings.deleteOrganization.description')}
+                    {t(
+                        "Permanently removes members, projects, tasks, tracked hours and screenshots. This can't be undone.",
+                    )}
                 </p>
             </div>
 
@@ -77,49 +79,35 @@ export default function DeleteOrganization({ organization }: Props) {
                         data-test="delete-organization-button"
                     >
                         <Trash2 />
-                        {t('orgSettings.deleteOrganization.button')}
+                        {t('Delete organization')}
                     </Button>
                 </AlertDialogTrigger>
 
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle className="wrap-anywhere">
-                            {t('orgSettings.deleteOrganization.dialogTitle', {
+                            {t('Delete {{name}}?', {
                                 name: organization.name,
                             })}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {t(
-                                'orgSettings.deleteOrganization.dialogDescription',
+                                'This action is permanent and cannot be undone. The following will be removed:',
                             )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
                     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                        <li>
-                            {t('orgSettings.deleteOrganization.items.members')}
-                        </li>
-                        <li>
-                            {t('orgSettings.deleteOrganization.items.projects')}
-                        </li>
-                        <li>
-                            {t('orgSettings.deleteOrganization.items.tasks')}
-                        </li>
-                        <li>
-                            {t(
-                                'orgSettings.deleteOrganization.items.trackedTime',
-                            )}
-                        </li>
-                        <li>
-                            {t(
-                                'orgSettings.deleteOrganization.items.screenshots',
-                            )}
-                        </li>
+                        <li>{t('Members')}</li>
+                        <li>{t('Projects')}</li>
+                        <li>{t('Tasks')}</li>
+                        <li>{t('Tracked time')}</li>
+                        <li>{t('Screenshots')}</li>
                     </ul>
 
                     <p className="text-sm wrap-anywhere text-muted-foreground">
                         <Trans
-                            i18nKey="orgSettings.deleteOrganization.confirmName"
+                            i18nKey="Type <strong>{{name}}</strong> to confirm."
                             values={{ name: organization.name }}
                             components={{ strong: <strong /> }}
                         />
@@ -127,7 +115,7 @@ export default function DeleteOrganization({ organization }: Props) {
 
                     <div className="grid gap-2">
                         <Label htmlFor="name" className="sr-only">
-                            {t('orgSettings.deleteOrganization.nameLabel')}
+                            {t('Organization name')}
                         </Label>
                         <Input
                             id="name"
@@ -149,9 +137,7 @@ export default function DeleteOrganization({ organization }: Props) {
                     </div>
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>
-                            {t('common.cancel')}
-                        </AlertDialogCancel>
+                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             data-test="confirm-delete-organization-button"
@@ -161,7 +147,7 @@ export default function DeleteOrganization({ organization }: Props) {
                             }}
                         >
                             {processing && <Spinner />}
-                            {t('orgSettings.deleteOrganization.button')}
+                            {t('Delete organization')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -33,15 +33,17 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
 
     return (
         <>
-            <Head title={t('taskTemplates.title')} />
+            <Head title={t('Task Templates')} />
 
             <PageHeader
-                title={t('taskTemplates.title')}
-                description={t('taskTemplates.description')}
+                title={t('Task Templates')}
+                description={t(
+                    'Reusable sets of tasks you can apply to any project.',
+                )}
                 actions={
                     <Button size="sm" onClick={() => setCreateOpen(true)}>
                         <Plus />
-                        {t('taskTemplates.newTemplate')}
+                        {t('New template')}
                     </Button>
                 }
             />

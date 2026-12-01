@@ -10,13 +10,15 @@ export default function Appearance() {
     return (
         <Card className="max-w-3xl">
             <CardContent>
-                <Head title={t('settings.appearance.title')} />
+                <Head title={t('Appearance settings')} />
 
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title={t('settings.appearance.title')}
-                        description={t('settings.appearance.description')}
+                        title={t('Appearance settings')}
+                        description={t(
+                            'Update the appearance settings for your account',
+                        )}
                     />
                     <AppearanceTabs />
                 </div>

@@ -41,15 +41,15 @@ export default function UnproductiveUsageChart({
         <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-base/6 font-bold text-foreground">
-                    {t('reports.usage.title')}
+                    {t('Unproductive apps & sites')}
                 </h2>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {t('reports.usage.summary', {
+                    {t('{{scope}} across {{count}} people · {{range}}', {
                         scope: expanded
-                            ? t('reports.usage.all', {
+                            ? t('All {{count}}', {
                                   count: usage.items.length,
                               })
-                            : t('reports.usage.top', {
+                            : t('Top {{count}}', {
                                   count: COLLAPSED_COUNT,
                               }),
                         count: peopleCount,
@@ -64,8 +64,10 @@ export default function UnproductiveUsageChart({
                         icon={Unplug}
                         tone="no-results"
                         framed={false}
-                        title={t('reports.usage.notConnected.title')}
-                        body={t('reports.usage.notConnected.body')}
+                        title={t('Not connected yet')}
+                        body={t(
+                            'App and site usage is not recorded yet. It will appear here once it is.',
+                        )}
                     />
                 ) : null}
 
@@ -74,8 +76,10 @@ export default function UnproductiveUsageChart({
                         icon={MonitorSmartphone}
                         tone="no-results"
                         framed={false}
-                        title={t('reports.usage.empty.title')}
-                        body={t('reports.usage.empty.body')}
+                        title={t('No unproductive usage')}
+                        body={t(
+                            'Nothing classified as unproductive was used in this period.',
+                        )}
                     />
                 ) : null}
 
@@ -130,8 +134,8 @@ export default function UnproductiveUsageChart({
                         onClick={() => setExpanded((current) => !current)}
                     >
                         {expanded
-                            ? t('reports.usage.viewLess')
-                            : t('reports.usage.viewMore', {
+                            ? t('View less')
+                            : t('View more ({{count}})', {
                                   count: usage.items.length - COLLAPSED_COUNT,
                               })}
                         {expanded ? (

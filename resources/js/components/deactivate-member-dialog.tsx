@@ -32,19 +32,22 @@ export default function DeactivateMemberDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('members.dialogs.deactivate.title', { name })}
+                        {t('Deactivate {{name}}?', { name })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('members.dialogs.deactivate.description', {
-                            name,
-                            organization: organizationName,
-                        })}
+                        {t(
+                            '{{name}} loses access to {{organization}} straight away and stops appearing when people pick members. Their account and everything they worked on stay untouched, and you can reactivate them later.',
+                            {
+                                name,
+                                organization: organizationName,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
                     <AlertDialogAction variant="danger" onClick={onConfirm}>
-                        {t('members.rowActions.deactivate')}
+                        {t('Deactivate member')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

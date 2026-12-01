@@ -40,9 +40,7 @@ export default function IntegrationCard({
                     {connected ? (
                         <span className="flex min-w-0 items-center gap-1.5">
                             <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
-                            <span className="shrink-0">
-                                {t('misc.connected')}
-                            </span>
+                            <span className="shrink-0">{t('Connected')}</span>
                             {account && (
                                 <span className="truncate text-muted-foreground">
                                     · {account}
@@ -51,7 +49,7 @@ export default function IntegrationCard({
                         </span>
                     ) : (
                         <span>
-                            {integration.comingSoon && t('misc.comingSoon')}
+                            {integration.comingSoon && t('Coming soon')}
                         </span>
                     )}
                     {action}

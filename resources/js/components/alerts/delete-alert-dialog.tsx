@@ -43,14 +43,16 @@ export default function DeleteAlertDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('alerts.delete.title', { name: alert.name })}
+                        {t('Delete {{name}}?', { name: alert.name })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('alerts.delete.description')}
+                        {t(
+                            "People stop receiving it right away. This can't be undone.",
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -60,7 +62,7 @@ export default function DeleteAlertDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('alerts.delete.confirm')}
+                        {t('Delete alert')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

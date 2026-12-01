@@ -28,10 +28,10 @@ export const PERMISSION_GROUP_ORDER: PermissionGroupName[] = [
 export const PERMISSION_GROUP_LABEL_KEYS: Readonly<
     Record<PermissionGroupName, string>
 > = {
-    Organization: 'roles.groups.organization',
-    'Projects & Time': 'roles.groups.projectsAndTime',
-    Dashboards: 'roles.groups.dashboards',
-    Destructive: 'roles.groups.destructive',
+    Organization: 'Organization',
+    'Projects & Time': 'Projects & Time',
+    Dashboards: 'Dashboards',
+    Destructive: 'Destructive',
 };
 
 export function getPermissionGroup(key: string): PermissionGroupName {

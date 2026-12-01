@@ -59,11 +59,11 @@ export default function DashboardFilterBar({
         () =>
             [
                 {
-                    heading: t('dashboard.people.active'),
+                    heading: t('Active'),
                     options: personOptions.active.map(toComboboxOption),
                 },
                 {
-                    heading: t('dashboard.people.deactivated'),
+                    heading: t('Deactivated'),
                     options: personOptions.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
@@ -75,12 +75,12 @@ export default function DashboardFilterBar({
             <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
                 <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[640px]:flex @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
                     <MultiCombobox
-                        label={t('dashboard.filters.project')}
-                        allLabel={t('dashboard.filters.allProjects')}
+                        label={t('Project')}
+                        allLabel={t('All projects')}
                         value={filters.projects}
                         groups={[
                             {
-                                heading: t('dashboard.filters.projects'),
+                                heading: t('Projects'),
                                 options: projectOptions,
                             },
                         ]}
@@ -93,12 +93,12 @@ export default function DashboardFilterBar({
 
                     {canFilterByRole && (
                         <MultiCombobox
-                            label={t('dashboard.filters.role')}
-                            allLabel={t('dashboard.filters.allRoles')}
+                            label={t('Role')}
+                            allLabel={t('All roles')}
                             value={filters.roles}
                             groups={[
                                 {
-                                    heading: t('dashboard.filters.roles'),
+                                    heading: t('Roles'),
                                     options: roleOptions,
                                 },
                             ]}
@@ -112,8 +112,8 @@ export default function DashboardFilterBar({
 
                     {canFilterByPerson && (
                         <Combobox
-                            label={t('dashboard.filters.member')}
-                            allLabel={t('dashboard.filters.allMembers')}
+                            label={t('Member')}
+                            allLabel={t('All members')}
                             value={filters.person}
                             groups={personGroups}
                             onChange={(value) =>
@@ -130,7 +130,7 @@ export default function DashboardFilterBar({
                             size="sm"
                             onClick={onClearFilters}
                         >
-                            {t('dashboard.filters.clear')}
+                            {t('Clear filters')}
                         </Button>
                     )}
                 </div>

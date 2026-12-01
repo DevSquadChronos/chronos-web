@@ -107,15 +107,17 @@ export default function AddProjectMembersSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('projects.addMembers')}</SheetTitle>
+                    <SheetTitle>{t('Add members')}</SheetTitle>
                     <SheetDescription>
-                        {t('projects.members.sheetDescription')}
+                        {t(
+                            'Only existing workspace members can be added. To invite someone new, add them to the workspace first.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
                     <Input
-                        placeholder={t('projects.members.searchPlaceholder')}
+                        placeholder={t('Search by name or email')}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                     />
@@ -123,7 +125,7 @@ export default function AddProjectMembersSheet({
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         {availableMembers.data.length === 0 ? (
                             <p className="py-4 text-center text-sm text-muted-foreground">
-                                {t('projects.members.noMatches')}
+                                {t('No matching workspace members.')}
                             </p>
                         ) : (
                             <InfiniteScroll
@@ -182,7 +184,7 @@ export default function AddProjectMembersSheet({
                         variant="outline-neutral"
                         onClick={() => handleOpenChange(false)}
                     >
-                        {t('common.cancel')}
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -191,10 +193,10 @@ export default function AddProjectMembersSheet({
                     >
                         {processing && <Spinner />}
                         {selected.length > 0
-                            ? t('projects.members.addCount', {
+                            ? t('Add {{count}} members', {
                                   count: selected.length,
                               })
-                            : t('projects.addMembers')}
+                            : t('Add members')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

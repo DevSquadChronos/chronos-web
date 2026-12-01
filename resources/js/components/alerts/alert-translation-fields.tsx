@@ -62,11 +62,14 @@ export default function AlertTranslationFields({
     return (
         <div className="grid gap-4">
             <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                {t('alerts.translation.optionalHint', { language: label })}
+                {t(
+                    'Optional. Leave empty to send the English text to members using {{language}}.',
+                    { language: label },
+                )}
             </p>
             <div className="grid gap-2">
                 <Label htmlFor={`alert-name-${language}`}>
-                    {t('alerts.translation.nameLabel', { language: label })}
+                    {t('Alert name ({{language}})', { language: label })}
                 </Label>
                 <Input
                     id={`alert-name-${language}`}
@@ -82,7 +85,7 @@ export default function AlertTranslationFields({
             </div>
             <AlertMessageField
                 id={`alert-message-${language}`}
-                label={t('alerts.translation.messageLabel', {
+                label={t('Message ({{language}})', {
                     language: label,
                 })}
                 value={messageTranslations[language]}

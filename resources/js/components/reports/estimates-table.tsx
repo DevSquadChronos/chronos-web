@@ -17,16 +17,16 @@ import type {
 } from '@/types/reports';
 
 export const GROUP_LABEL_KEYS: Readonly<Record<EstimateGroup, string>> = {
-    sprint: 'reports.estimates.group.sprint',
-    epic: 'reports.estimates.group.epic',
-    task: 'reports.estimates.group.task',
+    sprint: 'Sprint',
+    epic: 'Epic',
+    task: 'Task',
 };
 
 /** Lowercase group names, used inside sentences such as "By sprint". */
 export const GROUP_NOUN_KEYS: Readonly<Record<EstimateGroup, string>> = {
-    sprint: 'reports.estimates.groupNoun.sprint',
-    epic: 'reports.estimates.groupNoun.epic',
-    task: 'reports.estimates.groupNoun.task',
+    sprint: 'sprint',
+    epic: 'epic',
+    task: 'task',
 };
 
 export function formatHours(
@@ -53,18 +53,18 @@ function AccuracyBadge({ row }: { readonly row: EstimateRow }) {
     const { locale } = useFormat();
 
     if (row.accuracy === 'on_plan') {
-        return <Badge variant="green">{t('reports.estimates.onPlan')}</Badge>;
+        return <Badge variant="green">{t('On plan')}</Badge>;
     }
 
     return row.accuracy === 'over' ? (
         <Badge variant="amber">
-            {t('reports.estimates.overBadge', {
+            {t('{{percent}} over', {
                 percent: formatPercentage(row.deviation, locale),
             })}
         </Badge>
     ) : (
         <Badge variant="cyan">
-            {t('reports.estimates.underBadge', {
+            {t('{{percent}} under', {
                 percent: formatPercentage(-row.deviation, locale),
             })}
         </Badge>
@@ -82,10 +82,7 @@ export default function EstimatesTable({ group, rows, total }: Props) {
     const { locale, number } = useFormat();
     const isTask = group === 'task';
     const numeric = 'text-right font-mono tabular-nums';
-    const noneLabelKey =
-        group === 'sprint'
-            ? 'reports.estimates.none.sprint'
-            : 'reports.estimates.none.epic';
+    const noneLabelKey = group === 'sprint' ? 'No sprint' : 'No epic';
 
     return (
         <Table className="min-w-[760px]">
@@ -93,23 +90,17 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                 <TableRow>
                     <TableHead>{t(GROUP_LABEL_KEYS[group])}</TableHead>
                     <TableHead className={isTask ? undefined : 'text-right'}>
-                        {isTask
-                            ? t('reports.columns.project')
-                            : t('reports.columns.tasks')}
+                        {isTask ? t('Project') : t('Tasks')}
                     </TableHead>
+                    <TableHead className="text-right">{t('Points')}</TableHead>
                     <TableHead className="text-right">
-                        {t('reports.columns.points')}
+                        {t('Estimated')}
                     </TableHead>
+                    <TableHead className="text-right">{t('Tracked')}</TableHead>
                     <TableHead className="text-right">
-                        {t('reports.columns.estimated')}
+                        {t('Difference')}
                     </TableHead>
-                    <TableHead className="text-right">
-                        {t('reports.columns.tracked')}
-                    </TableHead>
-                    <TableHead className="text-right">
-                        {t('reports.columns.difference')}
-                    </TableHead>
-                    <TableHead>{t('reports.columns.accuracy')}</TableHead>
+                    <TableHead>{t('Accuracy')}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,7 +137,7 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                     </TableRow>
                 ))}
                 <TableRow className="font-semibold text-foreground">
-                    <TableCell>{t('reports.columns.total')}</TableCell>
+                    <TableCell>{t('Total')}</TableCell>
                     <TableCell className={isTask ? undefined : numeric}>
                         {isTask ? '' : number(total.taskCount)}
                     </TableCell>
@@ -163,7 +154,7 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                         {formatDifference(total.differenceSeconds, locale)}
                     </TableCell>
                     <TableCell>
-                        {t('reports.estimates.percentOfEstimate', {
+                        {t('{{percent}} of estimate', {
                             percent: formatPercentage(
                                 total.percentOfEstimate,
                                 locale,

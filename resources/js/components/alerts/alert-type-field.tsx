@@ -14,7 +14,7 @@ export default function AlertTypeField({ value, options, onChange }: Props) {
     return (
         <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-medium text-foreground">
-                {t('alerts.labels.type')}
+                {t('Type')}
             </legend>
             {options.map((option) => (
                 <label

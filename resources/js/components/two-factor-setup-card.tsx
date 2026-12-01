@@ -179,8 +179,10 @@ export default function TwoFactorSetupCard({
         }
 
         const contents = [
-            t('auth.twoFactor.recoveryFileTitle'),
-            t('auth.twoFactor.recoveryFileNote'),
+            t('Chronos two-factor authentication recovery codes'),
+            t(
+                'Each code can be used once to log in if you lose your authenticator app. Keep this file somewhere safe.',
+            ),
             '',
             ...codes,
             '',
@@ -204,16 +206,22 @@ export default function TwoFactorSetupCard({
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title={t('auth.twoFactor.title')}
-                        description={t('auth.twoFactor.description')}
+                        title={t('Two-factor authentication')}
+                        description={t(
+                            'Add a second step at login with a code from an authenticator app',
+                        )}
                     />
 
                     {!enabled && !pending && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
                                 {requiredByOrganization
-                                    ? t('auth.twoFactor.requiredByOrganization')
-                                    : t('auth.twoFactor.optional')}
+                                    ? t(
+                                          'An organization you belong to requires two-factor authentication. Set it up to keep using it.',
+                                      )
+                                    : t(
+                                          'When enabled, you will be asked for a code from your authenticator app each time you log in.',
+                                      )}
                             </p>
                             <Button
                                 type="button"
@@ -224,7 +232,7 @@ export default function TwoFactorSetupCard({
                                 }}
                             >
                                 {working && <Spinner />}
-                                {t('auth.twoFactor.enable')}
+                                {t('Enable two-factor authentication')}
                             </Button>
                         </div>
                     )}
@@ -232,19 +240,23 @@ export default function TwoFactorSetupCard({
                     {pending && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
-                                {t('auth.twoFactor.scanQr')}
+                                {t(
+                                    'Scan this QR code with your authenticator app, or enter the setup key by hand. Then type the 6-digit code the app shows to finish.',
+                                )}
                             </p>
 
                             {setupData ? (
                                 <div className="space-y-3">
                                     <img
-                                        alt={t('auth.twoFactor.qrCodeAlt')}
+                                        alt={t(
+                                            'Two-factor authentication QR code',
+                                        )}
                                         className="size-48 rounded-md bg-white p-2"
                                         src={`data:image/svg+xml;utf8,${encodeURIComponent(setupData.svg)}`}
                                     />
                                     <p className="text-sm">
                                         <span className="text-muted-foreground">
-                                            {t('auth.twoFactor.setupKey')}{' '}
+                                            {t('Setup key:')}{' '}
                                         </span>
                                         <code className="font-mono break-all">
                                             {setupData.secretKey}
@@ -270,7 +282,7 @@ export default function TwoFactorSetupCard({
                                     <>
                                         <div className="grid max-w-xs gap-2">
                                             <Label htmlFor="two-factor-code">
-                                                {t('auth.twoFactor.code')}
+                                                {t('Authentication code')}
                                             </Label>
                                             <Input
                                                 id="two-factor-code"
@@ -288,7 +300,7 @@ export default function TwoFactorSetupCard({
                                             data-test="confirm-two-factor-button"
                                         >
                                             {processing && <Spinner />}
-                                            {t('common.confirm')}
+                                            {t('Confirm')}
                                         </Button>
                                     </>
                                 )}
@@ -299,7 +311,9 @@ export default function TwoFactorSetupCard({
                     {enabled && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
-                                {t('auth.twoFactor.enabledNotice')}
+                                {t(
+                                    'Two-factor authentication is on. Keep your recovery codes somewhere safe: each one can be used once to log in if you lose your authenticator app.',
+                                )}
                             </p>
 
                             {codes && (
@@ -316,8 +330,8 @@ export default function TwoFactorSetupCard({
                                             onClick={copyCodes}
                                         >
                                             {copied
-                                                ? t('common.copied')
-                                                : t('auth.twoFactor.copyCodes')}
+                                                ? t('Copied')
+                                                : t('Copy codes')}
                                         </Button>
                                         <Button
                                             type="button"
@@ -325,7 +339,7 @@ export default function TwoFactorSetupCard({
                                             data-test="download-recovery-codes-button"
                                             onClick={downloadCodes}
                                         >
-                                            {t('auth.twoFactor.downloadCodes')}
+                                            {t('Download codes')}
                                         </Button>
                                     </div>
                                 </div>
@@ -341,7 +355,7 @@ export default function TwoFactorSetupCard({
                                             void loadRecoveryCodes();
                                         }}
                                     >
-                                        {t('auth.twoFactor.showRecoveryCodes')}
+                                        {t('Show recovery codes')}
                                     </Button>
                                 )}
                                 <Button
@@ -359,9 +373,7 @@ export default function TwoFactorSetupCard({
                                         );
                                     }}
                                 >
-                                    {t(
-                                        'auth.twoFactor.regenerateRecoveryCodes',
-                                    )}
+                                    {t('Regenerate recovery codes')}
                                 </Button>
 
                                 <AlertDialog>
@@ -371,29 +383,29 @@ export default function TwoFactorSetupCard({
                                             variant="danger"
                                             data-test="disable-two-factor-button"
                                         >
-                                            {t('auth.twoFactor.disable')}
+                                            {t('Disable')}
                                         </Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>
                                                 {t(
-                                                    'auth.twoFactor.disableTitle',
+                                                    'Disable two-factor authentication?',
                                                 )}
                                             </AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {requiredByOrganization
                                                     ? t(
-                                                          'auth.twoFactor.disableRequiredByOrganization',
+                                                          'An organization you belong to requires two-factor authentication, so you will be asked to set it up again before you can use it.',
                                                       )
                                                     : t(
-                                                          'auth.twoFactor.disableOptional',
+                                                          'You will no longer be asked for a code when you log in.',
                                                       )}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>
-                                                {t('common.cancel')}
+                                                {t('Cancel')}
                                             </AlertDialogCancel>
                                             <AlertDialogAction
                                                 variant="danger"
@@ -402,7 +414,7 @@ export default function TwoFactorSetupCard({
                                                     void disableTwoFactor();
                                                 }}
                                             >
-                                                {t('auth.twoFactor.disable')}
+                                                {t('Disable')}
                                             </AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
@@ -412,7 +424,11 @@ export default function TwoFactorSetupCard({
                     )}
 
                     {loadFailed && (
-                        <InputError message={t('auth.twoFactor.loadFailed')} />
+                        <InputError
+                            message={t(
+                                'Something went wrong. Please reload the page and try again.',
+                            )}
+                        />
                     )}
                 </div>
             </CardContent>

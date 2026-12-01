@@ -20,12 +20,12 @@ export default function AppearanceToggleTab({
     const { t } = useTranslation();
 
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: t('layout.appearance.light') },
-        { value: 'dark', icon: Moon, label: t('layout.appearance.dark') },
+        { value: 'light', icon: Sun, label: t('Light') },
+        { value: 'dark', icon: Moon, label: t('Dark') },
         {
             value: 'system',
             icon: Monitor,
-            label: t('layout.appearance.system'),
+            label: t('System'),
         },
     ];
 

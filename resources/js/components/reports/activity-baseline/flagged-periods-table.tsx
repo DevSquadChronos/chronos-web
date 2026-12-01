@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, Film, Keyboard } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
 import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
@@ -49,13 +50,13 @@ function Evidence({ href }: { readonly href: string }) {
             <Button asChild variant="ghost" size="xs">
                 <Link href={href}>
                     <Film aria-hidden="true" />
-                    {t('reports.flagged.screencasts')}
+                    {t('Screencasts', { context: 'short' })}
                 </Link>
             </Button>
             <Button asChild variant="ghost" size="xs">
                 <Link href={href}>
                     <Keyboard aria-hidden="true" />
-                    {t('reports.flagged.inputData')}
+                    {t('Input data')}
                 </Link>
             </Button>
         </span>
@@ -97,23 +98,52 @@ export default function FlaggedPeriodsTable({
     const count = flaggedPeriods.length;
     const subtitle =
         low === null
-            ? t('reports.flagged.subtitleNoBaseline', {
+            ? t('{{name}} · {{period}}', {
                   name: row.name,
                   period: periodLabel,
               })
-            : t('reports.flagged.subtitle', {
-                  name: row.name,
-                  count,
-                  normal,
-                  period: periodLabel,
-              });
+            : t(
+                  '{{name}} · {{count}} periods outside {{normal}} · {{period}}',
+                  {
+                      name: row.name,
+                      count,
+                      normal,
+                      period: periodLabel,
+                  },
+              );
+
+    let emptyState: ReactNode = null;
+
+    if (low === null) {
+        emptyState = (
+            <EmptyState
+                title={t('No baseline yet')}
+                body={t(
+                    '{{name}} needs 10 tracked days in the 8 weeks before this period before anything can be flagged.',
+                    {
+                        name: row.name,
+                    },
+                )}
+            />
+        );
+    } else if (count === 0) {
+        emptyState = (
+            <EmptyState
+                title={t('No periods outside the normal range')}
+                body={t('{{name}} stayed within {{range}} for this period.', {
+                    name: row.name,
+                    range: normal,
+                })}
+            />
+        );
+    }
 
     return (
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-base/6 font-bold text-foreground">
-                        {t('reports.flagged.title')}
+                        {t('Flagged periods')}
                     </h2>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {subtitle}
@@ -122,27 +152,12 @@ export default function FlaggedPeriodsTable({
                 {count > 0 && <ExportCsvLink href={exportHref} />}
             </div>
 
-            {low === null ? (
-                <EmptyState
-                    title={t('reports.flagged.noBaseline.title')}
-                    body={t('reports.flagged.noBaseline.body', {
-                        name: row.name,
-                    })}
-                />
-            ) : count === 0 ? (
-                <EmptyState
-                    title={t('reports.flagged.none.title')}
-                    body={t('reports.flagged.none.body', {
-                        name: row.name,
-                        range: normal,
-                    })}
-                />
-            ) : (
+            {emptyState ?? (
                 <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
                     <div
                         className="overflow-x-auto"
                         role="table"
-                        aria-label={t('reports.flagged.title')}
+                        aria-label={t('Flagged periods')}
                     >
                         <div
                             role="row"
@@ -152,21 +167,15 @@ export default function FlaggedPeriodsTable({
                                 'py-3 text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase',
                             )}
                         >
-                            <span role="columnheader">
-                                {t('reports.columns.day')}
-                            </span>
-                            <span role="columnheader">
-                                {t('reports.flagged.columns.window')}
+                            <span role="columnheader">{t('Day')}</span>
+                            <span role="columnheader">{t('Window')}</span>
+                            <span role="columnheader" className="text-right">
+                                {t('Activity')}
                             </span>
                             <span role="columnheader" className="text-right">
-                                {t('reports.columns.activity')}
+                                {t('Normal')}
                             </span>
-                            <span role="columnheader" className="text-right">
-                                {t('reports.columns.normal')}
-                            </span>
-                            <span role="columnheader">
-                                {t('reports.columns.evidence')}
-                            </span>
+                            <span role="columnheader">{t('Evidence')}</span>
                         </div>
                         {flaggedPeriods.map((period, index) => (
                             <div

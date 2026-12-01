@@ -79,7 +79,7 @@ export default function AlertRow({
         { organization, alert: alert.id },
         { query },
     ).url;
-    const failureMessage = t('alerts.errors.updateFailed', {
+    const failureMessage = t("Couldn't update {{name}}. Try again.", {
         name: alert.name,
     });
 
@@ -131,7 +131,7 @@ export default function AlertRow({
             <TableCell className="py-3">
                 <TwoLine
                     title={alert.projectsLabel}
-                    meta={t('alerts.row.reaches', {
+                    meta={t('{{people}} · reaches {{count}} people', {
                         people: alert.peopleLabel,
                         count: alert.reach,
                     })}
@@ -146,8 +146,8 @@ export default function AlertRow({
                     onCheckedChange={setActive}
                     aria-label={
                         alert.active
-                            ? t('alerts.row.pauseNamed', { name: alert.name })
-                            : t('alerts.row.resumeNamed', { name: alert.name })
+                            ? t('Pause {{name}}', { name: alert.name })
+                            : t('Resume {{name}}', { name: alert.name })
                     }
                     className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
                 />
@@ -158,7 +158,7 @@ export default function AlertRow({
                         <Button type="button" variant="ghost" size="icon-sm">
                             <MoreHorizontal aria-hidden="true" />
                             <span className="sr-only">
-                                {t('alerts.row.actionsFor', {
+                                {t('Actions for {{name}}', {
                                     name: alert.name,
                                 })}
                             </span>
@@ -168,12 +168,12 @@ export default function AlertRow({
                         <DropdownMenuItem asChild>
                             <Link href={editUrl} {...SHEET_VISIT}>
                                 <Pencil aria-hidden="true" />
-                                {t('common.edit')}
+                                {t('Edit')}
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={duplicateAlert}>
                             <Copy aria-hidden="true" />
-                            {t('alerts.row.duplicate')}
+                            {t('Duplicate')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() => setActive(!alert.active)}
@@ -183,9 +183,7 @@ export default function AlertRow({
                             ) : (
                                 <Play aria-hidden="true" />
                             )}
-                            {alert.active
-                                ? t('alerts.row.pause')
-                                : t('alerts.row.resume')}
+                            {alert.active ? t('Pause') : t('Resume')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -193,7 +191,7 @@ export default function AlertRow({
                             onClick={() => onDelete(alert)}
                         >
                             <Trash2 aria-hidden="true" />
-                            {t('common.delete')}
+                            {t('Delete')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

@@ -10,13 +10,15 @@ export default function Language() {
     return (
         <Card className="max-w-3xl">
             <CardContent>
-                <Head title={t('settings.language.title')} />
+                <Head title={t('Language settings')} />
 
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title={t('settings.language.title')}
-                        description={t('settings.language.description')}
+                        title={t('Language settings')}
+                        description={t(
+                            'Choose the language used across the portal. The Desktop App uses the same setting.',
+                        )}
                     />
                     <LanguageSwitcher />
                 </div>

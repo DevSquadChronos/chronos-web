@@ -113,7 +113,7 @@ export default function Roles({ permissions, roles }: Props) {
             {
                 preserveScroll: true,
                 onError: (errors) => {
-                    toast.error(errors.name ?? t('roles.updateFailed'));
+                    toast.error(errors.name ?? t('Could not update the role.'));
                 },
             },
         );
@@ -140,11 +140,13 @@ export default function Roles({ permissions, roles }: Props) {
 
     return (
         <>
-            <Head title={t('roles.pageTitle')} />
+            <Head title={t('Role permissions')} />
 
             <PageHeader
-                title={t('roles.title')}
-                description={t('roles.description')}
+                title={t('Roles')}
+                description={t(
+                    'See what each role can do in your organization',
+                )}
                 actions={
                     can.organization.manageRoles && (
                         <Button
@@ -153,7 +155,7 @@ export default function Roles({ permissions, roles }: Props) {
                             onClick={openCreateRoleDialog}
                         >
                             <Plus />
-                            {t('roles.create')}
+                            {t('Create Role')}
                         </Button>
                     )
                 }
@@ -187,7 +189,7 @@ export default function Roles({ permissions, roles }: Props) {
                 <TableHeader>
                     <TableRow>
                         <TableHead className="w-62">
-                            {t('roles.permission')}
+                            {t('Permission')}
                         </TableHead>
                         {roles.map((role) =>
                             editingRoleId === role.id ? (
@@ -243,7 +245,7 @@ export default function Roles({ permissions, roles }: Props) {
                                             <button
                                                 type="button"
                                                 aria-label={t(
-                                                    'roles.deleteRoleLabel',
+                                                    'Delete {{name}}',
                                                     { name: role.label },
                                                 )}
                                                 data-test="delete-role-button"
@@ -301,7 +303,9 @@ export default function Roles({ permissions, roles }: Props) {
                             colSpan={roles.length + 1}
                             className="text-xs text-slate-500 dark:text-slate-400"
                         >
-                            {t('roles.ownerNote')}
+                            {t(
+                                'Owner permissions are fixed. Owners and workspace admins always see the admin dashboard, and never the user or team dashboard.',
+                            )}
                         </TableCell>
                     </TableRow>
                 </TableBody>

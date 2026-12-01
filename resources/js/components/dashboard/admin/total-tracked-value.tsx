@@ -24,7 +24,7 @@ export default function TotalTrackedValue() {
             caption={
                 totalTracked.contributors === undefined
                     ? undefined
-                    : t('dashboard.admin.contributors', {
+                    : t('{{count}} contributors', {
                           count: totalTracked.contributors,
                       })
             }

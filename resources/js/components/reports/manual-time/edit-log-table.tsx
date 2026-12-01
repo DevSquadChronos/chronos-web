@@ -23,33 +23,37 @@ type Props = {
 
 const RELOAD_ONLY = ['manualEditLog'];
 
-const COLUMNS = [
-    { labelKey: 'reports.columns.day', alignEnd: false },
-    { labelKey: 'reports.columns.person', alignEnd: false },
+const COLUMNS: readonly {
+    labelKey: string;
+    labelContext?: string;
+    alignEnd: boolean;
+}[] = [
+    { labelKey: 'Day', alignEnd: false },
+    { labelKey: 'Person', alignEnd: false },
     {
-        labelKey: 'reports.manualTime.editLog.columns.changedAt',
+        labelKey: 'Changed at',
         alignEnd: false,
     },
-    { labelKey: 'reports.manualTime.editLog.columns.change', alignEnd: false },
+    { labelKey: 'Change', labelContext: 'edit', alignEnd: false },
     {
-        labelKey: 'reports.manualTime.editLog.columns.interval',
+        labelKey: 'Interval',
         alignEnd: false,
     },
-    { labelKey: 'reports.columns.difference', alignEnd: true },
+    { labelKey: 'Difference', alignEnd: true },
     {
-        labelKey: 'reports.manualTime.editLog.columns.changedBy',
+        labelKey: 'Changed by',
         alignEnd: false,
     },
-    { labelKey: 'reports.manualTime.editLog.columns.reason', alignEnd: false },
-] as const;
+    { labelKey: 'Reason', alignEnd: false },
+];
 
 const ROW_CLASSES =
     'grid min-w-min grid-cols-[minmax(104px,0.8fr)_minmax(140px,1fr)_minmax(140px,1fr)_minmax(88px,0.6fr)_minmax(232px,1.6fr)_minmax(96px,0.7fr)_minmax(140px,1fr)_minmax(200px,1.6fr)] items-center gap-x-6 px-6 tabular-nums';
 
 const TYPE_LABEL_KEYS: Record<ManualEditType, string> = {
-    added: 'reports.manualTime.editLog.types.added',
-    edited: 'reports.manualTime.editLog.types.edited',
-    deleted: 'reports.manualTime.editLog.types.deleted',
+    added: 'Added',
+    edited: 'Edited',
+    deleted: 'Deleted',
 };
 
 const TYPE_CLASSES: Record<ManualEditType, string> = {
@@ -121,9 +125,7 @@ function IntervalCell({
                     <span aria-hidden="true" className="px-1.5">
                         →
                     </span>
-                    <span className="sr-only">
-                        {t('reports.manualTime.editLog.changedTo')}
-                    </span>
+                    <span className="sr-only">{t('changed to')}</span>
                 </>
             ) : null}
             {after === null ? null : (
@@ -140,8 +142,10 @@ export default function EditLogTable({ log, timezone, action }: Props) {
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title={t('reports.manualTime.editLog.title')}
-                description={t('reports.manualTime.editLog.description')}
+                title={t('Edit log')}
+                description={t(
+                    'Every time entry added, edited or deleted by hand, newest first.',
+                )}
                 action={action}
             />
 
@@ -150,17 +154,17 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                     <SectionEmptyState
                         icon={History}
                         framed={false}
-                        title={t('reports.manualTime.editLog.empty.title')}
-                        body={t('reports.manualTime.editLog.empty.body')}
+                        title={t('No manual changes')}
+                        body={t(
+                            'Nobody added, edited or deleted time by hand in this period.',
+                        )}
                     />
                 ) : (
                     <>
                         <div className="overflow-x-auto">
                             <div
                                 role="table"
-                                aria-label={t(
-                                    'reports.manualTime.editLog.title',
-                                )}
+                                aria-label={t('Edit log')}
                                 className="min-w-[1240px]"
                             >
                                 <div role="rowgroup">
@@ -182,7 +186,10 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                         'text-right',
                                                 )}
                                             >
-                                                {t(column.labelKey)}
+                                                {t(column.labelKey, {
+                                                    context:
+                                                        column.labelContext,
+                                                })}
                                             </div>
                                         ))}
                                     </div>

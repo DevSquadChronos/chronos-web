@@ -32,25 +32,25 @@ export default function DashboardSwitcher({
     }[] = [
         {
             kind: 'company',
-            labelKey: 'dashboard.switcher.company',
+            labelKey: 'Company',
             allowed: can.organization.viewCompanyInsights,
             href: companyDashboard.url({ organization }),
         },
         {
             kind: 'admin',
-            labelKey: 'dashboard.switcher.admin',
+            labelKey: 'Admin',
             allowed: can.organization.viewAdminDashboard,
             href: adminDashboard.url({ organization }),
         },
         {
             kind: 'user',
-            labelKey: 'dashboard.switcher.user',
+            labelKey: 'User',
             allowed: can.organization.viewUserDashboard,
             href: userDashboard.url({ organization }, { query }),
         },
         {
             kind: 'team',
-            labelKey: 'dashboard.switcher.team',
+            labelKey: 'Team',
             allowed: can.organization.viewTeamDashboard,
             href: teamDashboard.url({ organization }, { query }),
         },
@@ -64,7 +64,7 @@ export default function DashboardSwitcher({
 
     return (
         <nav
-            aria-label={t('dashboard.switcher.label')}
+            aria-label={t('Dashboard')}
             className="flex h-7 w-fit shrink-0 items-center gap-0.5 rounded-lg border border-input bg-card p-0.5"
         >
             {allowed.map((option) => {

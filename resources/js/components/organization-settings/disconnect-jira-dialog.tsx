@@ -40,15 +40,16 @@ export default function DisconnectJiraDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('orgSettings.jira.disconnectTitle')}
-                    </AlertDialogTitle>
+                    <AlertDialogTitle>{t('Disconnect Jira?')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('orgSettings.jira.disconnectDescription', { site })}
+                        {t(
+                            'Chronos stops syncing projects from {{site}}. You can connect again at any time.',
+                            { site },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -58,7 +59,7 @@ export default function DisconnectJiraDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('misc.disconnect')}{' '}
+                        {t('Disconnect')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

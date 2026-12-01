@@ -30,18 +30,21 @@ export default function ResendInvitationDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('members.dialogs.resendInvitation.title')}
+                        {t('Resend invitation?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('members.dialogs.resendInvitation.description', {
-                            email,
-                        })}
+                        {t(
+                            "This sends a new invitation email to {{email}} and resets the link's expiration.",
+                            {
+                                email,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
                     <AlertDialogAction onClick={onConfirm}>
-                        {t('members.rowActions.resendInvitation')}
+                        {t('Resend invitation')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

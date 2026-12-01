@@ -21,8 +21,10 @@ export default function SuspiciousActivityPeopleTable({ report }: Props) {
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title={t('reports.suspicious.byPerson.title')}
-                description={t('reports.suspicious.byPerson.description')}
+                title={t('Suspicious activity by person')}
+                description={t(
+                    'People with at least one event in the period, most events first.',
+                )}
             />
 
             <div
@@ -30,15 +32,15 @@ export default function SuspiciousActivityPeopleTable({ report }: Props) {
             >
                 <table className="w-full min-w-max text-[13px]/[18px] font-medium text-body">
                     <caption className="sr-only">
-                        {t('reports.suspicious.byPerson.caption')}
+                        {t('Suspicious activity events by person and pattern')}
                     </caption>
                     <thead className={TABLE_HEAD_BAND_CLASSES}>
                         <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
                             <th scope="col" className="px-6 text-left">
-                                {t('reports.columns.person')}
+                                {t('Person')}
                             </th>
                             <th scope="col" className="px-4 text-right">
-                                {t('reports.columns.total')}
+                                {t('Total')}
                             </th>
                             {report.patterns.map((total) => (
                                 <th

@@ -162,12 +162,9 @@ function ExpandButton({
             type="button"
             aria-expanded={expanded}
             aria-controls={panelId}
-            aria-label={t(
-                expanded
-                    ? 'reports.actions.collapseNamed'
-                    : 'reports.actions.expandNamed',
-                { name: label },
-            )}
+            aria-label={t(expanded ? 'Collapse {{name}}' : 'Expand {{name}}', {
+                name: label,
+            })}
             onClick={onToggle}
             className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
@@ -240,7 +237,7 @@ function NestedTable({
                     hasToggle={false}
                     labels={[
                         { label: firstColumn },
-                        { label: t('reports.columns.tracked'), end: true },
+                        { label: t('Tracked'), end: true },
                         { label: shareColumn },
                     ]}
                 />
@@ -391,11 +388,11 @@ function ProjectGroupRows({
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
-                        caption={t('reports.hoursByProject.peopleOn', {
+                        caption={t('People on {{name}}', {
                             name: project.name,
                         })}
-                        firstColumn={t('reports.columns.person')}
-                        shareColumn={t('reports.hoursByProject.shareOfProject')}
+                        firstColumn={t('Person')}
+                        shareColumn={t('Share of project')}
                     >
                         {project.people.map((person) => (
                             <ProjectPersonRow
@@ -465,11 +462,11 @@ function PersonGroupRows({
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
-                        caption={t('reports.hoursByProject.projectsOf', {
+                        caption={t('Projects of {{name}}', {
                             name: person.name,
                         })}
-                        firstColumn={t('reports.columns.project')}
-                        shareColumn={t('reports.hoursByProject.shareOfPerson')}
+                        firstColumn={t('Project')}
+                        shareColumn={t('Share of person')}
                     >
                         {person.projects.map((project) => (
                             <PersonProjectRow
@@ -508,7 +505,7 @@ function TotalRow({
             )}
         >
             <div role="presentation" />
-            <div role="cell">{t('reports.columns.total')}</div>
+            <div role="cell">{t('Total')}</div>
             <div role="cell" className="text-right">
                 {byProject ? data.peopleCount : null}
             </div>
@@ -556,9 +553,7 @@ function TableContent({ data, groupBy }: Props) {
             <div
                 role="table"
                 aria-label={t(
-                    byProject
-                        ? 'reports.hoursByProject.byProject'
-                        : 'reports.hoursByProject.byPerson',
+                    byProject ? 'Hours by project' : 'Hours by person',
                 )}
                 className="min-w-170"
             >
@@ -567,32 +562,32 @@ function TableContent({ data, groupBy }: Props) {
                         <HeadRow
                             columns={PROJECT_COLUMNS}
                             labels={[
-                                { label: t('reports.columns.project') },
+                                { label: t('Project') },
                                 {
-                                    label: t('reports.columns.people'),
+                                    label: t('People'),
                                     end: true,
                                 },
                                 {
-                                    label: t('reports.columns.tracked'),
+                                    label: t('Tracked'),
                                     end: true,
                                 },
-                                { label: t('reports.columns.share') },
+                                { label: t('Share') },
                             ]}
                         />
                     ) : (
                         <HeadRow
                             columns={PERSON_COLUMNS}
                             labels={[
-                                { label: t('reports.columns.person') },
+                                { label: t('Person') },
                                 {
-                                    label: t('reports.columns.projects'),
+                                    label: t('Projects'),
                                     end: true,
                                 },
                                 {
-                                    label: t('reports.columns.tracked'),
+                                    label: t('Tracked'),
                                     end: true,
                                 },
-                                { label: t('reports.columns.mainProject') },
+                                { label: t('Main project') },
                             ]}
                         />
                     )}

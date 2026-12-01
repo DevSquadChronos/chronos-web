@@ -51,19 +51,19 @@ export type PeriodOption = {
 };
 
 export const PERIOD_OPTIONS: readonly PeriodOption[] = [
-    { value: 'today', labelKey: 'common.period.today' },
-    { value: 'yesterday', labelKey: 'common.period.yesterday' },
-    { value: '7d', labelKey: 'common.period.past7Days' },
-    { value: '30d', labelKey: 'common.period.past30Days' },
-    { value: 'range', labelKey: 'common.period.dateRange' },
+    { value: 'today', labelKey: 'Today' },
+    { value: 'yesterday', labelKey: 'Yesterday' },
+    { value: '7d', labelKey: 'Past 7 days' },
+    { value: '30d', labelKey: 'Past 30 days' },
+    { value: 'range', labelKey: 'Date range' },
 ];
 
 export const COMPANY_PERIOD_OPTIONS: readonly PeriodOption[] = [
-    { value: 'today', labelKey: 'common.period.today' },
-    { value: 'week', labelKey: 'common.period.thisWeek' },
-    { value: 'month', labelKey: 'common.period.thisMonth' },
-    { value: '30d', labelKey: 'common.period.last30Days' },
-    { value: 'range', labelKey: 'common.period.customRange' },
+    { value: 'today', labelKey: 'Today' },
+    { value: 'week', labelKey: 'This week' },
+    { value: 'month', labelKey: 'This month' },
+    { value: '30d', labelKey: 'Last 30 days' },
+    { value: 'range', labelKey: 'Custom range' },
 ];
 
 export function dashboardPeriodQuery(

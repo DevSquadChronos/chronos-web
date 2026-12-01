@@ -30,11 +30,11 @@ export default function CreateOrganizationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>
-                        {t('nav.createOrganization.title')}
-                    </DialogTitle>
+                    <DialogTitle>{t('Create organization')}</DialogTitle>
                     <DialogDescription>
-                        {t('nav.createOrganization.description')}
+                        {t(
+                            'Give your new organization a name. You can change it later in settings.',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -49,7 +49,7 @@ export default function CreateOrganizationDialog({
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="create-organization-name">
-                                    {t('nav.createOrganization.name')}
+                                    {t('Organization name')}
                                 </Label>
                                 <Input
                                     id="create-organization-name"
@@ -59,9 +59,7 @@ export default function CreateOrganizationDialog({
                                     maxLength={60}
                                     autoFocus
                                     name="name"
-                                    placeholder={t(
-                                        'nav.createOrganization.placeholder',
-                                    )}
+                                    placeholder={t('Acme Inc')}
                                 />
                                 <InputError message={errors.name} />
                             </div>
@@ -69,7 +67,7 @@ export default function CreateOrganizationDialog({
                             <DialogFooter>
                                 <Button type="submit">
                                     {processing && <Spinner />}
-                                    {t('nav.createOrganization.submit')}
+                                    {t('Create organization')}
                                 </Button>
                             </DialogFooter>
                         </>

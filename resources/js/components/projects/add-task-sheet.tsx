@@ -28,17 +28,17 @@ export default function AddTaskSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('projects.addTask')}</SheetTitle>
+                    <SheetTitle>{t('Add task')}</SheetTitle>
                 </SheetHeader>
 
                 <Tabs defaultValue="manual" className="flex-1 overflow-hidden">
                     <div className="px-6 pt-6">
                         <TabsList className="w-full">
                             <TabsTrigger value="manual">
-                                {t('projects.taskSource.manual')}
+                                {t('Manual')}
                             </TabsTrigger>
                             <TabsTrigger value="template">
-                                {t('projects.taskSource.template')}
+                                {t('From template')}
                             </TabsTrigger>
                         </TabsList>
                     </div>

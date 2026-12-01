@@ -93,16 +93,16 @@ export default function Projects({
 
     return (
         <>
-            <Head title={t('projects.title')} />
+            <Head title={t('Projects')} />
 
             <PageHeader
-                title={t('projects.title')}
-                description={t('projects.summary', {
-                    active: t('projects.activeCount', {
+                title={t('Projects')}
+                description={t('{{active}} · {{archived}}', {
+                    active: t('{{formatted}} active', {
                         count: counts.active,
                         formatted: number(counts.active),
                     }),
-                    archived: t('projects.archivedCount', {
+                    archived: t('{{formatted}} archived', {
                         count: counts.archived,
                         formatted: number(counts.archived),
                     }),
@@ -110,7 +110,7 @@ export default function Projects({
                 actions={
                     <Button size="sm" onClick={() => setCreateOpen(true)}>
                         <Plus />
-                        {t('projects.newProject')}
+                        {t('New project')}
                     </Button>
                 }
             />
@@ -132,19 +132,19 @@ export default function Projects({
                                     value="all"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    {t('common.all')}
+                                    {t('All')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="active"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    {t('projects.tabs.active')}
+                                    {t('Active')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="archived"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    {t('projects.tabs.archived')}
+                                    {t('Archived')}
                                 </TabsTrigger>
                             </TabsList>
 

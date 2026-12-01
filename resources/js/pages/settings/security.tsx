@@ -25,13 +25,13 @@ type Props = {
 function twoFactorBannerKey(enabled: boolean, many: boolean): string {
     if (enabled) {
         return many
-            ? 'settings.security.twoFactorOnMultiple'
-            : 'settings.security.twoFactorOnSingle';
+            ? 'Two-factor authentication is on, so you meet the requirement of these organizations:'
+            : 'Two-factor authentication is on, so you meet the requirement of this organization:';
     }
 
     return many
-        ? 'settings.security.twoFactorRequiredMultiple'
-        : 'settings.security.twoFactorRequiredSingle';
+        ? 'These organizations require two-factor authentication. Set it up below to keep access:'
+        : 'This organization requires two-factor authentication. Set it up below to keep access:';
 }
 
 export default function Security({
@@ -48,7 +48,7 @@ export default function Security({
 
     return (
         <>
-            <Head title={t('settings.security.title')} />
+            <Head title={t('Security settings')} />
 
             {requiredByOrganizations.length > 0 && (
                 <div
@@ -75,7 +75,7 @@ export default function Security({
                                 href={home()}
                                 className="font-medium underline"
                             >
-                                {t('settings.security.continue')}
+                                {t('Continue')}
                             </Link>
                         </p>
                     )}
@@ -122,20 +122,16 @@ export default function Security({
                                         variant="small"
                                         title={
                                             hasPassword
-                                                ? t(
-                                                      'settings.security.updatePassword',
-                                                  )
-                                                : t(
-                                                      'settings.security.setPassword',
-                                                  )
+                                                ? t('Update password')
+                                                : t('Set a password')
                                         }
                                         description={
                                             hasPassword
                                                 ? t(
-                                                      'settings.security.updatePasswordDescription',
+                                                      'Ensure your account is using a long, random password to stay secure',
                                                   )
                                                 : t(
-                                                      'settings.security.setPasswordDescription',
+                                                      "Your account was created with Google and doesn't have a password yet. Set one below to also be able to log in with a password.",
                                                   )
                                         }
                                     />
@@ -143,9 +139,7 @@ export default function Security({
                                     {hasPassword && (
                                         <div className="grid gap-2">
                                             <Label htmlFor="current_password">
-                                                {t(
-                                                    'settings.security.currentPassword',
-                                                )}
+                                                {t('Current password')}
                                             </Label>
 
                                             <PasswordInput
@@ -155,7 +149,7 @@ export default function Security({
                                                 className="mt-1 block w-full"
                                                 autoComplete="current-password"
                                                 placeholder={t(
-                                                    'settings.security.currentPassword',
+                                                    'Current password',
                                                 )}
                                             />
 
@@ -169,7 +163,7 @@ export default function Security({
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="password">
-                                            {t('settings.security.newPassword')}
+                                            {t('New password')}
                                         </Label>
 
                                         <PasswordInput
@@ -178,9 +172,7 @@ export default function Security({
                                             name="password"
                                             className="mt-1 block w-full"
                                             autoComplete="new-password"
-                                            placeholder={t(
-                                                'settings.security.newPassword',
-                                            )}
+                                            placeholder={t('New password')}
                                             passwordrules={passwordRules}
                                         />
 
@@ -189,9 +181,7 @@ export default function Security({
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="password_confirmation">
-                                            {t(
-                                                'settings.security.confirmPassword',
-                                            )}
+                                            {t('Confirm password')}
                                         </Label>
 
                                         <PasswordInput
@@ -199,9 +189,7 @@ export default function Security({
                                             name="password_confirmation"
                                             className="mt-1 block w-full"
                                             autoComplete="new-password"
-                                            placeholder={t(
-                                                'settings.security.confirmPassword',
-                                            )}
+                                            placeholder={t('Confirm password')}
                                             passwordrules={passwordRules}
                                         />
 
@@ -220,7 +208,7 @@ export default function Security({
                                 disabled={processing}
                                 data-test="update-password-button"
                             >
-                                {t('common.save')}{' '}
+                                {t('Save')}{' '}
                             </Button>
                         </div>
                     </>

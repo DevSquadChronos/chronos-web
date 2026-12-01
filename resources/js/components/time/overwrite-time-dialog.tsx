@@ -44,10 +44,12 @@ export default function OverwriteTimeDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('time.overwrite.title')}
+                        {t('Overwrite existing time?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('time.overwrite.description')}
+                        {t(
+                            'This interval overlaps the time below. Saving replaces the overlapping part, and it cannot be restored.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
@@ -64,9 +66,7 @@ export default function OverwriteTimeDialog({
                 </ul>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>
-                        {t('time.overwrite.keepEditing')}
-                    </AlertDialogCancel>
+                    <AlertDialogCancel>{t('Keep editing')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -75,7 +75,7 @@ export default function OverwriteTimeDialog({
                             onConfirm();
                         }}
                     >
-                        {t('time.overwrite.confirm')}
+                        {t('Overwrite')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

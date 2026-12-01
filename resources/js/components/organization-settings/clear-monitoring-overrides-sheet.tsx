@@ -55,20 +55,16 @@ export default function ClearMonitoringOverridesSheet({
             return minutesLabel(idleReminderOptions, value as number);
         }
 
-        return value ? t('misc.on') : t('misc.off');
+        return value ? t('On') : t('Off');
     };
 
     const labels: Record<FieldKey, string> = {
-        screenshotCapture: t('orgSettings.monitoring.fields.screenshotCapture'),
-        blurScreenshots: t('orgSettings.monitoring.fields.blurScreenshots'),
-        screenshotInterval: t(
-            'orgSettings.monitoring.fields.screenshotInterval',
-        ),
-        idleReminder: t('orgSettings.monitoring.fields.idleReminder'),
-        usbMonitoring: t('orgSettings.monitoring.fields.usbMonitoring'),
-        gitRemoteMonitoring: t(
-            'orgSettings.monitoring.fields.gitRemoteMonitoring',
-        ),
+        screenshotCapture: t('Screenshot capture'),
+        blurScreenshots: t('Blur screenshots'),
+        screenshotInterval: t('Screenshot interval'),
+        idleReminder: t('Idle reminder after'),
+        usbMonitoring: t('USB device monitoring'),
+        gitRemoteMonitoring: t('Git remote monitoring'),
     };
 
     const entries = (Object.keys(labels) as FieldKey[])
@@ -94,7 +90,7 @@ export default function ClearMonitoringOverridesSheet({
                 className="text-destructive"
                 onClick={() => setOpen(true)}
             >
-                {t('misc.clearOverrides')}{' '}
+                {t('Clear overrides')}{' '}
             </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
@@ -105,7 +101,7 @@ export default function ClearMonitoringOverridesSheet({
                         </SheetTitle>
                         <SheetDescription>
                             {t(
-                                'orgSettings.monitoring.clearOverridesDescription',
+                                'Removing these overrides cannot be undone — the values below are not kept. Each setting will go back to being inherited.',
                             )}
                         </SheetDescription>
                     </SheetHeader>
@@ -122,7 +118,7 @@ export default function ClearMonitoringOverridesSheet({
                                     ) : (
                                         <p className="text-muted-foreground">
                                             {t(
-                                                'orgSettings.monitoring.unchangedNotPinned',
+                                                '{{value}} — unchanged, but no longer pinned',
                                                 { value: entry.from },
                                             )}
                                         </p>
@@ -138,7 +134,7 @@ export default function ClearMonitoringOverridesSheet({
                             variant="outline-neutral"
                             onClick={() => setOpen(false)}
                         >
-                            {t('common.cancel')}{' '}
+                            {t('Cancel')}{' '}
                         </Button>
 
                         <Button
@@ -151,7 +147,7 @@ export default function ClearMonitoringOverridesSheet({
                                 })
                             }
                         >
-                            {t('misc.clearOverrides')}{' '}
+                            {t('Clear overrides')}{' '}
                         </Button>
                     </SheetFooter>
                 </SheetContent>

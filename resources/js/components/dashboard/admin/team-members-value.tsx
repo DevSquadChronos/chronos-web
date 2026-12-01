@@ -16,7 +16,7 @@ export default function TeamMembersValue() {
     return (
         <StatValue
             value={number(teamMembers.count)}
-            caption={t('dashboard.admin.onlineNow', {
+            caption={t('{{online}} online now', {
                 online: number(teamMembers.online),
             })}
         />

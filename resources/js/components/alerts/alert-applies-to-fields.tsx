@@ -19,9 +19,9 @@ const AUDIENCES: {
     value: AlertAudienceValue;
     labelKey: string;
 }[] = [
-    { value: 'everyone', labelKey: 'alerts.appliesTo.everyone' },
-    { value: 'teams', labelKey: 'alerts.appliesTo.teams' },
-    { value: 'people', labelKey: 'alerts.appliesTo.people' },
+    { value: 'everyone', labelKey: 'Everyone' },
+    { value: 'teams', labelKey: 'Teams' },
+    { value: 'people', labelKey: 'People' },
 ];
 
 type Props = {
@@ -73,16 +73,16 @@ export default function AlertAppliesToFields({
     const { t } = useTranslation();
     const projectGroups: ComboboxGroup[] = [
         {
-            heading: t('alerts.appliesTo.activeProjects'),
+            heading: t('Active projects'),
             options: options.projects,
         },
         ...(archivedProjects.length > 0
             ? [
                   {
-                      heading: t('alerts.appliesTo.archivedProjects'),
+                      heading: t('Archived projects'),
                       options: archivedProjects.map((project) => ({
                           ...project,
-                          label: t('alerts.appliesTo.archivedProject', {
+                          label: t('{{name}} (archived)', {
                               name: project.label,
                           }),
                       })),
@@ -94,17 +94,15 @@ export default function AlertAppliesToFields({
     return (
         <div className="grid gap-4">
             <IdsSelect
-                label={t('alerts.appliesTo.projects')}
-                placeholder={t('alerts.appliesTo.allActiveProjects')}
+                label={t('Projects')}
+                placeholder={t('All active projects')}
                 groups={projectGroups}
                 ids={draft.project_ids}
                 onChange={(project_ids) => onChange({ project_ids })}
             />
 
             <div className="grid gap-2">
-                <Label id="alert-audience-label">
-                    {t('alerts.appliesTo.people')}
-                </Label>
+                <Label id="alert-audience-label">{t('People')}</Label>
                 <Tabs
                     value={draft.audience}
                     onValueChange={(value) =>
@@ -130,11 +128,11 @@ export default function AlertAppliesToFields({
 
             {draft.audience === 'teams' && (
                 <IdsSelect
-                    label={t('alerts.appliesTo.teams')}
-                    placeholder={t('alerts.appliesTo.chooseTeams')}
+                    label={t('Teams')}
+                    placeholder={t('Choose teams')}
                     groups={[
                         {
-                            heading: t('alerts.appliesTo.teams'),
+                            heading: t('Teams'),
                             options: options.roles,
                         },
                     ]}
@@ -146,11 +144,11 @@ export default function AlertAppliesToFields({
 
             {draft.audience === 'people' && (
                 <IdsSelect
-                    label={t('alerts.appliesTo.members')}
-                    placeholder={t('alerts.appliesTo.chooseMembers')}
+                    label={t('Members')}
+                    placeholder={t('Choose members')}
                     groups={[
                         {
-                            heading: t('alerts.appliesTo.members'),
+                            heading: t('Members'),
                             options: options.members,
                         },
                     ]}

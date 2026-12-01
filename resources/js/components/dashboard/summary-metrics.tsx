@@ -96,8 +96,8 @@ export default function SummaryMetrics({
     const { duration } = useFormat();
     const productiveMeta =
         trackedSeconds === 0
-            ? (productiveEmptyMeta ?? t('dashboard.summary.noActivity'))
-            : t('dashboard.summary.percentOfTracked', {
+            ? (productiveEmptyMeta ?? t('No activity yet'))
+            : t('{{percent}} of tracked time', {
                   percent: formatPercent(
                       UNAVAILABLE_METRICS.productiveSeconds,
                       trackedSeconds,
@@ -109,20 +109,20 @@ export default function SummaryMetrics({
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
                 <MetricCard
                     isFeatured
-                    label={t('dashboard.summary.timeTracked')}
+                    label={t('Time tracked')}
                     icon={Clock}
                     value={isLoading ? '—' : duration(trackedSeconds)}
-                    meta={isLoading ? t('common.loading') : trackedCaption}
+                    meta={isLoading ? t('Loading…') : trackedCaption}
                 />
                 <MetricCard
-                    label={t('dashboard.summary.productiveUsage')}
+                    label={t('Productive usage')}
                     icon={MonitorCheck}
                     value={
                         isLoading
                             ? '—'
                             : duration(UNAVAILABLE_METRICS.productiveSeconds)
                     }
-                    meta={isLoading ? t('common.loading') : productiveMeta}
+                    meta={isLoading ? t('Loading…') : productiveMeta}
                 />
             </div>
 
@@ -132,29 +132,29 @@ export default function SummaryMetrics({
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
                         <MetricBar
-                            label={t('dashboard.summary.meetingTime')}
+                            label={t('Meeting time')}
                             seconds={meetingSeconds}
                             totalSeconds={trackedSeconds}
                         />
                         <MetricBar
-                            label={t('dashboard.summary.idleMinutes')}
+                            label={t('Idle minutes')}
                             seconds={idleSeconds}
                             totalSeconds={trackedSeconds}
                         />
                         <MetricBar
-                            label={t('dashboard.summary.unproductiveUsage')}
+                            label={t('Unproductive usage')}
                             seconds={UNAVAILABLE_METRICS.unproductiveSeconds}
                             totalSeconds={trackedSeconds}
                             tone="danger"
                         />
                         <MetricBar
-                            label={t('dashboard.summary.manualTime')}
+                            label={t('Manual time')}
                             seconds={manualSeconds}
                             totalSeconds={trackedSeconds}
                             tone="warning"
                         />
                         <MetricBar
-                            label={t('dashboard.summary.mobileTime')}
+                            label={t('Mobile time')}
                             seconds={UNAVAILABLE_METRICS.mobileSeconds}
                             totalSeconds={trackedSeconds}
                         />

@@ -16,8 +16,8 @@ export default function TeamSummarySection() {
 
     const trackedCaption =
         summary.peopleCount === 0
-            ? t('dashboard.team.noPeople')
-            : t('dashboard.team.caption', {
+            ? t('0 people')
+            : t('{{count}} people · {{duration}} per person', {
                   count: summary.peopleCount,
                   duration: duration(
                       summary.trackedSeconds / summary.peopleCount,
@@ -31,13 +31,13 @@ export default function TeamSummarySection() {
             idleSeconds={summary.idleSeconds}
             meetingSeconds={summary.meetingSeconds}
             trackedCaption={trackedCaption}
-            productiveEmptyMeta={t('dashboard.summary.zeroTracked')}
+            productiveEmptyMeta={t('0% of tracked time')}
         >
             <MetricBar
-                label={t('dashboard.team.workingNow')}
+                label={t('Working now')}
                 seconds={summary.workingNowCount}
                 totalSeconds={summary.peopleCount}
-                valueLabel={t('dashboard.team.workingOf', {
+                valueLabel={t('{{working}} of {{total}}', {
                     working: number(summary.workingNowCount),
                     total: number(summary.peopleCount),
                 })}

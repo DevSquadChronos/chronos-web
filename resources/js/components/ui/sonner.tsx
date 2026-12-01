@@ -19,10 +19,10 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      containerAriaLabel={t("ui.toaster.notifications")}
+      containerAriaLabel={t('Notifications')}
       toastOptions={{
         ...toastOptions,
-        closeButtonAriaLabel: t("ui.toaster.close"),
+        closeButtonAriaLabel: t('Close notification'),
       }}
       richColors
       icons={{

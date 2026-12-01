@@ -30,7 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
 import { store as storeRole } from '@/routes/roles';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
 const EMAIL_SPLIT_PATTERN = /[,;\s]+/;
 
 type RoleOption = {
@@ -133,7 +133,11 @@ export default function InviteMemberSheet({
         }
 
         if (!EMAIL_PATTERN.test(value)) {
-            setEmailError(t('members.invite.invalidEmail', { email: value }));
+            setEmailError(
+                t('"{{email}}" is not a valid email address.', {
+                    email: value,
+                }),
+            );
 
             return false;
         }
@@ -143,7 +147,9 @@ export default function InviteMemberSheet({
                 (email) => email.toLowerCase() === value.toLowerCase(),
             )
         ) {
-            setEmailError(t('members.invite.alreadyAdded', { email: value }));
+            setEmailError(
+                t('{{email}} has already been added.', { email: value }),
+            );
 
             return false;
         }
@@ -200,9 +206,11 @@ export default function InviteMemberSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('members.invite.title')}</SheetTitle>
+                    <SheetTitle>{t('Invite members')}</SheetTitle>
                     <SheetDescription>
-                        {t('members.invite.description')}
+                        {t(
+                            "Invite one or more people by email. They'll all get the access you choose below.",
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -220,7 +228,7 @@ export default function InviteMemberSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="email_chip_input">
-                                        {t('members.invite.emailAddresses')}
+                                        {t('Email addresses')}
                                     </Label>
                                     <div className="flex">
                                         <Input
@@ -238,7 +246,7 @@ export default function InviteMemberSheet({
                                                 ) {
                                                     setEmailsError(
                                                         t(
-                                                            'members.invite.atLeastOne',
+                                                            'Add at least one email address.',
                                                         ),
                                                     );
                                                 }
@@ -253,7 +261,7 @@ export default function InviteMemberSheet({
                                             onClick={handleAddClick}
                                         >
                                             <Plus />
-                                            {t('common.add')}
+                                            {t('Add')}
                                         </Button>
                                     </div>
                                     <InputError
@@ -297,7 +305,7 @@ export default function InviteMemberSheet({
                                                             <X className="size-3" />
                                                             <span className="sr-only">
                                                                 {t(
-                                                                    'members.invite.removeEmail',
+                                                                    'Remove {{email}}',
                                                                     { email },
                                                                 )}
                                                             </span>
@@ -321,13 +329,10 @@ export default function InviteMemberSheet({
                                                 key={email}
                                                 className="text-sm text-destructive"
                                             >
-                                                {t(
-                                                    'members.invite.emailError',
-                                                    {
-                                                        email,
-                                                        message,
-                                                    },
-                                                )}
+                                                {t('{{email}}: {{message}}', {
+                                                    email,
+                                                    message,
+                                                })}
                                             </p>
                                         );
                                     })}
@@ -336,9 +341,7 @@ export default function InviteMemberSheet({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="role">
-                                        {t('common.role')}
-                                    </Label>
+                                    <Label htmlFor="role">{t('Role')}</Label>
                                     <Select
                                         name="role"
                                         required
@@ -361,7 +364,7 @@ export default function InviteMemberSheet({
                                         >
                                             <SelectValue
                                                 placeholder={t(
-                                                    'members.roles.selectPlaceholder',
+                                                    'Select a role…',
                                                 )}
                                             />
                                         </SelectTrigger>
@@ -376,7 +379,7 @@ export default function InviteMemberSheet({
                                             ))}
                                             {canCreateRole && (
                                                 <SelectItem value="custom">
-                                                    {t('members.roles.custom')}
+                                                    {t('Custom role…')}
                                                 </SelectItem>
                                             )}
                                         </SelectContent>
@@ -398,7 +401,7 @@ export default function InviteMemberSheet({
 
                             <SheetFooter className="sm:justify-between">
                                 <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                                    {t('members.invite.emailsAdded', {
+                                    {t('{{count}} emails added', {
                                         count: emailChips.length,
                                     })}
                                 </p>
@@ -408,14 +411,14 @@ export default function InviteMemberSheet({
                                         variant="outline-neutral"
                                         onClick={() => handleOpenChange(false)}
                                     >
-                                        {t('common.cancel')}
+                                        {t('Cancel')}
                                     </Button>
                                     <Button
                                         type="submit"
                                         disabled={emailChips.length === 0}
                                     >
                                         {processing && <Spinner />}
-                                        {t('members.invite.sendInvitation')}
+                                        {t('Send invitation')}
                                     </Button>
                                 </div>
                             </SheetFooter>

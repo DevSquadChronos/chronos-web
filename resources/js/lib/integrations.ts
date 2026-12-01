@@ -24,16 +24,18 @@ export type Integration = {
 
 export const jira: Integration = {
     id: 'jira',
-    nameKey: 'orgSettings.integrations.items.jira.name',
-    descriptionKey: 'orgSettings.integrations.items.jira.description',
+    nameKey: 'Jira',
+    descriptionKey:
+        'Bring in your Jira projects and link each one to the Chronos project it belongs to.',
     icon: SquareKanban,
     comingSoon: false,
 };
 
 export const externalApi: Integration = {
     id: 'external-api',
-    nameKey: 'orgSettings.integrations.items.externalApi.name',
-    descriptionKey: 'orgSettings.integrations.items.externalApi.description',
+    nameKey: 'API access',
+    descriptionKey:
+        'Generate an API key so external systems can read worked hours and idle time, and add PTOs.',
     icon: KeyRound,
     comingSoon: false,
 };
@@ -43,23 +45,25 @@ export const integrations: readonly Integration[] = [
     externalApi,
     {
         id: 'google-calendar',
-        nameKey: 'orgSettings.integrations.items.googleCalendar.name',
+        nameKey: 'Google Calendar',
         descriptionKey:
-            'orgSettings.integrations.items.googleCalendar.description',
+            'Show meetings next to tracked time and turn events into entries.',
         icon: CalendarDays,
         comingSoon: false,
     },
     {
         id: 'slack',
-        nameKey: 'orgSettings.integrations.items.slack.name',
-        descriptionKey: 'orgSettings.integrations.items.slack.description',
+        nameKey: 'Slack',
+        descriptionKey:
+            'Send timesheet reminders and approval requests to your workspace.',
         icon: MessageSquare,
         comingSoon: true,
     },
     {
         id: 'github',
-        nameKey: 'orgSettings.integrations.items.github.name',
-        descriptionKey: 'orgSettings.integrations.items.github.description',
+        nameKey: 'GitHub',
+        descriptionKey:
+            'Suggest tasks from pull requests and issues assigned to you.',
         icon: GitBranch,
         comingSoon: true,
     },

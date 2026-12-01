@@ -60,8 +60,8 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
     const { t } = useTranslation();
     const { locale } = useFormat();
     const usbActionLabels = {
-        connected: t('members.usbActions.connected'),
-        removed: t('members.usbActions.removed'),
+        connected: t('Connected'),
+        removed: t('Removed', { context: 'usb' }),
     };
 
     return (
@@ -77,17 +77,19 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                 >
                     <TableHeader>
                         <TableRow>
-                            <TableHead>{t('members.table.device')}</TableHead>
-                            <TableHead>{t('members.table.details')}</TableHead>
-                            <TableHead>{t('members.table.action')}</TableHead>
-                            <TableHead>{t('members.table.when')}</TableHead>
+                            <TableHead>{t('Device')}</TableHead>
+                            <TableHead>{t('Details')}</TableHead>
+                            <TableHead>{t('Action')}</TableHead>
+                            <TableHead>{t('When')}</TableHead>
                             <TableHead className="w-32" />
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {events.data.length === 0 ? (
                             <TableEmpty colSpan={5}>
-                                {t('members.table.emptyUsbDevices')}
+                                {t(
+                                    'No USB devices detected for this member yet.',
+                                )}
                             </TableEmpty>
                         ) : (
                             events.data.map((event) => (
@@ -148,9 +150,7 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                                                     }
                                                 >
                                                     <FolderOpen />
-                                                    {t(
-                                                        'members.rowActions.viewFiles',
-                                                    )}
+                                                    {t('View files')}
                                                 </Button>
                                             )}
                                     </TableCell>

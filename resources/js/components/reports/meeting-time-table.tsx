@@ -24,10 +24,10 @@ const ROW_CLASSES =
     'grid min-w-min grid-cols-[minmax(160px,1.4fr)_minmax(88px,1fr)_minmax(88px,1fr)_minmax(132px,1.2fr)] items-center gap-x-6 px-6 tabular-nums';
 
 const COLUMNS = [
-    { labelKey: 'reports.columns.person', alignEnd: false },
-    { labelKey: 'reports.columns.meetings', alignEnd: true },
-    { labelKey: 'reports.columns.tracked', alignEnd: true },
-    { labelKey: 'reports.meetings.shareOfTracked', alignEnd: false },
+    { labelKey: 'Person', alignEnd: false },
+    { labelKey: 'Meetings', alignEnd: true },
+    { labelKey: 'Tracked', alignEnd: true },
+    { labelKey: 'Share of tracked', alignEnd: false },
 ] as const;
 
 function ShareCell({ percent }: { readonly percent: number | null }) {
@@ -38,9 +38,7 @@ function ShareCell({ percent }: { readonly percent: number | null }) {
         return (
             <div role="cell" className="text-muted-foreground">
                 <span aria-hidden="true">—</span>
-                <span className="sr-only">
-                    {t('reports.meetings.noTrackedTime')}
-                </span>
+                <span className="sr-only">{t('No tracked time')}</span>
             </div>
         );
     }
@@ -80,19 +78,22 @@ export default function MeetingTimeTable({
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
                     <h2 className="text-base/6 font-bold text-foreground">
-                        {t('reports.meetings.title')}
+                        {t('Time in meetings')}
                     </h2>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        {t('reports.meetings.description', {
-                            range: rangeLabel,
-                        })}
+                        {t(
+                            "Time in calls detected on each person's computer · {{range}}",
+                            {
+                                range: rangeLabel,
+                            },
+                        )}
                     </p>
                 </div>
 
                 <Button asChild variant="outline-neutral" size="sm">
                     <a href={exportHref} download>
                         <Download aria-hidden="true" />
-                        {t('reports.actions.exportCsv')}
+                        {t('Export CSV')}
                     </a>
                 </Button>
             </div>
@@ -103,8 +104,8 @@ export default function MeetingTimeTable({
                         icon={Users}
                         tone="no-results"
                         framed={false}
-                        title={t('reports.meetings.empty.title')}
-                        body={t('reports.meetings.empty.body')}
+                        title={t('No people to show')}
+                        body={t('Try a wider date range or clear the filters.')}
                     />
                 ) : null}
 
@@ -112,7 +113,7 @@ export default function MeetingTimeTable({
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label={t('reports.meetings.title')}
+                            aria-label={t('Time in meetings')}
                             className="min-w-[560px]"
                         >
                             <div role="rowgroup">
@@ -197,9 +198,7 @@ export default function MeetingTimeTable({
                                         'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                     )}
                                 >
-                                    <div role="cell">
-                                        {t('reports.columns.total')}
-                                    </div>
+                                    <div role="cell">{t('Total')}</div>
                                     <div role="cell" className="text-right">
                                         {formatHoursMinutes(
                                             total.meetingSeconds,

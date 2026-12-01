@@ -68,7 +68,9 @@ void createInertiaApp({
             <Sentry.ErrorBoundary
                 fallback={() => (
                     <div className="flex min-h-screen items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                        {i18n.t('common.somethingWentWrong')}
+                        {i18n.t(
+                            'Something went wrong. Please reload the page.',
+                        )}
                     </div>
                 )}
             >

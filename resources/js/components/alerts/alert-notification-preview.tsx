@@ -36,7 +36,7 @@ function SummaryRow({
                         {value}
                     </span>
                     <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        {t('alerts.preview.people', { count: value })}
+                        {t('people', { count: value })}
                     </span>
                 </div>
             )}
@@ -51,15 +51,15 @@ export default function AlertNotificationPreview({
 }: Props) {
     const { t } = useTranslation();
     const examples = {
-        '{task}': t('alerts.preview.example.task'),
-        '{project}': t('alerts.preview.example.project'),
+        '{task}': t('Design system audit'),
+        '{project}': t('Chronos Redesign'),
     };
 
     return (
         <div className="flex flex-col gap-5">
             <div className="flex justify-center rounded-xl bg-sidebar px-4 py-5">
                 <div
-                    aria-label={t('alerts.preview.label')}
+                    aria-label={t('Notification preview')}
                     className="grid w-full max-w-[360px] grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-lg"
                 >
                     <img
@@ -70,7 +70,7 @@ export default function AlertNotificationPreview({
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <div className="flex justify-between gap-2 text-[13px]/[18px] font-medium text-muted-foreground">
                             <span>Chronos</span>
-                            <span>{t('alerts.preview.now')}</span>
+                            <span>{t('now')}</span>
                         </div>
                         <div className="text-sm/5 font-semibold text-foreground">
                             {title}
@@ -84,16 +84,16 @@ export default function AlertNotificationPreview({
 
             <div className="flex flex-col">
                 <SummaryRow
-                    title={t('alerts.preview.sentWhen')}
+                    title={t('Sent when')}
                     meta={summary.triggerSummary}
                 />
                 <SummaryRow
-                    title={t('alerts.preview.appliesTo')}
+                    title={t('Applies to')}
                     meta={`${summary.projectsLabel} · ${summary.peopleLabel}`}
                     value={summary.reach}
                 />
                 <SummaryRow
-                    title={t('alerts.preview.notifies')}
+                    title={t('Notifies')}
                     meta={summary.notifiesLabel}
                 />
             </div>

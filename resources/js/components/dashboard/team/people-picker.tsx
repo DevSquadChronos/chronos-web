@@ -63,11 +63,11 @@ export default function PeoplePicker({
 
     const groups = [
         {
-            heading: t('dashboard.people.active'),
+            heading: t('Active'),
             options: personOptions.active,
         },
         {
-            heading: t('dashboard.people.deactivated'),
+            heading: t('Deactivated'),
             options: personOptions.deactivated,
         },
     ]
@@ -117,7 +117,7 @@ export default function PeoplePicker({
 
     return (
         <Command
-            label={t('dashboard.people.label')}
+            label={t('People to compare')}
             filter={matchesName}
             className="h-auto w-[380px] max-w-full overflow-visible rounded-none bg-transparent text-foreground"
         >
@@ -147,12 +147,9 @@ export default function PeoplePicker({
                                         <span className="truncate">{name}</span>
                                         <button
                                             type="button"
-                                            aria-label={t(
-                                                'dashboard.people.remove',
-                                                {
-                                                    name,
-                                                },
-                                            )}
+                                            aria-label={t('Remove {{name}}', {
+                                                name,
+                                            })}
                                             onClick={() =>
                                                 onChange(
                                                     value.filter(
@@ -183,7 +180,7 @@ export default function PeoplePicker({
                                 placeholder={
                                     hasChips
                                         ? undefined
-                                        : t('dashboard.people.allPeople', {
+                                        : t('All people ({{count}})', {
                                               count: personOptions.active
                                                   .length,
                                           })
@@ -215,7 +212,7 @@ export default function PeoplePicker({
                 >
                     <CommandList className="max-h-[302px]">
                         <CommandEmpty className="px-3 py-2 text-[13px]/[18px] font-medium text-muted-foreground">
-                            {t('dashboard.people.noMatch')}
+                            {t('No people match')}
                         </CommandEmpty>
                         {groups.map((group) => (
                             <CommandGroup

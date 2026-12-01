@@ -16,7 +16,7 @@ export default function Divider({
             )}
         >
             <div className="h-px flex-1 bg-divider" />
-            <span>{t('ui.or')}</span>
+            <span>{t('or')}</span>
             <div className="h-px flex-1 bg-divider" />
         </div>
     );

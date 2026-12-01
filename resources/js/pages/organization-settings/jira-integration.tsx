@@ -48,7 +48,7 @@ function syncCompleteMessage(
     t: TFunction,
 ): string {
     if (previousLastSyncedAt === null) {
-        return t('orgSettings.jira.toast.connected', {
+        return t('Jira connected · {{count}} projects synced', {
             count: projects.length,
         });
     }
@@ -56,10 +56,10 @@ function syncCompleteMessage(
     const newProjects = projects.filter((project) => project.isNew).length;
 
     if (newProjects === 0) {
-        return t('orgSettings.jira.toast.syncNoNewProjects');
+        return t('Sync complete · no new projects');
     }
 
-    return t('orgSettings.jira.toast.syncNewProjects', {
+    return t('Sync complete · {{count}} new projects, unlinked', {
         count: newProjects,
     });
 }
@@ -142,7 +142,7 @@ export default function JiraIntegration({
         }
 
         if (jira.syncStatus === 'failed' && jira.lastSyncError !== null) {
-            toast.error(t('orgSettings.jira.toast.syncFailed'));
+            toast.error(t('Sync failed. Try again.'));
         }
     }, [jira, jiraProjects, t]);
 
@@ -152,7 +152,7 @@ export default function JiraIntegration({
 
     function lastSyncLabel(connection: JiraConnectionProps): string {
         if (connection.syncStatus === 'running') {
-            return t('misc.syncing');
+            return t('Syncing…');
         }
 
         if (connection.lastSyncedAt === null) {
@@ -164,7 +164,7 @@ export default function JiraIntegration({
         if (
             localDateOf(connection.lastSyncedAt, timezone) === todayIn(timezone)
         ) {
-            return t('orgSettings.jira.todayAt', {
+            return t('Today at {{time}}', {
                 time: formatTimeOfDay(
                     connection.lastSyncedAt,
                     timezone,
@@ -252,7 +252,7 @@ export default function JiraIntegration({
             <Head title={t(jiraIntegration.nameKey)} />
 
             <div className="flex flex-col gap-4">
-                <nav aria-label={t('orgSettings.jira.breadcrumbLabel')}>
+                <nav aria-label={t('Breadcrumb')}>
                     <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <li>
                             <Link
@@ -261,7 +261,7 @@ export default function JiraIntegration({
                                 })}
                                 className="hover:text-foreground"
                             >
-                                {t('orgSettings.integrations.title')}{' '}
+                                {t('Integrations')}{' '}
                             </Link>
                         </li>
                         <li aria-hidden>
@@ -292,11 +292,11 @@ export default function JiraIntegration({
                                     </h2>
                                     {jira ? (
                                         <Badge variant="green">
-                                            {t('misc.connected')}
+                                            {t('Connected')}
                                         </Badge>
                                     ) : (
                                         <Badge variant="neutral">
-                                            {t('misc.notConnected')}
+                                            {t('Not connected')}
                                         </Badge>
                                     )}
                                 </div>
@@ -321,8 +321,8 @@ export default function JiraIntegration({
                                             }
                                         />
                                         {syncing
-                                            ? t('misc.syncing')
-                                            : t('misc.syncNow')}
+                                            ? t('Syncing…')
+                                            : t('Sync now')}
                                     </Button>
 
                                     <DropdownMenu>
@@ -331,9 +331,7 @@ export default function JiraIntegration({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={t(
-                                                    'orgSettings.jira.actionsLabel',
-                                                )}
+                                                aria-label={t('Jira actions')}
                                             >
                                                 <Ellipsis />
                                             </Button>
@@ -346,7 +344,7 @@ export default function JiraIntegration({
                                                 }
                                             >
                                                 <Unplug />
-                                                {t('misc.disconnect')}{' '}
+                                                {t('Disconnect')}{' '}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -359,8 +357,8 @@ export default function JiraIntegration({
                                 >
                                     {connecting ? <Spinner /> : <Plug />}
                                     {connecting
-                                        ? t('orgSettings.jira.connecting')
-                                        : t('orgSettings.jira.connect')}
+                                        ? t('Connecting…')
+                                        : t('Connect Jira')}
                                 </Button>
                             )}
                         </div>
@@ -369,7 +367,7 @@ export default function JiraIntegration({
                             <dl className="grid gap-4 border-t pt-6 text-sm @min-[640px]:grid-cols-3">
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t('orgSettings.jira.site')}{' '}
+                                        {t('Jira site')}{' '}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {jira.site}
@@ -377,9 +375,7 @@ export default function JiraIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t(
-                                            'orgSettings.jira.connectedByLabel',
-                                        )}{' '}
+                                        {t('Connected by')}{' '}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {connectedByLabel(jira)}
@@ -387,7 +383,7 @@ export default function JiraIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        {t('orgSettings.jira.lastSync')}{' '}
+                                        {t('Last sync')}{' '}
                                     </dt>
                                     <dd className="font-medium">
                                         {lastSyncLabel(jira)}

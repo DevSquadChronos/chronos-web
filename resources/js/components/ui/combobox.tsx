@@ -114,13 +114,13 @@ export function Combobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={t('ui.combobox.search', {
+                        placeholder={t('Search {{label}}...', {
                             label: label.toLowerCase(),
                         })}
                     />
                     <CommandList>
                         <CommandEmpty>
-                            {emptyText ?? t('ui.combobox.noResults')}
+                            {emptyText ?? t('No results found.')}
                         </CommandEmpty>
                         <CommandGroup>
                             <CommandItem
@@ -251,7 +251,7 @@ export function MultiCombobox({
             ? placeholder
             : selectedOptions.length === 1
               ? selectedOptions[0].label
-              : t('ui.multiCombobox.selected', {
+              : t('{{count}} selected', {
                     count: selectedOptions.length,
                 });
 
@@ -284,13 +284,13 @@ export function MultiCombobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={t('ui.combobox.search', {
+                        placeholder={t('Search {{label}}...', {
                             label: label.toLowerCase(),
                         })}
                     />
                     <CommandList>
                         <CommandEmpty>
-                            {t('ui.combobox.noResults')}
+                            {t('No results found.')}
                         </CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => (

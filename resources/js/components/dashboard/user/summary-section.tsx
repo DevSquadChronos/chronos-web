@@ -23,10 +23,10 @@ export default function SummarySection() {
             meetingSeconds={summary.meetingSeconds}
             trackedCaption={
                 window.isSingleDay
-                    ? t('dashboard.user.weekTotal', {
+                    ? t('{{duration}} this week', {
                           duration: duration(summary.weekSeconds),
                       })
-                    : t('dashboard.user.dailyAverage', {
+                    : t('Daily average {{duration}}', {
                           duration: duration(summary.dailyAverageSeconds),
                       })
             }

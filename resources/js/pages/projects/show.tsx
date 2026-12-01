@@ -70,7 +70,7 @@ export default function ProjectShow({
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    {t('projects.backToProjects')}
+                    {t('Back to projects')}
                 </Link>
             )}
 
@@ -79,20 +79,18 @@ export default function ProjectShow({
                 titleClassName="min-w-0 text-2xl font-bold tracking-normal"
                 description={
                     <TruncatedText
-                        text={
-                            project.description ?? t('projects.noDescription')
-                        }
+                        text={project.description ?? t('No description.')}
                         className="line-clamp-2 wrap-anywhere"
                     />
                 }
                 badges={
                     project.isArchived ? (
                         <Badge className="text-sm" variant="neutral">
-                            {t('projects.status.archived')}
+                            {t('Archived', { context: 'status' })}
                         </Badge>
                     ) : (
                         <Badge className="text-sm" variant="green">
-                            {t('projects.status.active')}
+                            {t('Active', { context: 'status' })}
                         </Badge>
                     )
                 }
@@ -101,9 +99,7 @@ export default function ProjectShow({
             <div className="grid grid-cols-1 items-start gap-6 @min-[1024px]:grid-cols-8">
                 <Card className="max-h-[32rem] gap-4 @min-[1024px]:col-span-5">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
-                        <CardTitle className="text-lg">
-                            {t('projects.sections.tasks')}
-                        </CardTitle>
+                        <CardTitle className="text-lg">{t('Tasks')}</CardTitle>
 
                         {canManageTasks && (
                             <Button
@@ -113,7 +109,7 @@ export default function ProjectShow({
                                 onClick={() => setAddTaskOpen(true)}
                             >
                                 <Plus />
-                                {t('projects.addTask')}
+                                {t('Add task')}
                             </Button>
                         )}
                     </CardHeader>
@@ -131,7 +127,7 @@ export default function ProjectShow({
                 <Card className="gap-4 @min-[1024px]:col-span-3">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
                         <CardTitle className="text-lg">
-                            {t('projects.sections.members')}
+                            {t('Members')}
                         </CardTitle>
 
                         {canAddMembers && (
@@ -142,7 +138,7 @@ export default function ProjectShow({
                                 onClick={() => setAddMembersOpen(true)}
                             >
                                 <Plus />
-                                {t('projects.addMembers')}
+                                {t('Add members')}
                             </Button>
                         )}
                     </CardHeader>

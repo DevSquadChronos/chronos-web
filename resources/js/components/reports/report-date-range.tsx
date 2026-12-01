@@ -20,28 +20,28 @@ function presetShortcuts(today: string): readonly PresetShortcut[] {
 
     return [
         {
-            labelKey: 'common.period.yesterday',
+            labelKey: 'Yesterday',
             period: 'yesterday',
             view: 'range',
             start: shiftDate(today, -1),
             end: shiftDate(today, -1),
         },
         {
-            labelKey: 'common.period.thisWeek',
+            labelKey: 'This week',
             period: 'this-week',
             view: 'range',
             start: thisWeek,
             end: today,
         },
         {
-            labelKey: 'reports.dateRange.presets.lastWeek',
+            labelKey: 'Last week',
             period: 'last-week',
             view: 'range',
             start: shiftDate(thisWeek, -7),
             end: shiftDate(thisWeek, -1),
         },
         {
-            labelKey: 'common.period.thisMonth',
+            labelKey: 'This month',
             period: 'this-month',
             view: 'range',
             start: startOfMonth(today),
@@ -99,7 +99,7 @@ export default function ReportDateRange({
             trigger={
                 <button
                     type="button"
-                    aria-label={t('reports.dateRange.ariaLabel', {
+                    aria-label={t('Date range, {{range}}', {
                         range: label,
                     })}
                     className="select select-sm h-10 w-auto gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground"

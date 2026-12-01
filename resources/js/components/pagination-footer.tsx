@@ -64,7 +64,7 @@ export default function PaginationFooter({
             )}
         >
             <p className="hidden text-[13px]/[18px] font-medium text-muted-foreground @min-[640px]:block">
-                {t('pagination.range', {
+                {t('{{from}}–{{to}} of {{total}} entries', {
                     count: paginator.total,
                     from: number(paginator.from ?? 0),
                     to: number(paginator.to ?? 0),
@@ -87,7 +87,7 @@ export default function PaginationFooter({
 
                     <PaginationItem className="@min-[640px]:hidden">
                         <span className="px-1 text-sm whitespace-nowrap text-muted-foreground">
-                            {t('pagination.pageOf', {
+                            {t('Page {{current}} of {{last}}', {
                                 current: number(paginator.current_page),
                                 last: number(paginator.last_page),
                             })}
@@ -100,7 +100,7 @@ export default function PaginationFooter({
                                 if (link.label === '...') {
                                     return (
                                         <PaginationItem
-                                            key={`ellipsis-${index}`}
+                                            key={`ellipsis-after-${numberLinks[index - 1]?.label ?? 'start'}`}
                                         >
                                             <PaginationEllipsis />
                                         </PaginationItem>

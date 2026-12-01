@@ -88,14 +88,12 @@ export default function EditTaskSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('projects.editTask.title')}</SheetTitle>
+                    <SheetTitle>{t('Edit task')}</SheetTitle>
                 </SheetHeader>
 
                 <SheetBody>
                     <div className="grid gap-2">
-                        <Label htmlFor="edit-task-title">
-                            {t('projects.form.title')}
-                        </Label>
+                        <Label htmlFor="edit-task-title">{t('Title')}</Label>
                         <Input
                             id="edit-task-title"
                             maxLength={255}
@@ -111,9 +109,9 @@ export default function EditTaskSheet({
 
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-description">
-                            {t('projects.form.description')}
+                            {t('Description')}
                             <span className="font-normal text-muted-foreground">
-                                {t('projects.form.optional')}
+                                {t('Optional')}
                             </span>
                         </Label>
                         <Textarea
@@ -138,7 +136,7 @@ export default function EditTaskSheet({
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
-                        {t('common.cancel')}
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -146,7 +144,7 @@ export default function EditTaskSheet({
                         disabled={!canSubmit}
                     >
                         {processing && <Spinner />}
-                        {t('projects.form.saveChanges')}
+                        {t('Save changes')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

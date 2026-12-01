@@ -68,15 +68,15 @@ export default function ReportTabContent({
             <SectionEmptyState
                 icon={Users}
                 tone="no-results"
-                title={t('reports.empty.noOneMatches.title')}
-                body={t('reports.empty.noOneMatches.body')}
+                title={t('No one matches these filters')}
+                body={t('Change the team, person or project to see data.')}
                 action={
                     <Button
                         variant="outline-neutral"
                         size="sm"
                         onClick={onClearFilters}
                     >
-                        {t('reports.filters.clear')}
+                        {t('Clear filters')}
                     </Button>
                 }
             />
@@ -134,7 +134,9 @@ export default function ReportTabContent({
         default:
             return (
                 <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
-                    {t('reports.tabs.placeholder', { tab: activeTabLabel })}
+                    {t('{{tab}} data will appear here.', {
+                        tab: activeTabLabel,
+                    })}
                 </div>
             );
     }

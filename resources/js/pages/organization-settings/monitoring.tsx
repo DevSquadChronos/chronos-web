@@ -42,10 +42,10 @@ type MonitoringSection = 'organization' | 'role' | 'person';
 const SECTIONS: readonly { value: MonitoringSection; labelKey: string }[] = [
     {
         value: 'organization',
-        labelKey: 'orgSettings.monitoring.tabs.organization',
+        labelKey: 'Monitoring',
     },
-    { value: 'role', labelKey: 'orgSettings.monitoring.tabs.role' },
-    { value: 'person', labelKey: 'orgSettings.monitoring.tabs.person' },
+    { value: 'role', labelKey: 'Monitoring by role' },
+    { value: 'person', labelKey: 'Monitoring by person' },
 ];
 
 type Props = {
@@ -123,30 +123,22 @@ export default function Monitoring({
 
     function describeMonitoring(effective: EffectiveMonitoring): string {
         return [
-            effective.screenshotCapture
-                ? t('orgSettings.monitoring.summary.captureOn')
-                : t('orgSettings.monitoring.summary.captureOff'),
-            effective.blurScreenshots
-                ? t('orgSettings.monitoring.summary.blurOn')
-                : t('orgSettings.monitoring.summary.blurOff'),
-            t('orgSettings.monitoring.summary.every', {
+            effective.screenshotCapture ? t('Capture on') : t('Capture off'),
+            effective.blurScreenshots ? t('Blur on') : t('Blur off'),
+            t('Every {{minutes}} min', {
                 minutes: effective.screenshotInterval,
             }),
-            t('orgSettings.monitoring.summary.idleAfter', {
+            t('Idle after {{minutes}} min', {
                 minutes: effective.idleReminder,
             }),
-            effective.usbMonitoring
-                ? t('orgSettings.monitoring.summary.usbOn')
-                : t('orgSettings.monitoring.summary.usbOff'),
-            effective.gitRemoteMonitoring
-                ? t('orgSettings.monitoring.summary.gitOn')
-                : t('orgSettings.monitoring.summary.gitOff'),
+            effective.usbMonitoring ? t('USB on') : t('USB off'),
+            effective.gitRemoteMonitoring ? t('Git on') : t('Git off'),
         ].join(' · ');
     }
 
     return (
         <>
-            <Head title={t('orgSettings.monitoring.pageTitle')} />
+            <Head title={t('Monitoring settings')} />
 
             <Tabs
                 value={section}
@@ -155,7 +147,7 @@ export default function Monitoring({
                 className="flex-col items-stretch gap-6 md:flex-row md:items-start"
             >
                 <TabsList
-                    aria-label={t('orgSettings.monitoring.sectionsLabel')}
+                    aria-label={t('Monitoring sections')}
                     variant="line"
                     className="w-full shrink-0 md:w-48"
                 >
@@ -185,21 +177,17 @@ export default function Monitoring({
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title={t(
-                                            'orgSettings.monitoring.tabs.organization',
-                                        )}
+                                        title={t('Monitoring')}
                                     />
 
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="screenshot_capture">
-                                                {t(
-                                                    'orgSettings.monitoring.fields.screenshotCapture',
-                                                )}{' '}
+                                                {t('Screenshot capture')}{' '}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
                                                 {t(
-                                                    'orgSettings.monitoring.screenshotCaptureDescription',
+                                                    'Periodic screen captures while a timer is running.',
                                                 )}
                                             </p>
                                         </div>
@@ -221,7 +209,7 @@ export default function Monitoring({
                                             id="capture-off-explanation"
                                         >
                                             {t(
-                                                'orgSettings.monitoring.captureOffNotice',
+                                                'Blur screenshots and the screenshot interval do not apply while screenshot capture is off. Their values are kept and will be used again when you turn capture back on.',
                                             )}
                                         </p>
                                     )}
@@ -229,13 +217,11 @@ export default function Monitoring({
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="blur_screenshots">
-                                                {t(
-                                                    'orgSettings.monitoring.fields.blurScreenshots',
-                                                )}{' '}
+                                                {t('Blur screenshots')}{' '}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
                                                 {t(
-                                                    'orgSettings.monitoring.blurDescription',
+                                                    'Store a blurred version to protect sensitive content.',
                                                 )}
                                             </p>
                                         </div>
@@ -260,9 +246,7 @@ export default function Monitoring({
                                     <div className="grid gap-4 @min-[640px]:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="screenshot_interval_minutes">
-                                                {t(
-                                                    'orgSettings.monitoring.fields.screenshotInterval',
-                                                )}{' '}
+                                                {t('Screenshot interval')}{' '}
                                             </Label>
                                             <Select
                                                 value={String(
@@ -316,9 +300,7 @@ export default function Monitoring({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="idle_reminder_minutes">
-                                                {t(
-                                                    'orgSettings.monitoring.fields.idleReminder',
-                                                )}{' '}
+                                                {t('Idle reminder after')}{' '}
                                             </Label>
                                             <Select
                                                 value={String(
@@ -371,12 +353,12 @@ export default function Monitoring({
                                         <div className="space-y-0.5">
                                             <Label htmlFor="usb_monitoring">
                                                 {t(
-                                                    'orgSettings.monitoring.fields.usbMonitoring',
+                                                    'USB device monitoring',
                                                 )}{' '}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
                                                 {t(
-                                                    'orgSettings.monitoring.usbDescription',
+                                                    'Record when members connect or remove external storage on their Mac, including a list of the files on it.',
                                                 )}
                                             </p>
                                         </div>
@@ -398,12 +380,12 @@ export default function Monitoring({
                                         <div className="space-y-0.5">
                                             <Label htmlFor="git_remote_monitoring">
                                                 {t(
-                                                    'orgSettings.monitoring.fields.gitRemoteMonitoring',
+                                                    'Git remote monitoring',
                                                 )}{' '}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
                                                 {t(
-                                                    'orgSettings.monitoring.gitRemoteDescription',
+                                                    'Record when members add, change or remove a git remote on their Mac.',
                                                 )}
                                             </p>
                                         </div>
@@ -425,12 +407,12 @@ export default function Monitoring({
                                         <div className="space-y-0.5">
                                             <Label htmlFor="members_can_delete_screenshots">
                                                 {t(
-                                                    'orgSettings.monitoring.membersCanDeleteLabel',
+                                                    'Members can delete their own screenshots',
                                                 )}{' '}
                                             </Label>
                                             <p className="text-sm text-muted-foreground">
                                                 {t(
-                                                    'orgSettings.monitoring.membersCanDeleteDescription',
+                                                    'Let members remove screenshots captured of their own activity',
                                                 )}
                                             </p>
                                         </div>
@@ -454,7 +436,7 @@ export default function Monitoring({
                         <div className="flex justify-end">
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                {t('common.save')}{' '}
+                                {t('Save')}{' '}
                             </Button>
                         </div>
                     </form>
@@ -466,11 +448,9 @@ export default function Monitoring({
                             <div className="space-y-6">
                                 <Heading
                                     variant="small"
-                                    title={t(
-                                        'orgSettings.monitoring.tabs.role',
-                                    )}
+                                    title={t('Monitoring by role')}
                                     description={t(
-                                        'orgSettings.monitoring.roleDescription',
+                                        'Anything left unset falls back to the organization defaults above.',
                                     )}
                                 />
 
@@ -493,7 +473,7 @@ export default function Monitoring({
                                                         {isOverriding && (
                                                             <Badge variant="neutral">
                                                                 {t(
-                                                                    'orgSettings.monitoring.overridden',
+                                                                    'Overridden',
                                                                 )}{' '}
                                                             </Badge>
                                                         )}
@@ -507,7 +487,7 @@ export default function Monitoring({
                                                     ) : (
                                                         <p className="text-sm text-muted-foreground">
                                                             {t(
-                                                                'orgSettings.monitoring.usesDefaults',
+                                                                'Uses organization defaults',
                                                             )}
                                                         </p>
                                                     )}
@@ -532,7 +512,7 @@ export default function Monitoring({
 
                                                     <ClearMonitoringOverridesSheet
                                                         title={t(
-                                                            'orgSettings.monitoring.clearOverridesTitle',
+                                                            'Clear monitoring overrides for {{name}}?',
                                                             { name: role.name },
                                                         )}
                                                         destroyUrl={destroyRoleMonitoring.url(
@@ -575,11 +555,9 @@ export default function Monitoring({
                                 <div className="flex flex-wrap items-start justify-between gap-4">
                                     <Heading
                                         variant="small"
-                                        title={t(
-                                            'orgSettings.monitoring.tabs.person',
-                                        )}
+                                        title={t('Monitoring by person')}
                                         description={t(
-                                            'orgSettings.monitoring.personDescription',
+                                            "A person's own rules win over their role's rules.",
                                         )}
                                     />
 
@@ -589,10 +567,10 @@ export default function Monitoring({
                                             setMemberSearch(event.target.value)
                                         }
                                         placeholder={t(
-                                            'orgSettings.monitoring.searchPlaceholder',
+                                            'Search by name or email',
                                         )}
                                         aria-label={t(
-                                            'orgSettings.monitoring.searchLabel',
+                                            'Search members by name or email',
                                         )}
                                         className="max-w-xs"
                                     />
@@ -600,9 +578,7 @@ export default function Monitoring({
 
                                 {members.data.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'orgSettings.monitoring.noMembersMatch',
-                                        )}
+                                        {t('No members match this search.')}
                                     </p>
                                 ) : (
                                     <ul className="space-y-3">
@@ -637,7 +613,7 @@ export default function Monitoring({
                                                                 {isOverriding && (
                                                                     <Badge variant="neutral">
                                                                         {t(
-                                                                            'orgSettings.monitoring.overridden',
+                                                                            'Overridden',
                                                                         )}{' '}
                                                                     </Badge>
                                                                 )}
@@ -651,7 +627,7 @@ export default function Monitoring({
                                                             ) : (
                                                                 <p className="text-sm text-muted-foreground">
                                                                     {t(
-                                                                        'orgSettings.monitoring.usesDefaults',
+                                                                        'Uses organization defaults',
                                                                     )}
                                                                 </p>
                                                             )}
@@ -674,7 +650,7 @@ export default function Monitoring({
 
                                                         <ClearMonitoringOverridesSheet
                                                             title={t(
-                                                                'orgSettings.monitoring.clearOverridesTitle',
+                                                                'Clear monitoring overrides for {{name}}?',
                                                                 {
                                                                     name: member.name,
                                                                 },

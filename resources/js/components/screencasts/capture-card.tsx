@@ -63,7 +63,9 @@ export default function CaptureCard({
                         onCheckedChange={(next) =>
                             onSelectChange(captureIds, next === true)
                         }
-                        aria-label={t('screencasts.card.selectFrom', { time })}
+                        aria-label={t('Select screencast from {{time}}', {
+                            time,
+                        })}
                     />
                 </div>
             )}
@@ -87,11 +89,14 @@ export default function CaptureCard({
                             onClick={onOpen}
                             aria-label={
                                 multiDisplay
-                                    ? t('screencasts.card.previewScreen', {
-                                          position: position + 1,
-                                          time,
-                                      })
-                                    : t('screencasts.card.previewCapture', {
+                                    ? t(
+                                          'Preview screen {{position}} of the capture from {{time}}',
+                                          {
+                                              position: position + 1,
+                                              time,
+                                          },
+                                      )
+                                    : t('Preview capture from {{time}}', {
                                           time,
                                       })
                             }
@@ -109,7 +114,7 @@ export default function CaptureCard({
                             key={capture.id}
                             type="button"
                             onClick={onOpen}
-                            aria-label={t('screencasts.card.previewCapture', {
+                            aria-label={t('Preview capture from {{time}}', {
                                 time,
                             })}
                             className="flex min-w-0 flex-1 cursor-zoom-in items-center justify-center self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"

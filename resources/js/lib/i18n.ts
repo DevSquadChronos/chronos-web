@@ -12,6 +12,9 @@ void i18next.use(initReactI18next).init({
     },
     lng: 'en',
     fallbackLng: 'en',
+    // Keys are English sentences, so `.` and `:` in them are not path or namespace separators.
+    keySeparator: false,
+    nsSeparator: false,
     interpolation: { escapeValue: false },
     returnNull: false,
     returnEmptyString: false,

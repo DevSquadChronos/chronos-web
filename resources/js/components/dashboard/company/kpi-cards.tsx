@@ -39,7 +39,7 @@ function KpiCard({ label, icon: Icon, render }: KpiCardProps) {
                     <div
                         className="flex flex-col gap-2"
                         role="status"
-                        aria-label={t('dashboard.loading')}
+                        aria-label={t('Loading')}
                     >
                         <SkeletonBlock className="h-8 w-24" />
                         <SkeletonBlock className="h-3 w-32" />
@@ -75,17 +75,17 @@ export default function KpiCards() {
     return (
         <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
             <KpiCard
-                label={t('dashboard.kpi.trackedHours')}
+                label={t('Tracked hours')}
                 icon={Clock}
                 render={(kpis) => (
                     <KpiValue value={formatHours(kpis.trackedSeconds, locale)}>
                         <ChangeBadge change={kpis.trackedChange} unit="%" />
-                        {t('dashboard.kpi.vsPrevious')}
+                        {t('vs previous period')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label={t('dashboard.kpi.avgPerPerson')}
+                label={t('Avg tracked per person')}
                 icon={User}
                 render={(kpis) => (
                     <KpiValue value={duration(kpis.avgPerPersonDaySeconds)}>
@@ -93,31 +93,31 @@ export default function KpiCards() {
                             change={kpis.avgPerPersonChange}
                             unit="m"
                         />
-                        {t('dashboard.kpi.perWorkingDay')}
+                        {t('per working day')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label={t('dashboard.kpi.idleTime')}
+                label={t('Idle time')}
                 icon={Coffee}
                 render={(kpis) => (
                     <KpiValue value={formatPercentValue(kpis.idlePercent)}>
                         <ChangeBadge change={kpis.idleChange} unit="pt" />
-                        {t('dashboard.kpi.ofTrackedTime')}
+                        {t('of tracked time')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label={t('dashboard.kpi.trackingToday')}
+                label={t('Tracking today')}
                 icon={Activity}
                 render={(kpis) => (
                     <KpiValue
-                        value={t('dashboard.kpi.trackingOf', {
+                        value={t('{{tracking}} of {{total}}', {
                             tracking: number(kpis.trackingNow),
                             total: number(kpis.activeMembers),
                         })}
                     >
-                        {t('dashboard.kpi.agentActive')}
+                        {t('People with the agent active')}
                     </KpiValue>
                 )}
             />

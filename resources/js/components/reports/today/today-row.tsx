@@ -28,19 +28,19 @@ function summaryOf(
 
     return [
         {
-            labelKey: 'reports.today.columns.worked',
+            labelKey: 'Worked',
             value: duration(row.workedSeconds),
         },
         {
-            labelKey: 'reports.today.columns.started',
+            labelKey: 'Started',
             value: formatTime(row.startedAt, row.timezone, '24h'),
         },
         {
-            labelKey: 'reports.today.columns.expectedEnd',
+            labelKey: 'Expected end',
             value: formatTime(row.expectedEndAt, row.timezone, '24h'),
         },
         {
-            labelKey: 'reports.today.columns.leftToday',
+            labelKey: 'Left today',
             value: duration(row.leftSeconds),
         },
     ];
@@ -75,19 +75,19 @@ export default function TodayRow({ row }: Props) {
     const stateLabel = (): string => {
         switch (row.status) {
             case 'working':
-                return t('reports.today.status.working');
+                return t('Working now');
             case 'paused':
-                return t('reports.today.status.paused', {
+                return t('On a pause since {{time}}', {
                     time: formatTime(row.pausedSince, row.timezone, '24h'),
                 });
             case 'not_started':
-                return t('reports.today.status.notStarted');
+                return t('Not started');
             case 'time_off':
-                return t('reports.today.status.timeOff');
+                return t('Time off today');
         }
     };
 
-    const ptoLabel = t('reports.heatmap.ptoShort');
+    const ptoLabel = t('PTO', { context: 'short' });
     const summary = summaryOf(row, duration).map((item) => ({
         label: t(item.labelKey),
         value: item.value,

@@ -36,49 +36,49 @@ function buildShortcuts(
 
     return [
         {
-            label: translate('common.today'),
+            label: translate('Today'),
             view: 'day',
             start: today,
             end: today,
         },
         {
-            label: translate('common.yesterday'),
+            label: translate('Yesterday'),
             view: 'day',
             start: shiftDate(today, -1),
             end: shiftDate(today, -1),
         },
         {
-            label: translate('common.period.thisWeek'),
+            label: translate('This week'),
             view: 'week',
             start: thisWeek,
             end: shiftDate(thisWeek, 6),
         },
         {
-            label: translate('screencasts.range.previousWeek'),
+            label: translate('Previous week'),
             view: 'week',
             start: previousWeek,
             end: shiftDate(previousWeek, 6),
         },
         {
-            label: translate('common.period.thisMonth'),
+            label: translate('This month'),
             view: 'month',
             start: thisMonth,
             end: endOfMonth(thisMonth),
         },
         {
-            label: translate('screencasts.range.previousMonth'),
+            label: translate('Previous month'),
             view: 'month',
             start: previousMonth,
             end: endOfMonth(previousMonth),
         },
         {
-            label: translate('screencasts.range.last7Days'),
+            label: translate('Last 7 days'),
             view: 'range',
             start: shiftDate(today, -6),
             end: today,
         },
         {
-            label: translate('common.period.last30Days'),
+            label: translate('Last 30 days'),
             view: 'range',
             start: shiftDate(today, -29),
             end: today,
@@ -180,7 +180,7 @@ export default function DateRangePicker({
                 {trigger ?? (
                     <button
                         type="button"
-                        aria-label={t('screencasts.range.changeRange')}
+                        aria-label={t('Change the date range')}
                         className="flex h-9 items-center gap-2 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
                     >
                         <CalendarIcon className="size-4 shrink-0 text-slate-400" />
@@ -234,9 +234,7 @@ export default function DateRangePicker({
                     <div className="flex items-center justify-between pb-2">
                         <button
                             type="button"
-                            aria-label={t(
-                                'screencasts.range.previousMonthAria',
-                            )}
+                            aria-label={t('Previous month')}
                             onClick={() => setMonth(shiftMonth(month, -1))}
                             className="rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                         >
@@ -249,7 +247,7 @@ export default function DateRangePicker({
 
                         <button
                             type="button"
-                            aria-label={t('screencasts.range.nextMonthAria')}
+                            aria-label={t('Next month')}
                             onClick={() => setMonth(shiftMonth(month, 1))}
                             disabled={month >= monthOf(today)}
                             className="rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800"

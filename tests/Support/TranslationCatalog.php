@@ -65,7 +65,26 @@ class TranslationCatalog
     /** @return array<string, mixed> Front-end keys of one language, plural forms collapsed. */
     public static function frontend(string $language): array
     {
-        return self::collapsePlurals(self::flatten(self::decode(resource_path("js/locales/{$language}.json"))));
+        return self::collapsePlurals(self::frontendRaw($language));
+    }
+
+    /**
+     * Front-end entries of one language exactly as stored, plural forms included. The English catalog only holds
+     * what differs from the key: plural forms and the explicit keys kept for ambiguous English text.
+     *
+     * @return array<string, mixed>
+     */
+    public static function frontendRaw(string $language): array
+    {
+        return self::decode(resource_path("js/locales/{$language}.json"));
+    }
+
+    /** The English text a front-end entry stands for: its English override, or the key itself (minus any plural suffix). */
+    public static function englishFor(string $key): string
+    {
+        $english = self::frontendRaw('en');
+
+        return (string) ($english[$key] ?? preg_replace(self::PLURAL_SUFFIX, '', $key));
     }
 
     /** @return array<string, mixed> Server sentence keys of one language. */
@@ -108,8 +127,12 @@ class TranslationCatalog
         ];
     }
 
+    /** Matches one quoted string literal; the `single` or `double` group holds its body. */
+    public const STRING_LITERAL = '\'(?<single>(?:[^\'\\\\\n]|\\\\.)*)\'|"(?<double>(?:[^"\\\\\n]|\\\\.)*)"';
+
     /**
-     * Literal keys passed to `t('...')`, `i18n.t('...')` or `i18next.t('...')`, indexed by file.
+     * Keys written as string literals where the front end translates them: `t('...')`, `*Key: '...'` properties,
+     * `i18nKey="..."` and the values of `const *_KEYS` / `const *Keys` declarations, indexed by file.
      *
      * @return array<string, array<int, string>>
      */
@@ -119,18 +142,47 @@ class TranslationCatalog
 
         foreach (self::scriptFiles() as $file) {
             $source = (string) file_get_contents($file);
+            $keys   = [
+                ...self::literalsMatching('/\bt\(\s*(?:' . self::STRING_LITERAL . ')/', $source),
+                ...self::literalsMatching('/\b(?:label|title|description|name|action|eyebrow|rate|heading|placeholder|message|text|hint)Key\s*[:=]\s*(?:' . self::STRING_LITERAL . ')/', $source),
+                ...self::literalsMatching('/\bi18nKey\s*=\s*(?:' . self::STRING_LITERAL . ')/', $source),
+                ...self::constantKeyValues($source),
+            ];
+
+            if ($keys !== []) {
+                $used[str_replace(base_path() . '/', '', $file)] = array_values(array_unique($keys));
+            }
+        }
+
+        return $used;
+    }
+
+    /**
+     * Catalog keys of context translations, `<English text>_<context>`, written as `t('Active', { context: 'status' })`
+     * or as a `labelKey` / `labelContext` pair, indexed by file.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function usedContextKeys(): array
+    {
+        $used = [];
+
+        foreach (self::scriptFiles() as $file) {
+            $source = (string) file_get_contents($file);
             $keys   = [];
 
-            if (preg_match_all('/\bt\(\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $calls)) {
-                $keys = [...$keys, ...$calls[2]];
-            }
+            $patterns = [
+                '/\bt\(\s*(?:' . self::STRING_LITERAL . ')\s*,\s*\{[^{}]*?\bcontext:\s*\'(?<context>\w+)\'/',
+                '/\blabelKey:\s*(?:' . self::STRING_LITERAL . ')\s*,\s*labelContext:\s*\'(?<context>\w+)\'/',
+            ];
 
-            if (preg_match_all('/\b(?:label|title|description|placeholder|message|text)Key\s*:\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $properties)) {
-                $keys = [...$keys, ...$properties[2]];
-            }
-
-            if (preg_match_all('/\bi18nKey\s*=\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $components)) {
-                $keys = [...$keys, ...$components[2]];
+            foreach ($patterns as $pattern) {
+                if (preg_match_all($pattern, $source, $matches, PREG_SET_ORDER)) {
+                    foreach ($matches as $match) {
+                        $text   = ($match['single'] ?? '') !== '' ? $match['single'] : ($match['double'] ?? '');
+                        $keys[] = stripcslashes($text) . '_' . $match['context'];
+                    }
+                }
             }
 
             if ($keys !== []) {
@@ -142,24 +194,21 @@ class TranslationCatalog
     }
 
     /**
-     * String literals shaped like a translation key (`<namespace>.<path>`), wherever they appear, so keys held in
-     * maps or variables are checked too.
+     * Every string literal in the front-end source, so a catalog entry nobody references can be found.
      *
-     * @param  array<int, string>  $namespaces
-     * @return array<string, array<int, string>>
+     * @return array<string, true> Literal text as a key.
      */
-    public static function keyShapedLiterals(array $namespaces): array
+    public static function allStringLiterals(): array
     {
-        $pattern = '/([\'"])((?:' . implode('|', array_map('preg_quote', $namespaces)) . ')\.[A-Za-z0-9_.]+)\1/';
-        $used    = [];
+        $literals = [];
 
         foreach (self::scriptFiles() as $file) {
-            if (preg_match_all($pattern, (string) file_get_contents($file), $matches)) {
-                $used[str_replace(base_path() . '/', '', $file)] = array_values(array_unique($matches[2]));
+            foreach (self::literalsMatching('/' . self::STRING_LITERAL . '/', (string) file_get_contents($file)) as $text) {
+                $literals[$text] = true;
             }
         }
 
-        return $used;
+        return $literals;
     }
 
     /**
@@ -173,6 +222,46 @@ class TranslationCatalog
             fn(string $file): string => str_replace(base_path() . '/', '', $file),
             array_filter(self::scriptFiles(), fn(string $file): bool => (bool) preg_match('/\bt\(\s*`/', (string) file_get_contents($file))),
         ));
+    }
+
+    /**
+     * String values of constants named `*_KEYS` / `*Keys`, which map a value to the key translated at render time.
+     *
+     * @return array<int, string>
+     */
+    public static function constantKeyValues(string $source): array
+    {
+        $keys = [];
+
+        if (preg_match_all('/\b(?:const|let|var)\s+[A-Za-z_]*(?:KEYS|Keys)\b[^=\n]*=\s*[\{\[](.*?)\n[ \t]*[\}\]]/s', $source, $blocks)) {
+            foreach ($blocks[1] as $block) {
+                $keys = [...$keys, ...self::literalsMatching('/:\s*(?:' . self::STRING_LITERAL . ')/', $block)];
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The unescaped text of the string literal captured by each match.
+     *
+     * @return array<int, string>
+     */
+    public static function literalsMatching(string $pattern, string $source): array
+    {
+        $texts = [];
+
+        if (preg_match_all($pattern, $source, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $text = ($match['single'] ?? '') !== '' ? $match['single'] : ($match['double'] ?? '');
+
+                if ($text !== '') {
+                    $texts[] = stripcslashes($text);
+                }
+            }
+        }
+
+        return $texts;
     }
 
     /** @return array<int, string> */

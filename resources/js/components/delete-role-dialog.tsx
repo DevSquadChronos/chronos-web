@@ -53,16 +53,19 @@ export default function DeleteRoleDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('roles.deleteDialog.title')}
+                        {t('Delete this role?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('roles.deleteDialog.description', {
-                            name: role.label,
-                        })}
+                        {t(
+                            '{{name}} will be removed. Members currently assigned to it move to the default Developer role.',
+                            {
+                                name: role.label,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -72,7 +75,7 @@ export default function DeleteRoleDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('roles.deleteDialog.confirm')}{' '}
+                        {t('Delete role')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

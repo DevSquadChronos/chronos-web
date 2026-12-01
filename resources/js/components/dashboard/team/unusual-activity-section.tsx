@@ -28,13 +28,13 @@ export default function UnusualActivitySection({ period }: Props) {
     const { unusualActivity, summary } = usePage<PageProps>().props;
 
     const whenKeys = {
-        today: 'dashboard.when.today',
-        yesterday: 'dashboard.when.yesterday',
+        today: 'today',
+        yesterday: 'yesterday',
     } as const;
     const when = t(
         period === 'today' || period === 'yesterday'
             ? whenKeys[period]
-            : 'dashboard.when.inPeriod',
+            : 'in this period',
     );
 
     const describe = (alert: Readonly<TeamDashboardAlert>) => {
@@ -43,14 +43,17 @@ export default function UnusualActivitySection({ period }: Props) {
                 key: `idle-${alert.userId}`,
                 icon: Hourglass,
                 chip: 'bg-muted text-muted-foreground',
-                title: t('dashboard.unusual.idleTitle', {
+                title: t('{{name}}: {{percent}}% idle', {
                     name: alert.name,
                     percent: number(alert.idlePercent),
                 }),
-                body: t('dashboard.unusual.idleBody', {
-                    duration: duration(alert.idleSeconds),
-                    when,
-                }),
+                body: t(
+                    '{{duration}} with no keyboard or mouse activity, the highest of the people selected {{when}}.',
+                    {
+                        duration: duration(alert.idleSeconds),
+                        when,
+                    },
+                ),
             };
         }
 
@@ -58,28 +61,39 @@ export default function UnusualActivitySection({ period }: Props) {
             key: 'absent',
             icon: CalendarX,
             chip: 'bg-danger-50 text-danger-700 dark:bg-danger-950 dark:text-danger-300',
-            title: t('dashboard.unusual.absentTitle', { count: alert.days }),
-            body: t('dashboard.unusual.absentBody', {
-                names: new Intl.ListFormat(locale, {
-                    style: 'long',
-                    type: 'conjunction',
-                }).format(alert.names),
-                count: alert.names.length,
-                when,
-            }),
+            title: t('{{count}} days absent', { count: alert.days }),
+            body: t(
+                '{{names}} tracked no time on at least one workday {{when}}.',
+                {
+                    names: new Intl.ListFormat(locale, {
+                        style: 'long',
+                        type: 'conjunction',
+                    }).format(alert.names),
+                    count: alert.names.length,
+                    when,
+                },
+            ),
         };
     };
 
     if (summary.trackedSeconds === 0) {
-        return <NothingToShowYet body={t('dashboard.empty.teamBody')} />;
+        return (
+            <NothingToShowYet
+                body={t(
+                    'This fills in once the selected people track time in the period.',
+                )}
+            />
+        );
     }
 
     if (unusualActivity.alerts.length === 0) {
         return (
             <SectionEmptyState
                 icon={Sparkles}
-                title={t('dashboard.unusual.nothingTitle')}
-                body={t('dashboard.unusual.nothingBody', { when })}
+                title={t('Nothing unusual')}
+                body={t('No outliers among the people selected {{when}}', {
+                    when,
+                })}
             />
         );
     }

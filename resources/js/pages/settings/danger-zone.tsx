@@ -13,10 +13,10 @@ export default function DangerZone({
     return (
         <Card className="max-w-3xl border-danger-200 dark:border-danger-600">
             <CardContent>
-                <Head title={t('settings.dangerZone.title')} />
+                <Head title={t('Danger zone')} />
 
                 <h2 className="text-base font-medium text-danger-600 dark:text-danger-300">
-                    {t('settings.dangerZone.title')}
+                    {t('Danger zone')}
                 </h2>
 
                 <div className="mt-4">

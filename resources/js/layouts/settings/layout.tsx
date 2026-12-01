@@ -17,23 +17,23 @@ export default function SettingsLayout({
 
     const tabs = [
         {
-            title: t('layout.accountSettings.tabs.profile'),
+            title: t('Profile'),
             href: edit(),
         },
         {
-            title: t('layout.accountSettings.tabs.security'),
+            title: t('Security'),
             href: editSecurity(),
         },
         {
-            title: t('layout.accountSettings.tabs.appearance'),
+            title: t('Appearance'),
             href: editAppearance(),
         },
         {
-            title: t('settings.language.tab'),
+            title: t('Language'),
             href: editLanguage(),
         },
         {
-            title: t('layout.accountSettings.tabs.dangerZone'),
+            title: t('Danger zone'),
             href: dangerZone(),
         },
     ];
@@ -44,13 +44,13 @@ export default function SettingsLayout({
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
-                title={t('layout.accountSettings.title')}
-                description={t('layout.accountSettings.description')}
+                title={t('Account settings')}
+                description={t('Manage your profile and account settings')}
             />
 
             <Tabs value={activeTab ?? ''}>
                 <TabsList
-                    aria-label={t('layout.accountSettings.tabsLabel')}
+                    aria-label={t('Settings')}
                     variant="segment"
                     className="max-w-full flex-wrap"
                 >

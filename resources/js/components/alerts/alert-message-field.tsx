@@ -29,7 +29,7 @@ export default function AlertMessageField({
 
     return (
         <div className="grid gap-2">
-            <Label htmlFor={id}>{label ?? t('alerts.message.label')}</Label>
+            <Label htmlFor={id}>{label ?? t('Message')}</Label>
             <Textarea
                 id={id}
                 value={value}
@@ -50,7 +50,7 @@ export default function AlertMessageField({
             </div>
             <div className="flex flex-wrap items-center gap-2">
                 <span className="me-1 text-[13px]/[18px] font-medium text-muted-foreground">
-                    {t('alerts.message.insert')}
+                    {t('Insert')}
                 </span>
                 {variables.map((token) => (
                     <Button
@@ -70,7 +70,7 @@ export default function AlertMessageField({
                     onClick={onReset}
                 >
                     <RotateCcw aria-hidden="true" />
-                    {t('alerts.message.resetToDefault')}
+                    {t('Reset to default')}
                 </Button>
             </div>
         </div>

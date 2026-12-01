@@ -26,18 +26,20 @@ function TimeByProjectEmptyState() {
             </div>
 
             <div>
-                <p className="font-semibold">{t('dashboard.admin.noHours')}</p>
+                <p className="font-semibold">{t('No hours tracked yet')}</p>
                 <p className="text-sm text-muted-foreground">
-                    {t('dashboard.tracker.emptyBody')}
+                    {t(
+                        'Time shows up here as soon as someone runs the tracker.',
+                    )}
                 </p>
             </div>
 
             <Button variant="outline" size="sm" asChild>
-                <a href={tracker.launchUrl}>{t('dashboard.tracker.open')}</a>
+                <a href={tracker.launchUrl}>{t('Open Tracker')}</a>
             </Button>
 
             <p className="text-sm text-muted-foreground">
-                {t('dashboard.tracker.dontHave')}{' '}
+                {t("Don't have the tracker?")}{' '}
                 {tracker.downloadUrl ? (
                     <a
                         href={tracker.downloadUrl}
@@ -45,11 +47,11 @@ function TimeByProjectEmptyState() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
                     >
-                        {t('dashboard.tracker.download')}
+                        {t('Download it')}
                         <ExternalLink className="size-3" />
                     </a>
                 ) : (
-                    t('dashboard.tracker.askOwner')
+                    t('Ask your organization owner for the installer.')
                 )}
             </p>
         </div>

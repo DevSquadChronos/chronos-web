@@ -76,13 +76,13 @@ export default function AlertTriggerFields({
         return (
             <SelectField
                 id="alert-every-hours"
-                label={t('alerts.trigger.repeatEvery')}
-                hint={t('alerts.trigger.repeatEveryHint')}
+                label={t('Repeat every')}
+                hint={t('Hours added to the same task, counted across days.')}
                 value={draft.every_hours}
                 options={triggers.everyHours.map((hours) => ({
                     value: hours,
                     label: triggers.qa.everyHours.includes(hours)
-                        ? t('alerts.trigger.qaOnly', {
+                        ? t('{{label}} (QA only)', {
                               label: hoursLabel(hours, locale),
                           })
                         : hoursLabel(hours, locale),
@@ -103,7 +103,7 @@ export default function AlertTriggerFields({
         return (
             <fieldset className="grid gap-2">
                 <legend className="mb-2 text-sm font-medium text-foreground">
-                    {t('alerts.trigger.notifyAt')}
+                    {t('Notify at')}
                 </legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-3">
                     {triggers.thresholds.map((threshold) => (
@@ -119,14 +119,18 @@ export default function AlertTriggerFields({
                                 aria-invalid={Boolean(errors.thresholds)}
                             />
                             {triggers.qa.thresholds.includes(threshold)
-                                ? t('alerts.trigger.qaOnly', {
+                                ? t('{{label}} (QA only)', {
                                       label: `${threshold}%`,
                                   })
                                 : `${threshold}%`}
                         </Label>
                     ))}
                 </div>
-                <Hint>{t('alerts.trigger.estimateHint')}</Hint>
+                <Hint>
+                    {t(
+                        'Share of the task estimate. Tasks without an estimate are skipped.',
+                    )}
+                </Hint>
                 <InputError message={errors.thresholds} />
             </fieldset>
         );
@@ -136,31 +140,31 @@ export default function AlertTriggerFields({
         <div className="grid gap-4">
             <SelectField
                 id="alert-idle-percent"
-                label={t('alerts.trigger.idleTimePasses')}
-                hint={t('alerts.trigger.idleTimePassesHint')}
+                label={t('Idle time passes')}
+                hint={t('Of time tracked today.')}
                 value={String(draft.idle_percent)}
                 options={triggers.idlePercents.map((percent) => ({
                     value: String(percent),
                     label: triggers.qa.idlePercents.includes(percent)
-                        ? t('alerts.trigger.qaOnly', { label: `${percent}%` })
+                        ? t('{{label}} (QA only)', { label: `${percent}%` })
                         : `${percent}%`,
                 }))}
                 onChange={(value) => onChange({ idle_percent: Number(value) })}
             />
             <SelectField
                 id="alert-idle-after-hours"
-                label={t('alerts.trigger.startCheckingAfter')}
-                hint={t('alerts.trigger.startCheckingAfterHint')}
+                label={t('Start checking after')}
+                hint={t('Avoids alerts early in the day.')}
                 value={draft.idle_after_hours}
                 options={triggers.idleAfterHours.map((hours) => ({
                     value: hours,
                     label: triggers.qa.idleAfterHours.includes(hours)
-                        ? t('alerts.trigger.qaOnly', {
-                              label: t('alerts.trigger.hoursTracked', {
+                        ? t('{{label}} (QA only)', {
+                              label: t('{{hours}} tracked', {
                                   hours: hoursLabel(hours, locale),
                               }),
                           })
-                        : t('alerts.trigger.hoursTracked', {
+                        : t('{{hours}} tracked', {
                               hours: hoursLabel(hours, locale),
                           }),
                 }))}

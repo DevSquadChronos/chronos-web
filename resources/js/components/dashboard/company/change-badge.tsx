@@ -11,9 +11,9 @@ type Props = {
 const ICONS = { up: ArrowUp, down: ArrowDown, flat: ArrowRight } as const;
 
 const DIRECTION_LABEL_KEYS = {
-    up: 'dashboard.change.up',
-    down: 'dashboard.change.down',
-    flat: 'dashboard.change.flat',
+    up: 'Up',
+    down: 'Down',
+    flat: 'No change',
 } as const;
 
 export default function ChangeBadge({ change, unit }: Props) {
@@ -30,8 +30,8 @@ export default function ChangeBadge({ change, unit }: Props) {
             ? Math.round(change.value)
             : Math.round(change.value * 10) / 10;
     const formattedByUnit = {
-        pt: t('dashboard.change.points', { value: number(value) }),
-        m: t('dashboard.change.minutes', { value: number(value) }),
+        pt: t('{{value}} pt', { value: number(value) }),
+        m: t('{{value}}m', { value: number(value) }),
         '%': `${number(value)}%`,
     };
     const formatted = formattedByUnit[unit];

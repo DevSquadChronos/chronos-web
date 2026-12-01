@@ -21,7 +21,7 @@ export default function IdleTimeValue() {
                     ? formatHoursShort(0, locale)
                     : formatHoursDecimal(idleTime.hours, locale)
             }
-            caption={t('dashboard.admin.idleCaption', {
+            caption={t('{{percent}}% of tracked time', {
                 percent: number(idleTime.percentage),
             })}
         />

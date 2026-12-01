@@ -8,18 +8,18 @@ export default function InvitationInvalid() {
 
     return (
         <>
-            <Head title={t('invitations.invalid.headTitle')} />
+            <Head title={t('Invitation no longer valid')} />
 
             <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
                 <h1 className="text-xl font-semibold">
-                    {t('invitations.invalid.title')}
+                    {t('This invitation link is no longer valid')}
                 </h1>
                 <p className="max-w-md text-muted-foreground">
-                    {t('invitations.invalid.description')}
+                    {t(
+                        'It may have expired or already been used. Ask whoever invited you to send a new invitation.',
+                    )}
                 </p>
-                <TextLink href={login()}>
-                    {t('invitations.invalid.goToLogin')}
-                </TextLink>
+                <TextLink href={login()}>{t('Go to login')}</TextLink>
             </div>
         </>
     );

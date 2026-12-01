@@ -42,27 +42,27 @@ export default function OrganizationSettingsLayout({
 
     const tabs = [
         {
-            title: t('layout.organizationSettings.tabs.general'),
+            title: t('General'),
             href: editGeneral(args),
             visible: can.organization.manageOrganization,
         },
         {
-            title: t('layout.organizationSettings.tabs.monitoring'),
+            title: t('Monitoring'),
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
         },
         {
-            title: t('layout.organizationSettings.tabs.workHours'),
+            title: t('Work hours'),
             href: editWorkHours(args),
             visible: can.organization.viewCompanyInsights,
         },
         {
-            title: t('layout.organizationSettings.tabs.integrations'),
+            title: t('Integrations'),
             href: integrationsIndex(args),
             visible: true,
         },
         {
-            title: t('layout.organizationSettings.tabs.dangerZone'),
+            title: t('Danger zone'),
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
         },
@@ -74,15 +74,15 @@ export default function OrganizationSettingsLayout({
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
-                title={t('layout.organizationSettings.title')}
-                description={t('layout.organizationSettings.description', {
+                title={t('Settings')}
+                description={t('How {{name}} behaves for everyone in it', {
                     name: currentOrganization.name,
                 })}
             />
 
             <Tabs value={activeTab ?? ''}>
                 <TabsList
-                    aria-label={t('layout.organizationSettings.tabsLabel')}
+                    aria-label={t('Organization settings')}
                     variant="segment"
                     className="max-w-full flex-wrap"
                 >

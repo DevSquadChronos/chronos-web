@@ -17,7 +17,7 @@ function Focus() {
     if (focus.companyAverageSeconds === null) {
         return (
             <p className="py-8 text-center text-sm font-medium text-muted-foreground">
-                {t('dashboard.focus.noActivity')}
+                {t('No activity recorded in this period.')}
             </p>
         );
     }
@@ -36,7 +36,7 @@ function Focus() {
                     {duration(focus.companyAverageSeconds)}
                 </p>
                 <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {t('dashboard.focus.companyAverage')}
+                    {t('company average')}
                 </span>
                 <ChangeBadge change={focus.change} unit="m" />
             </div>
@@ -77,7 +77,7 @@ function Focus() {
                     className="w-4 border-t border-dashed border-foreground/60"
                     aria-hidden="true"
                 />
-                {t('dashboard.focus.companyAverageLabel', {
+                {t('Company average {{duration}}', {
                     duration: duration(focus.companyAverageSeconds),
                 })}
             </p>
@@ -90,8 +90,8 @@ export default function FocusCard() {
 
     return (
         <SectionCard
-            title={t('dashboard.focus.title')}
-            subtitle={t('dashboard.focus.subtitle')}
+            title={t('Focus time')}
+            subtitle={t('Average longest uninterrupted work block per day')}
             slot="focus"
             fallback={<TextSkeleton />}
         >

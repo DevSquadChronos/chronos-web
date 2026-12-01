@@ -1,6 +1,14 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Rectangle,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import type { BarShapeProps } from 'recharts';
 import {
     GROUP_LABEL_KEYS,
     GROUP_NOUN_KEYS,
@@ -23,8 +31,8 @@ const CHART_CONFIG = {
 } satisfies ChartConfig;
 
 const CHART_LABEL_KEYS = {
-    tracked: 'reports.columns.tracked',
-    estimated: 'reports.columns.estimated',
+    tracked: 'Tracked',
+    estimated: 'Estimated',
 } as const;
 
 const OVER_COLOR = 'var(--color-danger-400)';
@@ -54,6 +62,17 @@ function EstimateTick({ x = 0, y = 0, width = 0 }: TickShapeProps) {
             height={3}
             rx={1.5}
             fill="var(--color-estimated)"
+        />
+    );
+}
+
+function TrackedBarShape(props: BarShapeProps) {
+    const { tracked, estimated } = props.payload as Datum;
+
+    return (
+        <Rectangle
+            {...props}
+            fill={tracked > estimated ? OVER_COLOR : 'var(--color-tracked)'}
         />
     );
 }
@@ -106,7 +125,7 @@ function EstimatesChartTable({
         >
             <table className="w-full text-[13px]/[18px] font-medium text-body">
                 <caption className="sr-only">
-                    {t('reports.estimates.chart.caption', {
+                    {t('Estimated vs. tracked by {{group}}', {
                         group: t(GROUP_NOUN_KEYS[group]),
                     })}
                 </caption>
@@ -163,13 +182,9 @@ type Props = {
 export default function EstimatesChart({ group, rows, view }: Props) {
     const { t } = useTranslation();
     const { locale, number } = useFormat();
-    const noneLabel = t(
-        group === 'sprint'
-            ? 'reports.estimates.none.sprint'
-            : 'reports.estimates.none.epic',
-    );
+    const noneLabel = t(group === 'sprint' ? 'No sprint' : 'No epic');
     const formatSprintShort = (number: string): string =>
-        t('reports.estimates.sprintShort', { number });
+        t('S{{number}}', { number });
     const chartConfig = useMemo<ChartConfig>(
         () => ({
             tracked: {
@@ -249,18 +264,8 @@ export default function EstimatesChart({ group, rows, view }: Props) {
                         dataKey="tracked"
                         barSize={BAR_SIZE}
                         radius={[4, 4, 0, 0]}
-                    >
-                        {data.map((datum) => (
-                            <Cell
-                                key={datum.key}
-                                fill={
-                                    datum.tracked > datum.estimated
-                                        ? OVER_COLOR
-                                        : 'var(--color-tracked)'
-                                }
-                            />
-                        ))}
-                    </Bar>
+                        shape={TrackedBarShape}
+                    />
                     <Bar
                         dataKey="estimated"
                         barSize={BAR_SIZE}

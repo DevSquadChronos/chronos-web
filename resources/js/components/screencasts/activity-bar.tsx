@@ -11,12 +11,12 @@ import { cn } from '@/lib/utils';
 const KINDS = {
     keyboard: {
         icon: KeyboardIcon,
-        rateKey: 'screencasts.activity.keystrokesPerMinute',
+        rateKey: '{{value}} keystrokes / min',
         fill: 'bg-series-1',
     },
     mouse: {
         icon: MouseIcon,
-        rateKey: 'screencasts.activity.mouseMovementsPerMinute',
+        rateKey: '{{value}} mouse movements / min',
         fill: 'bg-series-2',
     },
 } as const;
@@ -48,7 +48,7 @@ export default function ActivityBar({
     const rate = count === null ? 0 : ratePerMinute(count, durationSeconds);
     const label =
         count === null
-            ? t('screencasts.activity.noData')
+            ? t('No activity data')
             : t(rateKey, { count: rate, value: number(rate) });
     const width = count !== null && peak ? (count / peak) * 100 : 0;
 

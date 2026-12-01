@@ -12,44 +12,44 @@ export const PERMISSION_COPY: Readonly<
     Partial<Record<string, PermissionCopy>>
 > = {
     'manage organization': {
-        labelKey: 'members.permissions.manageOrganization.label',
-        descriptionKey: 'members.permissions.manageOrganization.description',
+        labelKey: 'Manage settings',
+        descriptionKey: 'Change organization settings',
     },
     'manage members': {
-        labelKey: 'members.permissions.manageMembers.label',
-        descriptionKey: 'members.permissions.manageMembers.description',
+        labelKey: 'Manage members',
+        descriptionKey: 'Invite and remove members',
     },
     'manage roles': {
-        labelKey: 'members.permissions.manageRoles.label',
-        descriptionKey: 'members.permissions.manageRoles.description',
+        labelKey: 'Manage roles',
+        descriptionKey: "Change a member's role",
     },
     'manage projects': {
-        labelKey: 'members.permissions.manageProjects.label',
-        descriptionKey: 'members.permissions.manageProjects.description',
+        labelKey: 'Manage projects',
+        descriptionKey: 'Create and manage projects',
     },
     'manage alerts': {
-        labelKey: 'members.permissions.manageAlerts.label',
-        descriptionKey: 'members.permissions.manageAlerts.description',
+        labelKey: 'Manage alerts',
+        descriptionKey: 'Create and manage alerts',
     },
     'manage team time': {
-        labelKey: 'members.permissions.manageTeamTime.label',
-        descriptionKey: 'members.permissions.manageTeamTime.description',
+        labelKey: 'Manage team time',
+        descriptionKey: "View and correct other members' time",
     },
     'view team screencasts': {
-        labelKey: 'members.permissions.viewTeamScreencasts.label',
-        descriptionKey: 'members.permissions.viewTeamScreencasts.description',
+        labelKey: 'View team screencasts',
+        descriptionKey: "View other members' screencasts",
     },
     'view admin dashboard': {
-        labelKey: 'members.permissions.viewAdminDashboard.label',
-        descriptionKey: 'members.permissions.viewAdminDashboard.description',
+        labelKey: 'View admin dashboard',
+        descriptionKey: 'View organization-wide time and activity',
     },
     'view team dashboard': {
-        labelKey: 'members.permissions.viewTeamDashboard.label',
-        descriptionKey: 'members.permissions.viewTeamDashboard.description',
+        labelKey: 'View team dashboard',
+        descriptionKey: "View and compare the team's time and activity",
     },
     'view user dashboard': {
-        labelKey: 'members.permissions.viewUserDashboard.label',
-        descriptionKey: 'members.permissions.viewUserDashboard.description',
+        labelKey: 'View user dashboard',
+        descriptionKey: 'View their own time and activity',
     },
 };
 

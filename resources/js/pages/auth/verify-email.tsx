@@ -11,11 +11,13 @@ export default function VerifyEmail({ status }: { readonly status?: string }) {
 
     return (
         <>
-            <Head title={t('auth.verifyEmail.headTitle')} />
+            <Head title={t('Email verification')} />
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-400">
-                    {t('auth.verifyEmail.sentNotice')}
+                    {t(
+                        'A new verification link has been sent to the email address you provided during registration.',
+                    )}
                 </div>
             )}
 
@@ -32,11 +34,11 @@ export default function VerifyEmail({ status }: { readonly status?: string }) {
                             variant="outline-neutral"
                         >
                             {processing && <Spinner />}
-                            {t('auth.verifyEmail.resend')}
+                            {t('Resend verification email')}
                         </Button>
 
                         <TextLink href={logout()} className="text-sm">
-                            {t('auth.verifyEmail.logOut')}
+                            {t('Log out')}
                         </TextLink>
                     </>
                 )}
@@ -46,6 +48,7 @@ export default function VerifyEmail({ status }: { readonly status?: string }) {
 }
 
 VerifyEmail.layout = {
-    titleKey: 'auth.verifyEmail.title',
-    descriptionKey: 'auth.verifyEmail.description',
+    titleKey: 'Email verification',
+    descriptionKey:
+        'Please verify your email address by clicking on the link we just emailed to you.',
 };

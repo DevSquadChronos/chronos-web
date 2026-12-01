@@ -12,11 +12,11 @@ import NotAvailableYet from './not-available-yet';
 
 const CATEGORY = {
     project: {
-        labelKey: 'dashboard.allocation.projectWork',
+        labelKey: 'Project work',
         color: 'bg-series-1',
     },
     idle: {
-        labelKey: 'dashboard.allocation.idle',
+        labelKey: 'Idle',
         color: 'bg-slate-400 dark:bg-slate-500',
     },
 } as const;
@@ -75,7 +75,7 @@ function Allocation() {
                         aria-hidden="true"
                     />
                     <span className="flex-1 font-medium text-foreground">
-                        {t('dashboard.allocation.meetings')}
+                        {t('Meetings')}
                     </span>
                     <NotAvailableYet compact />
                 </li>
@@ -87,12 +87,15 @@ function Allocation() {
                         className="mt-0.5 size-4 shrink-0"
                         aria-hidden="true"
                     />
-                    {t('dashboard.allocation.insight', {
-                        percent: formatPercentValue(
-                            timeAllocation.insight.sharePercent,
-                        ),
-                        team: timeAllocation.insight.team,
-                    })}
+                    {t(
+                        '{{percent}} of tracked time is idle, most of it in {{team}}.',
+                        {
+                            percent: formatPercentValue(
+                                timeAllocation.insight.sharePercent,
+                            ),
+                            team: timeAllocation.insight.team,
+                        },
+                    )}
                 </p>
             )}
         </div>
@@ -106,11 +109,11 @@ export default function TimeAllocationCard() {
 
     return (
         <SectionCard
-            title={t('dashboard.allocation.title')}
+            title={t('Time allocation')}
             subtitle={
                 timeAllocation === undefined
-                    ? t('dashboard.allocation.shareOfTracked')
-                    : t('dashboard.allocation.shareOf', {
+                    ? t('Share of tracked time')
+                    : t('Share of {{hours}} tracked', {
                           hours: formatHours(
                               timeAllocation.trackedSeconds,
                               locale,

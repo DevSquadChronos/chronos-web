@@ -5,6 +5,8 @@ declare(strict_types = 1);
 use Tests\Support\TranslationCatalog;
 
 /**
+ * Portuguese is the reference: English is the key itself, so the catalogs are compared with each other.
+ *
  * @param  array<string, mixed>  $reference
  * @param  array<string, mixed>  $other
  */
@@ -18,7 +20,7 @@ function parityProblems(string $catalog, string $language, array $reference, arr
     }
 
     if ($diff['extra'] !== []) {
-        $problems[] = "{$catalog} [{$language}] has keys English lacks: " . implode(', ', $diff['extra']);
+        $problems[] = "{$catalog} [{$language}] has keys Portuguese lacks: " . implode(', ', $diff['extra']);
     }
 
     $empty = array_keys(array_filter($other, fn(mixed $value): bool => $value === ''));
@@ -30,17 +32,31 @@ function parityProblems(string $catalog, string $language, array $reference, arr
     return implode(PHP_EOL, $problems);
 }
 
-test('the front-end catalogs have the same keys in every language', function (string $language): void {
-    $problems = parityProblems('resources/js/locales', $language, TranslationCatalog::frontend('en'), TranslationCatalog::frontend($language));
+test('the front-end catalogs have the same keys in Portuguese and Spanish', function (): void {
+    $problems = parityProblems('resources/js/locales', 'es', TranslationCatalog::frontend('pt'), TranslationCatalog::frontend('es'));
 
     expect($problems)->toBe('', $problems);
-})->with(['pt', 'es']);
+});
 
-test('the server sentence catalogs have the same keys in every language', function (string $language): void {
-    $problems = parityProblems('lang/*.json', $language, TranslationCatalog::serverJson('en'), TranslationCatalog::serverJson($language));
+test('the front-end English catalog only holds what differs from the key', function (): void {
+    $redundant = array_keys(array_filter(
+        TranslationCatalog::frontendRaw('en'),
+        fn(mixed $value, string $key): bool => $value === preg_replace('/_(zero|one|two|few|many|other)$/', '', $key),
+        ARRAY_FILTER_USE_BOTH,
+    ));
+
+    expect($redundant)->toBeEmpty('en.json repeats its key: ' . implode(', ', $redundant));
+});
+
+test('the server sentence catalogs have the same keys in Portuguese and Spanish', function (): void {
+    $problems = parityProblems('lang/*.json', 'es', TranslationCatalog::serverJson('pt'), TranslationCatalog::serverJson('es'));
 
     expect($problems)->toBe('', $problems);
-})->with(['pt', 'es']);
+});
+
+test('there is no server English sentence catalog, the key is the English text', function (): void {
+    expect(file_exists(lang_path('en.json')))->toBeFalse();
+});
 
 test('the framework language files have the same files and keys in every language', function (string $language): void {
     $english = TranslationCatalog::serverPhp('en');
@@ -67,74 +83,68 @@ test('plural forms collapse so languages with different plural categories stay c
 });
 
 test('the parity check reports a missing, an extra and an empty key', function (): void {
-    $english = ['common.save' => 'Save', 'common.close' => 'Close', 'common.open' => 'Open'];
-    $other   = ['common.save' => 'Salvar', 'common.close' => '', 'common.extra' => 'Extra'];
+    $portuguese = ['Save' => 'Salvar', 'Close' => 'Fechar', 'Open' => 'Abrir'];
+    $spanish    = ['Save' => 'Guardar', 'Close' => '', 'Extra' => 'Extra'];
 
-    $report = parityProblems('fixture', 'pt', $english, $other);
+    $report = parityProblems('fixture', 'es', $portuguese, $spanish);
 
-    expect($report)->toContain('is missing: common.open')
-        ->and($report)->toContain('has keys English lacks: common.extra')
-        ->and($report)->toContain('has empty values: common.close');
+    expect($report)->toContain('is missing: Open')
+        ->and($report)->toContain('has keys Portuguese lacks: Extra')
+        ->and($report)->toContain('has empty values: Close');
 });
 
-/**
- * @param  array<string, mixed>  $catalog
- * @return array<string, array<int, string>> Placeholders (`{{name}}` or `:name`) per key, sorted.
- */
-function translationPlaceholders(array $catalog, string $pattern): array
+/** @return array<int, string> The sorted, unique placeholders (`{{name}}` or `:name`) found in a text. */
+function placeholdersIn(string $text, string $pattern): array
 {
-    $placeholders = [];
+    preg_match_all($pattern, $text, $matches);
 
-    foreach ($catalog as $key => $value) {
-        preg_match_all($pattern, (string) $value, $matches);
+    $found = array_values(array_unique($matches[0]));
 
-        $found = array_values(array_unique($matches[0]));
+    sort($found);
 
-        sort($found);
-
-        $placeholders[(string) $key] = $found;
-    }
-
-    return $placeholders;
+    return $found;
 }
 
 /**
- * @param  array<string, mixed>  $reference
- * @param  array<string, mixed>  $other
+ * Every value must keep the placeholders of the English text it translates.
+ *
+ * @param  array<string, mixed>  $entries  Entries keyed by English text (or by an explicit key).
+ * @param  callable(string): string  $english  The English text of a key.
  */
-function placeholderProblems(string $catalog, string $language, array $reference, array $other, string $pattern): string
+function placeholderProblems(string $catalog, string $language, array $entries, callable $english, string $pattern): string
 {
-    $expected = translationPlaceholders($reference, $pattern);
-    $actual   = translationPlaceholders($other, $pattern);
     $problems = [];
 
-    foreach ($expected as $key => $placeholders) {
-        if (array_key_exists($key, $actual) && $actual[$key] !== $placeholders) {
-            $problems[] = "{$catalog} [{$language}] {$key}: expected [" . implode(' ', $placeholders) . '] got [' . implode(' ', $actual[$key]) . ']';
+    foreach ($entries as $key => $value) {
+        $expected = placeholdersIn($english((string) $key), $pattern);
+        $actual   = placeholdersIn((string) $value, $pattern);
+
+        if ($actual !== $expected) {
+            $problems[] = "{$catalog} [{$language}] {$key}: expected [" . implode(' ', $expected) . '] got [' . implode(' ', $actual) . ']';
         }
     }
 
     return implode(PHP_EOL, $problems);
 }
 
-test('the front-end catalogs keep the same placeholders in every language', function (string $language): void {
-    $problems = placeholderProblems('resources/js/locales', $language, TranslationCatalog::frontend('en'), TranslationCatalog::frontend($language), '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
+test('the front-end catalogs keep the placeholders of the English text', function (string $language): void {
+    $problems = placeholderProblems('resources/js/locales', $language, TranslationCatalog::frontendRaw($language), TranslationCatalog::englishFor(...), '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
 
     expect($problems)->toBe('', $problems);
 })->with(['pt', 'es']);
 
-test('the server catalogs keep the same placeholders in every language', function (string $language): void {
-    $problems = placeholderProblems('lang/*.json', $language, TranslationCatalog::serverJson('en'), TranslationCatalog::serverJson($language), '/:[A-Za-z_]+/');
+test('the server catalogs keep the placeholders of the English text', function (string $language): void {
+    $problems = placeholderProblems('lang/*.json', $language, TranslationCatalog::serverJson($language), fn(string $key): string => $key, '/:[A-Za-z_]+/');
 
     foreach (TranslationCatalog::serverPhp('en') as $file => $keys) {
-        $problems .= placeholderProblems("lang/{$language}/{$file}", $language, $keys, TranslationCatalog::serverPhp($language)[$file] ?? [], '/:[A-Za-z_]+/');
+        $problems .= placeholderProblems("lang/{$language}/{$file}", $language, TranslationCatalog::serverPhp($language)[$file] ?? [], fn(string $key): string => (string) $keys[$key], '/:[A-Za-z_]+/');
     }
 
     expect($problems)->toBe('', $problems);
 })->with(['pt', 'es']);
 
 test('the placeholder check reports a renamed placeholder', function (): void {
-    $report = placeholderProblems('fixture', 'pt', ['greeting' => 'Hello {{name}}'], ['greeting' => 'Olá {{nome}}'], '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
+    $report = placeholderProblems('fixture', 'pt', ['Hello {{name}}' => 'Olá {{nome}}'], fn(string $key): string => $key, '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
 
-    expect($report)->toContain('greeting')->toContain('{{name}}');
+    expect($report)->toContain('Hello {{name}}')->toContain('{{name}}');
 });

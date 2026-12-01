@@ -49,16 +49,19 @@ export default function RestoreProjectDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('projects.restore.title')}
+                        {t('Restore this project?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('projects.restore.description', {
-                            name: project.name,
-                        })}
+                        {t(
+                            '{{name}} moves back to the active tab and shows up again where people pick a project. Everyone who was on it keeps their access.',
+                            {
+                                name: project.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -67,7 +70,7 @@ export default function RestoreProjectDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('projects.actions.restore')}
+                        {t('Restore project')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

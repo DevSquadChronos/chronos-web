@@ -44,7 +44,7 @@ function TeamActivityRows() {
     if (teamActivity.data.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                {t('dashboard.admin.noTimeYet')}
+                {t('No tracked time in this period yet.')}
             </p>
         );
     }
@@ -97,7 +97,7 @@ export default function TeamActivityList({ title }: TeamActivityListProps) {
                 <CardTitle>{title}</CardTitle>
                 <Button variant="link" size="sm" className="gap-1" asChild>
                     <a href={tracker.launchUrl}>
-                        {t('dashboard.tracker.open')}
+                        {t('Open Tracker')}
                         <ArrowRight className="size-4" />
                     </a>
                 </Button>

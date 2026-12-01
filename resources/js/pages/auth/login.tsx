@@ -41,11 +41,11 @@ export default function Login({ status, canResetPassword, email }: Props) {
         const errors: { email?: string; password?: string } = {};
 
         if (!email && !EMAIL_PATTERN.test(String(data.email ?? '').trim())) {
-            errors.email = t('auth.login.emailInvalid');
+            errors.email = t('Enter a valid email address');
         }
 
         if (!data.password) {
-            errors.password = t('auth.login.passwordRequired');
+            errors.password = t('Enter your password');
         }
 
         if (!errors.email && !errors.password) {
@@ -61,7 +61,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
 
     return (
         <>
-            <Head title={t('auth.login.headTitle')} />
+            <Head title={t('Log in')} />
 
             <Form
                 {...store.form()}
@@ -75,7 +75,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
                     <>
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="email" className="font-semibold">
-                                {t('common.email')}
+                                {t('Email')}
                             </Label>
                             <Input
                                 ref={emailInputRef}
@@ -106,14 +106,14 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                     htmlFor="password"
                                     className="font-semibold"
                                 >
-                                    {t('auth.fields.password')}
+                                    {t('Password')}
                                 </Label>
                                 {canResetPassword && (
                                     <TextLink
                                         href={request()}
                                         className="text-[13px]"
                                     >
-                                        {t('auth.login.forgotPassword')}
+                                        {t('Forgot password?')}
                                     </TextLink>
                                 )}
                             </div>
@@ -150,9 +150,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
                             data-test="login-button"
                         >
                             {processing && <Spinner />}
-                            {processing
-                                ? t('auth.login.signingIn')
-                                : t('auth.login.signIn')}
+                            {processing ? t('Signing in…') : t('Sign in')}
                         </Button>
 
                         <Divider className="my-[22px]" />
@@ -160,9 +158,9 @@ export default function Login({ status, canResetPassword, email }: Props) {
                         <GoogleAuthButton intent="login" />
 
                         <p className="mt-[22px] text-center text-[13px] text-muted-foreground">
-                            {t('auth.login.noAccount')}{' '}
+                            {t("Don't have an account?")}{' '}
                             <TextLink href={register()}>
-                                {t('auth.login.signUp')}
+                                {t('Sign up')}
                             </TextLink>
                         </p>
                     </>
@@ -181,8 +179,8 @@ export default function Login({ status, canResetPassword, email }: Props) {
 Login.layout = {
     component: AuthSplitLayout,
     props: {
-        eyebrowKey: 'auth.login.eyebrow',
-        titleKey: 'auth.login.title',
-        descriptionKey: 'auth.login.description',
+        eyebrowKey: 'Sign in',
+        titleKey: 'Welcome back',
+        descriptionKey: 'Sign in to your Chronos workspace.',
     },
 };

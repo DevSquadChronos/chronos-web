@@ -52,9 +52,9 @@ type PageProps = {
 };
 
 const SCOPE_SUBTITLE_KEYS: Record<DashboardScope, string> = {
-    organization: 'dashboard.admin.scope.organization',
-    projects: 'dashboard.admin.scope.projects',
-    self: 'dashboard.admin.scope.self',
+    organization: "Everyone's tracked time over the last {{count}} days.",
+    projects: "Your projects' tracked time over the last {{count}} days.",
+    self: 'Your tracked time over the last {{count}} days.',
 };
 
 export default function AdminDashboard() {
@@ -86,10 +86,10 @@ export default function AdminDashboard() {
 
     return (
         <>
-            <Head title={t('dashboard.page.dashboard')} />
+            <Head title={t('Dashboard')} />
 
             <PageHeader
-                title={t('dashboard.page.admin')}
+                title={t('Admin dashboard')}
                 description={t(SCOPE_SUBTITLE_KEYS[scope], { count: range })}
                 badges={
                     <DashboardSwitcher
@@ -130,14 +130,14 @@ export default function AdminDashboard() {
                 <DashboardStatCard
                     slot="totalTracked"
                     icon={Clock}
-                    label={t('dashboard.admin.stats.totalTracked')}
+                    label={t('Total tracked')}
                 >
                     <TotalTrackedValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="dailyAverage"
                     icon={TrendingUp}
-                    label={t('dashboard.admin.stats.dailyAverage')}
+                    label={t('Daily average')}
                 >
                     <DailyAverageValue />
                 </DashboardStatCard>
@@ -145,7 +145,7 @@ export default function AdminDashboard() {
                     <DashboardStatCard
                         slot="activeProjects"
                         icon={FolderKanban}
-                        label={t('dashboard.admin.stats.activeProjects')}
+                        label={t('Active projects')}
                         highlighted
                     >
                         <ActiveProjectsValue />
@@ -154,14 +154,14 @@ export default function AdminDashboard() {
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
-                    label={t('dashboard.admin.stats.screenshots')}
+                    label={t('Screenshots')}
                 >
                     <ScreenshotsValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="idleTime"
                     icon={Hourglass}
-                    label={t('dashboard.admin.stats.idleTime')}
+                    label={t('Idle time')}
                 >
                     <IdleTimeValue />
                 </DashboardStatCard>
@@ -169,7 +169,7 @@ export default function AdminDashboard() {
                     <DashboardStatCard
                         slot="teamMembers"
                         icon={Users}
-                        label={t('dashboard.admin.stats.teamMembers')}
+                        label={t('Team members')}
                     >
                         <TeamMembersValue />
                     </DashboardStatCard>
@@ -177,18 +177,12 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
-                <HoursPerDayChart
-                    title={t('dashboard.admin.charts.hoursPerDay')}
-                />
-                <TimeByProjectChart
-                    title={t('dashboard.admin.charts.byProject')}
-                />
+                <HoursPerDayChart title={t('Hours per day')} />
+                <TimeByProjectChart title={t('By project')} />
             </div>
 
             {showsOtherPeople ? (
-                <TeamActivityList
-                    title={t('dashboard.admin.charts.teamActivity')}
-                />
+                <TeamActivityList title={t('Team activity')} />
             ) : null}
         </>
     );

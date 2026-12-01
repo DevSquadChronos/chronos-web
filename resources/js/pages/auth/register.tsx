@@ -36,7 +36,7 @@ export default function Register({
 
     return (
         <>
-            <Head title={t('auth.register.headTitle')} />
+            <Head title={t('Register')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -47,7 +47,7 @@ export default function Register({
                     <>
                         <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">{t('common.name')}</Label>
+                                <Label htmlFor="name">{t('Name')}</Label>
                                 <Input
                                     id="name"
                                     maxLength={255}
@@ -56,7 +56,7 @@ export default function Register({
                                     autoFocus
                                     autoComplete="name"
                                     name="name"
-                                    placeholder={t('auth.fields.fullName')}
+                                    placeholder={t('Full name')}
                                 />
                                 <InputError
                                     message={errors.name}
@@ -66,7 +66,7 @@ export default function Register({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="email">
-                                    {t('auth.fields.emailAddress')}
+                                    {t('Email address')}
                                 </Label>
                                 <Input
                                     id="email"
@@ -83,14 +83,14 @@ export default function Register({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">
-                                    {t('auth.fields.password')}
+                                    {t('Password')}
                                 </Label>
                                 <PasswordInput
                                     id="password"
                                     required
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder={t('auth.fields.password')}
+                                    placeholder={t('Password')}
                                     passwordrules={passwordRules}
                                     onChange={(event) =>
                                         setPassword(event.target.value)
@@ -105,16 +105,14 @@ export default function Register({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    {t('auth.fields.confirmPassword')}
+                                    {t('Confirm password')}
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder={t(
-                                        'auth.fields.confirmPassword',
-                                    )}
+                                    placeholder={t('Confirm password')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -131,7 +129,7 @@ export default function Register({
                             disabled={!passwordValid}
                         >
                             {processing && <Spinner />}
-                            {t('auth.register.createAccount')}
+                            {t('Create account')}
                         </Button>
 
                         <Divider />
@@ -139,10 +137,8 @@ export default function Register({
                         <GoogleAuthButton intent="register" />
 
                         <p className="text-center text-[13px] text-muted-foreground">
-                            {t('auth.register.haveAccount')}{' '}
-                            <TextLink href={login()}>
-                                {t('auth.register.logIn')}
-                            </TextLink>
+                            {t('Already have an account?')}{' '}
+                            <TextLink href={login()}>{t('Log in')}</TextLink>
                         </p>
                     </>
                 )}
@@ -158,6 +154,6 @@ export default function Register({
 }
 
 Register.layout = {
-    titleKey: 'auth.register.title',
-    descriptionKey: 'auth.register.description',
+    titleKey: 'Create an account',
+    descriptionKey: 'Enter your details below to create your account',
 };

@@ -51,23 +51,23 @@ export default function GetStartedCard() {
     const membersUrl = membersIndex({ organization: organizationSlug }).url;
 
     const steps: Step[] = [
-        { labelKey: 'dashboard.getStarted.organization', done: true },
+        { labelKey: 'Name your organization', done: true },
         {
-            labelKey: 'dashboard.getStarted.firstProject',
+            labelKey: 'Add your first project',
             done: getStarted.projectCreated,
-            actionKey: 'dashboard.getStarted.actionProjects',
+            actionKey: 'Projects & tasks',
             href: projectsUrl,
         },
         {
-            labelKey: 'dashboard.getStarted.firstTask',
+            labelKey: 'Add a task to it',
             done: getStarted.taskAdded,
-            actionKey: 'dashboard.getStarted.actionTask',
+            actionKey: 'Add task',
             href: projectsUrl,
         },
         {
-            labelKey: 'dashboard.getStarted.invite',
+            labelKey: 'Invite your team',
             done: getStarted.teamInvited,
-            actionKey: 'dashboard.getStarted.actionPeople',
+            actionKey: 'People & roles',
             href: membersUrl,
         },
     ];
@@ -83,10 +83,10 @@ export default function GetStartedCard() {
         <Card className="gap-4 rounded-xl bg-card py-5">
             <CardHeader className="px-5">
                 <CardTitle className="text-xs font-semibold tracking-[0.3px] text-slate-400">
-                    {t('dashboard.getStarted.title')}
+                    {t('Get started')}
                 </CardTitle>
                 <CardDescription className="text-sm font-medium text-foreground">
-                    {t('dashboard.getStarted.progress', {
+                    {t('{{done}} of {{total}} done — next up: {{next}}.', {
                         done: doneCount,
                         total: steps.length,
                         next: t(nextStep.labelKey).toLocaleLowerCase(locale),

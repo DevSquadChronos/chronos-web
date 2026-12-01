@@ -52,16 +52,19 @@ export default function RemoveProjectMemberDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('projects.removeMember.title')}
+                        {t('Remove this member?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('projects.removeMember.description', {
-                            name: member.name,
-                        })}
+                        {t(
+                            '{{name}} loses access to log time and work on this project. Their past time entries are kept, and they can be added back at any time.',
+                            {
+                                name: member.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -71,7 +74,7 @@ export default function RemoveProjectMemberDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('projects.removeMember.confirm')}
+                        {t('Remove member')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

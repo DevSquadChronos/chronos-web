@@ -62,17 +62,19 @@ export default function RemoveAllowedDomainDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('members.dialogs.removeDomain.title', {
+                        {t('Remove @{{domain}}?', {
                             domain: allowedDomain.domain,
                         })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('members.dialogs.removeDomain.description')}
+                        {t(
+                            'Nobody new will be able to join with a Google account on this domain. People who already joined through it keep their access and their role.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={processing}>
-                        {t('common.cancel')}
+                        {t('Cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
@@ -80,7 +82,7 @@ export default function RemoveAllowedDomainDialog({
                         onClick={confirmRemove}
                     >
                         {processing && <Spinner />}
-                        {t('members.domains.removeConfirm')}
+                        {t('Remove domain')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

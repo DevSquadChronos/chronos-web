@@ -27,7 +27,7 @@ export default function TopTasksSection({ quietBody }: Props) {
             {topTasks.tasks.map((task) => (
                 <li key={task.key} className="flex items-center gap-3 py-3">
                     <TruncatedText
-                        text={task.title ?? t('dashboard.topTasks.noTask')}
+                        text={task.title ?? t('No task')}
                         className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
                     />
                     <span className="inline-flex h-5 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-accent px-1.5 text-xs font-bold tracking-[0.08em] text-tekhelet uppercase dark:text-thistle">

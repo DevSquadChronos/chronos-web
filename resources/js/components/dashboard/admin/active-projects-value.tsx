@@ -16,7 +16,7 @@ export default function ActiveProjectsValue() {
     return (
         <StatValue
             value={number(activeProjects.active)}
-            caption={t('dashboard.admin.totalInOrg', {
+            caption={t('{{total}} total in org', {
                 total: number(activeProjects.total),
             })}
             tone="inverted"

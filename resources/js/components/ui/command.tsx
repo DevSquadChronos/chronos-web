@@ -46,9 +46,9 @@ function CommandDialog({
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title ?? t("ui.command.title")}</DialogTitle>
+        <DialogTitle>{title ?? t('Command Palette')}</DialogTitle>
         <DialogDescription>
-          {description ?? t("ui.command.description")}
+          {description ?? t('Search for a command to run...')}
         </DialogDescription>
       </DialogHeader>
       <DialogContent

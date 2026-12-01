@@ -34,9 +34,11 @@ export default function CreateProjectSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('projects.newProject')}</SheetTitle>
+                    <SheetTitle>{t('New project')}</SheetTitle>
                     <SheetDescription>
-                        {t('projects.create.description')}
+                        {t(
+                            'Name it something your team will recognize. You can add members and tasks after.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -52,7 +54,7 @@ export default function CreateProjectSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="create-project-name">
-                                        {t('projects.form.name')}
+                                        {t('Project name')}
                                     </Label>
                                     <Input
                                         id="create-project-name"
@@ -61,9 +63,7 @@ export default function CreateProjectSheet({
                                         required
                                         autoFocus
                                         name="name"
-                                        placeholder={t(
-                                            'projects.form.namePlaceholder',
-                                        )}
+                                        placeholder={t('Project...')}
                                         aria-invalid={Boolean(errors.name)}
                                     />
                                     <InputError message={errors.name} />
@@ -71,9 +71,9 @@ export default function CreateProjectSheet({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="create-project-description">
-                                        {t('projects.form.description')}
+                                        {t('Description')}
                                         <span className="font-normal text-muted-foreground">
-                                            {t('projects.form.optional')}
+                                            {t('Optional')}
                                         </span>
                                     </Label>
                                     <Textarea
@@ -83,7 +83,7 @@ export default function CreateProjectSheet({
                                         rows={5}
                                         className="field-sizing-fixed h-32 resize-none"
                                         placeholder={t(
-                                            'projects.form.descriptionPlaceholder',
+                                            'What is this project for?',
                                         )}
                                         aria-invalid={Boolean(
                                             errors.description,
@@ -99,11 +99,11 @@ export default function CreateProjectSheet({
                                     variant="outline-neutral"
                                     onClick={() => onOpenChange(false)}
                                 >
-                                    {t('common.cancel')}
+                                    {t('Cancel')}
                                 </Button>
                                 <Button type="submit">
                                     {processing && <Spinner />}
-                                    {t('projects.create.submit')}
+                                    {t('Create project')}
                                 </Button>
                             </SheetFooter>
                         </>

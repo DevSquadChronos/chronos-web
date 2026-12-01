@@ -9,7 +9,7 @@ export default function ExportCsvLink({ href }: { readonly href: string }) {
         <Button asChild variant="outline-neutral" size="sm">
             <a href={href} download>
                 <Download aria-hidden="true" />
-                {t('reports.actions.exportCsv')}
+                {t('Export CSV')}
             </a>
         </Button>
     );

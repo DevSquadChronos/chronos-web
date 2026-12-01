@@ -22,16 +22,16 @@ const GROUP_OPTIONS: readonly EstimateGroup[] = ['sprint', 'epic', 'task'];
 
 /** Plural nouns for the section heading, which the stylesheet capitalizes. */
 const GROUP_PLURAL_KEYS: Readonly<Record<EstimateGroup, string>> = {
-    sprint: 'reports.estimates.groupPlural.sprint',
-    epic: 'reports.estimates.groupPlural.epic',
-    task: 'reports.estimates.groupPlural.task',
+    sprint: 'sprints',
+    epic: 'epics',
+    task: 'tasks',
 };
 
 /** Counted group names, pluralized by the count passed to `t`. */
 const GROUP_COUNT_KEYS: Readonly<Record<EstimateGroup, string>> = {
-    sprint: 'reports.estimates.groupCount.sprint',
-    epic: 'reports.estimates.groupCount.epic',
-    task: 'reports.estimates.groupCount.task',
+    sprint: '{{count}} sprints',
+    epic: '{{count}} epics',
+    task: '{{count}} tasks',
 };
 
 const GROUP_TRIGGER_CLASSES =
@@ -79,10 +79,10 @@ export default function EstimatesTab({
     const { group, rows, total, unpointedCount } = estimates;
     const summary = [
         t(GROUP_COUNT_KEYS[group], { count: rows.length }),
-        t('reports.estimates.tasksClosed', { count: total.taskCount }),
+        t('{{count}} tasks closed', { count: total.taskCount }),
         periodLabel,
         ...(unpointedCount > 0
-            ? [t('reports.estimates.unpointed', { count: unpointedCount })]
+            ? [t('{{count}} tasks without points', { count: unpointedCount })]
             : []),
     ].join(' · ');
 
@@ -91,15 +91,18 @@ export default function EstimatesTab({
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-xl/tight font-extrabold tracking-[-0.025em] text-foreground">
-                        {t('reports.estimates.title')}
+                        {t('Estimated vs. tracked')}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        {t('reports.estimates.description', {
-                            percent: formatPercentage(
-                                total.percentOfEstimate,
-                                locale,
-                            ),
-                        })}
+                        {t(
+                            'Jira story points at 1 point = 2h, against the time tracked on those tasks. On plan = within 15% of the estimate. Overall {{percent}} of estimate.',
+                            {
+                                percent: formatPercentage(
+                                    total.percentOfEstimate,
+                                    locale,
+                                ),
+                            },
+                        )}
                     </p>
                 </div>
                 <Tabs
@@ -111,7 +114,7 @@ export default function EstimatesTab({
                     }}
                 >
                     <TabsList
-                        aria-label={t('reports.actions.groupBy')}
+                        aria-label={t('Group by')}
                         className="h-10 gap-1 rounded-xl border border-border bg-card p-1"
                     >
                         {GROUP_OPTIONS.map((option) => (
@@ -131,8 +134,10 @@ export default function EstimatesTab({
                 <SectionEmptyState
                     icon={ListChecks}
                     tone="no-results"
-                    title={t('reports.estimates.empty.title')}
-                    body={t('reports.estimates.empty.body')}
+                    title={t('No estimated tasks closed in this period')}
+                    body={t(
+                        'Tasks show up here once they are closed in Jira with story points and synced.',
+                    )}
                 />
             ) : (
                 <>
@@ -145,12 +150,14 @@ export default function EstimatesTab({
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex flex-col gap-0.5">
                                 <h3 className="text-base font-bold text-foreground">
-                                    {t('reports.estimates.byGroup', {
+                                    {t('By {{group}}', {
                                         group: t(GROUP_NOUN_KEYS[group]),
                                     })}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                    {t('reports.estimates.chartHelp')}
+                                    {t(
+                                        'Bar = tracked · tick = estimate · bars past their estimate turn pink',
+                                    )}
                                 </p>
                             </div>
                             <button
@@ -158,8 +165,8 @@ export default function EstimatesTab({
                                 aria-pressed={isChartTable}
                                 aria-label={
                                     isChartTable
-                                        ? t('reports.actions.showAsChart')
-                                        : t('reports.actions.showAsTable')
+                                        ? t('Show as chart')
+                                        : t('Show as table')
                                 }
                                 onClick={() =>
                                     setChartView(
@@ -212,7 +219,7 @@ export default function EstimatesTab({
                                     }
                                 >
                                     <Download aria-hidden="true" />
-                                    {t('reports.actions.exportCsv')}
+                                    {t('Export CSV')}
                                 </Button>
                             ) : (
                                 <Button
@@ -222,7 +229,7 @@ export default function EstimatesTab({
                                 >
                                     <a href={exportUrl} download>
                                         <Download aria-hidden="true" />
-                                        {t('reports.actions.exportCsv')}
+                                        {t('Export CSV')}
                                     </a>
                                 </Button>
                             )}

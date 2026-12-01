@@ -17,19 +17,19 @@ function Signals() {
         {
             key: 'over45h',
             value: overwork.over45h,
-            label: t('dashboard.overwork.over45h', {
+            label: t('people over 45h in a week', {
                 count: overwork.over45h,
             }),
         },
         {
             key: 'weekends',
             value: overwork.weekends,
-            label: t('dashboard.overwork.weekends'),
+            label: t('tracked time on weekends'),
         },
         {
             key: 'lateNights',
             value: overwork.lateNights,
-            label: t('dashboard.overwork.lateNights'),
+            label: t('regularly working after 9 pm'),
         },
     ];
     const max = Math.max(1, ...overwork.byTeam.map((team) => team.people));
@@ -54,11 +54,11 @@ function Signals() {
 
             <div className="flex flex-col gap-3">
                 <p className="text-[11px]/4 font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                    {t('dashboard.overwork.concentrates')}
+                    {t('Where it concentrates · people with any signal')}
                 </p>
                 {overwork.byTeam.length === 0 ? (
                     <p className="text-sm font-medium text-muted-foreground">
-                        {t('dashboard.overwork.none')}
+                        {t('No overwork signals in this period.')}
                     </p>
                 ) : (
                     overwork.byTeam.map((team) => (
@@ -96,8 +96,8 @@ export default function OverworkCard() {
 
     return (
         <SectionCard
-            title={t('dashboard.overwork.title')}
-            subtitle={t('dashboard.overwork.subtitle')}
+            title={t('Overwork signals')}
+            subtitle={t('Checked week by week in the selected period')}
             slot="overwork"
             fallback={<TextSkeleton />}
         >

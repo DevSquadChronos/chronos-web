@@ -109,10 +109,10 @@ export default function TimelineBar({
 }: Props) {
     const { t } = useTranslation();
     const { duration, locale } = useFormat();
-    const [hovered, setHoveredState] = useState<number | null>(null);
+    const [hovered, setHovered] = useState<number | null>(null);
 
-    const setHovered = (id: number | null) => {
-        setHoveredState(id);
+    const hoverSegment = (id: number | null) => {
+        setHovered(id);
         onSegmentHover?.(id);
     };
 
@@ -183,7 +183,7 @@ export default function TimelineBar({
     );
 
     const worked = {
-        label: t('dashboard.timeline.worked'),
+        label: t('Worked'),
         value: duration(day.trackedSeconds),
     };
 
@@ -194,7 +194,7 @@ export default function TimelineBar({
             : [
                   worked,
                   {
-                      label: t('dashboard.timeline.started'),
+                      label: t('Started'),
                       value: clockLabel(
                           day.startedAt,
                           timezone,
@@ -203,7 +203,7 @@ export default function TimelineBar({
                       ),
                   },
                   {
-                      label: t('dashboard.timeline.finished'),
+                      label: t('Finished'),
                       value: clockLabel(
                           day.finishedAt,
                           timezone,
@@ -273,8 +273,8 @@ export default function TimelineBar({
                                     )}
                                 />
                                 {kind === 'worked'
-                                    ? t('dashboard.timeline.worked')
-                                    : t('dashboard.timeline.manualTime')}
+                                    ? t('Worked')
+                                    : t('Manual time')}
                             </li>
                         ))}
                     </ul>
@@ -284,7 +284,7 @@ export default function TimelineBar({
             <div className="flex flex-col gap-1.5 pt-0.5">
                 <div
                     role="group"
-                    aria-label={t('dashboard.timeline.dayLabel')}
+                    aria-label={t('Day timeline')}
                     className={cn(
                         'relative rounded-lg bg-muted',
                         compact ? 'h-5' : 'h-7',
@@ -305,7 +305,7 @@ export default function TimelineBar({
                                 <button
                                     type="button"
                                     aria-label={t(
-                                        'dashboard.timeline.carriedAria',
+                                        '{{label}} · continues from the previous day until {{time}}',
                                         {
                                             label: carriedOver.label,
                                             time: clockLabel(
@@ -324,15 +324,18 @@ export default function TimelineBar({
                                 />
                             </TooltipTrigger>
                             <TooltipContent>
-                                {t('dashboard.timeline.carriedAria', {
-                                    label: carriedOver.label,
-                                    time: clockLabel(
-                                        carriedOver.endedAt,
-                                        timezone,
-                                        timeFormat,
-                                        locale,
-                                    ),
-                                })}
+                                {t(
+                                    '{{label}} · continues from the previous day until {{time}}',
+                                    {
+                                        label: carriedOver.label,
+                                        time: clockLabel(
+                                            carriedOver.endedAt,
+                                            timezone,
+                                            timeFormat,
+                                            locale,
+                                        ),
+                                    },
+                                )}
                             </TooltipContent>
                         </Tooltip>
                     )}
@@ -340,11 +343,14 @@ export default function TimelineBar({
                     {segments.map((segment, index) => {
                         const tooltip =
                             segment.kind === 'adjusted'
-                                ? t('dashboard.timeline.segmentManualAria', {
-                                      label: segment.label,
-                                      clock: segment.clockRange,
-                                      duration: segment.duration,
-                                  })
+                                ? t(
+                                      '{{label}} · {{clock}} · {{duration}} · manual time',
+                                      {
+                                          label: segment.label,
+                                          clock: segment.clockRange,
+                                          duration: segment.duration,
+                                      },
+                                  )
                                 : `${segment.label} · ${segment.clockRange} · ${segment.duration}`;
 
                         return (
@@ -354,11 +360,11 @@ export default function TimelineBar({
                                         type="button"
                                         aria-label={tooltip}
                                         onMouseEnter={() =>
-                                            setHovered(segment.id)
+                                            hoverSegment(segment.id)
                                         }
-                                        onMouseLeave={() => setHovered(null)}
-                                        onFocus={() => setHovered(segment.id)}
-                                        onBlur={() => setHovered(null)}
+                                        onMouseLeave={() => hoverSegment(null)}
+                                        onFocus={() => hoverSegment(segment.id)}
+                                        onBlur={() => hoverSegment(null)}
                                         onClick={
                                             onSegmentSelect === undefined
                                                 ? undefined
@@ -391,7 +397,7 @@ export default function TimelineBar({
                                     </span>{' '}
                                     · {segment.duration}
                                     {segment.kind === 'adjusted'
-                                        ? ` · ${t('dashboard.timeline.manualSuffix')}`
+                                        ? ` · ${t('manual time')}`
                                         : ''}
                                 </TooltipContent>
                             </Tooltip>

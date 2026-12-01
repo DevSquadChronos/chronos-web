@@ -43,7 +43,7 @@ export default function RolePermissionsDialog({
                 <DialogHeader>
                     <DialogTitle>{role}</DialogTitle>
                     <DialogDescription>
-                        {t('roles.permissionsDialog.description')}
+                        {t('Permissions granted by this role.')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -51,7 +51,7 @@ export default function RolePermissionsDialog({
 
                 {grantedPermissions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        {t('roles.permissionsDialog.empty')}
+                        {t("This role doesn't grant any permissions.")}
                     </p>
                 ) : (
                     <ul className="grid gap-4">

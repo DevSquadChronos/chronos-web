@@ -49,9 +49,9 @@ export default function GitRemotesTab({ events }: Props) {
     const { t } = useTranslation();
     const { locale } = useFormat();
     const gitActionLabels = {
-        added: t('members.gitActions.added'),
-        changed: t('members.gitActions.changed'),
-        removed: t('members.gitActions.removed'),
+        added: t('Added'),
+        changed: t('Changed'),
+        removed: t('Removed'),
     };
 
     return (
@@ -67,19 +67,19 @@ export default function GitRemotesTab({ events }: Props) {
                 >
                     <TableHeader>
                         <TableRow>
-                            <TableHead>
-                                {t('members.table.repository')}
-                            </TableHead>
-                            <TableHead>{t('members.table.remote')}</TableHead>
-                            <TableHead>{t('members.table.action')}</TableHead>
-                            <TableHead>{t('members.table.url')}</TableHead>
-                            <TableHead>{t('members.table.when')}</TableHead>
+                            <TableHead>{t('Repository')}</TableHead>
+                            <TableHead>{t('Remote')}</TableHead>
+                            <TableHead>{t('Action')}</TableHead>
+                            <TableHead>{t('URL')}</TableHead>
+                            <TableHead>{t('When')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {events.data.length === 0 ? (
                             <TableEmpty colSpan={5}>
-                                {t('members.table.emptyGitRemotes')}
+                                {t(
+                                    'No git remote changes detected for this member yet.',
+                                )}
                             </TableEmpty>
                         ) : (
                             events.data.map((event) => (

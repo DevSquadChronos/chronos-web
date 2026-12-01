@@ -19,7 +19,7 @@ export default function NotAvailableYet({ compact = false, className }: Props) {
                 )}
             >
                 <Hourglass className="size-3" aria-hidden="true" />
-                {t('dashboard.notAvailable.title')}
+                {t('Not available yet')}
             </span>
         );
     }
@@ -36,10 +36,10 @@ export default function NotAvailableYet({ compact = false, className }: Props) {
                 aria-hidden="true"
             />
             <p className="text-sm font-semibold text-foreground">
-                {t('dashboard.notAvailable.title')}
+                {t('Not available yet')}
             </p>
             <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                {t('dashboard.notAvailable.body')}
+                {t('Needs data from the Chronos desktop app.')}
             </p>
         </div>
     );

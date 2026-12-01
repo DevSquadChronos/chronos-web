@@ -58,8 +58,10 @@ export default function SuspiciousActivityChart({ report }: Props) {
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title={t('reports.suspicious.byDay.title')}
-                description={t('reports.suspicious.byDay.description')}
+                title={t('Suspicious activity by day')}
+                description={t(
+                    'Each bar stacks the events of every pattern detected that day.',
+                )}
             />
 
             <div className={`${SUSPICIOUS_ACTIVITY_FRAME_CLASSES} p-6`}>

@@ -82,7 +82,7 @@ export default function PeriodTabs({
     const presets = options.filter((option) => option.value !== 'range');
     const allowed = options.map((option) => option.value);
     const rangeOption = options.find((option) => option.value === 'range');
-    const rangeLabel = t(rangeOption?.labelKey ?? 'common.period.dateRange');
+    const rangeLabel = t(rangeOption?.labelKey ?? 'Date range');
 
     const visit = (periodQuery: PeriodQuery) => {
         router.get(

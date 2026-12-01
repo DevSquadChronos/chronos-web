@@ -63,7 +63,7 @@ export function MultiCombobox({
 
         return selectedLabel
             ? selectedLabel(value.length)
-            : t('ui.multiCombobox.selected', { count: value.length });
+            : t('{{count}} selected', { count: value.length });
     }, [allLabel, allOptions, selectedLabel, value, t]);
 
     const toggle = (optionValue: string): void => {
@@ -103,13 +103,13 @@ export function MultiCombobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={t('ui.combobox.search', {
+                        placeholder={t('Search {{label}}...', {
                             label: label.toLowerCase(),
                         })}
                     />
                     <CommandList>
                         <CommandEmpty>
-                            {t('ui.combobox.noResults')}
+                            {t('No results found.')}
                         </CommandEmpty>
                         <CommandGroup>
                             <CommandItem

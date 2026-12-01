@@ -40,11 +40,10 @@ export default function MembersFilterBar({
 }: Props) {
     const { t } = useTranslation();
     const resolvedStatusOptions = statusOptions ?? [
-        { value: 'pending', label: t('members.status.pending') },
-        { value: 'expired', label: t('members.status.expired') },
+        { value: 'pending', label: t('Pending', { context: 'status' }) },
+        { value: 'expired', label: t('Expired') },
     ];
-    const resolvedStatusAllLabel =
-        statusAllLabel ?? t('members.filters.allStatuses');
+    const resolvedStatusAllLabel = statusAllLabel ?? t('All statuses');
 
     return (
         <div className="flex w-full flex-col gap-2 @min-[640px]:w-auto @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
@@ -56,12 +55,10 @@ export default function MembersFilterBar({
                         (roleValue ?? 'all') === 'all' && 'text-slate-400',
                     )}
                 >
-                    <SelectValue placeholder={t('members.filters.allRoles')} />
+                    <SelectValue placeholder={t('All roles')} />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="all">
-                        {t('members.filters.allRoles')}
-                    </SelectItem>
+                    <SelectItem value="all">{t('All roles')}</SelectItem>
                     {roles.map((role) => (
                         <SelectItem key={role.value} value={role.value}>
                             {role.label}

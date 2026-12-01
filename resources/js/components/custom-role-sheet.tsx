@@ -105,14 +105,18 @@ export default function CustomRoleSheet({
                 <SheetHeader className="p-6">
                     <SheetTitle>
                         {isNamedRole
-                            ? t('roles.customRole.createTitle')
-                            : t('roles.customRole.customTitle')}
+                            ? t('Create custom role')
+                            : t('Custom permissions')}
                     </SheetTitle>
                     <SheetDescription>
                         {description ??
                             (isNamedRole
-                                ? t('roles.customRole.namedDescription')
-                                : t('roles.customRole.unnamedDescription'))}
+                                ? t(
+                                      "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization.",
+                                  )
+                                : t(
+                                      "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.",
+                                  ))}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -123,14 +127,12 @@ export default function CustomRoleSheet({
                                 htmlFor="custom_role_name"
                                 className="text-slate-700 dark:text-slate-200"
                             >
-                                {t('roles.customRole.nameLabel')}
+                                {t('Role name')}
                             </Label>
                             <Input
                                 id="custom_role_name"
                                 maxLength={255}
-                                placeholder={t(
-                                    'roles.customRole.namePlaceholder',
-                                )}
+                                placeholder={t('e.g. Manager, Team lead')}
                                 value={draftName}
                                 onChange={(event) => {
                                     setDraftName(event.target.value);
@@ -141,9 +143,7 @@ export default function CustomRoleSheet({
                                 }}
                                 onBlur={() => {
                                     if (isNamedRole && !draftName.trim()) {
-                                        setNameError(
-                                            t('roles.customRole.nameRequired'),
-                                        );
+                                        setNameError(t('Name is required.'));
                                     }
                                 }}
                                 aria-invalid={Boolean(
@@ -203,9 +203,7 @@ export default function CustomRoleSheet({
                                                     )
                                                 }
                                             >
-                                                {t(
-                                                    'roles.customRole.selectAll',
-                                                )}
+                                                {t('Select all')}
                                             </Button>
                                         )}
                                     </div>
@@ -251,7 +249,7 @@ export default function CustomRoleSheet({
 
                 <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                        {t('roles.customRole.selectedCount', {
+                        {t('{{count}} permissions selected', {
                             count: draftPermissionKeys.length,
                         })}
                     </p>
@@ -261,7 +259,7 @@ export default function CustomRoleSheet({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            {t('common.cancel')}{' '}
+                            {t('Cancel')}{' '}
                         </Button>
                         <Button
                             type="button"
@@ -271,9 +269,7 @@ export default function CustomRoleSheet({
                             }
                         >
                             {processing && <Spinner />}
-                            {isNamedRole
-                                ? t('roles.customRole.create')
-                                : t('common.save')}
+                            {isNamedRole ? t('Create role') : t('Save')}
                         </Button>
                     </div>
                 </SheetFooter>

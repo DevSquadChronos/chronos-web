@@ -62,7 +62,7 @@ function TodayList() {
         return (
             <TodayCard>
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                    {t('reports.today.empty')}
+                    {t('Nobody to show. Change the team, person or project.')}
                 </p>
             </TodayCard>
         );
@@ -89,25 +89,29 @@ export default function TodayTab({ timezone }: Props) {
         <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-xl/6 font-extrabold tracking-tight text-foreground">
-                    {t('reports.today.title')}
+                    {t("Today's timeline")}
                 </h2>
                 <p className="flex items-center gap-1.5 text-sm/5 font-medium text-muted-foreground">
                     <span>
                         {nowLabel(timezone, locale)}.
                         <span className="max-sm:hidden">
                             {' '}
-                            {t('reports.today.expectedEndNote')}
+                            {t(
+                                'Expected end assumes an 8h day plus the breaks taken so far.',
+                            )}
                         </span>
                     </span>
                     <Popover>
                         <PopoverTrigger
-                            aria-label={t('reports.today.expectedEndHelp')}
+                            aria-label={t('How the expected end is calculated')}
                             className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:hidden"
                         >
                             <Info aria-hidden="true" className="size-4" />
                         </PopoverTrigger>
                         <PopoverContent align="start" className="text-sm">
-                            {t('reports.today.expectedEndNote')}
+                            {t(
+                                'Expected end assumes an 8h day plus the breaks taken so far.',
+                            )}
                         </PopoverContent>
                     </Popover>
                 </p>

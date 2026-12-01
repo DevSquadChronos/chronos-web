@@ -116,21 +116,21 @@ export default function PendingInvitationsTable({
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead>{t('common.email')}</TableHead>
-                        <TableHead>{t('common.role')}</TableHead>
-                        <TableHead>{t('members.table.invitedBy')}</TableHead>
+                        <TableHead>{t('Email')}</TableHead>
+                        <TableHead>{t('Role')}</TableHead>
+                        <TableHead>{t('Invited by')}</TableHead>
                         <SortableDateHeader
                             direction={pendingFilters.sort}
                             onToggle={toggleSort}
                         />
-                        <TableHead>{t('common.status')}</TableHead>
+                        <TableHead>{t('Status')}</TableHead>
                         <TableHead />
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {pendingInvitations.data.length === 0 ? (
                         <TableEmpty colSpan={6}>
-                            {t('members.table.emptyPendingInvitations')}
+                            {t('No pending invitations match these filters.')}
                         </TableEmpty>
                     ) : (
                         pendingInvitations.data.map((invitation) => (
@@ -158,13 +158,13 @@ export default function PendingInvitationsTable({
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Badge variant="primary">
-                                                    {t(
-                                                        'members.status.pending',
-                                                    )}
+                                                    {t('Pending', {
+                                                        context: 'status',
+                                                    })}
                                                 </Badge>
                                             </TooltipTrigger>
                                             <TooltipContent side="right">
-                                                {t('members.table.expiresOn', {
+                                                {t('Expires {{date}}', {
                                                     date: date(
                                                         invitation.expiresAt,
                                                         { dateStyle: 'medium' },
@@ -174,7 +174,7 @@ export default function PendingInvitationsTable({
                                         </Tooltip>
                                     ) : (
                                         <Badge variant="neutral">
-                                            {t('members.status.expired')}
+                                            {t('Expired')}
                                         </Badge>
                                     )}
                                 </TableCell>
@@ -190,7 +190,7 @@ export default function PendingInvitationsTable({
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
                                                     {t(
-                                                        'members.rowActions.openFor',
+                                                        'Open actions for {{name}}',
                                                         {
                                                             name: invitation.email,
                                                         },
@@ -205,9 +205,7 @@ export default function PendingInvitationsTable({
                                                 }
                                             >
                                                 <Send />
-                                                {t(
-                                                    'members.rowActions.resendInvitation',
-                                                )}
+                                                {t('Resend invitation')}
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 variant="destructive"
@@ -216,9 +214,7 @@ export default function PendingInvitationsTable({
                                                 }
                                             >
                                                 <Trash2 />
-                                                {t(
-                                                    'members.rowActions.cancelInvitation',
-                                                )}
+                                                {t('Cancel invitation')}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

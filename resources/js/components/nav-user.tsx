@@ -45,7 +45,7 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <SidebarMenuButton
                             size="lg"
                             variant="card"
-                            aria-label={t('nav.accountMenu')}
+                            aria-label={t('Account menu')}
                             className="h-auto items-start gap-2.5 p-1 group-data-[collapsible=icon]:p-1!"
                         >
                             <UserAvatar
@@ -92,13 +92,13 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <DropdownMenuItem asChild>
                             <Link href={edit()}>
                                 <SettingsIcon />
-                                {t('nav.accountSettings')}
+                                {t('Account settings')}
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={handleLogout}>
                             <LogOutIcon />
-                            {t('nav.logOut')}
+                            {t('Log out')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

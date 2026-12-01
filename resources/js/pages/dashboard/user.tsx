@@ -65,7 +65,7 @@ export default function UserDashboard() {
     const periodLabel = formatPeriodLabel(
         period,
         window,
-        { today: t('common.today'), yesterday: t('common.yesterday') },
+        { today: t('Today'), yesterday: t('Yesterday') },
         locale,
     );
 
@@ -78,7 +78,7 @@ export default function UserDashboard() {
 
     return (
         <>
-            <Head title={t('dashboard.page.dashboard')} />
+            <Head title={t('Dashboard')} />
 
             <div className="flex flex-col gap-4">
                 <DashboardHeader
@@ -120,7 +120,7 @@ export default function UserDashboard() {
 
                 {window.isSingleDay ? (
                     <SectionCard
-                        title={t('dashboard.timeline.title')}
+                        title={t('Timeline')}
                         slot="timeline"
                         subtitle={<TimelineReadout timezone={timezone} />}
                         action={
@@ -130,7 +130,7 @@ export default function UserDashboard() {
                                 as="button"
                                 data={{ date: window.endDate }}
                             >
-                                {t('dashboard.timeline.report')}
+                                {t('Timeline report')}
                             </SectionLink>
                         }
                         fallback={<TimelineSkeleton />}
@@ -142,14 +142,14 @@ export default function UserDashboard() {
                     </SectionCard>
                 ) : (
                     <Card className={SECTION_CARD_CLASSES}>
-                        <SectionCardHeader
-                            title={t('dashboard.timeline.title')}
-                        />
+                        <SectionCardHeader title={t('Timeline')} />
                         <SectionEmptyState
                             icon={CalendarDays}
                             tone="no-results"
-                            title={t('dashboard.timeline.oneDayTitle')}
-                            body={t('dashboard.timeline.oneDayBody')}
+                            title={t('Timeline shows one day')}
+                            body={t(
+                                'Pick Today or Yesterday to see the day as a bar.',
+                            )}
                             action={
                                 <Link
                                     href={dashboardIndex.url(
@@ -158,7 +158,7 @@ export default function UserDashboard() {
                                     )}
                                     className="inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
-                                    {t('dashboard.timeline.backToToday')}
+                                    {t('Back to today')}
                                 </Link>
                             }
                         />
@@ -166,18 +166,21 @@ export default function UserDashboard() {
                 )}
 
                 <SectionCard
-                    title={t('dashboard.screencasts.recent')}
+                    title={t('Recent screencasts')}
                     subtitle={
                         tracker.screencastIntervalMinutes === null
                             ? undefined
-                            : t('dashboard.user.capturedEvery', {
-                                  count: tracker.screencastIntervalMinutes,
-                              })
+                            : t(
+                                  'Captured every {{count}} minutes while tracking',
+                                  {
+                                      count: tracker.screencastIntervalMinutes,
+                                  },
+                              )
                     }
                     slot="recentScreencasts"
                     action={
                         <SectionLink href={screencastsHref}>
-                            {t('dashboard.screencasts.all')}
+                            {t('All screencasts')}
                         </SectionLink>
                     }
                     fallback={<TileGridSkeleton />}
@@ -190,17 +193,21 @@ export default function UserDashboard() {
 
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-4">
                     <SectionCard
-                        title={t('dashboard.usage.websites')}
+                        title={t('Top used websites & applications')}
                         slot="summary"
                     >
                         <UsageListSection
                             items={UNAVAILABLE_METRICS.topUsage}
-                            emptyTitle={t('dashboard.usage.noUsage')}
-                            emptyBody={t('dashboard.usage.noUsageBody')}
+                            emptyTitle={t('No usage recorded')}
+                            emptyBody={t(
+                                'Nothing tracked for websites or applications in this period',
+                            )}
                         />
                     </SectionCard>
                     <SectionCard
-                        title={t('dashboard.usage.unproductive')}
+                        title={t(
+                            'Top used unproductive websites & applications',
+                        )}
                         slot="summary"
                     >
                         <UsageListSection
@@ -208,8 +215,10 @@ export default function UserDashboard() {
                             tone="danger"
                             emptyIcon={ShieldCheck}
                             emptyFramed={false}
-                            emptyTitle={t('dashboard.usage.noUnproductive')}
-                            emptyBody={t('dashboard.usage.noUnproductiveBody')}
+                            emptyTitle={t('No unproductive usage')}
+                            emptyBody={t(
+                                'Nothing flagged as unproductive in this period.',
+                            )}
                         />
                     </SectionCard>
                     <TopProjectsSection
@@ -220,10 +229,7 @@ export default function UserDashboard() {
                                 : undefined
                         }
                     />
-                    <SectionCard
-                        title={t('dashboard.topTasks.title')}
-                        slot="topTasks"
-                    >
+                    <SectionCard title={t('Top tasks')} slot="topTasks">
                         <TopTasksSection />
                     </SectionCard>
                 </div>

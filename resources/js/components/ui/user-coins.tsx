@@ -36,7 +36,7 @@ export function UserCoins({ members, total, max = 5 }: Props) {
     if (total === 0) {
         return (
             <span className="text-sm text-muted-foreground">
-                {t('ui.userCoins.empty')}
+                {t('No members yet')}
             </span>
         );
     }

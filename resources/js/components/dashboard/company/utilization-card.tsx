@@ -20,7 +20,7 @@ function Teams() {
     if (utilization.teams.length === 0) {
         return (
             <p className="py-8 text-center text-sm font-medium text-muted-foreground">
-                {t('dashboard.utilization.noMembers')}
+                {t('No active members in this team.')}
             </p>
         );
     }
@@ -35,7 +35,7 @@ function Teams() {
                         <p className="text-sm font-semibold text-foreground">
                             {team.name}{' '}
                             <span className="font-mono text-xs font-medium text-muted-foreground">
-                                {t('dashboard.utilization.trackedOf', {
+                                {t('{{tracked}} of {{expected}}', {
                                     tracked: formatHours(
                                         team.trackedSeconds,
                                         locale,
@@ -61,8 +61,8 @@ function Teams() {
                                     className="size-1.5 rounded-full bg-current"
                                 />
                                 {team.flag === 'over'
-                                    ? t('dashboard.utilization.overCapacity')
-                                    : t('dashboard.utilization.underCapacity')}
+                                    ? t('Over capacity')
+                                    : t('Under capacity')}
                             </Badge>
                         )}
                     </div>
@@ -95,7 +95,7 @@ function Teams() {
                     className="w-4 border-t border-dashed border-foreground/60"
                     aria-hidden="true"
                 />
-                {t('dashboard.utilization.target', {
+                {t('Target {{percent}}% of expected hours', {
                     percent: utilization.targetPercent,
                 })}
             </p>
@@ -108,8 +108,8 @@ export default function UtilizationCard() {
 
     return (
         <SectionCard
-            title={t('dashboard.utilization.title')}
-            subtitle={t('dashboard.utilization.subtitle')}
+            title={t('Utilization by team')}
+            subtitle={t('Tracked hours vs expected hours')}
             slot="utilization"
             fallback={<TextSkeleton />}
         >

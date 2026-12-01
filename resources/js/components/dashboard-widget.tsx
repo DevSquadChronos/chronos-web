@@ -9,33 +9,45 @@ type DashboardWidgetProps = {
     readonly children: ReactNode;
 };
 
+type DashboardWidgetRescueProps = {
+    readonly slot: string;
+    readonly reloading: boolean;
+};
+
+function DashboardWidgetRescue({
+    slot,
+    reloading,
+}: DashboardWidgetRescueProps) {
+    const { t } = useTranslation();
+
+    return (
+        <div className="flex flex-col items-start gap-2">
+            <p className="text-sm font-medium text-muted-foreground">
+                {t("This didn't load.")}
+            </p>
+            <Button
+                variant="outline"
+                size="sm"
+                disabled={reloading}
+                onClick={() => router.reload({ only: [slot] })}
+            >
+                {reloading ? t('Retrying…') : t('Retry')}
+            </Button>
+        </div>
+    );
+}
+
 export default function DashboardWidget({
     slot,
     fallback,
     children,
 }: DashboardWidgetProps) {
-    const { t } = useTranslation();
-
     return (
         <Deferred
             data={slot}
             fallback={fallback}
             rescue={({ reloading }) => (
-                <div className="flex flex-col items-start gap-2">
-                    <p className="text-sm font-medium text-muted-foreground">
-                        {t('dashboard.widget.failed')}
-                    </p>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={reloading}
-                        onClick={() => router.reload({ only: [slot] })}
-                    >
-                        {reloading
-                            ? t('dashboard.widget.retrying')
-                            : t('dashboard.widget.retry')}
-                    </Button>
-                </div>
+                <DashboardWidgetRescue slot={slot} reloading={reloading} />
             )}
         >
             {children}

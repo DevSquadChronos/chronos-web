@@ -12,7 +12,7 @@ export default function ConfirmPassword() {
 
     return (
         <>
-            <Head title={t('auth.confirmPassword.headTitle')} />
+            <Head title={t('Confirm password')} />
 
             <Form
                 {...store.form()}
@@ -22,13 +22,11 @@ export default function ConfirmPassword() {
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-2">
-                            <Label htmlFor="password">
-                                {t('auth.fields.password')}
-                            </Label>
+                            <Label htmlFor="password">{t('Password')}</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder={t('auth.fields.password')}
+                                placeholder={t('Password')}
                                 autoComplete="current-password"
                                 autoFocus
                             />
@@ -44,7 +42,7 @@ export default function ConfirmPassword() {
                             data-test="confirm-password-button"
                         >
                             {processing && <Spinner />}
-                            {t('auth.confirmPassword.submit')}
+                            {t('Confirm password')}
                         </Button>
                     </>
                 )}
@@ -54,6 +52,7 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
-    titleKey: 'auth.confirmPassword.title',
-    descriptionKey: 'auth.confirmPassword.description',
+    titleKey: 'Confirm password',
+    descriptionKey:
+        'This is a secure area of the application. Please confirm your password before continuing.',
 };

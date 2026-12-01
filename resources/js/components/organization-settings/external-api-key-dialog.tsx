@@ -34,18 +34,16 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>
-                        {t('orgSettings.integrations.apiKey')}
-                    </DialogTitle>
+                    <DialogTitle>{t('API key')}</DialogTitle>
                     <DialogDescription>
-                        {t('orgSettings.integrations.apiKeyDescription')}
+                        {t(
+                            "Copy this key now. You won't be able to see it again.",
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="external-api-key">
-                        {t('orgSettings.integrations.apiKey')}
-                    </Label>
+                    <Label htmlFor="external-api-key">{t('API key')}</Label>
                     <div className="flex gap-2">
                         <Input
                             id="external-api-key"
@@ -60,14 +58,14 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
                             onClick={() => apiKey !== null && copy(apiKey)}
                         >
                             {copied ? <Check /> : <Copy />}
-                            {copied ? t('common.copied') : t('common.copy')}
+                            {copied ? t('Copied') : t('Copy')}
                         </Button>
                     </div>
                 </div>
 
                 <DialogFooter>
                     <Button type="button" onClick={onClose}>
-                        {t('orgSettings.integrations.done')}{' '}
+                        {t('Done')}{' '}
                     </Button>
                 </DialogFooter>
             </DialogContent>

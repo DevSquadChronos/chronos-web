@@ -142,15 +142,17 @@ export default function Members({
 
     return (
         <>
-            <Head title={t('members.title')} />
+            <Head title={t('Members')} />
 
             <PageHeader
-                title={t('members.title')}
-                description={t('members.description')}
+                title={t('Members')}
+                description={t(
+                    'People in your organization, and invitations waiting to be accepted.',
+                )}
                 actions={
                     <Button size="sm" onClick={() => setInviteOpen(true)}>
                         <UserRoundPlus />
-                        {t('members.inviteButton')}
+                        {t('Invite Members')}
                     </Button>
                 }
             />
@@ -158,19 +160,17 @@ export default function Members({
             <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <TabsList variant="segment">
-                        <TabsTrigger value="all">{t('common.all')}</TabsTrigger>
-                        <TabsTrigger value="active">
-                            {t('members.tabs.active')}
-                        </TabsTrigger>
+                        <TabsTrigger value="all">{t('All')}</TabsTrigger>
+                        <TabsTrigger value="active">{t('Active')}</TabsTrigger>
                         <TabsTrigger value="pending">
-                            {t('members.tabs.pending')}
+                            {t('Pending')}
                         </TabsTrigger>
                         <TabsTrigger value="deactivated">
-                            {t('members.tabs.deactivated')}
+                            {t('Deactivated')}
                         </TabsTrigger>
                         {canManageAllowedDomains && (
                             <TabsTrigger value="domains">
-                                {t('members.tabs.selfJoin')}
+                                {t('Self-join')}
                             </TabsTrigger>
                         )}
                     </TabsList>
@@ -180,7 +180,7 @@ export default function Members({
                             searchValue={pendingSearch}
                             onSearchChange={setPendingSearch}
                             searchPlaceholder={t(
-                                'members.filters.searchPending',
+                                'Search by email or invited by',
                             )}
                             roleValue={pendingFilters.role}
                             onRoleChange={setPendingRole}
@@ -193,9 +193,7 @@ export default function Members({
                             <MembersFilterBar
                                 searchValue={membersSearch}
                                 onSearchChange={setMembersSearch}
-                                searchPlaceholder={t(
-                                    'members.filters.searchMembers',
-                                )}
+                                searchPlaceholder={t('Search by name or email')}
                                 roleValue={membersFilters.role}
                                 onRoleChange={setMembersRole}
                                 roles={roles}

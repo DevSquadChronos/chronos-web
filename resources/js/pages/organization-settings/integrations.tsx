@@ -103,7 +103,7 @@ export default function Integrations({
     const jiraAction = jiraConnected ? (
         <Button size="sm" variant="ghost" asChild>
             <Link href={jiraHref}>
-                {t('orgSettings.integrations.manage')}
+                {t('Manage')}
                 <ChevronRight />
             </Link>
         </Button>
@@ -113,7 +113,7 @@ export default function Integrations({
             variant="outline-neutral"
             onClick={() => setConnectJiraOpen(true)}
         >
-            {t('misc.connect')}{' '}
+            {t('Connect')}{' '}
         </Button>
     );
 
@@ -123,7 +123,7 @@ export default function Integrations({
             variant="ghost"
             onClick={() => setDisconnectGoogleCalendarOpen(true)}
         >
-            {t('misc.disconnect')}{' '}
+            {t('Disconnect')}{' '}
         </Button>
     ) : (
         <Button
@@ -137,7 +137,7 @@ export default function Integrations({
                 )
             }
         >
-            {t('misc.connect')}{' '}
+            {t('Connect')}{' '}
         </Button>
     );
 
@@ -166,7 +166,7 @@ export default function Integrations({
                 onClick={generateExternalApiKey}
             >
                 {generatingExternalApiKey && <Spinner />}
-                {t('orgSettings.integrations.generateKey')}
+                {t('Generate key')}
             </Button>
         ) : (
             <div className="flex gap-1">
@@ -175,14 +175,14 @@ export default function Integrations({
                     variant="ghost"
                     onClick={() => setRegenerateExternalApiKeyOpen(true)}
                 >
-                    {t('orgSettings.integrations.regenerateKey')}
+                    {t('Regenerate key')}
                 </Button>
                 <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => setInvalidateExternalApiKeyOpen(true)}
                 >
-                    {t('orgSettings.integrations.invalidate')}
+                    {t('Invalidate')}
                 </Button>
             </div>
         );
@@ -191,19 +191,20 @@ export default function Integrations({
         const connectedOn = date(externalApi.connectedAt, {
             dateStyle: 'medium',
         });
-        const connectedBy =
-            externalApi.connectedBy ??
-            t('orgSettings.integrations.formerMember');
+        const connectedBy = externalApi.connectedBy ?? t('a former member');
         const lastUsed =
             externalApi.lastUsedAt === null
-                ? t('orgSettings.integrations.neverUsed')
+                ? t('never')
                 : formatRelativeLastUsed(externalApi.lastUsedAt, locale);
 
-        return t('orgSettings.integrations.externalApiMeta', {
-            connectedBy,
-            connectedOn,
-            lastUsed,
-        });
+        return t(
+            'Connected by {{connectedBy}} on {{connectedOn}} · Last used {{lastUsed}}',
+            {
+                connectedBy,
+                connectedOn,
+                lastUsed,
+            },
+        );
     }
 
     function cardState(integration: Integration) {
@@ -232,15 +233,15 @@ export default function Integrations({
 
     return (
         <>
-            <Head title={t('orgSettings.integrations.title')} />
+            <Head title={t('Integrations')} />
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
                     <h2 className="text-base font-medium">
-                        {t('orgSettings.integrations.title')}
+                        {t('Integrations')}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        {t('orgSettings.integrations.description')}
+                        {t('Connect the tools your team works in.')}
                     </p>
                 </div>
 

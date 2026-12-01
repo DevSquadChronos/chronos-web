@@ -11,28 +11,32 @@ type Props = {
 
 const messages: Record<number, { titleKey: string; descriptionKey: string }> = {
     403: {
-        titleKey: 'errors.forbidden.title',
-        descriptionKey: 'errors.forbidden.description',
+        titleKey: 'Access denied',
+        descriptionKey: "You don't have permission to view this page.",
     },
     404: {
-        titleKey: 'errors.notFound.title',
-        descriptionKey: 'errors.notFound.description',
+        titleKey: 'Page not found',
+        descriptionKey:
+            'The page you are looking for does not exist or has been moved.',
     },
     419: {
-        titleKey: 'errors.sessionExpired.title',
-        descriptionKey: 'errors.sessionExpired.description',
+        titleKey: 'Session expired',
+        descriptionKey:
+            'Your session has expired. Reload the page and try again.',
     },
     429: {
-        titleKey: 'errors.tooManyRequests.title',
-        descriptionKey: 'errors.tooManyRequests.description',
+        titleKey: 'Too many requests',
+        descriptionKey: 'Slow down a little and try again in a moment.',
     },
     500: {
-        titleKey: 'errors.serverError.title',
-        descriptionKey: 'errors.serverError.description',
+        titleKey: 'Something went wrong',
+        descriptionKey:
+            'An unexpected error occurred on our side. Please try again shortly.',
     },
     503: {
-        titleKey: 'errors.maintenance.title',
-        descriptionKey: 'errors.maintenance.description',
+        titleKey: 'Back soon',
+        descriptionKey:
+            'Chronos is undergoing maintenance. Please try again in a few minutes.',
     },
 };
 
@@ -80,11 +84,11 @@ export default function ErrorPage({ status }: Props) {
                                 size="lg"
                                 onClick={() => globalThis.history.back()}
                             >
-                                {t('errors.goBack')}
+                                {t('Go back')}
                             </Button>
                         )}
                         <Button asChild size="lg">
-                            <a href={home().url}>{t('errors.goHome')}</a>
+                            <a href={home().url}>{t('Go to Home')}</a>
                         </Button>
                     </div>
                 </div>

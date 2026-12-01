@@ -30,18 +30,21 @@ export default function CancelInvitationDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('members.dialogs.cancelInvitation.title')}
+                        {t('Cancel invitation?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('members.dialogs.cancelInvitation.description', {
-                            email,
-                        })}
+                        {t(
+                            'This cancels the invitation sent to {{email}}. Their invite link will stop working.',
+                            {
+                                email,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
                     <AlertDialogAction variant="danger" onClick={onConfirm}>
-                        {t('members.rowActions.cancelInvitation')}
+                        {t('Cancel invitation')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

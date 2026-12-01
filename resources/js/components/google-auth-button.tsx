@@ -14,7 +14,7 @@ export default function GoogleAuthButton({ intent }: Props) {
         <Button variant="outline-neutral" size="lg" display="block" asChild>
             <a href={redirect.url({ query: { intent } })}>
                 <GoogleIcon className="size-[18px]" />
-                {t('auth.google.continue')}
+                {t('Continue with Google')}
             </a>
         </Button>
     );

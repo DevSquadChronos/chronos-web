@@ -100,6 +100,16 @@ export default function ActiveMembersTable({
 
     const columnCount = showingDeactivated ? 6 : 5;
 
+    let emptyMessage: string;
+
+    if (showingAll) {
+        emptyMessage = t('No members match these filters.');
+    } else if (showingDeactivated) {
+        emptyMessage = t('No deactivated members match these filters.');
+    } else {
+        emptyMessage = t('No active members match these filters.');
+    }
+
     return (
         <>
             <Table
@@ -109,16 +119,16 @@ export default function ActiveMembersTable({
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead>{t('common.name')}</TableHead>
-                        <TableHead>{t('common.email')}</TableHead>
-                        <TableHead>{t('common.role')}</TableHead>
+                        <TableHead>{t('Name')}</TableHead>
+                        <TableHead>{t('Email')}</TableHead>
+                        <TableHead>{t('Role')}</TableHead>
                         <SortableDateHeader
                             direction={membersFilters.sort}
                             onToggle={toggleSort}
                         />
                         {showingDeactivated && (
                             <TableHead>
-                                {t('members.status.deactivated')}
+                                {t('Deactivated', { context: 'status' })}
                             </TableHead>
                         )}
                         <TableHead className="w-9" />
@@ -127,11 +137,7 @@ export default function ActiveMembersTable({
                 <TableBody>
                     {members.data.length === 0 ? (
                         <TableEmpty colSpan={columnCount}>
-                            {showingAll
-                                ? t('members.table.emptyMembers')
-                                : showingDeactivated
-                                  ? t('members.table.emptyDeactivatedMembers')
-                                  : t('members.table.emptyActiveMembers')}
+                            {emptyMessage}
                         </TableEmpty>
                     ) : (
                         members.data.map((member) => (
@@ -158,9 +164,9 @@ export default function ActiveMembersTable({
                                         )}
                                         {member.deactivatedAt && (
                                             <Badge variant="neutral">
-                                                {t(
-                                                    'members.status.deactivated',
-                                                )}
+                                                {t('Deactivated', {
+                                                    context: 'status',
+                                                })}
                                             </Badge>
                                         )}
                                     </div>
@@ -204,7 +210,7 @@ export default function ActiveMembersTable({
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
                                                     {t(
-                                                        'members.rowActions.openFor',
+                                                        'Open actions for {{name}}',
                                                         {
                                                             name: member.name,
                                                         },
@@ -229,7 +235,7 @@ export default function ActiveMembersTable({
                                                             >
                                                                 <ShieldCheck />
                                                                 {t(
-                                                                    'members.rowActions.manageRolePermissions',
+                                                                    'Manage role & permissions',
                                                                 )}
                                                             </Link>
                                                         </DropdownMenuItem>
@@ -245,7 +251,7 @@ export default function ActiveMembersTable({
                                                             >
                                                                 <UserRoundCheck />
                                                                 {t(
-                                                                    'members.rowActions.reactivate',
+                                                                    'Reactivate member',
                                                                 )}
                                                             </DropdownMenuItem>
                                                         ) : (
@@ -259,7 +265,7 @@ export default function ActiveMembersTable({
                                                             >
                                                                 <UserRoundX />
                                                                 {t(
-                                                                    'members.rowActions.deactivate',
+                                                                    'Deactivate member',
                                                                 )}
                                                             </DropdownMenuItem>
                                                         ))}

@@ -16,7 +16,7 @@ export default function ScreenshotsValue() {
     return (
         <StatValue
             value={number(screenshots.count)}
-            caption={t('dashboard.admin.capturedThisPeriod')}
+            caption={t('Captured this period')}
         />
     );
 }

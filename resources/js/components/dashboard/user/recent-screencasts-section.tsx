@@ -38,7 +38,7 @@ export default function RecentScreencastsSection({
             <SectionEmptyState
                 icon={Camera}
                 tone="no-results"
-                title={t('dashboard.screencasts.none')}
+                title={t('No screencasts in this period')}
             />
         );
     }
@@ -68,7 +68,7 @@ export default function RecentScreencastsSection({
                             },
                         )}
                         thumbnailUrl={capture.thumbnailUrl}
-                        alt={t('dashboard.screencasts.altAt', { time })}
+                        alt={t('Screencast at {{time}}', { time })}
                     >
                         <span className="text-sm font-medium text-muted-foreground tabular-nums">
                             {time}

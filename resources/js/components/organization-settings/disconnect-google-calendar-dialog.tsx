@@ -39,14 +39,16 @@ export default function DisconnectGoogleCalendarDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('orgSettings.googleCalendar.disconnectTitle')}
+                        {t('Disconnect Google Calendar?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('orgSettings.googleCalendar.disconnectDescription')}
+                        {t(
+                            'Your calendar events will no longer appear in the time tracker. Time you already tracked stays.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -56,7 +58,7 @@ export default function DisconnectGoogleCalendarDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('misc.disconnect')}{' '}
+                        {t('Disconnect')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

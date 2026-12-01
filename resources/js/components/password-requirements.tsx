@@ -22,7 +22,7 @@ function buildRequirements(
 ): Requirement[] {
     const requirements: Requirement[] = [
         {
-            labelKey: 'auth.requirements.minLength',
+            labelKey: 'At least {{min}} characters',
             labelValues: { min: policy.min },
             met: password.length >= policy.min,
         },
@@ -30,28 +30,28 @@ function buildRequirements(
 
     if (policy.letters) {
         requirements.push({
-            labelKey: 'auth.requirements.letter',
+            labelKey: 'Contains a letter',
             met: /[a-zA-Z]/.test(password),
         });
     }
 
     if (policy.mixedCase) {
         requirements.push({
-            labelKey: 'auth.requirements.mixedCase',
+            labelKey: 'Contains upper and lowercase letters',
             met: /[a-z]/.test(password) && /[A-Z]/.test(password),
         });
     }
 
     if (policy.numbers) {
         requirements.push({
-            labelKey: 'auth.requirements.number',
-            met: /[0-9]/.test(password),
+            labelKey: 'Contains a number',
+            met: /\d/.test(password),
         });
     }
 
     if (policy.symbols) {
         requirements.push({
-            labelKey: 'auth.requirements.symbol',
+            labelKey: 'Contains a symbol',
             met: /[^a-zA-Z0-9]/.test(password),
         });
     }

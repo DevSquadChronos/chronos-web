@@ -16,13 +16,13 @@ function Cards({ overview, caption }: Props) {
     const { t } = useTranslation();
     const { locale, number } = useFormat();
     const totals = overview?.totals;
-    const loading = t('common.loading');
+    const loading = t('Loading…');
 
     return (
         <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-5">
             <MetricCard
                 isFeatured
-                label={t('reports.overview.cards.tracked')}
+                label={t('Tracked')}
                 icon={Clock}
                 value={
                     totals
@@ -32,7 +32,7 @@ function Cards({ overview, caption }: Props) {
                 meta={totals ? caption : loading}
             />
             <MetricCard
-                label={t('reports.overview.cards.activity')}
+                label={t('Activity')}
                 icon={Activity}
                 value={
                     totals?.activityPercent == null
@@ -41,7 +41,7 @@ function Cards({ overview, caption }: Props) {
                 }
                 meta={
                     totals
-                        ? t('reports.overview.cards.idleMeta', {
+                        ? t('Idle {{percent}} of tracked time', {
                               percent: formatPercentage(
                                   totals.idlePercent,
                                   locale,
@@ -51,7 +51,7 @@ function Cards({ overview, caption }: Props) {
                 }
             />
             <MetricCard
-                label={t('reports.overview.cards.meetingTime')}
+                label={t('Meeting time')}
                 icon={Video}
                 value={
                     totals
@@ -60,7 +60,7 @@ function Cards({ overview, caption }: Props) {
                 }
                 meta={
                     totals
-                        ? t('reports.overview.cards.meetingMeta', {
+                        ? t('{{percent}} of tracked time', {
                               percent: formatPercentage(
                                   totals.meetingPercent,
                                   locale,
@@ -70,7 +70,7 @@ function Cards({ overview, caption }: Props) {
                 }
             />
             <MetricCard
-                label={t('reports.overview.cards.manualTime')}
+                label={t('Manual time')}
                 icon={PenLine}
                 value={
                     totals
@@ -79,7 +79,7 @@ function Cards({ overview, caption }: Props) {
                 }
                 meta={
                     totals
-                        ? t('reports.overview.cards.manualMeta', {
+                        ? t('{{time}} added by hand', {
                               time: formatHoursMinutes(
                                   totals.manualSeconds,
                                   locale,
@@ -89,14 +89,14 @@ function Cards({ overview, caption }: Props) {
                 }
             />
             <MetricCard
-                label={t('reports.overview.cards.offExpected')}
+                label={t('Off expected hours')}
                 icon={TriangleAlert}
                 value={
                     totals ? number(totals.belowCount + totals.aboveCount) : '—'
                 }
                 meta={
                     totals
-                        ? t('reports.overview.cards.offExpectedMeta', {
+                        ? t('{{below}} below · {{above}} above expected', {
                               below: number(totals.belowCount),
                               above: number(totals.aboveCount),
                           })

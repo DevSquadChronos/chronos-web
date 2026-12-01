@@ -59,10 +59,12 @@ export default function DeleteUser({ hasPassword }: Props) {
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
                 <p className="text-sm font-medium">
-                    {t('settings.deleteAccount.title')}
+                    {t('Delete your account')}
                 </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {t('settings.deleteAccount.description')}
+                    {t(
+                        "Permanently deletes your account, profile information, and access to every organization you belong to. This can't be undone.",
+                    )}
                 </p>
             </div>
 
@@ -70,22 +72,22 @@ export default function DeleteUser({ hasPassword }: Props) {
                 <AlertDialogTrigger asChild>
                     <Button variant="danger" data-test="delete-user-button">
                         <Trash2 />
-                        {t('settings.deleteAccount.button')}
+                        {t('Delete account')}
                     </Button>
                 </AlertDialogTrigger>
 
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            {t('settings.deleteAccount.confirmTitle')}
+                            {t('Are you sure you want to delete your account?')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {hasPassword
                                 ? t(
-                                      'settings.deleteAccount.confirmWithPassword',
+                                      'Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
                                   )
                                 : t(
-                                      'settings.deleteAccount.confirmWithoutPassword',
+                                      'Once your account is deleted, all of its resources and data will also be permanently deleted.',
                                   )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -93,7 +95,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                     {hasPassword && (
                         <div className="grid gap-2">
                             <Label htmlFor="password" className="sr-only">
-                                {t('settings.deleteAccount.password')}{' '}
+                                {t('Password')}{' '}
                             </Label>
                             <PasswordInput
                                 id="password"
@@ -103,9 +105,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                                 onChange={(event) =>
                                     setData('password', event.target.value)
                                 }
-                                placeholder={t(
-                                    'settings.deleteAccount.password',
-                                )}
+                                placeholder={t('Password')}
                                 autoComplete="current-password"
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
@@ -119,9 +119,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                     )}
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>
-                            {t('common.cancel')}
-                        </AlertDialogCancel>
+                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             disabled={processing}
@@ -132,7 +130,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                             }}
                         >
                             {processing && <Spinner />}
-                            {t('settings.deleteAccount.button')}
+                            {t('Delete account')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -47,6 +47,8 @@ test('the page carries the header context, team options and an export link, with
 });
 
 test('the time widgets load together and measure the current period once', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+
     $owner = User::factory()->withOrganization()->create();
     activeMemberOf($owner->currentOrganization);
 

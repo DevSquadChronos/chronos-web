@@ -32,7 +32,7 @@ export function Navbar() {
                 className="flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             >
                 <MenuIcon strokeWidth={1.5} className="size-5" />
-                <span className="sr-only">{t('nav.openMenu')}</span>
+                <span className="sr-only">{t('Open menu')}</span>
             </button>
 
             <DropdownMenu>
@@ -43,7 +43,7 @@ export function Navbar() {
                     >
                         <UserAvatar user={auth.user} />
                         <span className="sr-only">
-                            {t('nav.openAccountMenu')}
+                            {t('Open account menu')}
                         </span>
                     </button>
                 </DropdownMenuTrigger>
@@ -69,13 +69,13 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                         <Link href={edit()}>
                             <SettingsIcon />
-                            {t('nav.accountSettings')}
+                            {t('Account settings')}
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
                         <LogOutIcon />
-                        {t('nav.logOut')}
+                        {t('Log out')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

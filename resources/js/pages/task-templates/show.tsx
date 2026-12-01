@@ -44,7 +44,7 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    {t('taskTemplates.backToTemplates')}
+                    {t('Back to task templates')}
                 </Link>
             )}
 
@@ -55,8 +55,7 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                     <>
                         <TruncatedText
                             text={
-                                taskTemplate.description ??
-                                t('taskTemplates.noDescription')
+                                taskTemplate.description ?? t('No description.')
                             }
                             className="line-clamp-2 wrap-anywhere"
                         />
@@ -77,16 +76,14 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                         onClick={() => setEditOpen(true)}
                     >
                         <Pencil />
-                        {t('common.edit')}
+                        {t('Edit')}
                     </Button>
                 }
             />
 
             <Card className="max-h-[32rem] gap-4">
                 <CardHeader className="flex shrink-0 items-center gap-2">
-                    <CardTitle className="text-lg">
-                        {t('taskTemplates.sections.tasks')}
-                    </CardTitle>
+                    <CardTitle className="text-lg">{t('Tasks')}</CardTitle>
                 </CardHeader>
 
                 <CardContent className="min-h-0 flex-1 overflow-y-auto px-4">

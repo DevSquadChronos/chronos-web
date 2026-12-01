@@ -37,14 +37,14 @@ type SortKey =
 const ROWS_PER_PAGE = 10;
 
 const COLUMNS: readonly { key: SortKey; labelKey: string }[] = [
-    { key: 'name', labelKey: 'common.name' },
-    { key: 'tracked', labelKey: 'dashboard.compare.tracked' },
-    { key: 'productive', labelKey: 'dashboard.compare.productive' },
-    { key: 'idle', labelKey: 'dashboard.compare.idle' },
-    { key: 'meetings', labelKey: 'dashboard.compare.meetings' },
-    { key: 'manual', labelKey: 'dashboard.compare.manualMobile' },
-    { key: 'unproductive', labelKey: 'dashboard.compare.unproductive' },
-    { key: 'daysAbsent', labelKey: 'dashboard.compare.daysAbsentColumn' },
+    { key: 'name', labelKey: 'Name' },
+    { key: 'tracked', labelKey: 'Tracked' },
+    { key: 'productive', labelKey: 'Productive' },
+    { key: 'idle', labelKey: 'Idle' },
+    { key: 'meetings', labelKey: 'Meetings' },
+    { key: 'manual', labelKey: 'Manual & mobile' },
+    { key: 'unproductive', labelKey: 'Unproductive' },
+    { key: 'daysAbsent', labelKey: 'Days absent' },
 ];
 
 const FRAME_CLASSES =
@@ -204,7 +204,7 @@ function MetricCells({
             <div role="cell" className="text-right">
                 {!isTotal && daysAbsent > 0 ? (
                     <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
-                        {t('dashboard.compare.daysAbsent', {
+                        {t('{{count}} days', {
                             count: daysAbsent,
                         })}
                     </span>
@@ -245,9 +245,7 @@ function PersonCell({
             <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-foreground">{row.name}</span>
                 <span className="truncate text-xs/4 font-medium text-muted-foreground">
-                    {row.isWorkingNow
-                        ? t('dashboard.compare.working')
-                        : t('dashboard.compare.offline')}
+                    {row.isWorkingNow ? t('Working') : t('Offline')}
                 </span>
             </span>
         </div>
@@ -261,10 +259,12 @@ function ComparePeopleHeading({ children }: { readonly children?: ReactNode }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-base/6 font-bold text-foreground">
-                    {t('dashboard.compare.title')}
+                    {t('Compare people')}
                 </h2>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {t('dashboard.compare.description')}
+                    {t(
+                        "Select a column to rank by it. Percentages are of each person's tracked time.",
+                    )}
                 </p>
             </div>
             {children}
@@ -288,7 +288,7 @@ function LiveBadge({
                 <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-75 motion-reduce:animate-none" />
                 <span className="relative size-1.5 rounded-full bg-current" />
             </span>
-            {t('dashboard.compare.liveNow', {
+            {t('{{working}} of {{total}} working now', {
                 working: number(workingNow),
                 total: number(total),
             })}
@@ -364,7 +364,7 @@ export default function ComparePeopleSection() {
                 <div className="overflow-x-auto">
                     <div
                         role="table"
-                        aria-label={t('dashboard.compare.title')}
+                        aria-label={t('Compare people')}
                         className="min-w-[1080px]"
                     >
                         <div role="rowgroup">
@@ -453,7 +453,7 @@ export default function ComparePeopleSection() {
                                         )}
                                     >
                                         <div role="cell" className="truncate">
-                                            {t('dashboard.compare.total', {
+                                            {t('Total · {{count}} people', {
                                                 count: rows.length,
                                             })}
                                         </div>
@@ -470,8 +470,8 @@ export default function ComparePeopleSection() {
                         icon={Users}
                         tone="no-results"
                         framed={false}
-                        title={t('dashboard.compare.noMatchTitle')}
-                        body={t('dashboard.compare.noMatchBody')}
+                        title={t('Nothing matches these filters')}
+                        body={t('Try a wider date range or clear the filters.')}
                     />
                 ) : null}
 
@@ -479,8 +479,10 @@ export default function ComparePeopleSection() {
                     <SectionEmptyState
                         icon={Users}
                         framed={false}
-                        title={t('dashboard.compare.noTrackedTitle')}
-                        body={t('dashboard.compare.noTrackedBody')}
+                        title={t('No time tracked')}
+                        body={t(
+                            'Rows fill in once the selected people track time in the period.',
+                        )}
                     />
                 ) : null}
 

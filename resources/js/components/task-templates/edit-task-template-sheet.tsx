@@ -140,16 +140,18 @@ export default function EditTaskTemplateSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>{t('taskTemplates.edit.title')}</SheetTitle>
+                    <SheetTitle>{t('Edit task template')}</SheetTitle>
                     <SheetDescription>
-                        {t('taskTemplates.edit.description')}
+                        {t(
+                            'Changes only apply to future use of this template.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
                 <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-template-name">
-                            {t('taskTemplates.form.name')}
+                            {t('Template name')}
                         </Label>
                         <Input
                             id="edit-task-template-name"
@@ -167,9 +169,7 @@ export default function EditTaskTemplateSheet({
                             }}
                             onBlur={() => {
                                 if (!name.trim()) {
-                                    setNameError(
-                                        t('taskTemplates.form.nameRequired'),
-                                    );
+                                    setNameError(t('Name is required.'));
                                 }
                             }}
                             aria-invalid={Boolean(nameError ?? errors.name)}
@@ -179,9 +179,9 @@ export default function EditTaskTemplateSheet({
 
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-template-description">
-                            {t('taskTemplates.form.description')}
+                            {t('Description')}
                             <span className="font-normal text-muted-foreground">
-                                {t('taskTemplates.form.optional')}
+                                {t('Optional')}
                             </span>
                         </Label>
                         <Textarea
@@ -199,7 +199,7 @@ export default function EditTaskTemplateSheet({
                     </div>
 
                     <div className="border-t pt-3">
-                        <Label>{t('taskTemplates.sections.tasks')}</Label>
+                        <Label>{t('Tasks')}</Label>
                     </div>
 
                     <div className="grid gap-3">
@@ -220,9 +220,7 @@ export default function EditTaskTemplateSheet({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder={t(
-                                            'taskTemplates.form.taskTitlePlaceholder',
-                                        )}
+                                        placeholder={t('Task title')}
                                         aria-invalid={Boolean(
                                             errors[`tasks.${index}.title`],
                                         )}
@@ -237,7 +235,7 @@ export default function EditTaskTemplateSheet({
                                     >
                                         <X />
                                         <span className="sr-only">
-                                            {t('taskTemplates.form.removeTask')}
+                                            {t('Remove task')}
                                         </span>
                                     </Button>
                                 </div>
@@ -254,7 +252,7 @@ export default function EditTaskTemplateSheet({
                                     }
                                     className="h-18 resize-none"
                                     placeholder={t(
-                                        'taskTemplates.form.taskDescriptionPlaceholder',
+                                        'Task description (optional)',
                                     )}
                                 />
                                 <InputError
@@ -275,7 +273,7 @@ export default function EditTaskTemplateSheet({
                             onClick={addTask}
                         >
                             <Plus />
-                            {t('taskTemplates.form.addTask')}
+                            {t('Add task')}
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
@@ -288,7 +286,7 @@ export default function EditTaskTemplateSheet({
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
-                        {t('common.cancel')}
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -296,7 +294,7 @@ export default function EditTaskTemplateSheet({
                         onClick={submit}
                     >
                         {processing && <Spinner />}
-                        {t('taskTemplates.form.saveChanges')}
+                        {t('Save changes')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

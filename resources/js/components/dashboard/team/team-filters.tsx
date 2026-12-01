@@ -46,12 +46,12 @@ export default function TeamFilters({
                 onChange={onPeopleChange}
             />
             <MultiCombobox
-                label={t('dashboard.filters.project')}
-                allLabel={t('dashboard.filters.allProjects')}
+                label={t('Project')}
+                allLabel={t('All projects')}
                 value={filters.projects}
                 groups={[
                     {
-                        heading: t('dashboard.filters.projects'),
+                        heading: t('Projects'),
                         options: [...projectOptions],
                     },
                 ]}
@@ -60,12 +60,12 @@ export default function TeamFilters({
                 className={PICKER_CLASSES}
             />
             <MultiCombobox
-                label={t('dashboard.filters.role')}
-                allLabel={t('dashboard.filters.allRoles')}
+                label={t('Role')}
+                allLabel={t('All roles')}
                 value={filters.roles}
                 groups={[
                     {
-                        heading: t('dashboard.filters.roles'),
+                        heading: t('Roles'),
                         options: [...roleOptions],
                     },
                 ]}
@@ -75,7 +75,7 @@ export default function TeamFilters({
             />
             {hasFilters ? (
                 <Button variant="ghost" size="sm" onClick={onClear}>
-                    {t('dashboard.filters.clear')}
+                    {t('Clear filters')}
                 </Button>
             ) : null}
         </>

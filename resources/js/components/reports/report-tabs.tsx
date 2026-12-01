@@ -55,7 +55,7 @@ export default function ReportTabs({ tabs, value, onChange, children }: Props) {
                     ref={listRef}
                     onScroll={updateScrollHint}
                     variant="line"
-                    aria-label={t('reports.tabs.ariaLabel')}
+                    aria-label={t('Report tabs')}
                     className={cn(
                         '-mb-px h-9! w-full [scrollbar-width:none] gap-6 rounded-none p-0 [&::-webkit-scrollbar]:hidden',
                         hasMoreToScroll &&

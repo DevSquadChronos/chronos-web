@@ -128,39 +128,44 @@ export default function EditTime({
     ).length;
 
     const intervalsSubtitle = [
-        t('time.edit.intervalsCount', { count: timeline.length }),
+        t('{{count}} intervals', { count: timeline.length }),
         ...(adjustedCount > 0
-            ? [t('time.edit.adjustedCount', { count: adjustedCount })]
+            ? [t('{{count}} adjusted', { count: adjustedCount })]
             : []),
-        ...(timeFormat === '24h' ? [t('time.edit.times24h')] : []),
+        ...(timeFormat === '24h' ? [t('times in 24h')] : []),
     ].join(' · ');
 
     return (
         <>
-            <Head title={t('time.edit.title')} />
+            <Head title={t('Edit time')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title={t('time.edit.title')}
+                    title={t('Edit time')}
                     description={
                         !viewingSelf && selectedMember !== undefined
-                            ? t('time.edit.viewingMember', {
-                                  name: selectedMember.name,
-                              })
-                            : t('time.edit.description')
+                            ? t(
+                                  "Viewing {{name}}'s day. Edited rows are marked as adjusted.",
+                                  {
+                                      name: selectedMember.name,
+                                  },
+                              )
+                            : t(
+                                  'Review the day, then fix or add intervals. Edited rows are marked as adjusted.',
+                              )
                     }
                 />
 
                 <div
                     role="toolbar"
-                    aria-label={t('time.edit.dayControls')}
+                    aria-label={t('Day controls')}
                     className="flex flex-wrap items-center gap-3"
                 >
                     <div className="flex min-w-0 flex-wrap items-center gap-3">
                         <button
                             type="button"
                             onClick={() => goToDay(shiftDate(date, -1))}
-                            aria-label={t('time.edit.previousDay')}
+                            aria-label={t('Previous day')}
                             className={STEPPER_BUTTON_CLASSES}
                         >
                             <ChevronLeftIcon className="size-4" />
@@ -176,7 +181,7 @@ export default function EditTime({
                             type="button"
                             onClick={() => goToDay(shiftDate(date, 1))}
                             disabled={isToday}
-                            aria-label={t('time.edit.nextDay')}
+                            aria-label={t('Next day')}
                             className={STEPPER_BUTTON_CLASSES}
                         >
                             <ChevronRightIcon className="size-4" />
@@ -229,7 +234,7 @@ export default function EditTime({
                             id="intervals-heading"
                             className="mb-0.5 text-xl/tight font-extrabold tracking-[-0.02em] text-foreground"
                         >
-                            {t('time.edit.intervals')}
+                            {t('Intervals')}
                         </h2>
                         <p className="text-sm text-body">{intervalsSubtitle}</p>
                     </div>
@@ -251,7 +256,9 @@ export default function EditTime({
                         readOnlyReason={
                             readOnlyReason === null
                                 ? null
-                                : t('time.edit.readOnlyDeactivated')
+                                : t(
+                                      'This member has been deactivated. Their time can only be reviewed.',
+                                  )
                         }
                         memberId={viewingSelf ? null : selectedMemberId}
                     />
@@ -266,10 +273,10 @@ export default function EditTime({
 EditTime.layout = { scene: true };
 
 const SHORTCUTS = [
-    { keys: '↑ ↓', labelKey: 'time.shortcuts.move' },
-    { keys: 'E', labelKey: 'time.shortcuts.edit' },
-    { keys: 'Enter', labelKey: 'time.shortcuts.save' },
-    { keys: 'Esc', labelKey: 'time.shortcuts.discard' },
+    { keys: '↑ ↓', labelKey: 'Move between entries' },
+    { keys: 'E', labelKey: 'Edit the focused entry' },
+    { keys: 'Enter', labelKey: 'Save the entry being edited' },
+    { keys: 'Esc', labelKey: 'Discard the edit' },
 ] as const;
 
 function ShortcutLegend() {
@@ -277,9 +284,7 @@ function ShortcutLegend() {
 
     return (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-muted-foreground">
-            <span className="font-semibold">
-                {t('time.shortcuts.keyboard')}
-            </span>
+            <span className="font-semibold">{t('Keyboard')}</span>
             {SHORTCUTS.map((shortcut) => (
                 <span key={shortcut.keys} className="flex items-center gap-1.5">
                     <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">

@@ -37,12 +37,14 @@ export default function ManualTaskTab({
                 <>
                     <SheetBody>
                         <p className="text-sm text-muted-foreground">
-                            {t('projects.manualTask.intro')}
+                            {t(
+                                'Describe the work your team will track time against.',
+                            )}
                         </p>
 
                         <div className="grid gap-2">
                             <Label htmlFor="create-task-title">
-                                {t('projects.form.title')}
+                                {t('Title')}
                             </Label>
                             <Input
                                 id="create-task-title"
@@ -51,9 +53,7 @@ export default function ManualTaskTab({
                                 required
                                 autoFocus
                                 name="title"
-                                placeholder={t(
-                                    'projects.manualTask.titlePlaceholder',
-                                )}
+                                placeholder={t('Design the landing page')}
                                 aria-invalid={Boolean(errors.title)}
                             />
                             <InputError message={errors.title} />
@@ -61,9 +61,9 @@ export default function ManualTaskTab({
 
                         <div className="grid gap-2">
                             <Label htmlFor="create-task-description">
-                                {t('projects.form.description')}
+                                {t('Description')}
                                 <span className="font-normal text-muted-foreground">
-                                    {t('projects.form.optional')}
+                                    {t('Optional')}
                                 </span>
                             </Label>
                             <Textarea
@@ -71,9 +71,7 @@ export default function ManualTaskTab({
                                 maxLength={1000}
                                 name="description"
                                 rows={3}
-                                placeholder={t(
-                                    'projects.manualTask.descriptionPlaceholder',
-                                )}
+                                placeholder={t('What needs to be done?')}
                                 className="h-24 resize-none"
                                 aria-invalid={Boolean(errors.description)}
                             />
@@ -87,11 +85,11 @@ export default function ManualTaskTab({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            {t('common.cancel')}
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit">
                             {processing && <Spinner />}
-                            {t('projects.addTask')}
+                            {t('Add task')}
                         </Button>
                     </SheetFooter>
                 </>

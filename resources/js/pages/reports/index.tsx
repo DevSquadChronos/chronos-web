@@ -72,17 +72,19 @@ export default function Reports() {
 
     return (
         <>
-            <Head title={t('reports.title')} />
+            <Head title={t('Reports')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title={t('reports.title')}
-                    description={t('reports.description')}
+                    title={t('Reports')}
+                    description={t(
+                        'Hours, activity and corrections for the people you manage',
+                    )}
                 />
 
                 <div
                     role="toolbar"
-                    aria-label={t('reports.filters.toolbar')}
+                    aria-label={t('Report filters')}
                     className={cn(
                         'flex flex-wrap items-center justify-between gap-3',
                         showsDateRange ? null : 'justify-end',

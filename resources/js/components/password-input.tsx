@@ -20,9 +20,7 @@ export default function PasswordInput({
     const { t } = useTranslation();
     const [showPassword, setShowPassword] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
-    const toggleLabel = showPassword
-        ? t('auth.passwordToggle.hide')
-        : t('auth.passwordToggle.show');
+    const toggleLabel = showPassword ? t('Hide password') : t('Show password');
 
     useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 

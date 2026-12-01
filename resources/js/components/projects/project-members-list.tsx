@@ -20,7 +20,7 @@ export default function ProjectMembersList({
     if (members.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                {t('projects.members.empty')}
+                {t('No members yet.')}
             </p>
         );
     }
@@ -54,7 +54,7 @@ export default function ProjectMembersList({
                                 >
                                     <Trash2 className="text-slate-400" />
                                     <span className="sr-only">
-                                        {t('projects.members.removeLabel', {
+                                        {t('Remove {{name}}', {
                                             name: member.name,
                                         })}
                                     </span>

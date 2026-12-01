@@ -64,16 +64,19 @@ export default function UsbVolumeFilesSheet({
                     <SheetHeader className="p-6">
                         <SheetTitle>{event.label}</SheetTitle>
                         <SheetDescription>
-                            {t('members.usbFiles.description', {
-                                date: formatOccurredAt(
-                                    event.occurredAt,
-                                    locale,
-                                ),
-                            })}
+                            {t(
+                                'Files on the device when it was connected on {{date}}.',
+                                {
+                                    date: formatOccurredAt(
+                                        event.occurredAt,
+                                        locale,
+                                    ),
+                                },
+                            )}
                         </SheetDescription>
                         <div className="flex flex-wrap items-center gap-2 pt-1 text-sm text-muted-foreground">
                             <span>
-                                {t('members.usbFiles.received', {
+                                {t('{{received}} of {{total}} items received', {
                                     count: event.fileSnapshotTotal ?? 0,
                                     received: number(event.filesReceived),
                                     total: number(event.fileSnapshotTotal ?? 0),
@@ -81,7 +84,7 @@ export default function UsbVolumeFilesSheet({
                             </span>
                             {event.fileSnapshotTruncated && (
                                 <Badge variant="amber">
-                                    {t('members.usbFiles.truncated', {
+                                    {t('Truncated at {{limit}} items', {
                                         limit: number(10000),
                                     })}
                                 </Badge>
@@ -92,7 +95,7 @@ export default function UsbVolumeFilesSheet({
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
                     <Input
-                        placeholder={t('members.usbFiles.searchPlaceholder')}
+                        placeholder={t('Search by file or folder name')}
                         value={search}
                         onChange={(changeEvent) =>
                             setSearch(changeEvent.target.value)
@@ -103,8 +106,10 @@ export default function UsbVolumeFilesSheet({
                         {!files || files.data.length === 0 ? (
                             <p className="py-4 text-center text-sm text-muted-foreground">
                                 {search
-                                    ? t('members.usbFiles.noMatches')
-                                    : t('members.usbFiles.noFiles')}
+                                    ? t('No files match this search.')
+                                    : t(
+                                          'No files were received for this device.',
+                                      )}
                             </p>
                         ) : (
                             <InfiniteScroll

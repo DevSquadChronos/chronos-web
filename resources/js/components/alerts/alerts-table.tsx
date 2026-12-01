@@ -38,7 +38,7 @@ export default function AlertsTable({
             aria-busy={body === undefined ? undefined : true}
             footer={body === undefined ? footer : undefined}
         >
-            <caption className="sr-only">{t('alerts.labels.alerts')}</caption>
+            <caption className="sr-only">{t('Alerts')}</caption>
             <colgroup>
                 <col className="w-[31%]" />
                 <col className="w-[240px]" />
@@ -49,13 +49,15 @@ export default function AlertsTable({
             </colgroup>
             <TableHeader>
                 <TableRow>
-                    <TableHead>{t('alerts.labels.alert')}</TableHead>
-                    <TableHead>{t('alerts.labels.type')}</TableHead>
-                    <TableHead>{t('alerts.labels.appliesTo')}</TableHead>
-                    <TableHead>{t('alerts.labels.notifies')}</TableHead>
-                    <TableHead>{t('alerts.labels.active')}</TableHead>
+                    <TableHead>{t('Alert')}</TableHead>
+                    <TableHead>{t('Type')}</TableHead>
+                    <TableHead>{t('Applies to')}</TableHead>
+                    <TableHead>{t('Notifies')}</TableHead>
                     <TableHead>
-                        <span className="sr-only">{t('common.actions')}</span>
+                        {t('Active', { context: 'alertColumn' })}
+                    </TableHead>
+                    <TableHead>
+                        <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>

@@ -75,10 +75,10 @@ function MemberRow({
                     <p className="text-[13px]/[18px] text-muted-foreground">
                         {member.role} ·{' '}
                         {member.expectedWeeklyHours === null
-                            ? t('orgSettings.workHours.workspaceDefault', {
+                            ? t('Workspace default ({{hours}}h)', {
                                   hours: number(workspaceDefault),
                               })
-                            : t('orgSettings.workHours.hoursPerWeek', {
+                            : t('{{hours}}h a week', {
                                   hours: number(member.expectedWeeklyHours),
                               })}
                     </p>
@@ -98,7 +98,7 @@ function MemberRow({
                                 htmlFor={`hours-${member.userId}`}
                                 className="sr-only"
                             >
-                                {t('orgSettings.workHours.memberHoursLabel', {
+                                {t('Expected hours a week for {{name}}', {
                                     name: member.name,
                                 })}
                             </Label>
@@ -118,7 +118,7 @@ function MemberRow({
                             variant="outline"
                             disabled={processing}
                         >
-                            {t('common.save')}{' '}
+                            {t('Save')}{' '}
                         </Button>
                         {member.expectedWeeklyHours === null ? null : (
                             <Button
@@ -134,7 +134,7 @@ function MemberRow({
                                     )
                                 }
                             >
-                                {t('orgSettings.workHours.useDefault')}
+                                {t('Use default')}
                             </Button>
                         )}
                     </>
@@ -159,7 +159,7 @@ export default function WorkHours() {
 
     return (
         <>
-            <Head title={t('orgSettings.workHours.title')} />
+            <Head title={t('Work hours')} />
 
             <div className="flex max-w-3xl flex-col gap-4">
                 <Form
@@ -171,18 +171,16 @@ export default function WorkHours() {
                             <CardContent className="space-y-6">
                                 <Heading
                                     variant="small"
-                                    title={t(
-                                        'orgSettings.workHours.expectedHours',
-                                    )}
+                                    title={t('Expected hours')}
                                     description={t(
-                                        'orgSettings.workHours.expectedHoursDescription',
+                                        'Hours each member is expected to work a week, Monday to Friday. Used for utilization on the Company dashboard.',
                                     )}
                                 />
                                 <div className="flex flex-wrap items-end gap-3">
                                     <div className="grid gap-2">
                                         <Label htmlFor="expected_weekly_hours">
                                             {t(
-                                                'orgSettings.workHours.workspaceDefaultLabel',
+                                                'Workspace default (hours a week)',
                                             )}
                                         </Label>
                                         <HoursInput
@@ -191,7 +189,7 @@ export default function WorkHours() {
                                         />
                                     </div>
                                     <Button disabled={processing}>
-                                        {t('common.save')}
+                                        {t('Save')}
                                     </Button>
                                 </div>
                                 <InputError
@@ -206,9 +204,9 @@ export default function WorkHours() {
                     <CardContent className="space-y-4">
                         <Heading
                             variant="small"
-                            title={t('orgSettings.workHours.perMember')}
+                            title={t('Per member')}
                             description={t(
-                                'orgSettings.workHours.perMemberDescription',
+                                'Override the default for part-time or reduced-hours members.',
                             )}
                         />
                         <ul className="divide-y divide-divider">

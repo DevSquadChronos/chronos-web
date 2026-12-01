@@ -18,7 +18,7 @@ export default function TwoFactorChallenge() {
 
     return (
         <>
-            <Head title={t('auth.twoFactor.title')} />
+            <Head title={t('Two-factor authentication')} />
 
             <Form
                 {...store.form()}
@@ -32,8 +32,8 @@ export default function TwoFactorChallenge() {
                         <div className="flex flex-col gap-2">
                             <Label htmlFor={field} className="font-semibold">
                                 {useRecoveryCode
-                                    ? t('auth.twoFactor.recoveryCode')
-                                    : t('auth.twoFactor.code')}
+                                    ? t('Recovery code')
+                                    : t('Authentication code')}
                             </Label>
                             <Input
                                 ref={inputRef}
@@ -71,9 +71,7 @@ export default function TwoFactorChallenge() {
                             data-test="two-factor-login-button"
                         >
                             {processing && <Spinner />}
-                            {processing
-                                ? t('auth.twoFactor.verifying')
-                                : t('auth.twoFactor.continue')}
+                            {processing ? t('Verifying…') : t('Continue')}
                         </Button>
 
                         <button
@@ -85,15 +83,17 @@ export default function TwoFactorChallenge() {
                             }
                         >
                             {useRecoveryCode
-                                ? t('auth.twoFactor.useAuthenticationCode')
-                                : t('auth.twoFactor.useRecoveryCode')}
+                                ? t('Use an authentication code instead')
+                                : t('Use a recovery code instead')}
                         </button>
 
                         <p
                             className="mt-4 text-center text-[13px] text-muted-foreground"
                             data-test="two-factor-lost-access-help"
                         >
-                            {t('auth.twoFactor.lostAccess')}
+                            {t(
+                                'If you no longer have access to your authenticator app or your recovery codes, please contact our support team and they will assist you.',
+                            )}
                         </p>
                     </>
                 )}
@@ -105,8 +105,9 @@ export default function TwoFactorChallenge() {
 TwoFactorChallenge.layout = {
     component: AuthSplitLayout,
     props: {
-        eyebrowKey: 'auth.twoFactor.title',
-        titleKey: 'auth.twoFactor.challengeTitle',
-        descriptionKey: 'auth.twoFactor.challengeDescription',
+        eyebrowKey: 'Two-factor authentication',
+        titleKey: 'Confirm it is you',
+        descriptionKey:
+            'Enter the code from your authenticator app, or one of your recovery codes.',
     },
 };

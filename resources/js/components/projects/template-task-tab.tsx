@@ -160,8 +160,8 @@ export default function TemplateTaskTab({
     }
 
     const loadErrorKeys = {
-        templates: 'projects.template.loadTemplatesError',
-        tasks: 'projects.template.loadTasksError',
+        templates: 'Could not load task templates. Please try again.',
+        tasks: "Could not load this template's tasks. Please try again.",
     } as const;
     const loadErrorMessage =
         loadError === 'templates' || loadError === 'tasks'
@@ -172,12 +172,14 @@ export default function TemplateTaskTab({
         <div className="flex h-full flex-col">
             <SheetBody>
                 <p className="text-sm text-muted-foreground">
-                    {t('projects.template.intro')}
+                    {t(
+                        'Pick a template to pre-fill tasks for this project. Edit or remove any before creating them.',
+                    )}
                 </p>
 
                 <div className="grid gap-2">
                     <Label htmlFor="apply-template-select">
-                        {t('projects.template.label')}
+                        {t('Template')}
                     </Label>
                     <Select
                         value={selectedTemplateId}
@@ -191,8 +193,8 @@ export default function TemplateTaskTab({
                             <SelectValue
                                 placeholder={
                                     loadingTemplates
-                                        ? t('projects.template.loading')
-                                        : t('projects.template.select')
+                                        ? t('Loading templates…')
+                                        : t('Select a template')
                                 }
                             />
                         </SelectTrigger>
@@ -202,7 +204,7 @@ export default function TemplateTaskTab({
                                     key={template.id}
                                     value={String(template.id)}
                                 >
-                                    {t('projects.template.option', {
+                                    {t('{{name}} ({{count}} tasks)', {
                                         name: template.name,
                                         count: template.taskCount,
                                     })}
@@ -225,7 +227,7 @@ export default function TemplateTaskTab({
                     selectedTemplateId &&
                     taskRows.length === 0 && (
                         <p className="text-sm text-muted-foreground">
-                            {t('projects.template.noTasks')}
+                            {t('This template has no tasks.')}
                         </p>
                     )}
 
@@ -248,9 +250,7 @@ export default function TemplateTaskTab({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder={t(
-                                            'projects.form.taskTitlePlaceholder',
-                                        )}
+                                        placeholder={t('Task title')}
                                         aria-invalid={Boolean(
                                             errors[`tasks.${index}.title`],
                                         )}
@@ -264,7 +264,7 @@ export default function TemplateTaskTab({
                                     >
                                         <X />
                                         <span className="sr-only">
-                                            {t('projects.form.removeTask')}
+                                            {t('Remove task')}
                                         </span>
                                     </Button>
                                 </div>
@@ -281,7 +281,7 @@ export default function TemplateTaskTab({
                                     }
                                     className="h-18 resize-none"
                                     placeholder={t(
-                                        'projects.form.taskDescriptionPlaceholder',
+                                        'Task description (optional)',
                                     )}
                                 />
                                 <InputError
@@ -307,11 +307,11 @@ export default function TemplateTaskTab({
                     disabled={processing}
                     onClick={() => onOpenChange(false)}
                 >
-                    {t('common.cancel')}
+                    {t('Cancel')}
                 </Button>
                 <Button type="button" disabled={!canSubmit} onClick={submit}>
                     {processing && <Spinner />}
-                    {t('projects.template.submit')}
+                    {t('Create tasks')}
                 </Button>
             </SheetFooter>
         </div>

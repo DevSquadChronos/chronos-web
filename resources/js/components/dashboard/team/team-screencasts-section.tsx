@@ -36,12 +36,16 @@ export default function TeamScreencastsSection({
 
     if (recentScreencasts.data.length === 0) {
         return summary?.trackedSeconds === 0 ? (
-            <NothingToShowYet body={t('dashboard.empty.teamBody')} />
+            <NothingToShowYet
+                body={t(
+                    'This fills in once the selected people track time in the period.',
+                )}
+            />
         ) : (
             <SectionEmptyState
                 icon={Camera}
                 tone="no-results"
-                title={t('dashboard.screencasts.none')}
+                title={t('No screencasts in this period')}
             />
         );
     }
@@ -72,7 +76,7 @@ export default function TeamScreencastsSection({
                             },
                         )}
                         thumbnailUrl={capture.thumbnailUrl}
-                        alt={t('dashboard.screencasts.altAt', { time })}
+                        alt={t('Screencast at {{time}}', { time })}
                     >
                         <div className="flex min-w-0 items-center gap-2">
                             <UserAvatar

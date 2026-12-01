@@ -62,17 +62,20 @@ export default function DeleteTaskTemplateDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('taskTemplates.delete.title')}
+                        {t('Delete task template?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('taskTemplates.delete.description', {
-                            name: taskTemplate.name,
-                        })}
+                        {t(
+                            'This deletes "{{name}}" permanently. Deleting a task template does not affect any real tasks.',
+                            {
+                                name: taskTemplate.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={processing}>
-                        {t('common.cancel')}
+                        {t('Cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
@@ -80,7 +83,7 @@ export default function DeleteTaskTemplateDialog({
                         onClick={confirmDelete}
                     >
                         {processing && <Spinner />}
-                        {t('taskTemplates.delete.confirm')}
+                        {t('Delete task template')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -21,9 +21,9 @@ const VIEW_OPTIONS: readonly {
     value: Exclude<ScreencastsView, 'range'>;
     labelKey: string;
 }[] = [
-    { value: 'day', labelKey: 'screencasts.range.day' },
-    { value: 'week', labelKey: 'screencasts.range.week' },
-    { value: 'month', labelKey: 'screencasts.range.month' },
+    { value: 'day', labelKey: 'Day' },
+    { value: 'week', labelKey: 'Week' },
+    { value: 'month', labelKey: 'Month' },
 ];
 
 type Props = Readonly<{
@@ -61,7 +61,7 @@ export default function RangeSwitcher({
                 <button
                     type="button"
                     onClick={() => onStep(-1)}
-                    aria-label={t('screencasts.range.previousPeriod')}
+                    aria-label={t('Go to the previous period')}
                     className={cn(STEP_BUTTON_CLASSES, isRange && 'invisible')}
                 >
                     <ChevronLeftIcon className="size-4" />
@@ -78,7 +78,7 @@ export default function RangeSwitcher({
                     trigger={
                         <button
                             type="button"
-                            aria-label={t('screencasts.range.changeDate', {
+                            aria-label={t('Change the date, {{period}}', {
                                 period: label,
                             })}
                             className="inline-flex h-10 items-center gap-2 rounded-2xl border border-input bg-card px-4 text-[13px]/[13px] font-semibold whitespace-nowrap text-foreground transition-colors hover:border-body focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -94,7 +94,7 @@ export default function RangeSwitcher({
                     type="button"
                     onClick={() => onStep(1)}
                     disabled={isAtToday}
-                    aria-label={t('screencasts.range.nextPeriod')}
+                    aria-label={t('Go to the next period')}
                     className={cn(STEP_BUTTON_CLASSES, isRange && 'invisible')}
                 >
                     <ChevronRightIcon className="size-4" />
@@ -112,7 +112,7 @@ export default function RangeSwitcher({
                 }}
             >
                 <TabsList
-                    aria-label={t('screencasts.range.periodAria')}
+                    aria-label={t('Period')}
                     className="h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card"
                 >
                     {VIEW_OPTIONS.map((option) => (
@@ -138,7 +138,7 @@ export default function RangeSwitcher({
                                 value="range"
                                 className={SEGMENT_TRIGGER_CLASSES}
                             >
-                                {t('common.period.dateRange')}
+                                {t('Date range')}
                             </TabsTrigger>
                         }
                     />

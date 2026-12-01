@@ -20,7 +20,7 @@ function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
     return (
         <nav
             role="navigation"
-            aria-label={t('pagination.label')}
+            aria-label={t('Pagination')}
             data-slot="pagination"
             className={cn('mx-auto flex w-full justify-center', className)}
             {...props}
@@ -74,11 +74,11 @@ function PaginationPrevious({
     return (
         <a
             data-slot="pagination-previous"
-            aria-label={t('pagination.goToPrevious')}
+            aria-label={t('Go to previous page')}
             className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
-            {t('common.previous')}
+            {t('Previous')}
         </a>
     );
 }
@@ -92,11 +92,11 @@ function PaginationNext({
     return (
         <a
             data-slot="pagination-next"
-            aria-label={t('pagination.goToNext')}
+            aria-label={t('Go to next page')}
             className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
-            {t('common.next')}
+            {t('Next')}
         </a>
     );
 }
@@ -117,7 +117,7 @@ function PaginationEllipsis({
             {...props}
         >
             <span aria-hidden="true">…</span>
-            <span className="sr-only">{t('pagination.more')}</span>
+            <span className="sr-only">{t('More pages')}</span>
         </span>
     );
 }

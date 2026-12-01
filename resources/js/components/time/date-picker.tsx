@@ -54,7 +54,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
             <PopoverTrigger asChild>
                 <button
                     type="button"
-                    aria-label={t('time.datePicker.changeDay')}
+                    aria-label={t('Change the day')}
                     className="flex h-10 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-body focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -72,7 +72,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <div className="flex items-center justify-between pb-2">
                     <button
                         type="button"
-                        aria-label={t('time.datePicker.previousMonth')}
+                        aria-label={t('Previous month')}
                         onClick={() => setMonth(shiftMonth(month, -1))}
                         className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent"
                     >
@@ -85,7 +85,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
 
                     <button
                         type="button"
-                        aria-label={t('time.datePicker.nextMonth')}
+                        aria-label={t('Next month')}
                         onClick={() => setMonth(shiftMonth(month, 1))}
                         disabled={month >= monthOf(today)}
                         className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
@@ -103,7 +103,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <div className="grid grid-cols-7 gap-1 pt-1">
                     {daysOf(month).map((day, cell) =>
                         day === null ? (
-                            <span key={`empty-${cell}`} />
+                            <span key={`blank-${cell % 7}`} />
                         ) : (
                             <button
                                 key={day}
@@ -131,7 +131,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                     onClick={() => select(today)}
                     className="mt-2 w-full rounded-md py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
-                    {t('common.today')}
+                    {t('Today')}
                 </button>
             </PopoverContent>
         </Popover>

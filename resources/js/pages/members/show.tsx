@@ -174,7 +174,7 @@ export default function MemberShow({
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    {t('members.show.back')}
+                    {t('Back to members')}
                 </Link>
             )}
 
@@ -196,7 +196,7 @@ export default function MemberShow({
                                 </span>
                                 {member.deactivatedAt && (
                                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                        {t('members.show.deactivated', {
+                                        {t('Deactivated {{date}}', {
                                             date: date(member.deactivatedAt, {
                                                 dateStyle: 'medium',
                                             }),
@@ -215,13 +215,13 @@ export default function MemberShow({
             <Tabs value={tab} onValueChange={changeTab} className="gap-[18px]">
                 <TabsList>
                     <TabsTrigger value="roles-permissions">
-                        {t('members.show.tabs.rolesPermissions')}
+                        {t('Roles & Permissions')}
                     </TabsTrigger>
                     <TabsTrigger value="usb-devices">
-                        {t('members.show.tabs.usbDevices')}
+                        {t('USB Devices')}
                     </TabsTrigger>
                     <TabsTrigger value="git-remotes">
-                        {t('members.show.tabs.gitRemotes')}
+                        {t('Git Remotes')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -232,15 +232,17 @@ export default function MemberShow({
                                 <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
                                     <Lock className="size-4 shrink-0" />
                                     {lockedReason === 'owner'
-                                        ? t('members.show.lockedOwner')
-                                        : t('members.show.lockedSelf')}
+                                        ? t(
+                                              "An Owner's role and permissions cannot be changed.",
+                                          )
+                                        : t(
+                                              'You cannot change your own role or permissions.',
+                                          )}
                                 </div>
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="role">
-                                    {t('members.show.assignRole')}
-                                </Label>
+                                <Label htmlFor="role">{t('Assign role')}</Label>
                                 <Select
                                     value={member.role}
                                     onValueChange={changeRole}
@@ -264,9 +266,12 @@ export default function MemberShow({
                                     </SelectContent>
                                 </Select>
                                 <p className="text-sm text-muted-foreground">
-                                    {t('members.show.roleHint', {
-                                        name: member.name.split(' ')[0],
-                                    })}
+                                    {t(
+                                        'Changes what {{name}} can do across the organization.',
+                                        {
+                                            name: member.name.split(' ')[0],
+                                        },
+                                    )}
                                 </p>
                             </div>
 
@@ -275,9 +280,9 @@ export default function MemberShow({
                             <div>
                                 <Heading
                                     variant="small"
-                                    title={t('members.show.permissions')}
+                                    title={t('Permissions')}
                                     description={t(
-                                        'members.show.permissionsCount',
+                                        '{{granted}} of {{total}} granted',
                                         {
                                             granted: number(grantedCount),
                                             total: number(permissions.length),
@@ -330,9 +335,7 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            {t(
-                                                                'members.show.granted',
-                                                            )}
+                                                            {t('Granted')}
                                                         </span>
                                                     </>
                                                 ) : (
@@ -342,9 +345,7 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            {t(
-                                                                'members.show.notGranted',
-                                                            )}
+                                                            {t('Not granted')}
                                                         </span>
                                                     </>
                                                 )}

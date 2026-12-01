@@ -29,8 +29,8 @@ const GROUPINGS: readonly {
     value: HoursByProjectGrouping;
     labelKey: string;
 }[] = [
-    { value: 'project', labelKey: 'reports.columns.project' },
-    { value: 'person', labelKey: 'reports.columns.person' },
+    { value: 'project', labelKey: 'Project' },
+    { value: 'person', labelKey: 'Person' },
 ];
 
 function isGrouping(value: string): value is HoursByProjectGrouping {
@@ -65,8 +65,10 @@ function HoursByProjectContent({
             <SectionEmptyState
                 icon={FolderOpen}
                 tone="no-results"
-                title={t('reports.hoursByProject.empty.title')}
-                body={t('reports.hoursByProject.empty.body')}
+                title={t('No time tracked')}
+                body={t(
+                    'Nothing was tracked on any project in this period for the people shown.',
+                )}
             />
         );
     }
@@ -93,12 +95,14 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
     const summary =
         count === undefined
             ? range
-            : `${t('reports.projects.count', { count })} · ${range}`;
+            : `${t('{{count}} projects', { count })} · ${range}`;
 
     return (
         <OverviewSection
-            title={t('reports.hoursByProject.title')}
-            subtitle={t('reports.hoursByProject.subtitle', { summary })}
+            title={t('Hours by project')}
+            subtitle={t('{{summary}}. Open a row to see who worked on it.', {
+                summary,
+            })}
             action={
                 <div className="flex flex-wrap items-center gap-3">
                     <Tabs
@@ -110,7 +114,7 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
                         }}
                     >
                         <TabsList
-                            aria-label={t('reports.actions.groupBy')}
+                            aria-label={t('Group by')}
                             className={PERIOD_LIST_CLASSES}
                         >
                             {GROUPINGS.map((grouping) => (

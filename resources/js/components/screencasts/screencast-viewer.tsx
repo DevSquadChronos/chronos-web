@@ -111,12 +111,15 @@ export default function ScreencastViewer({
                             {time}
                         </DialogTitle>
                         <DialogDescription>
-                            {t('screencasts.viewer.position', {
-                                hour,
-                                date: day,
-                                current: openIndex + 1,
-                                total: groups.length,
-                            })}
+                            {t(
+                                '{{hour}} · {{date}} · {{current}} of {{total}}',
+                                {
+                                    hour,
+                                    date: day,
+                                    current: openIndex + 1,
+                                    total: groups.length,
+                                },
+                            )}
                         </DialogDescription>
                     </div>
 
@@ -124,7 +127,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label={t('screencasts.viewer.previous')}
+                            aria-label={t('Previous screencast')}
                             disabled={openIndex === 0}
                             onClick={() => goTo(openIndex - 1)}
                         >
@@ -133,7 +136,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label={t('screencasts.viewer.next')}
+                            aria-label={t('Next screencast')}
                             disabled={openIndex === lastIndex}
                             onClick={() => goTo(openIndex + 1)}
                         >
@@ -142,7 +145,7 @@ export default function ScreencastViewer({
                         {actions}
                         <DialogClose asChild>
                             <Button variant="outline-neutral" size="sm">
-                                {t('common.close')}
+                                {t('Close')}
                             </Button>
                         </DialogClose>
                     </div>
@@ -156,25 +159,23 @@ export default function ScreencastViewer({
                                 src={capture.thumbnailUrl}
                                 alt={
                                     group.captures.length > 1
-                                        ? t('screencasts.viewer.screenAlt', {
-                                              position: position + 1,
-                                              time,
-                                          })
-                                        : t(
-                                              'screencasts.viewer.screencastAlt',
+                                        ? t(
+                                              'Screen {{position}} of the screencast from {{time}}',
                                               {
+                                                  position: position + 1,
                                                   time,
                                               },
                                           )
+                                        : t('Screencast from {{time}}', {
+                                              time,
+                                          })
                                 }
                                 className="max-h-[68vh] min-w-0 flex-1 object-contain"
                             />
                         ) : (
                             <ImageOffIcon
                                 key={capture.id}
-                                aria-label={t(
-                                    'screencasts.viewer.imageUnavailable',
-                                )}
+                                aria-label={t('Screencast image unavailable')}
                                 className="m-12 size-10 text-muted-foreground"
                             />
                         ),

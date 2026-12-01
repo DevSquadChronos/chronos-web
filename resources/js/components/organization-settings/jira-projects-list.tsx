@@ -88,8 +88,8 @@ function RateCell({
             min="0.01"
             step="0.25"
             size="sm"
-            placeholder={t('orgSettings.jiraProjects.defaultRate')}
-            aria-label={t('orgSettings.jiraProjects.hoursPerPointLabel', {
+            placeholder={t('Default')}
+            aria-label={t('Hours per story point for {{name}}', {
                 name: project.name,
             })}
             value={value}
@@ -101,7 +101,7 @@ function RateCell({
                     event.currentTarget.blur();
                 }
             }}
-            className="w-24"
+            className="w-36 [appearance:textfield] px-3 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
     );
 }
@@ -181,13 +181,13 @@ export default function JiraProjectsList({
         () =>
             [
                 {
-                    heading: t('orgSettings.jiraProjects.groups.projects'),
+                    heading: t('Projects'),
                     options: chronosProjects.filter(
                         (option) => !option.archived,
                     ),
                 },
                 {
-                    heading: t('orgSettings.jiraProjects.groups.archived'),
+                    heading: t('Archived'),
                     options: chronosProjects.filter(
                         (option) => option.archived,
                     ),
@@ -214,17 +214,18 @@ export default function JiraProjectsList({
     return (
         <section className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-                <h2 className="text-lg font-semibold">
-                    {t('orgSettings.jiraProjects.title')}
-                </h2>
+                <h2 className="text-lg font-semibold">{t('Jira projects')}</h2>
                 <p className="text-sm text-muted-foreground">
                     {firstSyncRunning
-                        ? t('common.loading')
-                        : t('orgSettings.jiraProjects.summary', {
-                              count: projects.length,
-                              linked: linkedCount,
-                              unlinked: unlinkedCount,
-                          })}
+                        ? t('Loading…')
+                        : t(
+                              '{{count}} projects · {{linked}} linked · {{unlinked}} unlinked',
+                              {
+                                  count: projects.length,
+                                  linked: linkedCount,
+                                  unlinked: unlinkedCount,
+                              },
+                          )}
                 </p>
             </div>
 
@@ -240,9 +241,9 @@ export default function JiraProjectsList({
 
             {!firstSyncRunning && projects.length === 0 && (
                 <EmptyState
-                    title={t('orgSettings.jiraProjects.emptyTitle')}
+                    title={t('No Jira projects yet')}
                     description={t(
-                        'orgSettings.jiraProjects.emptyDescription',
+                        'The last sync found no projects on {{site}}. Check that the connected account can see them, then sync again.',
                         { site: jira.site },
                     )}
                 >
@@ -254,7 +255,7 @@ export default function JiraProjectsList({
                         onClick={onSync}
                     >
                         <RefreshCw />
-                        {syncing ? t('misc.syncing') : t('misc.syncNow')}
+                        {syncing ? t('Syncing…') : t('Sync now')}
                     </Button>
                 </EmptyState>
             )}
@@ -273,13 +274,13 @@ export default function JiraProjectsList({
                             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <p className="font-medium">
                                     {t(
-                                        'orgSettings.jiraProjects.unlinkedTitle',
+                                        '{{count}} Jira projects are not linked',
                                         { count: unlinkedCount },
                                     )}
                                 </p>
                                 <p className="text-sm text-pretty">
                                     {t(
-                                        'orgSettings.jiraProjects.unlinkedDescription',
+                                        'Pick a Chronos project for each one. Projects that arrive in a new sync always start unlinked.',
                                     )}
                                 </p>
                             </div>
@@ -291,9 +292,7 @@ export default function JiraProjectsList({
                                     className="self-start text-amber-800 hover:bg-amber-100 hover:text-amber-900 @min-[640px]:self-center dark:text-amber-200 dark:hover:bg-amber-900/50 dark:hover:text-amber-100"
                                     onClick={() => setStatus('unlinked')}
                                 >
-                                    {t(
-                                        'orgSettings.jiraProjects.showUnlinked',
-                                    )}{' '}
+                                    {t('Show unlinked')}{' '}
                                 </Button>
                             )}
                         </div>
@@ -309,30 +308,25 @@ export default function JiraProjectsList({
                             >
                                 <TabsList
                                     aria-label={t(
-                                        'orgSettings.jiraProjects.filtersLabel',
+                                        'Filter Jira projects by status',
                                     )}
                                 >
                                     <TabsTrigger value="all">
-                                        {t(
-                                            'orgSettings.jiraProjects.filterAll',
-                                        )}
+                                        {t('All')}
                                     </TabsTrigger>
                                     <TabsTrigger value="unlinked">
-                                        {t(
-                                            'orgSettings.jiraProjects.filterUnlinked',
-                                            { total: unlinkedCount },
-                                        )}
+                                        {t('Unlinked · {{total}}', {
+                                            total: unlinkedCount,
+                                        })}
                                     </TabsTrigger>
                                     <TabsTrigger value="linked">
-                                        {t(
-                                            'orgSettings.jiraProjects.filterLinked',
-                                        )}{' '}
+                                        {t('Linked')}{' '}
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
                             {narrowed && (
                                 <span className="text-sm text-muted-foreground tabular-nums">
-                                    {t('orgSettings.jiraProjects.showingOf', {
+                                    {t('{{shown}} of {{total}}', {
                                         shown: visibleProjects.length,
                                         total: projects.length,
                                     })}
@@ -343,12 +337,8 @@ export default function JiraProjectsList({
                         <Input
                             size="sm"
                             icon={<Search />}
-                            placeholder={t(
-                                'orgSettings.jiraProjects.searchPlaceholder',
-                            )}
-                            aria-label={t(
-                                'orgSettings.jiraProjects.searchPlaceholder',
-                            )}
+                            placeholder={t('Search Jira projects')}
+                            aria-label={t('Search Jira projects')}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                             className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
@@ -358,11 +348,9 @@ export default function JiraProjectsList({
                     {visibleProjects.length === 0 &&
                         (status === 'unlinked' && search.trim() === '' ? (
                             <EmptyState
-                                title={t(
-                                    'orgSettings.jiraProjects.allLinkedTitle',
-                                )}
+                                title={t('Every Jira project is linked')}
                                 description={t(
-                                    'orgSettings.jiraProjects.allLinkedDescription',
+                                    'New projects from the next sync will show up here.',
                                 )}
                             >
                                 <Button
@@ -371,17 +359,13 @@ export default function JiraProjectsList({
                                     size="sm"
                                     onClick={clearFilters}
                                 >
-                                    {t('orgSettings.jiraProjects.showAll')}
+                                    {t('Show all')}
                                 </Button>
                             </EmptyState>
                         ) : (
                             <EmptyState
-                                title={t(
-                                    'orgSettings.jiraProjects.noMatchTitle',
-                                )}
-                                description={t(
-                                    'orgSettings.jiraProjects.noMatchDescription',
-                                )}
+                                title={t('No Jira projects match')}
+                                description={t('Try another status or search.')}
                             >
                                 <Button
                                     type="button"
@@ -389,7 +373,7 @@ export default function JiraProjectsList({
                                     size="sm"
                                     onClick={clearFilters}
                                 >
-                                    {t('orgSettings.jiraProjects.clearFilters')}
+                                    {t('Clear filters')}
                                 </Button>
                             </EmptyState>
                         ))}
@@ -400,22 +384,14 @@ export default function JiraProjectsList({
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>
-                                            {t(
-                                                'orgSettings.jiraProjects.columns.project',
-                                            )}
+                                            {t('Jira project')}
+                                        </TableHead>
+                                        <TableHead>{t('Status')}</TableHead>
+                                        <TableHead>
+                                            {t('Chronos project')}
                                         </TableHead>
                                         <TableHead>
-                                            {t('common.status')}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t(
-                                                'orgSettings.jiraProjects.columns.chronosProject',
-                                            )}
-                                        </TableHead>
-                                        <TableHead>
-                                            {t(
-                                                'orgSettings.jiraProjects.columns.hoursPerPoint',
-                                            )}
+                                            {t('Hours / point')}
                                         </TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -435,22 +411,19 @@ export default function JiraProjectsList({
                                                     {project.chronosProjectId ===
                                                     null ? (
                                                         <Badge variant="amber">
-                                                            {t(
-                                                                'orgSettings.jiraProjects.statuses.unlinked',
-                                                            )}{' '}
+                                                            {t('Unlinked')}{' '}
                                                         </Badge>
                                                     ) : (
                                                         <Badge variant="green">
-                                                            {t(
-                                                                'orgSettings.jiraProjects.statuses.linked',
-                                                            )}{' '}
+                                                            {t('Linked', {
+                                                                context:
+                                                                    'status',
+                                                            })}{' '}
                                                         </Badge>
                                                     )}
                                                     {project.isNew && (
                                                         <Badge variant="primary">
-                                                            {t(
-                                                                'orgSettings.jiraProjects.statuses.new',
-                                                            )}{' '}
+                                                            {t('New')}{' '}
                                                         </Badge>
                                                     )}
                                                 </span>
@@ -458,17 +431,15 @@ export default function JiraProjectsList({
                                             <TableCell>
                                                 <Combobox
                                                     label={t(
-                                                        'orgSettings.jiraProjects.chronosProjectLabel',
+                                                        'Chronos project for {{name}}',
                                                         { name: project.name },
                                                     )}
-                                                    allLabel={t(
-                                                        'orgSettings.jiraProjects.statuses.unlinked',
-                                                    )}
+                                                    allLabel={t('Unlinked')}
                                                     placeholder={t(
-                                                        'orgSettings.jiraProjects.pickProject',
+                                                        'Pick a project',
                                                     )}
                                                     emptyText={t(
-                                                        'orgSettings.jiraProjects.noChronosMatch',
+                                                        'No Chronos project matches',
                                                     )}
                                                     groups={pickerGroups}
                                                     value={
@@ -511,7 +482,9 @@ export default function JiraProjectsList({
 
                             <p className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Info className="size-4 shrink-0" aria-hidden />
-                                {t('orgSettings.jiraProjects.hint')}
+                                {t(
+                                    "Each Jira project links to one Chronos project. Hours per point converts a linked issue's story points into a task estimate; leave it blank to use the default.",
+                                )}
                             </p>
                         </>
                     )}

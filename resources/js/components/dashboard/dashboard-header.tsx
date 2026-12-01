@@ -64,7 +64,7 @@ export default function DashboardHeader({
                                 className="size-4"
                                 aria-hidden="true"
                             />
-                            {t('dashboard.header.export')}
+                            {t('Export')}
                         </a>
                     )
                 }
@@ -72,7 +72,7 @@ export default function DashboardHeader({
 
             <div
                 role="toolbar"
-                aria-label={t('dashboard.header.filters')}
+                aria-label={t('Dashboard filters')}
                 className="flex flex-wrap items-start gap-3"
             >
                 <div className="flex min-w-0 flex-wrap items-center gap-3">

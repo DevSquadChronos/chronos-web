@@ -42,14 +42,16 @@ export default function RegenerateExternalApiKeyDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('orgSettings.integrations.regenerateTitle')}
+                        {t('Regenerate the API key?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('orgSettings.integrations.regenerateDescription')}
+                        {t(
+                            'The current key stops working immediately. Paste the new key into every system that uses it.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -58,7 +60,7 @@ export default function RegenerateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('orgSettings.integrations.regenerateKey')}{' '}
+                        {t('Regenerate key')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

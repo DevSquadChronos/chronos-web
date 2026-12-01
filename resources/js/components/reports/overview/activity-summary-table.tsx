@@ -40,21 +40,22 @@ type Sort = {
 const COLUMNS: readonly {
     key: SortKey;
     labelKey: string;
+    labelContext?: string;
     alignEnd: boolean;
 }[] = [
-    { key: 'person', labelKey: 'reports.columns.person', alignEnd: false },
-    { key: 'tracked', labelKey: 'reports.columns.tracked', alignEnd: true },
-    { key: 'idle', labelKey: 'reports.columns.idle', alignEnd: true },
-    { key: 'activity', labelKey: 'reports.columns.activity', alignEnd: false },
-    { key: 'manual', labelKey: 'reports.columns.manual', alignEnd: true },
-    { key: 'flags', labelKey: 'reports.columns.flags', alignEnd: false },
+    { key: 'person', labelKey: 'Person', alignEnd: false },
+    { key: 'tracked', labelKey: 'Tracked', alignEnd: true },
+    { key: 'idle', labelKey: 'Idle', labelContext: 'column', alignEnd: true },
+    { key: 'activity', labelKey: 'Activity', alignEnd: false },
+    { key: 'manual', labelKey: 'Manual', alignEnd: true },
+    { key: 'flags', labelKey: 'Flags', alignEnd: false },
 ];
 
 const FLAG_LABEL_KEYS: Record<ReportFlag, string> = {
-    'below-expected': 'reports.overview.flags.belowExpected',
-    'above-expected': 'reports.overview.flags.aboveExpected',
-    'low-activity': 'reports.overview.flags.lowActivity',
-    'high-manual': 'reports.overview.flags.highManual',
+    'below-expected': 'Below expected',
+    'above-expected': 'Above expected',
+    'low-activity': 'Low activity',
+    'high-manual': 'High manual',
 };
 
 const FLAG_TONES: Record<ReportFlag, keyof typeof STATUS_TONE_CLASSES> = {
@@ -230,7 +231,7 @@ function Table({
             <div className="overflow-x-auto">
                 <div
                     role="table"
-                    aria-label={t('reports.overview.activitySummary.title')}
+                    aria-label={t('Activity summary')}
                     className="min-w-[960px]"
                 >
                     <div role="rowgroup">
@@ -244,7 +245,9 @@ function Table({
                         >
                             {COLUMNS.map((column) => {
                                 const isActive = column.key === sort.key;
-                                const columnLabel = t(column.labelKey);
+                                const columnLabel = t(column.labelKey, {
+                                    context: column.labelContext,
+                                });
                                 const SortIcon = isActive
                                     ? sort.direction === 'asc'
                                         ? ArrowUp
@@ -348,7 +351,7 @@ function Table({
                                 'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                             )}
                         >
-                            <div role="cell">{t('reports.columns.total')}</div>
+                            <div role="cell">{t('Total')}</div>
                             <div role="cell" className="text-right">
                                 {formatHoursMinutes(
                                     totals.trackedSeconds,
@@ -361,7 +364,7 @@ function Table({
                             <div role="cell">
                                 {totals.activityPercent === null
                                     ? '—'
-                                    : t('reports.overview.activityAverage', {
+                                    : t('{{percent}} avg', {
                                           percent: formatPercentage(
                                               totals.activityPercent,
                                               locale,
@@ -375,7 +378,7 @@ function Table({
                                 )}
                             </div>
                             <div role="cell">
-                                {t('reports.overview.flaggedCount', {
+                                {t('{{count}} flagged', {
                                     count: totals.flaggedCount,
                                 })}
                             </div>
@@ -421,7 +424,7 @@ export default function ActivitySummaryTable({
 
     return (
         <OverviewSection
-            title={t('reports.overview.activitySummary.title')}
+            title={t('Activity summary')}
             subtitle={caption}
             action={
                 <ExportCsvLink

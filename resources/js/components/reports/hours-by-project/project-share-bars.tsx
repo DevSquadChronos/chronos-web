@@ -41,7 +41,7 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                     <li
                         key={slice.key}
                         tabIndex={0}
-                        aria-label={t('reports.share.barLabel', {
+                        aria-label={t('{{label}}: {{duration}}, {{percent}}', {
                             label: slice.label,
                             duration: formatDashboardDuration(
                                 slice.seconds,
@@ -113,7 +113,7 @@ function AsTable({
     return (
         <div
             role="table"
-            aria-label={t('reports.share.title')}
+            aria-label={t('Share of tracked time')}
             className="overflow-hidden rounded-xl border border-divider"
         >
             <div role="rowgroup">
@@ -121,9 +121,9 @@ function AsTable({
                     columns={TABLE_COLUMNS}
                     hasToggle={false}
                     labels={[
-                        { label: t('reports.columns.project') },
-                        { label: t('reports.columns.tracked'), end: true },
-                        { label: t('reports.columns.share'), end: true },
+                        { label: t('Project') },
+                        { label: t('Tracked'), end: true },
+                        { label: t('Share'), end: true },
                     ]}
                 />
             </div>
@@ -176,7 +176,7 @@ export default function ProjectShareBars({ slices, meta }: Props) {
                         id="hours-by-project-chart"
                         className="text-base/6 font-bold text-foreground"
                     >
-                        {t('reports.share.title')}
+                        {t('Share of tracked time')}
                     </h3>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {meta}
@@ -186,9 +186,7 @@ export default function ProjectShareBars({ slices, meta }: Props) {
                     type="button"
                     aria-pressed={asTable}
                     aria-label={
-                        asTable
-                            ? t('reports.actions.showAsChart')
-                            : t('reports.actions.showAsTable')
+                        asTable ? t('Show as chart') : t('Show as table')
                     }
                     onClick={() => setAsTable((current) => !current)}
                     className="ml-auto flex size-[30px] shrink-0 items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

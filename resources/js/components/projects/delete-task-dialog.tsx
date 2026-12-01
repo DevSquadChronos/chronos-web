@@ -52,16 +52,19 @@ export default function DeleteTaskDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('projects.deleteTask.title')}
+                        {t('Delete this task?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('projects.deleteTask.description', {
-                            title: task.title,
-                        })}
+                        {t(
+                            '"{{title}}" will be permanently deleted. This cannot be undone.',
+                            {
+                                title: task.title,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -71,7 +74,7 @@ export default function DeleteTaskDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('projects.deleteTask.confirm')}
+                        {t('Delete task')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -22,8 +22,10 @@ export default function SuspiciousActivityTab() {
             undefined ? null : suspiciousActivity.totalEvents === 0 ? (
                 <SectionEmptyState
                     icon={ShieldCheck}
-                    title={t('reports.suspicious.empty.title')}
-                    body={t('reports.suspicious.empty.body')}
+                    title={t('No suspicious activity')}
+                    body={t(
+                        'Nothing suspicious was detected for these people in this period.',
+                    )}
                 />
             ) : (
                 <div className="flex flex-col gap-8">

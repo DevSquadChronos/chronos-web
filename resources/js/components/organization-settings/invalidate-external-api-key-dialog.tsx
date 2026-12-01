@@ -39,14 +39,16 @@ export default function InvalidateExternalApiKeyDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('orgSettings.integrations.invalidateTitle')}
+                        {t('Invalidate the API key?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('orgSettings.integrations.invalidateDescription')}
+                        {t(
+                            'Every system using this key loses access immediately and the key stops working. You can generate a new key at any time.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -56,7 +58,7 @@ export default function InvalidateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('orgSettings.integrations.invalidate')}{' '}
+                        {t('Invalidate')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

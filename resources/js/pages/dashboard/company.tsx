@@ -55,28 +55,31 @@ export default function CompanyDashboard() {
 
     return (
         <>
-            <Head title={t('dashboard.page.company')} />
+            <Head title={t('Company overview')} />
 
             <div className="flex flex-col gap-8 font-sans">
                 <DashboardHeader
                     current="company"
                     organization={organization}
-                    title={t('dashboard.page.company')}
-                    context={t('dashboard.company.context', {
-                        company: companyName,
-                        range: formatDateRange(
-                            window.startDate,
-                            window.endDate,
-                            true,
-                            locale,
-                        ),
-                        previous: formatDateRange(
-                            previous.startDate,
-                            previous.endDate,
-                            true,
-                            locale,
-                        ),
-                    })}
+                    title={t('Company overview')}
+                    context={t(
+                        '{{company}} · {{range}} · compared with {{previous}}',
+                        {
+                            company: companyName,
+                            range: formatDateRange(
+                                window.startDate,
+                                window.endDate,
+                                true,
+                                locale,
+                            ),
+                            previous: formatDateRange(
+                                previous.startDate,
+                                previous.endDate,
+                                true,
+                                locale,
+                            ),
+                        },
+                    )}
                     href={companyDashboard.url({ organization })}
                     query={filterQuery}
                     period={period}
@@ -95,9 +98,7 @@ export default function CompanyDashboard() {
                 <GetStartedCard />
 
                 <section className="flex flex-col gap-4">
-                    <SectionTitle>
-                        {t('dashboard.company.sections.whereTimeWent')}
-                    </SectionTitle>
+                    <SectionTitle>{t('Where time went')}</SectionTitle>
                     <KpiCards />
                     <div className="grid grid-cols-1 gap-4 @min-[1100px]:grid-cols-2">
                         <TimeByProjectTable />
@@ -107,14 +108,14 @@ export default function CompanyDashboard() {
 
                 <section className="flex flex-col gap-4">
                     <SectionTitle>
-                        {t('dashboard.company.sections.teamHealth')}
+                        {t('Team health and effectiveness')}
                     </SectionTitle>
                     <div className="grid grid-cols-1 gap-4 @min-[1100px]:grid-cols-2">
                         <UtilizationCard />
                         <PlaceholderCard
-                            title={t('dashboard.company.productiveTrend.title')}
+                            title={t('Productive time trend')}
                             subtitle={t(
-                                'dashboard.company.productiveTrend.subtitle',
+                                'Share of tracked time on productive apps and sites · last 8 weeks',
                             )}
                         />
                         <OverworkCard />
@@ -123,9 +124,7 @@ export default function CompanyDashboard() {
                 </section>
 
                 <section className="flex flex-col gap-4">
-                    <SectionTitle>
-                        {t('dashboard.company.sections.riskSecurity')}
-                    </SectionTitle>
+                    <SectionTitle>{t('Risk and security')}</SectionTitle>
                     <RiskSection />
                 </section>
             </div>

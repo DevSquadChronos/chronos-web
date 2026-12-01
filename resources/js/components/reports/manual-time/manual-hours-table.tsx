@@ -18,11 +18,11 @@ type Props = {
 };
 
 const COLUMNS = [
-    { labelKey: 'reports.columns.person', alignEnd: false },
-    { labelKey: 'reports.columns.manualTime', alignEnd: true },
-    { labelKey: 'reports.columns.trackedTime', alignEnd: true },
-    { labelKey: 'reports.columns.manualShare', alignEnd: true },
-    { labelKey: 'reports.columns.edits', alignEnd: true },
+    { labelKey: 'Person', alignEnd: false },
+    { labelKey: 'Manual time', alignEnd: true },
+    { labelKey: 'Tracked time', alignEnd: true },
+    { labelKey: 'Manual share', alignEnd: true },
+    { labelKey: 'Edits', alignEnd: true },
 ] as const;
 
 const ROW_CLASSES =
@@ -47,7 +47,7 @@ function ShareCell({
         >
             {isHighManual && !isTotal ? (
                 <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
-                    {t('reports.manualTime.highManual')}
+                    {t('High manual')}
                 </span>
             ) : null}
             <span
@@ -76,8 +76,10 @@ export default function ManualHoursTable({ summary, action }: Props) {
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title={t('reports.manualTime.hoursByPerson.title')}
-                description={t('reports.manualTime.hoursByPerson.description')}
+                title={t('Manual hours by person')}
+                description={t(
+                    'Time added or extended by hand, as a share of tracked time. Above 10% is flagged.',
+                )}
                 action={action}
             />
 
@@ -86,16 +88,16 @@ export default function ManualHoursTable({ summary, action }: Props) {
                     <SectionEmptyState
                         icon={Users}
                         framed={false}
-                        title={t('reports.manualTime.empty.title')}
-                        body={t('reports.manualTime.empty.body')}
+                        title={t('No manual time')}
+                        body={t(
+                            'Nobody in these filters added time by hand in this period.',
+                        )}
                     />
                 ) : (
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label={t(
-                                'reports.manualTime.hoursByPerson.title',
-                            )}
+                            aria-label={t('Manual hours by person')}
                             className="min-w-[760px]"
                         >
                             <div role="rowgroup">
@@ -173,7 +175,7 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                     )}
                                 >
                                     <div role="cell" className="truncate">
-                                        {t('reports.manualTime.totalPeople', {
+                                        {t('Total · {{count}} people', {
                                             count: rows.length,
                                         })}
                                     </div>

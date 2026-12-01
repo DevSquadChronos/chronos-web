@@ -36,7 +36,7 @@ export default function Join({ organizations, emailDomain }: Props) {
 
     return (
         <>
-            <Head title={t('onboarding.join.headTitle')} />
+            <Head title={t('Join an organization')} />
 
             <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
@@ -68,12 +68,12 @@ export default function Join({ organizations, emailDomain }: Props) {
                     onClick={join}
                 >
                     {form.processing && <Spinner />}
-                    {t('onboarding.join.submit')}
+                    {t('Join organization')}
                 </Button>
 
                 <p className="text-center text-sm text-muted-foreground">
                     <Trans
-                        i18nKey="onboarding.join.domainNotice"
+                        i18nKey="You are seeing these because they allow anyone with an <b>@{{emailDomain}}</b> address to join."
                         values={{ emailDomain }}
                         components={{
                             b: <span className="font-medium" />,
@@ -86,6 +86,7 @@ export default function Join({ organizations, emailDomain }: Props) {
 }
 
 Join.layout = {
-    titleKey: 'onboarding.join.title',
-    descriptionKey: 'onboarding.join.description',
+    titleKey: 'Join an organization',
+    descriptionKey:
+        'These organizations recognise your email domain. Choose the one you came for.',
 };

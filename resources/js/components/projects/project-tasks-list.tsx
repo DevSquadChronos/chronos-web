@@ -30,7 +30,7 @@ export default function ProjectTasksList({
     if (tasks.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                {t('projects.tasks.empty')}
+                {t('No tasks yet.')}
             </p>
         );
     }
@@ -47,16 +47,14 @@ export default function ProjectTasksList({
                             <TruncatedText text={task.title} />
                             {task.jiraKey !== null && (
                                 <Badge variant="primary" className="shrink-0">
-                                    {t('projects.tasks.jiraKey', {
+                                    {t('Jira {{key}}', {
                                         key: task.jiraKey,
                                     })}
                                 </Badge>
                             )}
                         </p>
                         <TruncatedText
-                            text={
-                                task.description ?? t('projects.noDescription')
-                            }
+                            text={task.description ?? t('No description.')}
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>
@@ -65,9 +63,9 @@ export default function ProjectTasksList({
                         <Badge
                             variant="neutral"
                             className="shrink-0"
-                            title={t('projects.tasks.storyPointsTitle')}
+                            title={t('Story points (from Jira)')}
                         >
-                            {t('projects.tasks.storyPoints', {
+                            {t('{{points}} pts', {
                                 points: task.storyPoints,
                             })}
                         </Badge>
@@ -84,7 +82,7 @@ export default function ProjectTasksList({
                                 >
                                     <MoreHorizontal />
                                     <span className="sr-only">
-                                        {t('projects.table.openActions', {
+                                        {t('Open actions for {{name}}', {
                                             name: task.title,
                                         })}
                                     </span>
@@ -93,7 +91,7 @@ export default function ProjectTasksList({
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => onEdit(task)}>
                                     <Pencil />
-                                    {t('projects.editTask.title')}
+                                    {t('Edit task')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
@@ -101,7 +99,7 @@ export default function ProjectTasksList({
                                     onClick={() => onDelete(task)}
                                 >
                                     <Trash2 />
-                                    {t('projects.deleteTask.confirm')}
+                                    {t('Delete task')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

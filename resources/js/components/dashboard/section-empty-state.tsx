@@ -61,8 +61,10 @@ export function NothingToShowYet({ body }: { readonly body?: string }) {
     return (
         <SectionEmptyState
             icon={Clock}
-            title={t('dashboard.empty.nothingYet')}
-            body={body ?? t('dashboard.empty.defaultBody')}
+            title={t('Nothing to show yet')}
+            body={
+                body ?? t('This fills in once time is tracked in the period.')
+            }
         />
     );
 }

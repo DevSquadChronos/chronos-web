@@ -49,16 +49,19 @@ export default function ArchiveProjectDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('projects.archive.title')}
+                        {t('Archive this project?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t('projects.archive.description', {
-                            name: project.name,
-                        })}
+                        {t(
+                            '{{name}} moves to the archived tab and stops showing up where people pick a project. Its tasks and time entries are kept.',
+                            {
+                                name: project.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -67,7 +70,7 @@ export default function ArchiveProjectDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('projects.actions.archive')}
+                        {t('Archive project')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

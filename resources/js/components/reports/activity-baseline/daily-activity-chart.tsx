@@ -107,7 +107,7 @@ function Bars({
                 <div
                     className="relative h-48"
                     role="img"
-                    aria-label={t('reports.dailyActivity.title')}
+                    aria-label={t('Daily activity')}
                 >
                     {AXIS_TICKS.map((tick) => (
                         <span
@@ -172,7 +172,7 @@ function Bars({
                                             {normal === null
                                                 ? formatDay(day.date, locale)
                                                 : t(
-                                                      'reports.dailyActivity.tooltipNormal',
+                                                      '{{date}} · normal {{range}}',
                                                       {
                                                           date: formatDay(
                                                               day.date,
@@ -222,10 +222,10 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
                 >
                     <tr className="text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase">
                         <th scope="col" className="px-4 py-3 text-left">
-                            {t('reports.columns.day')}
+                            {t('Day')}
                         </th>
                         <th scope="col" className="px-4 py-3 text-right">
-                            {t('reports.columns.activity')}
+                            {t('Activity')}
                         </th>
                     </tr>
                 </thead>
@@ -267,7 +267,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
     const meta =
         normal === null
             ? periodLabel
-            : t('reports.dailyActivity.meta', {
+            : t('Normal range {{range}} · {{period}}', {
                   range: normal,
                   period: periodLabel,
               });
@@ -279,7 +279,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
             <CardHeader className="flex flex-row items-start justify-between gap-3 px-0">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <CardTitle className="truncate">
-                        {t('reports.dailyActivity.cardTitle', {
+                        {t('Daily activity · {{name}}', {
                             name: row.name,
                         })}
                     </CardTitle>
@@ -290,9 +290,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                         type="button"
                         aria-pressed={isTable}
                         aria-label={
-                            isTable
-                                ? t('reports.actions.showAsChart')
-                                : t('reports.actions.showAsTable')
+                            isTable ? t('Show as chart') : t('Show as table')
                         }
                         onClick={() => setView(isTable ? 'chart' : 'table')}
                         className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -305,7 +303,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
             <CardContent className="flex min-w-0 flex-col gap-4 px-0 pt-5">
                 {row.days.length === 0 ? (
                     <p className="flex h-48 items-center justify-center text-sm font-medium text-muted-foreground">
-                        {t('reports.dailyActivity.empty')}
+                        {t('No activity this period.')}
                     </p>
                 ) : isTable ? (
                     <DaysTable days={row.days} />
@@ -314,13 +312,11 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                         <Bars days={row.days} normal={normal} />
                         <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
                             <LegendItem
-                                label={t('reports.dailyActivity.legend.within')}
+                                label={t('Within normal range')}
                                 className="bg-tekhelet dark:bg-thistle"
                             />
                             <LegendItem
-                                label={t(
-                                    'reports.dailyActivity.legend.outside',
-                                )}
+                                label={t('Outside range')}
                                 className="bg-danger-600"
                             />
                         </div>

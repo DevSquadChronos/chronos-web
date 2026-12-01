@@ -53,61 +53,63 @@ export default function DeleteTimeEntryDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('time.delete.title')}
+                        {t('Remove this entry?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {entry !== null &&
                             (forOtherMember
-                                ? t('time.delete.bodyMember', {
-                                      start: formatTime(
-                                          entry.startedAt,
-                                          timezone,
-                                          timeFormat,
-                                      ),
-                                      end: formatTime(
-                                          entry.endedAt,
-                                          timezone,
-                                          timeFormat,
-                                      ),
-                                      project:
-                                          entry.project?.name ??
-                                          t('time.rows.pto'),
-                                  })
-                                : t('time.delete.bodySelf', {
-                                      start: formatTime(
-                                          entry.startedAt,
-                                          timezone,
-                                          timeFormat,
-                                      ),
-                                      end: formatTime(
-                                          entry.endedAt,
-                                          timezone,
-                                          timeFormat,
-                                      ),
-                                      project:
-                                          entry.project?.name ??
-                                          t('time.rows.pto'),
-                                  }))}
+                                ? t(
+                                      "The {{start}}–{{end}} entry on {{project}} stops counting towards this member's tracked time. Its screenshots are kept.",
+                                      {
+                                          start: formatTime(
+                                              entry.startedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          end: formatTime(
+                                              entry.endedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          project:
+                                              entry.project?.name ?? t('PTO'),
+                                      },
+                                  )
+                                : t(
+                                      'The {{start}}–{{end}} entry on {{project}} stops counting towards your tracked time. Its screenshots are kept.',
+                                      {
+                                          start: formatTime(
+                                              entry.startedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          end: formatTime(
+                                              entry.endedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          project:
+                                              entry.project?.name ?? t('PTO'),
+                                      },
+                                  ))}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="delete-entry-reason">
-                        {t('time.delete.reasonLabel')}
+                        {t('Reason (required)')}
                     </Label>
                     <Input
                         id="delete-entry-reason"
                         maxLength={500}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        placeholder={t('time.delete.reasonPlaceholder')}
+                        placeholder={t('Why is this entry wrong?')}
                     />
                 </div>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>
-                        {t('time.delete.keep')}
-                    </AlertDialogCancel>
+                    <AlertDialogCancel>{t('Keep it')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing || reason.trim() === ''}
@@ -119,7 +121,7 @@ export default function DeleteTimeEntryDialog({
                             }
                         }}
                     >
-                        {t('time.delete.confirm')}
+                        {t('Remove entry')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

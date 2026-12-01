@@ -140,11 +140,11 @@ export default function DeleteCapturesDialog({
     } = deletionImpactFor(groups);
     const after = Math.max(0, trackedSeconds - removedSeconds);
     const removesKey = single
-        ? 'screencasts.delete.removesOne'
-        : 'screencasts.delete.removesMany';
+        ? "Deleting it also removes {{removed}} from {{member}}'s total for {{period}}: {{tracked}} becomes {{after}}."
+        : "Deleting them also removes {{removed}} from {{member}}'s total for {{period}}: {{tracked}} becomes {{after}}.";
     const sentences = [
         intervalSeconds !== null &&
-            t('screencasts.delete.interval', {
+            t('Each screencast stands for {{duration}} of tracked time.', {
                 duration: duration(intervalSeconds),
             }),
         removedSeconds > 0 || (earlierDaySeconds === 0 && runningSeconds === 0)
@@ -155,7 +155,7 @@ export default function DeleteCapturesDialog({
                   tracked: duration(trackedSeconds),
                   after: duration(after),
               })
-            : t('screencasts.delete.totalStays', {
+            : t("{{member}}'s total for {{period}} stays {{tracked}}.", {
                   member: memberName,
                   period: periodLabel,
                   tracked: duration(trackedSeconds),
@@ -163,12 +163,12 @@ export default function DeleteCapturesDialog({
         earlierDaySeconds > 0 &&
             t(
                 single
-                    ? 'screencasts.delete.earlierDayOne'
-                    : 'screencasts.delete.earlierDayMany',
+                    ? '{{duration}} comes off the earlier day its time entry started on.'
+                    : '{{duration}} comes off the earlier day their time entry started on.',
                 { duration: duration(earlierDaySeconds) },
             ),
         runningSeconds > 0 &&
-            t('screencasts.delete.running', {
+            t('{{duration}} comes off the running timer when it stops.', {
                 duration: duration(runningSeconds),
             }),
     ].filter(Boolean);
@@ -197,7 +197,7 @@ export default function DeleteCapturesDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('screencasts.delete.title', { count })}
+                        {t('Delete {{count}} screencasts?', { count })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {sentences.join(' ')}
@@ -205,7 +205,7 @@ export default function DeleteCapturesDialog({
                 </AlertDialogHeader>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -215,7 +215,7 @@ export default function DeleteCapturesDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('screencasts.delete.action', { count })}
+                        {t('Delete {{count}} screencasts', { count })}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

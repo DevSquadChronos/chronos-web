@@ -48,10 +48,7 @@ export default function RiskSection() {
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
-                <RiskCard
-                    icon={Usb}
-                    label={t('dashboard.risk.externalDevices')}
-                >
+                <RiskCard icon={Usb} label={t('External devices connected')}>
                     <DashboardWidget
                         slot="risk"
                         fallback={<SkeletonBlock className="h-8 w-12" />}
@@ -59,26 +56,23 @@ export default function RiskSection() {
                         <ExternalDevicesCount />
                     </DashboardWidget>
                 </RiskCard>
-                <RiskCard
-                    icon={Terminal}
-                    label={t('dashboard.risk.suspiciousCommands')}
-                >
+                <RiskCard icon={Terminal} label={t('Suspicious commands')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
-                <RiskCard icon={Cpu} label={t('dashboard.risk.agentCoverage')}>
+                <RiskCard icon={Cpu} label={t('Agent coverage')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
                 <RiskCard
                     icon={Activity}
-                    label={t('dashboard.risk.suspiciousPatterns')}
+                    label={t('Suspicious activity patterns')}
                 >
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
             </div>
 
             <PlaceholderCard
-                title={t('dashboard.risk.needsAttention')}
-                subtitle={t('dashboard.risk.openSecurity')}
+                title={t('Needs attention')}
+                subtitle={t('Open security items')}
             />
         </div>
     );

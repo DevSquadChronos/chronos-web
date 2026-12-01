@@ -52,7 +52,7 @@ function BaselineContent({ organization, query }: Props) {
     if (selected === undefined) {
         return (
             <p className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
-                {t('reports.baseline.empty')}
+                {t('No activity for these filters.')}
             </p>
         );
     }
@@ -62,10 +62,12 @@ function BaselineContent({ organization, query }: Props) {
             <div className="flex flex-col items-start gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-base/6 font-bold text-foreground">
-                        {t('reports.baseline.title')}
+                        {t('Activity vs. personal baseline')}
                     </h2>
                     <p className="max-w-3xl text-[13px]/[18px] font-medium text-muted-foreground">
-                        {t('reports.baseline.description')}
+                        {t(
+                            "Each person's average activity this period against their own usual level (the 8 weeks before the period). Vs. usual is the gap: 62% against a usual 70% shows as 8% below usual. Select a person to see their days.",
+                        )}
                     </p>
                 </div>
                 <ExportCsvLink

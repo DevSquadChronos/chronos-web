@@ -140,7 +140,7 @@ export default function EntryCombobox({
                                     <PlusIcon className="size-4" />
                                     <span className="truncate">
                                         {createLabel?.(trimmed) ??
-                                            t('time.entryCombobox.create', {
+                                            t('Create "{{value}}"', {
                                                 value: trimmed,
                                             })}
                                     </span>

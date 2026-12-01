@@ -99,7 +99,7 @@ export function TimeEntryReadRow({
             </Cell>
             <Cell className={cn('text-right tabular-nums', muted)}>
                 {entry.endedAt === null ? (
-                    <Badge variant="neutral">{t('time.rows.running')}</Badge>
+                    <Badge variant="neutral">{t('Running')}</Badge>
                 ) : (
                     formatTime(entry.endedAt, timezone, timeFormat)
                 )}
@@ -108,9 +108,7 @@ export function TimeEntryReadRow({
                 {formatDashboardDuration(entry.trackedSeconds, locale)}
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <TruncatedText
-                    text={entry.project?.name ?? t('time.rows.pto')}
-                />
+                <TruncatedText text={entry.project?.name ?? t('PTO')} />
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
                 <TruncatedText text={entry.task?.title ?? '—'} />
@@ -119,7 +117,7 @@ export function TimeEntryReadRow({
                 {entry.reason ?? '—'}
                 {entry.changedBy !== null && (
                     <span className="block text-xs text-muted-foreground">
-                        {t('time.rows.changedBy', {
+                        {t('Changed by {{name}}', {
                             name: entry.changedBy.name,
                         })}
                     </span>
@@ -136,9 +134,12 @@ export function TimeEntryReadRow({
                             data-entry-edit
                             onClick={onEdit}
                             disabled={entry.isRunning}
-                            aria-label={t('time.rows.editInterval', {
-                                time: startedLabel,
-                            })}
+                            aria-label={t(
+                                'Edit the interval starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <PencilIcon className="size-4" />
@@ -149,9 +150,12 @@ export function TimeEntryReadRow({
                             size="icon-sm"
                             onClick={onDelete}
                             disabled={entry.isRunning}
-                            aria-label={t('time.rows.removeInterval', {
-                                time: startedLabel,
-                            })}
+                            aria-label={t(
+                                'Remove the interval starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-danger-600 dark:hover:text-danger-400"
                         >
                             <Trash2Icon className="size-4" />
@@ -191,8 +195,8 @@ export function NotWorkingReadRow({
             <Cell className="text-right tabular-nums">
                 {formatDashboardDuration(gap.seconds, locale)}
             </Cell>
-            <Cell>{t('time.rows.notWorking')}</Cell>
-            <Cell>{t('time.rows.notWorking')}</Cell>
+            <Cell>{t('Not working')}</Cell>
+            <Cell>{t('Not working')}</Cell>
             <Cell>—</Cell>
             <Cell>
                 {canEdit && (
@@ -203,9 +207,12 @@ export function NotWorkingReadRow({
                             size="icon-sm"
                             data-gap-edit
                             onClick={onEdit}
-                            aria-label={t('time.rows.addGap', {
-                                time: startedLabel,
-                            })}
+                            aria-label={t(
+                                'Add time in the not working gap starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <PencilIcon className="size-4" />
@@ -272,7 +279,7 @@ export function CarriedOverReadRow({
             </Cell>
             <Cell className="not-italic">
                 <Badge variant="neutral">
-                    {t('time.rows.continuesFrom', { date: previousLabel })}
+                    {t('Continues from {{date}}', { date: previousLabel })}
                 </Badge>
             </Cell>
             <Cell>—</Cell>
@@ -281,10 +288,13 @@ export function CarriedOverReadRow({
                     <Link
                         href={href}
                         preserveScroll
-                        aria-label={t('time.rows.openPrevious', {
-                            date: previousLabel,
-                        })}
-                        title={t('time.rows.openPreviousShort', {
+                        aria-label={t(
+                            'Open {{date}} where this interval started',
+                            {
+                                date: previousLabel,
+                            },
+                        )}
+                        title={t('Open {{date}}', {
                             date: previousLabel,
                         })}
                         className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -419,7 +429,7 @@ export function TimeEntryEditRow({
         taskOptions.push({
             value: String(currentTask.id),
             label: currentTask.isAdHoc
-                ? t('time.rows.oneOffTask', { title: currentTask.title })
+                ? t('{{title}} (one-off)', { title: currentTask.title })
                 : taskLabel(currentTask),
         });
     }
@@ -427,7 +437,7 @@ export function TimeEntryEditRow({
     if (draft.newTaskTitle !== null) {
         taskOptions.push({
             value: `new:${draft.newTaskTitle}`,
-            label: t('time.rows.oneOffTask', { title: draft.newTaskTitle }),
+            label: t('{{title}} (one-off)', { title: draft.newTaskTitle }),
         });
     }
 
@@ -448,7 +458,7 @@ export function TimeEntryEditRow({
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
                     }
-                    ariaLabel={t('time.rows.timeStarted')}
+                    ariaLabel={t('Time started')}
                     format={timeFormat}
                     suggested={startedSuggestion}
                     earliest={earliest}
@@ -463,7 +473,7 @@ export function TimeEntryEditRow({
                     onChange={(endedClock) =>
                         onChange({ ...draft, endedClock })
                     }
-                    ariaLabel={t('time.rows.timeEnded')}
+                    ariaLabel={t('Time ended')}
                     limitToNowIn={limitToNowIn}
                     earliest={earliest}
                     latest={latest}
@@ -481,9 +491,9 @@ export function TimeEntryEditRow({
             </Cell>
             <Cell>
                 <EntryCombobox
-                    ariaLabel={t('time.rows.project')}
-                    placeholder={t('time.rows.searchProjects')}
-                    emptyText={t('time.rows.noProjects')}
+                    ariaLabel={t('Project')}
+                    placeholder={t('Search projects')}
+                    emptyText={t('No projects match')}
                     options={projectOptions}
                     value={draft.projectId}
                     invalid={Boolean(errors.project_id)}
@@ -499,15 +509,15 @@ export function TimeEntryEditRow({
             </Cell>
             <Cell>
                 <EntryCombobox
-                    ariaLabel={t('time.rows.task')}
-                    placeholder={t('time.rows.searchTasks')}
-                    emptyText={t('time.rows.noTasks')}
+                    ariaLabel={t('Task')}
+                    placeholder={t('Search tasks')}
+                    emptyText={t('No tasks match')}
                     options={taskOptions}
                     value={taskValue}
                     disabled={project === null}
                     invalid={Boolean(errors.task_id ?? errors.new_task_title)}
                     createLabel={(search) =>
-                        t('time.rows.createOneOff', { title: search })
+                        t('Create one-off task "{{title}}"', { title: search })
                     }
                     onCreate={(label) =>
                         onChange({
@@ -532,9 +542,9 @@ export function TimeEntryEditRow({
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }
-                    placeholder={t('time.rows.reasonPlaceholder')}
+                    placeholder={t('Reason (required)')}
                     className="h-10"
-                    aria-label={t('time.rows.reason')}
+                    aria-label={t('Reason')}
                     aria-invalid={Boolean(errors.reason)}
                     aria-describedby={
                         errors.reason === undefined
@@ -552,8 +562,10 @@ export function TimeEntryEditRow({
                             size="icon-sm"
                             onClick={copyAbove}
                             disabled={processing}
-                            aria-label={t('time.rows.copyAboveLabel')}
-                            title={t('time.rows.copyAbove')}
+                            aria-label={t(
+                                'Copy project and task from the interval above',
+                            )}
+                            title={t('Copy project and task from above')}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <ArrowUpIcon className="size-4" />
@@ -566,8 +578,10 @@ export function TimeEntryEditRow({
                             size="icon-sm"
                             onClick={copyBelow}
                             disabled={processing}
-                            aria-label={t('time.rows.copyBelowLabel')}
-                            title={t('time.rows.copyBelow')}
+                            aria-label={t(
+                                'Copy project and task from the interval below',
+                            )}
+                            title={t('Copy project and task from below')}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <ArrowDownIcon className="size-4" />
@@ -579,11 +593,7 @@ export function TimeEntryEditRow({
                         size="icon-sm"
                         onClick={onCancel}
                         disabled={processing}
-                        aria-label={
-                            isAddRow
-                                ? t('common.clear')
-                                : t('time.rows.cancelEdit')
-                        }
+                        aria-label={isAddRow ? t('Clear') : t('Cancel edit')}
                         className="text-muted-foreground hover:text-foreground"
                     >
                         <XIcon className="size-4" />
@@ -596,9 +606,7 @@ export function TimeEntryEditRow({
                         disabled={processing}
                         aria-busy={processing}
                         aria-label={
-                            isAddRow
-                                ? t('time.rows.addInterval')
-                                : t('time.rows.saveChanges')
+                            isAddRow ? t('Add interval') : t('Save changes')
                         }
                         className="bg-accent text-brand hover:bg-accent/70"
                     >

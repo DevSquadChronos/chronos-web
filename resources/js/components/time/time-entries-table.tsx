@@ -101,7 +101,7 @@ function IntervalErrors({
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="font-semibold">
-                    {t('time.intervals.fixBeforeSaving')}
+                    {t('Fix this interval before saving')}
                 </p>
                 <p className="text-pretty">{message}</p>
             </div>
@@ -488,10 +488,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: t('time.intervals.invalidTime') }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: t('time.intervals.invalidTime') }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -569,10 +569,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: t('time.intervals.invalidTime') }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: t('time.intervals.invalidTime') }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -650,7 +650,7 @@ export default function TimeEntriesTable({
                         toast.error(
                             failures.version ??
                                 failures.reason ??
-                                t('time.intervals.removeFailed'),
+                                t('The entry could not be removed.'),
                         );
                     },
                     onFinish: () => setProcessing(false),
@@ -710,9 +710,7 @@ export default function TimeEntriesTable({
             <IntervalErrors errors={errors} />
 
             <Table ref={container} className="min-w-[1040px] table-fixed">
-                <caption className="sr-only">
-                    {t('time.edit.intervals')}
-                </caption>
+                <caption className="sr-only">{t('Intervals')}</caption>
                 <colgroup>
                     <col className="w-[150px]" />
                     <col className="w-[150px]" />
@@ -725,21 +723,19 @@ export default function TimeEntriesTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead className="text-right">
-                            {t('time.table.started')}
+                            {t('Started')}
                         </TableHead>
                         <TableHead className="text-right">
-                            {t('time.table.ended')}
+                            {t('Ended')}
                         </TableHead>
                         <TableHead className="text-right">
-                            {t('time.table.total')}
+                            {t('Total')}
                         </TableHead>
-                        <TableHead>{t('time.table.project')}</TableHead>
-                        <TableHead>{t('time.table.task')}</TableHead>
-                        <TableHead>{t('time.table.reason')}</TableHead>
+                        <TableHead>{t('Project')}</TableHead>
+                        <TableHead>{t('Task')}</TableHead>
+                        <TableHead>{t('Reason')}</TableHead>
                         <TableHead>
-                            <span className="sr-only">
-                                {t('common.actions')}
-                            </span>
+                            <span className="sr-only">{t('Actions')}</span>
                         </TableHead>
                     </TableRow>
                 </TableHeader>
@@ -775,7 +771,7 @@ export default function TimeEntriesTable({
                                 colSpan={7}
                                 className="h-24 text-center text-sm text-muted-foreground"
                             >
-                                {t('time.table.empty')}
+                                {t('Nothing was tracked on this day.')}
                             </td>
                         </tr>
                     )}
@@ -856,7 +852,7 @@ export default function TimeEntriesTable({
                 {timeline.length > 0 && (
                     <TableFooter>
                         <TableRow className="h-11 bg-thistle/30 text-sm font-extrabold text-foreground dark:bg-white/[0.06]">
-                            <Cell colSpan={2}>{t('time.table.total')}</Cell>
+                            <Cell colSpan={2}>{t('Total')}</Cell>
                             <Cell className="text-right tabular-nums">
                                 {formatDashboardDuration(
                                     summary.trackedSeconds,

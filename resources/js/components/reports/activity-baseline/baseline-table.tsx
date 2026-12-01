@@ -32,20 +32,20 @@ function VsUsualBadge({ vsUsual }: { readonly vsUsual: number | null }) {
     if (Math.abs(vsUsual) <= IN_RANGE_POINTS) {
         return (
             <span className="inline-flex h-6 items-center rounded-md bg-secondary px-2 text-xs font-bold text-muted-foreground">
-                {t('reports.baseline.inRange')}
+                {t('In range')}
             </span>
         );
     }
 
     return vsUsual < 0 ? (
         <span className="inline-flex h-6 items-center rounded-md bg-danger-50 px-2 text-xs font-bold text-danger-700 dark:bg-danger-950 dark:text-danger-300">
-            {t('reports.baseline.belowUsual', {
+            {t('{{percent}} below usual', {
                 percent: formatPercentage(-vsUsual, locale),
             })}
         </span>
     ) : (
         <span className="inline-flex h-6 items-center rounded-md bg-sky-50 px-2 text-xs font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-            {t('reports.baseline.aboveUsual', {
+            {t('{{percent}} above usual', {
                 percent: formatPercentage(vsUsual, locale),
             })}
         </span>
@@ -91,7 +91,7 @@ export default function BaselineTable({
             <div
                 className="max-h-[420px] overflow-auto"
                 role="table"
-                aria-label={t('reports.baseline.title')}
+                aria-label={t('Activity vs. personal baseline')}
             >
                 <div role="rowgroup" className="sticky top-0 z-10">
                     <div
@@ -102,20 +102,14 @@ export default function BaselineTable({
                             'py-3 text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase',
                         )}
                     >
-                        <span role="columnheader">
-                            {t('reports.columns.person')}
-                        </span>
-                        <span role="columnheader">
-                            {t('reports.columns.activity')}
-                        </span>
+                        <span role="columnheader">{t('Person')}</span>
+                        <span role="columnheader">{t('Activity')}</span>
                         <span role="columnheader" className="text-right">
-                            {t('reports.columns.normal')}
+                            {t('Normal')}
                         </span>
-                        <span role="columnheader">
-                            {t('reports.columns.vsUsual')}
-                        </span>
+                        <span role="columnheader">{t('Vs. usual')}</span>
                         <span role="columnheader" className="text-right">
-                            {t('reports.columns.flags')}
+                            {t('Flags')}
                         </span>
                     </div>
                 </div>
@@ -170,7 +164,7 @@ export default function BaselineTable({
                                     className="text-right font-mono text-[13px] whitespace-nowrap"
                                 >
                                     {row.low === null || row.high === null
-                                        ? t('reports.baseline.noBaseline')
+                                        ? t('No baseline')
                                         : `${number(row.low)}–${formatPercentage(row.high, locale)}`}
                                 </span>
                                 <span role="cell">

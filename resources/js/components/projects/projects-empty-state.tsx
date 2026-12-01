@@ -17,11 +17,11 @@ export default function ProjectsEmptyState({ onCreate }: Props) {
                     <div className="mb-1.5 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                         <FolderKanban className="size-5" />
                     </div>
-                    <p className="font-semibold">
-                        {t('projects.empty.noProjects')}
-                    </p>
+                    <p className="font-semibold">{t('No projects yet')}</p>
                     <p className="max-w-sm text-sm text-muted-foreground">
-                        {t('projects.empty.createFirst')}
+                        {t(
+                            'Create your first project to give the team something to track time against.',
+                        )}
                     </p>
                     <Button
                         variant="outline"
@@ -29,7 +29,7 @@ export default function ProjectsEmptyState({ onCreate }: Props) {
                         className="mt-3"
                         onClick={onCreate}
                     >
-                        {t('projects.newProject')}
+                        {t('New project')}
                     </Button>
                 </div>
             </CardContent>

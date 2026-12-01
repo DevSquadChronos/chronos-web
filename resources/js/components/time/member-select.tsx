@@ -44,11 +44,11 @@ export default function MemberSelect({
         () =>
             [
                 {
-                    heading: t('time.members.active'),
+                    heading: t('Active'),
                     options: members.active.map(toComboboxOption),
                 },
                 {
-                    heading: t('time.members.deactivated'),
+                    heading: t('Deactivated'),
                     options: members.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
@@ -57,8 +57,8 @@ export default function MemberSelect({
 
     return (
         <Combobox
-            label={t('time.members.label')}
-            allLabel={t('time.members.mine')}
+            label={t('Member')}
+            allLabel={t('My own time')}
             size="sm"
             className={className}
             triggerIcon={triggerIcon}

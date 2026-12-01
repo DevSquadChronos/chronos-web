@@ -6,9 +6,9 @@ const RANGES: readonly {
     value: DashboardRange;
     labelKey: string;
 }[] = [
-    { value: 7, labelKey: 'dashboard.admin.rangeDays' },
-    { value: 14, labelKey: 'dashboard.admin.rangeDays' },
-    { value: 30, labelKey: 'dashboard.admin.rangeDays' },
+    { value: 7, labelKey: '{{count}}d' },
+    { value: 14, labelKey: '{{count}}d' },
+    { value: 30, labelKey: '{{count}}d' },
 ];
 
 type DashboardRangeTabsProps = {

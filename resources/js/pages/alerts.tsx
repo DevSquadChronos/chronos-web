@@ -116,17 +116,17 @@ export default function Alerts({
 
     return (
         <>
-            <Head title={t('alerts.page.title')} />
+            <Head title={t('Alerts')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title={t('alerts.page.title')}
-                    description={`${t('alerts.page.activeCount', { count: counts.active })} · ${t('alerts.page.pausedCount', { count: counts.paused })}`}
+                    title={t('Alerts')}
+                    description={`${t('{{count}} active', { count: counts.active })} · ${t('{{count}} paused', { count: counts.paused })}`}
                     actions={
                         <Button size="sm" asChild>
                             <Link href={newAlertUrl} {...SHEET_VISIT}>
                                 <Plus aria-hidden="true" />
-                                {t('alerts.page.new')}
+                                {t('New alert')}
                             </Link>
                         </Button>
                     }
@@ -153,8 +153,10 @@ export default function Alerts({
                             <SectionEmptyState
                                 icon={BellRing}
                                 framed={false}
-                                title={t('alerts.empty.noAlertsTitle')}
-                                body={t('alerts.empty.noAlertsBody')}
+                                title={t('No alerts yet')}
+                                body={t(
+                                    'Create an alert to remind people when a task runs long, nears its estimate or idle time builds up.',
+                                )}
                                 action={
                                     <Button variant="outline" size="sm" asChild>
                                         <Link
@@ -162,7 +164,7 @@ export default function Alerts({
                                             {...SHEET_VISIT}
                                         >
                                             <Plus aria-hidden="true" />
-                                            {t('alerts.page.new')}
+                                            {t('New alert')}
                                         </Link>
                                     </Button>
                                 }
@@ -172,15 +174,15 @@ export default function Alerts({
                                 icon={SearchX}
                                 tone="no-results"
                                 framed={false}
-                                title={t('alerts.empty.noMatchTitle')}
-                                body={t('alerts.empty.noMatchBody')}
+                                title={t('No alerts match')}
+                                body={t('Try another status, type or search.')}
                                 action={
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={clearFilters}
                                     >
-                                        {t('alerts.empty.clearFilters')}
+                                        {t('Clear filters')}
                                     </Button>
                                 }
                             />
@@ -193,7 +195,11 @@ export default function Alerts({
                         className="mt-px size-4 shrink-0 text-brand"
                         aria-hidden="true"
                     />
-                    <span>{t('alerts.page.desktopNotice')}</span>
+                    <span>
+                        {t(
+                            "Alerts arrive as desktop app notifications. People who are not running the desktop app don't receive them.",
+                        )}
+                    </span>
                 </p>
             </div>
 

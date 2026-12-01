@@ -27,7 +27,7 @@ export default function SortableDateHeader({
                 onClick={onToggle}
                 className="inline-flex items-center gap-1.5 text-white hover:text-white/80"
             >
-                {label ?? t('ui.date')}
+                {label ?? t('Date')}
                 <Icon
                     className={
                         direction ? 'size-3.5' : 'size-3.5 text-white/50'

@@ -341,15 +341,18 @@ export default function ScreencastsIndex({
             setViewerIndex(null);
         }
 
-        toast(t('screencasts.toast.deleted', { count: flash.count }), {
-            description: t('screencasts.toast.removedDescription', {
-                removed: duration(Math.max(0, trackedSeconds - after)),
-                period: periodLabel,
-                total: duration(after),
-            }),
+        toast(t('{{count}} screencasts deleted', { count: flash.count }), {
+            description: t(
+                '{{removed}} removed from {{period}}. Total is now {{total}}.',
+                {
+                    removed: duration(Math.max(0, trackedSeconds - after)),
+                    period: periodLabel,
+                    total: duration(after),
+                },
+            ),
             duration: 8000,
             action: {
-                label: t('screencasts.toast.undo'),
+                label: t('Undo'),
                 onClick: () =>
                     router.post(
                         screencastsRestore.url({
@@ -383,7 +386,7 @@ export default function ScreencastsIndex({
                 <div
                     className={cn('grid gap-4', ZOOM_LEVELS[zoomLevel].grid)}
                     aria-busy="true"
-                    aria-label={t('screencasts.empty.loading')}
+                    aria-label={t('Loading screencasts')}
                 >
                     {Array.from({ length: 8 }, (_, index) => (
                         <div key={index} className="flex flex-col gap-2">
@@ -397,8 +400,10 @@ export default function ScreencastsIndex({
             {!isLoading && hours.length === 0 && tab === 'all' && (
                 <SectionEmptyState
                     icon={Monitor}
-                    title={t('screencasts.empty.noneTitle')}
-                    body={t('screencasts.empty.noneBody')}
+                    title={t('No screencasts')}
+                    body={t(
+                        'Screencasts are captured at regular intervals while the tracker runs.',
+                    )}
                 />
             )}
 
@@ -406,15 +411,15 @@ export default function ScreencastsIndex({
                 <SectionEmptyState
                     icon={Filter}
                     tone="no-results"
-                    title={t('screencasts.empty.nothingFlaggedTitle')}
-                    body={t('screencasts.empty.nothingFlaggedBody')}
+                    title={t('Nothing flagged')}
+                    body={t('No screencasts in this period match this filter.')}
                     action={
                         <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => goToTab('all')}
                         >
-                            {t('screencasts.empty.showAll')}
+                            {t('Show all', { context: 'screencasts' })}
                         </Button>
                     }
                 />
@@ -443,15 +448,18 @@ export default function ScreencastsIndex({
 
     return (
         <div className="flex flex-col gap-5">
-            <Head title={t('screencasts.page.title')} />
+            <Head title={t('Screencasts')} />
 
             <PageHeader
-                title={t('screencasts.page.title')}
-                description={t('screencasts.page.summary', {
-                    member: memberName,
-                    period: periodLabel,
-                    tracked: duration(trackedSeconds),
-                })}
+                title={t('Screencasts')}
+                description={t(
+                    '{{member}} · {{period}} · {{tracked}} tracked',
+                    {
+                        member: memberName,
+                        period: periodLabel,
+                        tracked: duration(trackedSeconds),
+                    },
+                )}
                 actions={
                     <>
                         {members !== null && (
@@ -499,7 +507,7 @@ export default function ScreencastsIndex({
                                     }
                                     className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                                 >
-                                    {t('screencasts.page.wholeDay')}
+                                    {t('Whole day')}
                                 </button>
                             </span>
                         )}
@@ -517,11 +525,11 @@ export default function ScreencastsIndex({
                     className="flex flex-wrap items-center justify-between gap-3"
                 >
                     <TabsList
-                        aria-label={t('screencasts.page.activityFilter')}
+                        aria-label={t('Activity filter')}
                         className="h-auto! gap-1 overflow-visible rounded-none border-0 bg-transparent p-0 dark:bg-transparent"
                     >
                         <TabsTrigger value="all" className={FILTER_TAB_CLASSES}>
-                            {t('common.all')}
+                            {t('All')}
                             <span className={FILTER_COUNT_CLASSES}>
                                 {filterCounts.all}
                             </span>
@@ -530,7 +538,7 @@ export default function ScreencastsIndex({
                             value="low_activity"
                             className={FILTER_TAB_CLASSES}
                         >
-                            {t('screencasts.page.lowActivity')}
+                            {t('Low activity')}
                             <span className={FILTER_COUNT_CLASSES}>
                                 {filterCounts.lowActivity}
                             </span>
@@ -563,14 +571,15 @@ export default function ScreencastsIndex({
                                 htmlFor="select-all-captures"
                                 className="text-sm/5 font-medium whitespace-nowrap text-foreground"
                             >
-                                {t('screencasts.selection.selectAll')}
+                                {t('Select all')}
                             </label>
                         </div>
 
                         {selectedGroups.length > 0 && (
                             <>
                                 <span className="text-[13px]/[18px] font-medium whitespace-nowrap text-muted-foreground tabular-nums">
-                                    {t('screencasts.selection.selected', {
+                                    {t('{{count}} selected', {
+                                        context: 'screencasts',
                                         count: selectedGroups.length,
                                     })}
                                 </span>
@@ -588,7 +597,7 @@ export default function ScreencastsIndex({
                                             }
                                         >
                                             <Trash2 />
-                                            {t('common.delete')}
+                                            {t('Delete')}
                                         </Button>
                                     }
                                 />
@@ -628,7 +637,7 @@ export default function ScreencastsIndex({
                                     )}
                                 >
                                     <Trash2 />
-                                    {t('common.delete')}
+                                    {t('Delete')}
                                 </Button>
                             }
                         />

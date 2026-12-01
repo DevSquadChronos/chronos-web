@@ -46,14 +46,12 @@ function ProjectsTable({
     return (
         <div className="overflow-hidden rounded-lg border border-divider">
             <table className="w-full text-[13px]/[18px] font-medium text-body">
-                <caption className="sr-only">
-                    {t('dashboard.timeByProject.title')}
-                </caption>
+                <caption className="sr-only">{t('Time by project')}</caption>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>{t('dashboard.table.project')}</TableHead>
+                        <TableHead>{t('Project')}</TableHead>
                         <TableHead className="text-right">
-                            {t('dashboard.table.time')}
+                            {t('Time')}
                         </TableHead>
                     </TableRow>
                 </TableHeader>
@@ -125,7 +123,7 @@ export default function TopProjectsSection({
 
     return (
         <SectionCard
-            title={t('dashboard.topProjects.title')}
+            title={t('Top projects')}
             meta={meta}
             slot="topProjects"
             fallback={isTable ? <TableSkeleton /> : <ChartSkeleton />}
@@ -133,16 +131,14 @@ export default function TopProjectsSection({
                 <>
                     {reportHref === undefined ? null : (
                         <SectionLink href={reportHref}>
-                            {t('dashboard.topProjects.report')}
+                            {t('Projects report')}
                         </SectionLink>
                     )}
                     <button
                         type="button"
                         aria-pressed={isTable}
                         aria-label={
-                            isTable
-                                ? t('dashboard.topProjects.showChart')
-                                : t('dashboard.topProjects.showTable')
+                            isTable ? t('Show as chart') : t('Show as table')
                         }
                         onClick={() => setView(isTable ? 'chart' : 'table')}
                         className="flex size-[30px] items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

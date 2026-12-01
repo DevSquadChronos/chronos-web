@@ -372,8 +372,8 @@ export default function ClockInput({
                     aria-hidden="true"
                     className="flex justify-between gap-2 border-t border-divider px-3 py-2 text-xs text-muted-foreground"
                 >
-                    <span>{t('time.clock.navigationHint')}</span>
-                    <span>{t('time.clock.closeHint')}</span>
+                    <span>{t('↑ ↓ move · Enter pick')}</span>
+                    <span>{t('Esc close')}</span>
                 </div>
             </PopoverContent>
         </Popover>

@@ -64,7 +64,7 @@ export default function TimezoneSelect({
     if (readOnly) {
         return (
             <span
-                aria-label={t('time.timezone.viewedMember')}
+                aria-label={t('Time zone of the member being viewed')}
                 className="select select-sm max-w-64 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
             >
                 <GlobeIcon className="size-4 shrink-0 text-slate-400" />
@@ -82,7 +82,7 @@ export default function TimezoneSelect({
                     data-size="sm"
                     role="combobox"
                     aria-expanded={open}
-                    aria-label={t('time.timezone.label')}
+                    aria-label={t('Time zone')}
                     className={cn(
                         'select select-sm max-w-64 justify-between font-normal',
                         className,
@@ -104,9 +104,11 @@ export default function TimezoneSelect({
                 className="w-80 p-0"
             >
                 <Command filter={matchesSearch}>
-                    <CommandInput placeholder={t('time.timezone.search')} />
+                    <CommandInput
+                        placeholder={t('Search by city or time zone')}
+                    />
                     <CommandList>
-                        <CommandEmpty>{t('time.timezone.empty')}</CommandEmpty>
+                        <CommandEmpty>{t('No time zone found.')}</CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => (
                                 <CommandItem
@@ -120,7 +122,7 @@ export default function TimezoneSelect({
                                         {option.value === browserTimezone && (
                                             <span className="text-slate-400 dark:text-slate-500">
                                                 {' '}
-                                                {t('time.timezone.yours')}
+                                                {t('(yours)')}
                                             </span>
                                         )}
                                     </span>

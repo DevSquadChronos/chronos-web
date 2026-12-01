@@ -29,7 +29,7 @@ export default function Profile({
 
     return (
         <>
-            <Head title={t('settings.profile.title')} />
+            <Head title={t('Profile settings')} />
 
             <div className="max-w-3xl space-y-4">
                 <ProfileAvatar
@@ -51,17 +51,15 @@ export default function Profile({
                                     <div className="space-y-6">
                                         <Heading
                                             variant="small"
-                                            title={t(
-                                                'settings.profile.heading',
-                                            )}
+                                            title={t('Profile')}
                                             description={t(
-                                                'settings.profile.headingDescription',
+                                                'Update your name and email address',
                                             )}
                                         />
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="name">
-                                                {t('common.name')}
+                                                {t('Name')}
                                             </Label>
 
                                             <Input
@@ -71,9 +69,7 @@ export default function Profile({
                                                 name="name"
                                                 required
                                                 autoComplete="name"
-                                                placeholder={t(
-                                                    'settings.profile.fullName',
-                                                )}
+                                                placeholder={t('Full name')}
                                                 aria-invalid={Boolean(
                                                     errors.name,
                                                 )}
@@ -87,9 +83,7 @@ export default function Profile({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="email">
-                                                {t(
-                                                    'settings.profile.emailAddress',
-                                                )}
+                                                {t('Email address')}
                                             </Label>
 
                                             <Input
@@ -100,9 +94,7 @@ export default function Profile({
                                                 name="email"
                                                 required
                                                 autoComplete="username"
-                                                placeholder={t(
-                                                    'settings.profile.emailAddress',
-                                                )}
+                                                placeholder={t('Email address')}
                                                 aria-invalid={Boolean(
                                                     errors.email,
                                                 )}
@@ -120,7 +112,7 @@ export default function Profile({
                                                 <div>
                                                     <p className="-mt-4 text-sm text-muted-foreground">
                                                         {t(
-                                                            'settings.profile.unverifiedEmail',
+                                                            'Your email address is unverified.',
                                                         )}{' '}
                                                         <Link
                                                             href={send()}
@@ -128,7 +120,7 @@ export default function Profile({
                                                             className="text-foreground underline decoration-slate-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-slate-500"
                                                         >
                                                             {t(
-                                                                'settings.profile.resendVerification',
+                                                                'Click here to re-send the verification email.',
                                                             )}
                                                         </Link>
                                                     </p>
@@ -137,7 +129,7 @@ export default function Profile({
                                                         'verification-link-sent' && (
                                                         <div className="mt-2 text-sm font-medium text-green-600 dark:text-green-400">
                                                             {t(
-                                                                'settings.profile.verificationSent',
+                                                                'A new verification link has been sent to your email address.',
                                                             )}
                                                         </div>
                                                     )}
@@ -152,7 +144,7 @@ export default function Profile({
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    {t('common.save')}{' '}
+                                    {t('Save')}{' '}
                                 </Button>
                             </div>
                         </>

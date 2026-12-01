@@ -4,49 +4,97 @@ declare(strict_types = 1);
 
 use Tests\Support\TranslationCatalog;
 
-test('every literal translation key used in the front end exists in en.json', function (): void {
-    $english = TranslationCatalog::frontend('en');
+/** A key is translated when its catalog has it, or one of its plural forms. */
+function hasTranslation(array $catalog, string $key): bool
+{
+    return array_key_exists($key, $catalog) || array_key_exists($key . '_other', $catalog);
+}
+
+test('every literal translation key used in the front end is translated in Portuguese and Spanish', function (string $language): void {
+    $catalog = TranslationCatalog::frontendRaw($language);
 
     $unknown = collect(TranslationCatalog::usedFrontendKeys())
-        ->map(fn(array $keys): array => array_values(array_filter($keys, fn(string $key): bool => !array_key_exists($key, $english))))
+        ->map(fn(array $keys): array => array_values(array_filter($keys, fn(string $key): bool => !hasTranslation($catalog, $key))))
         ->filter()
         ->map(fn(array $keys, string $file): string => $file . ': ' . implode(', ', $keys))
         ->values()
         ->all();
 
     expect($unknown)->toBeEmpty(implode(PHP_EOL, $unknown));
-});
+})->with(['pt', 'es']);
 
-test('every string that looks like a translation key exists in en.json', function (): void {
-    $english    = TranslationCatalog::frontend('en');
-    $namespaces = array_values(array_unique(array_map(fn(string $key): string => explode('.', $key)[0], array_keys($english))));
+test('every context translation used in the front end is translated in Portuguese and Spanish', function (string $language): void {
+    $catalog = TranslationCatalog::frontendRaw($language);
 
-    $unknown = collect(TranslationCatalog::keyShapedLiterals($namespaces))
-        ->map(fn(array $keys): array => array_values(array_filter($keys, fn(string $key): bool => !array_key_exists($key, $english) && !array_key_exists($key . '_one', $english) && !array_key_exists($key . '_other', $english) && !array_filter(array_keys($english), fn(string $known): bool => str_starts_with($known, $key . '.')))))
+    $unknown = collect(TranslationCatalog::usedContextKeys())
+        ->map(fn(array $keys): array => array_values(array_filter($keys, fn(string $key): bool => !hasTranslation($catalog, $key))))
         ->filter()
         ->map(fn(array $keys, string $file): string => $file . ': ' . implode(', ', $keys))
         ->values()
         ->all();
 
     expect($unknown)->toBeEmpty(implode(PHP_EOL, $unknown));
+})->with(['pt', 'es']);
+
+test('every front-end catalog entry is used by the front end', function (string $language): void {
+    $used = TranslationCatalog::allStringLiterals();
+
+    foreach (TranslationCatalog::usedContextKeys() as $keys) {
+        $used += array_fill_keys($keys, true);
+    }
+
+    $unused = array_values(array_filter(
+        array_keys(TranslationCatalog::frontend($language)),
+        fn(string $key): bool => !array_key_exists($key, $used),
+    ));
+
+    expect($unused)->toBeEmpty("{$language}.json has entries no source file references: " . implode(', ', $unused));
+})->with(['pt', 'es']);
+
+test('every English override belongs to a key the other catalogs have', function (): void {
+    $portuguese = TranslationCatalog::frontendRaw('pt');
+
+    $orphans = array_values(array_filter(
+        array_keys(TranslationCatalog::frontendRaw('en')),
+        fn(string $key): bool => !array_key_exists($key, $portuguese),
+    ));
+
+    expect($orphans)->toBeEmpty('en.json has entries pt.json lacks: ' . implode(', ', $orphans));
 });
 
 test('no front-end file builds a translation key from a template literal', function (): void {
     expect(TranslationCatalog::filesWithDynamicKeys())->toBeEmpty();
 });
 
-test('the key scanner finds literal keys in a source string', function (): void {
-    $source = "t('common.save'); i18n.t(\"common.close\"); post('/x'); t(`dynamic.\${key}`);";
+test('the key scanner finds literal keys, including text with quotes and punctuation', function (): void {
+    $source = <<<'JS'
+    t('Save'); i18n.t("Don't stop. Really: now"); post('/x'); t(`dynamic.${key}`); t('It\'s done');
+    JS;
 
-    preg_match_all('/\bt\(\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $matches);
-
-    expect($matches[2])->toBe(['common.save', 'common.close']);
+    expect(TranslationCatalog::literalsMatching('/\bt\(\s*(?:' . TranslationCatalog::STRING_LITERAL . ')/', $source))
+        ->toBe(['Save', "Don't stop. Really: now", "It's done"]);
 });
 
-test('the key scanner also finds keys held in labelKey style properties', function (): void {
-    $source = "{ value: 'today', labelKey: 'common.period.today' }, { titleKey: \"auth.title\" }";
+test('the key scanner also finds keys held in Key style properties and constants', function (): void {
+    $source = <<<'JS'
+    { value: 'today', labelKey: 'Today' }, { titleKey: "Sign in" }
+    const FLAG_LABEL_KEYS = {
+        low: 'Low activity',
+        high: 'High activity',
+    };
+    JS;
 
-    preg_match_all('/\b(?:label|title|description|placeholder|message|text)Key\s*:\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $matches);
+    expect(TranslationCatalog::literalsMatching('/\b(?:label|title|description|name|action|eyebrow|rate|heading|placeholder|message|text|hint)Key\s*[:=]\s*(?:' . TranslationCatalog::STRING_LITERAL . ')/', $source))
+        ->toBe(['Today', 'Sign in'])
+        ->and(TranslationCatalog::constantKeyValues($source))->toBe(['Low activity', 'High activity']);
+});
 
-    expect($matches[2])->toBe(['common.period.today', 'auth.title']);
+test('the context scanner finds a context on a call and on a labelKey pair', function (): void {
+    $source = "t('Active', { context: 'status' }); t('{{count}} selected', {\n context: 'screencasts',\n count });\n{ labelKey: 'Idle', labelContext: 'column' }";
+
+    preg_match_all('/\bt\(\s*(?:' . TranslationCatalog::STRING_LITERAL . ')\s*,\s*\{[^{}]*?\bcontext:\s*\'(?<context>\w+)\'/', $source, $calls);
+    preg_match('/\blabelKey:\s*(?:' . TranslationCatalog::STRING_LITERAL . ')\s*,\s*labelContext:\s*\'(?<context>\w+)\'/', $source, $pair);
+
+    expect($calls['context'])->toBe(['status', 'screencasts'])
+        ->and($pair['context'])->toBe('column');
 });

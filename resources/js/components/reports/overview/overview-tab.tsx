@@ -59,7 +59,7 @@ export default function OverviewTab({
     const people =
         overview === undefined
             ? ''
-            : `${t('reports.people.count', { count: overview.people.length })} · `;
+            : `${t('{{count}} people', { count: overview.people.length })} · `;
     const caption = `${people}${range}${filterContext}`;
 
     return (

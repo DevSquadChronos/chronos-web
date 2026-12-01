@@ -45,34 +45,34 @@ const IN_PROGRESS_CLASSES =
 
 const LEGEND: readonly { labelKey: string; swatch: string }[] = [
     {
-        labelKey: 'reports.heatmap.legend.expected',
+        labelKey: 'Expected day (6–8h)',
         swatch: 'bg-[color-mix(in_oklab,var(--color-series-1)_55%,var(--color-card))] dark:bg-[color-mix(in_oklab,var(--color-series-1)_32%,transparent)]',
     },
-    { labelKey: 'reports.heatmap.legend.over', swatch: 'bg-series-1' },
+    { labelKey: 'Over 8h', swatch: 'bg-series-1' },
     {
-        labelKey: 'reports.heatmap.legend.short',
+        labelKey: 'Short day (under 6h)',
         swatch: STATUS_TONE_CLASSES.warning,
     },
-    { labelKey: 'reports.heatmap.legend.missing', swatch: 'bg-muted' },
+    { labelKey: 'Missing workday (0h)', swatch: 'bg-muted' },
     {
-        labelKey: 'reports.heatmap.legend.pto',
+        labelKey: 'PTO (counts as 8h)',
         swatch: PTO_HATCH_SWATCH_CLASSES,
     },
-    { labelKey: 'reports.heatmap.legend.weekend', swatch: 'bg-card' },
+    { labelKey: 'Weekend, not worked', swatch: 'bg-card' },
     {
-        labelKey: 'reports.heatmap.legend.inProgress',
+        labelKey: 'Today, in progress',
         swatch: IN_PROGRESS_CLASSES,
     },
 ];
 
 const STATE_MEANING_KEYS: Record<OverviewDayState, string> = {
-    expected: 'reports.heatmap.meaning.expected',
-    over: 'reports.heatmap.meaning.over',
-    short: 'reports.heatmap.meaning.short',
-    missing: 'reports.heatmap.meaning.missing',
-    'weekend-off': 'reports.heatmap.meaning.notWorked',
-    pto: 'reports.heatmap.meaning.pto',
-    'in-progress': 'reports.heatmap.meaning.inProgress',
+    expected: 'expected day (6–8h)',
+    over: 'over 8h',
+    short: 'short day (under 6h)',
+    missing: 'missing workday',
+    'weekend-off': 'not worked',
+    pto: 'counts as 8h',
+    'in-progress': 'today, still in progress',
 };
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
@@ -136,7 +136,7 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
         }
 
         if (cell.state === 'pto') {
-            return t('reports.heatmap.ptoShort');
+            return t('PTO', { context: 'short' });
         }
 
         return hoursLabel(cell.seconds, locale);
@@ -157,29 +157,30 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
             },
             locale,
         );
-        const weekend = day.isWeekend
-            ? t('reports.heatmap.cell.weekendSuffix')
-            : '';
+        const weekend = day.isWeekend ? t(' · weekend') : '';
 
         if (cell.state === 'pto') {
             const tracked =
                 cell.seconds > 0
-                    ? t('reports.heatmap.cell.trackedSuffix', {
+                    ? t(' · {{hours}} tracked', {
                           hours: hoursLabel(cell.seconds, locale),
                       })
                     : '';
 
-            return t('reports.heatmap.cell.pto', {
-                name,
-                date,
-                pto: t('reports.heatmap.ptoShort'),
-                meaning: t(STATE_MEANING_KEYS.pto),
-                tracked,
-                weekend,
-            });
+            return t(
+                '{{name}}, {{date}}: {{pto}} · {{meaning}}{{tracked}}{{weekend}}',
+                {
+                    name,
+                    date,
+                    pto: t('PTO', { context: 'short' }),
+                    meaning: t(STATE_MEANING_KEYS.pto),
+                    tracked,
+                    weekend,
+                },
+            );
         }
 
-        return t('reports.heatmap.cell.worked', {
+        return t('{{name}}, {{date}}: {{hours}} · {{meaning}}{{weekend}}', {
             name,
             date,
             hours: hoursLabel(cell.seconds, locale),
@@ -193,14 +194,12 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
             <div className="overflow-x-auto">
                 <div
                     role="table"
-                    aria-label={t('reports.heatmap.title')}
+                    aria-label={t('Hours by person and day')}
                     className="flex min-w-min flex-col gap-1"
                 >
                     <div role="row" className="grid gap-1" style={columns}>
                         <div role="columnheader">
-                            <span className="sr-only">
-                                {t('reports.columns.person')}
-                            </span>
+                            <span className="sr-only">{t('Person')}</span>
                         </div>
                         {days.map((day) => (
                             <div
@@ -322,8 +321,11 @@ export default function HoursHeatmap({
 
     return (
         <OverviewSection
-            title={t('reports.heatmap.title')}
-            subtitle={t('reports.heatmap.subtitle', { range })}
+            title={t('Hours by person and day')}
+            subtitle={t(
+                'Hours tracked per day · {{range}}. PTO is hatched and counts as 8h toward expected hours.',
+                { range },
+            )}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(

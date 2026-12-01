@@ -26,7 +26,7 @@ export default function General({ organization }: Props) {
 
     return (
         <>
-            <Head title={t('orgSettings.general.pageTitle')} />
+            <Head title={t('Organization settings')} />
 
             <Form
                 {...OrganizationController.update.form({
@@ -42,17 +42,15 @@ export default function General({ organization }: Props) {
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title={t(
-                                            'orgSettings.general.sectionTitle',
-                                        )}
+                                        title={t('Organization')}
                                         description={t(
-                                            'orgSettings.general.sectionDescription',
+                                            "Update your organization's name",
                                         )}
                                     />
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="name">
-                                            {t('common.name')}
+                                            {t('Name')}
                                         </Label>
                                         <Input
                                             id="name"
@@ -70,9 +68,7 @@ export default function General({ organization }: Props) {
                         </Card>
 
                         <div className="flex justify-end">
-                            <Button disabled={processing}>
-                                {t('common.save')}
-                            </Button>
+                            <Button disabled={processing}>{t('Save')}</Button>
                         </div>
                     </>
                 )}
@@ -96,22 +92,20 @@ export default function General({ organization }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title={t('orgSettings.general.securityTitle')}
+                                title={t('Security')}
                                 description={t(
-                                    'orgSettings.general.securityDescription',
+                                    'Control how members sign in to this organization',
                                 )}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="require_two_factor">
-                                        {t(
-                                            'orgSettings.general.requireTwoFactor',
-                                        )}
+                                        {t('Require two-factor authentication')}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
                                         {t(
-                                            'orgSettings.general.requireTwoFactorHelp',
+                                            'Members without two-factor authentication are asked to set it up at their next login before they can access the organization. Turning this off does not remove two-factor authentication from accounts that already use it.',
                                         )}
                                     </p>
                                 </div>
@@ -143,7 +137,7 @@ export default function General({ organization }: Props) {
                         disabled={twoFactorForm.processing}
                         data-test="update-two-factor-requirement-button"
                     >
-                        {t('common.save')}{' '}
+                        {t('Save')}{' '}
                     </Button>
                 </div>
             </form>

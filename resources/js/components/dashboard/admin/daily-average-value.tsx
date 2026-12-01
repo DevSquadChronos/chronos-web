@@ -21,7 +21,7 @@ export default function DailyAverageValue() {
                     ? formatHoursShort(0, locale)
                     : formatHoursDecimal(dailyAverage.hours, locale)
             }
-            caption={t('dashboard.admin.acrossActiveDays')}
+            caption={t('Across active days')}
         />
     );
 }

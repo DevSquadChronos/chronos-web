@@ -33,7 +33,7 @@ export function TimelineReadout({
     return (
         <p className="tabular-nums">
             {day.startedAt === null || day.finishedAt === null
-                ? t('dashboard.timeline.noTime')
+                ? t('No time tracked')
                 : `${formatTimeOfDay(day.startedAt, timezone, locale)} – ${formatTimeOfDay(day.finishedAt, timezone, locale)}`}
         </p>
     );
@@ -53,8 +53,8 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
         return (
             <SectionEmptyState
                 icon={Clock}
-                title={t('dashboard.timeline.noTime')}
-                body={t('dashboard.timeline.startTracker')}
+                title={t('No time tracked')}
+                body={t('Start the tracker and your activity shows up here.')}
                 action={
                     <a
                         href={launchUrl}
@@ -63,7 +63,7 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
                             'inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         )}
                     >
-                        {t('dashboard.tracker.open')}
+                        {t('Open Tracker')}
                     </a>
                 }
             />

@@ -75,42 +75,42 @@ export default function MemberMonitoringSheet({
 
     const inheritLabel = (layer: MonitoringLayer, value: string): string =>
         layer === 'role' && member.roleName
-            ? t('orgSettings.monitoring.inheritFromRole', {
+            ? t('Inherit from {{role}} ({{value}})', {
                   role: member.roleName,
                   value,
               })
-            : t('orgSettings.monitoring.inheritFromOrganization', { value });
+            : t('Inherit from organization ({{value}})', { value });
 
     const optionLabel = (options: readonly MonitoringOption[], value: number) =>
         options.find((item) => item.value === value)?.label ?? String(value);
 
     const booleanOptions = [
-        { value: 'true', label: t('misc.on') },
-        { value: 'false', label: t('misc.off') },
+        { value: 'true', label: t('On') },
+        { value: 'false', label: t('Off') },
     ];
 
     const fields = [
         {
             key: 'screenshot_capture' as const,
-            label: t('orgSettings.monitoring.fields.screenshotCapture'),
+            label: t('Screenshot capture'),
             inheritedFrom: member.inheritedFrom.screenshotCapture,
             inheritedLabel: member.inherited.screenshotCapture
-                ? t('misc.on')
-                : t('misc.off'),
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'blur_screenshots' as const,
-            label: t('orgSettings.monitoring.fields.blurScreenshots'),
+            label: t('Blur screenshots'),
             inheritedFrom: member.inheritedFrom.blurScreenshots,
             inheritedLabel: member.inherited.blurScreenshots
-                ? t('misc.on')
-                : t('misc.off'),
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'screenshot_interval_minutes' as const,
-            label: t('orgSettings.monitoring.fields.screenshotInterval'),
+            label: t('Screenshot interval'),
             inheritedFrom: member.inheritedFrom.screenshotInterval,
             inheritedLabel: optionLabel(
                 screenshotIntervalOptions,
@@ -123,7 +123,7 @@ export default function MemberMonitoringSheet({
         },
         {
             key: 'idle_reminder_minutes' as const,
-            label: t('orgSettings.monitoring.fields.idleReminder'),
+            label: t('Idle reminder after'),
             inheritedFrom: member.inheritedFrom.idleReminder,
             inheritedLabel: optionLabel(
                 idleReminderOptions,
@@ -136,20 +136,18 @@ export default function MemberMonitoringSheet({
         },
         {
             key: 'usb_monitoring' as const,
-            label: t('orgSettings.monitoring.fields.usbMonitoring'),
+            label: t('USB device monitoring'),
             inheritedFrom: member.inheritedFrom.usbMonitoring,
-            inheritedLabel: member.inherited.usbMonitoring
-                ? t('misc.on')
-                : t('misc.off'),
+            inheritedLabel: member.inherited.usbMonitoring ? t('On') : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'git_remote_monitoring' as const,
-            label: t('orgSettings.monitoring.fields.gitRemoteMonitoring'),
+            label: t('Git remote monitoring'),
             inheritedFrom: member.inheritedFrom.gitRemoteMonitoring,
             inheritedLabel: member.inherited.gitRemoteMonitoring
-                ? t('misc.on')
-                : t('misc.off'),
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
     ];
@@ -188,7 +186,7 @@ export default function MemberMonitoringSheet({
                 onClick={() => setOpen(true)}
             >
                 <SlidersHorizontal />
-                {t('misc.customize')}
+                {t('Customize')}
             </Button>
 
             <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -197,13 +195,15 @@ export default function MemberMonitoringSheet({
                         <div className="flex items-center gap-3">
                             <UserAvatar user={member} />
                             <SheetTitle className="wrap-anywhere">
-                                {t('orgSettings.monitoring.sheetTitle', {
+                                {t('Monitoring for {{name}}', {
                                     name: member.name,
                                 })}
                             </SheetTitle>
                         </div>
                         <SheetDescription>
-                            {t('orgSettings.monitoring.memberSheetDescription')}
+                            {t(
+                                'Each setting either takes a value for this member alone or inherits it. Inherited settings follow their role, then the organization.',
+                            )}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -291,11 +291,11 @@ export default function MemberMonitoringSheet({
                                 variant="outline-neutral"
                                 onClick={() => setOpen(false)}
                             >
-                                {t('common.cancel')}{' '}
+                                {t('Cancel')}{' '}
                             </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                {t('common.save')}{' '}
+                                {t('Save')}{' '}
                             </Button>
                         </SheetFooter>
                     </form>

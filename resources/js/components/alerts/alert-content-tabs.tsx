@@ -52,7 +52,7 @@ function ErrorDot() {
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-destructive"
             />
-            <span className="sr-only">{t('alerts.content.hasErrors')}</span>
+            <span className="sr-only">{t('Has errors')}</span>
         </>
     );
 }
@@ -72,9 +72,9 @@ export default function AlertContentTabs({
         <Tabs value={tab} onValueChange={onTabChange}>
             <TabsList className="w-full overflow-x-visible">
                 <TabsTrigger value={ENGLISH} className="min-w-0 px-2">
-                    <span>{t('alerts.content.english')}</span>
+                    <span>{t('English')}</span>
                     <span className="text-xs font-normal">
-                        {t('alerts.content.required')}
+                        {t('(required)')}
                     </span>
                     {(errors.name || errors.message) && <ErrorDot />}
                 </TabsTrigger>
@@ -86,7 +86,7 @@ export default function AlertContentTabs({
                     >
                         <span>{label}</span>
                         <span className="text-xs font-normal">
-                            {t('alerts.content.optional')}
+                            {t('(optional)')}
                         </span>
                         {(errors[`name_translations.${value}`] ||
                             errors[`message_translations.${value}`]) && (
@@ -103,7 +103,7 @@ export default function AlertContentTabs({
             >
                 <div className="grid gap-2">
                     <Label htmlFor="alert-name">
-                        {t('alerts.content.nameEnglish')}
+                        {t('Alert name (English)')}
                     </Label>
                     <Input
                         id="alert-name"
@@ -114,7 +114,7 @@ export default function AlertContentTabs({
                         onChange={(event) =>
                             onChange({ name: event.target.value })
                         }
-                        placeholder={t('alerts.content.namePlaceholder')}
+                        placeholder={t('e.g. Hourly check-in')}
                         aria-invalid={Boolean(errors.name)}
                     />
                     <InputError message={errors.name} />

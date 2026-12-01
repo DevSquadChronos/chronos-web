@@ -20,7 +20,7 @@ export function StopImpersonation() {
     return (
         <div className="flex items-center justify-center gap-3 bg-warning/15 px-4 py-2 text-sm font-medium text-warning">
             <UserX className="h-4 w-4 shrink-0" />
-            <span>{t('layout.impersonation.message')}</span>
+            <span>{t('You are impersonating another user.')}</span>
             <Button
                 type="button"
                 variant="outline"
@@ -28,7 +28,7 @@ export function StopImpersonation() {
                 onClick={stop}
                 disabled={processing}
             >
-                {t('layout.impersonation.stop')}
+                {t('Stop impersonating')}
             </Button>
         </div>
     );
