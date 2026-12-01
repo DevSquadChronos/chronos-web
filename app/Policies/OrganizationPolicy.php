@@ -54,6 +54,15 @@ class OrganizationPolicy
         );
     }
 
+    public function manageFeatures(User $user, Organization $organization): bool
+    {
+        return in_array(
+            $user->organizationRole($organization)?->slug,
+            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
+            true
+        );
+    }
+
     public function restore(User $user, Organization $organization): bool
     {
         return false;
