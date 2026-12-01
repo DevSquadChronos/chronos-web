@@ -1,0 +1,108 @@
+---
+title: Dashboards, reports and screencasts
+section: Using Chronos
+order: 5
+description: See your time on a dashboard, dig into reports, and review or delete screencasts.
+---
+
+## Find your numbers
+
+Dashboards give a quick picture. Reports let you dig deeper and export. Screencasts are the screenshots captured while time is tracked.
+
+## Who sees what
+
+| Page                       | Who sees it                                 |
+| -------------------------- | ------------------------------------------- |
+| **User** dashboard         | Everyone                                    |
+| **Team** dashboard         | Product Manager\*                           |
+| **Admin** dashboard        | Owner, Workspace Admin\*                    |
+| **Company** dashboard      | Owner                                       |
+| **Reports**                | Owner, Workspace Admin\*, Product Manager\* |
+| Your own screencasts       | Everyone                                    |
+| Other people's screencasts | Owner, Workspace Admin\*, Product Manager\* |
+
+Owner and Workspace Admin\* see the whole organization. A Product Manager\* sees the people and projects they share. Everyone else sees only themselves.
+
+\* Default role names. Each organization can rename its roles. See [Members and roles](/docs/members-and-roles).
+
+## Open a dashboard
+
+1. Click **Dashboard** in the sidebar.
+2. Use the tabs at the top to switch between the dashboards you can open.
+3. Pick a period, such as **Today** or **Past 7 days**. Choose **Date range** for your own dates.
+
+Times use your time zone. See [Time and time off](/docs/time-and-time-off).
+
+### What each dashboard shows
+
+**User** is your own time.
+
+- **Time tracked**, **Productive usage**, **Meeting time**, **Idle minutes** and **Manual time**.
+- A timeline of one day, with **Timeline report** to open that day.
+- Your recent screencasts and top websites, applications and tasks.
+- **Export** downloads your time as a CSV file.
+
+**Team** compares the people you manage.
+
+- Filter by **Project**, **Role** and people.
+- **Compare people** ranks everyone by tracked, productive, idle and meeting time.
+- **Unusual activity** points out things worth a look.
+- **Export** downloads a CSV file.
+
+**Admin** shows time and activity for the whole organization.
+
+- Cards such as **Total tracked** and **Idle time**.
+- **Hours per day**, **By project** and **Team activity**.
+- A short checklist helps new organizations get started: add a project, add a task and invite your team.
+
+**Company** is an overview for the Owner.
+
+- **Tracked hours**, **Time by project** and **Utilization by team**.
+- **Overwork signals**, **Manual time** and **Focus time**.
+- Risk cards such as **External devices connected**. Click a tile to see the people behind it.
+
+## Use reports
+
+1. Click **Reports** in the sidebar.
+2. Pick a period: **Yesterday**, **This week**, **Last week** (the default), **This month**, or a custom range of up to 45 days.
+3. Narrow the data with **Team**, **Person** and **Project**.
+4. Open a tab.
+
+| Tab                     | What it tells you                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Overview**            | Tracked time, activity and manual time per person, with flags such as **Below expected** or **Low activity**. |
+| **Today**               | Who is working right now, and who is on a pause or off.                                                       |
+| **Activity baseline**   | How each person's activity compares with their usual level.                                                   |
+| **Apps & meetings**     | Time in meetings and the top unproductive apps and sites.                                                     |
+| **Manual time**         | Time added by hand, with a log of every change and its reason.                                                |
+| **Paid time off**       | Who had paid time off in the period.                                                                          |
+| **Estimates**           | Jira story-point estimates against tracked time.                                                              |
+| **Suspicious activity** | Events flagged by the desktop app, such as an external device being connected.                                |
+
+Most tabs have **Export CSV**. The file follows your filters. A large **Estimates** export is emailed to you instead of downloaded.
+
+> [!TIP]
+> Keep the filters narrow when you only need one team. The CSV matches what you see on screen.
+
+## Review screencasts
+
+1. Click **Screencasts** in the sidebar.
+2. If you can see other people's screencasts, pick a person. Your own name is the default.
+3. Choose **Day**, **Week** or **Month**, and step with the arrows.
+4. Use **All** or **Low activity** to filter.
+5. Click a thumbnail to open it. Use the arrows to move between captures.
+
+Screenshots are only taken while a timer is running. Whether they are taken, blurred, or how often is set in [Organization settings](/docs/organization-settings).
+
+## Delete a screencast
+
+1. Open a screencast, or tick thumbnails in the grid.
+2. Click **Delete**.
+3. Click **Delete screencast** to confirm.
+
+Deleting a screencast also removes that time from the person's total. Chronos shows the effect before you confirm. Click **Undo** in the message that appears right after to restore it.
+
+> [!WARNING]
+> **Undo** only works for a few seconds. After that, the deletion is final.
+
+Owner and Workspace Admin can delete their own screencasts. For other roles, an admin must turn on **Members can delete their own screenshots**. Owner, Workspace Admin and Product Manager can also delete teammates' screencasts.
