@@ -5,7 +5,8 @@ pages served below its own URL path. Collections are declared in `config/docs.ph
 
 ```php
 'collections' => [
-    'api' => ['title' => 'API Reference', 'path' => 'docs/api'],
+    'system' => ['title' => 'Documentation', 'path' => 'docs'],
+    'api'    => ['title' => 'API Reference', 'path' => 'docs/api'],
 ],
 ```
 
@@ -39,6 +40,20 @@ resources/docs/<collection>/
 - The numeric prefix of the folder orders the sections (`2` before `10`). Keep the prefix unique per section.
 - The page slug is the file name without `.md`, becomes the URL (`/<collection path>/<slug>`, `/docs/api/<slug>` for the API),
   must match `[a-z0-9-]+` and must be unique across all sections of its collection.
+
+## System docs layout
+
+The `system` collection (`resources/docs/system/`, served at `/docs`) has reserved section folders so
+parallel content work never collides. Use exactly these folder names and `section` labels:
+
+| Folder               | `section` label | Owner                                 |
+| -------------------- | --------------- | ------------------------------------- |
+| `01-getting-started` | Getting Started | Foundation (`introduction.md`)        |
+| `02-using-chronos`   | Using Chronos   | Content task: using the web app       |
+| `03-desktop-app`     | Desktop App     | Content task: install and use the app |
+| `04-self-hosting`    | Self-Hosting    | Content task: initialize self-hosted  |
+
+Never give a system page the slug `api`: `/docs/api` belongs to the API collection and hides it.
 
 ## Front matter
 

@@ -18,6 +18,11 @@ declare(strict_types = 1);
  */
 return [
     'collections' => [
+        'system' => [
+            'title'       => 'Documentation',
+            'path'        => 'docs',
+            'description' => 'How to use Chronos, install the desktop app and run Chronos on your own servers.',
+        ],
         'api' => [
             'title'       => 'API Reference',
             'path'        => 'docs/api',

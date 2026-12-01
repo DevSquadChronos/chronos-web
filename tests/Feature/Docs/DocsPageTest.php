@@ -13,7 +13,7 @@ test('a guest can read the introduction page', function (): void {
             ->where('collection.key', 'api')
             ->where('collection.title', 'API Reference')
             ->where('collection.url', url('docs/api'))
-            ->where('collections.0.key', 'api')
+            ->where('collections.1.key', 'api')
             ->where('page.slug', 'introduction')
             ->where('page.title', 'Introduction')
             ->where('page.section', 'Getting Started')
