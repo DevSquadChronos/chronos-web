@@ -52,13 +52,16 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand, EmailAdminsOfCriticalSuspiciousCommand $emailAdminsOfCriticalSuspiciousCommand): void
     {
-        $openedEvent = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details);
+        $event = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details);
 
-        if ($openedEvent instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
+        if ($event instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
             $rule = $this->details['rule'] ?? null;
 
-            $alertAdminsOfSuspiciousCommand->handle($openedEvent, $rule);
-            $emailAdminsOfCriticalSuspiciousCommand->handle($openedEvent, $rule);
+            if ($event->wasRecentlyCreated) {
+                $alertAdminsOfSuspiciousCommand->handle($event, $rule);
+            }
+
+            $emailAdminsOfCriticalSuspiciousCommand->handle($event, $rule);
         }
     }
 }

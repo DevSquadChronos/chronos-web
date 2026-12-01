@@ -13,9 +13,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Emails every active admin (except the actor) when a critical suspicious command opens a new event.
- * Called only for a newly-opened event, so merged repeats never send a second email. The command
- * text is never passed in — it stays on the Security page only.
+ * Emails every active admin (except the actor) when a critical suspicious command is detected. Called for every
+ * suspicious-command trigger, including ones that merge into an already-open event (which may have been opened by a
+ * warning), so a critical is never missed. A single-use claim on the event's `critical_notified_at` guarantees exactly
+ * one email per event no matter how many critical triggers it gathers. The command text is never passed in — it stays
+ * on the Security page only.
  */
 class EmailAdminsOfCriticalSuspiciousCommand
 {
@@ -40,6 +42,10 @@ class EmailAdminsOfCriticalSuspiciousCommand
             return;
         }
 
+        if (!$this->claimCriticalNotification($event)) {
+            return;
+        }
+
         $recipients = User::query()->whereIn('id', $recipientIds->all())->get();
 
         Notification::send($recipients, new CriticalSuspiciousCommandDetected(
@@ -57,5 +63,17 @@ class EmailAdminsOfCriticalSuspiciousCommand
             'rule'                         => $parsed->value,
             'recipients'                   => $recipients->count(),
         ]);
+    }
+
+    /**
+     * Claims the event's one critical notification. The conditional update is atomic, so when several critical triggers
+     * for the same event race, only the first one gets the claim and sends the email.
+     */
+    private function claimCriticalNotification(SuspiciousActivityEvent $event): bool
+    {
+        return SuspiciousActivityEvent::query()
+            ->whereKey($event->id)
+            ->whereNull('critical_notified_at')
+            ->update(['critical_notified_at' => now()]) > 0;
     }
 }
