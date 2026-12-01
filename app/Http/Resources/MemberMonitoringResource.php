@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
-use App\Models\MonitoringSetting;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,6 +18,7 @@ class MemberMonitoringResource extends JsonResource
     public function __construct(
         User $resource,
         private readonly ?Role $role,
+        private readonly ResolveMonitoringSettings $resolver = new ResolveMonitoringSettings(),
     ) {
         parent::__construct($resource);
     }
@@ -31,12 +31,12 @@ class MemberMonitoringResource extends JsonResource
         /** @var User $member */
         $member = $this->resource;
 
-        $resolver       = new ResolveMonitoringSettings();
+        $resolver       = $this->resolver;
         $effective      = $resolver->handle($this->role, $member);
         $sources        = $resolver->sources($this->role, $member);
         $inherited      = $resolver->sources($this->role);
         $inheritedValue = $resolver->handle($this->role);
-        $override       = MonitoringSetting::forUser($member);
+        $override       = $resolver->overrideForUser($member);
 
         return [
             'effective' => [
