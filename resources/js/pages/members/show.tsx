@@ -1,7 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
@@ -21,6 +23,7 @@ import UserAvatar from '@/components/user-avatar';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex, show } from '@/routes/members';
+import { update as updateReportsTo } from '@/routes/members/reports-to';
 import { update as updateRole } from '@/routes/members/role';
 import type { Organization } from '@/types';
 import type {
@@ -54,12 +57,32 @@ type Permission = {
 
 type LockedReason = 'owner' | 'self' | null;
 
+type ReportingLineMember = {
+    readonly id: number;
+    readonly name: string;
+};
+
+type ReportingLine =
+    | { readonly enabled: false }
+    | {
+          readonly enabled: true;
+          readonly isProductManager: boolean;
+          readonly canEdit: boolean;
+          readonly reportsTo: ReportingLineMember | null;
+          readonly options: readonly {
+              readonly value: number;
+              readonly label: string;
+          }[];
+          readonly directReports: readonly ReportingLineMember[];
+      };
+
 type Props = {
     readonly member: Member;
     readonly canEdit: boolean;
     readonly lockedReason: LockedReason;
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
+    readonly reportingLine: ReportingLine;
     readonly tab: MemberDetailTab;
     readonly usbDeviceEvents?: Paginator<UsbDeviceEvent>;
     readonly usbVolumeFiles: Paginator<UsbVolumeFile> | null;
@@ -83,6 +106,7 @@ export default function MemberShow({
     lockedReason,
     roles,
     permissions,
+    reportingLine,
     tab: initialTab,
     usbDeviceEvents,
     usbVolumeFiles,
@@ -92,6 +116,7 @@ export default function MemberShow({
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
+    const [reportsToError, setReportsToError] = useState<string | null>(null);
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -113,6 +138,31 @@ export default function MemberShow({
             }),
             { role },
             { preserveScroll: true },
+        );
+    }
+
+    function changeReportsTo(value: string) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.patch(
+            updateReportsTo.url({
+                organization: currentOrganization.slug,
+                user: member.id,
+            }),
+            { reports_to: value === 'none' ? null : Number(value) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setReportsToError(null),
+                onError: (errors) => {
+                    const message =
+                        errors.reports_to ??
+                        'Could not update the reporting line.';
+                    setReportsToError(message);
+                    toast.error(message);
+                },
+            },
         );
     }
 
@@ -253,6 +303,76 @@ export default function MemberShow({
                                     do across the organization.
                                 </p>
                             </div>
+
+                            {reportingLine.enabled && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="reports-to">
+                                        Reports to
+                                    </Label>
+                                    <Select
+                                        value={
+                                            reportingLine.reportsTo
+                                                ? String(
+                                                      reportingLine.reportsTo
+                                                          .id,
+                                                  )
+                                                : 'none'
+                                        }
+                                        onValueChange={changeReportsTo}
+                                        disabled={!reportingLine.canEdit}
+                                    >
+                                        <SelectTrigger
+                                            id="reports-to"
+                                            className="w-full max-w-sm"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="none">
+                                                No one
+                                            </SelectItem>
+                                            {reportingLine.options.map(
+                                                (option) => (
+                                                    <SelectItem
+                                                        key={option.value}
+                                                        value={String(
+                                                            option.value,
+                                                        )}
+                                                    >
+                                                        {option.label}
+                                                    </SelectItem>
+                                                ),
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={reportsToError ?? undefined}
+                                    />
+                                    <p className="text-sm text-muted-foreground">
+                                        The Product Manager{' '}
+                                        {member.name.split(' ')[0]} reports to.
+                                    </p>
+                                    {reportingLine.directReports.length > 0 && (
+                                        <div className="mt-2">
+                                            <p className="text-sm font-medium text-foreground">
+                                                Direct reports
+                                            </p>
+                                            <ul className="mt-1 space-y-1">
+                                                {reportingLine.directReports.map(
+                                                    (report) => (
+                                                        <li
+                                                            key={report.id}
+                                                            className="text-sm text-muted-foreground"
+                                                        >
+                                                            {report.name}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             <Separator />
 
