@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Actions\SuspiciousActivity;
 
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ResolveSuspiciousCommandRecipients
 {
@@ -19,7 +19,7 @@ class ResolveSuspiciousCommandRecipients
      */
     public function handle(Organization $organization, int $actorUserId): Collection
     {
-        return DB::table('organization_user')
+        return OrganizationUser::query()
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->where('organization_user.organization_id', $organization->id)
             ->whereNull('organization_user.deactivated_at')
