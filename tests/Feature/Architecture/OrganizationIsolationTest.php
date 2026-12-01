@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Models\GoogleCalendarConnection;
+use App\Models\MemberPreference;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Permission;
@@ -30,6 +31,7 @@ const UNSCOPED_MODELS = [
     OrganizationUser::class,
     SigningKey::class,
     GoogleCalendarConnection::class,
+    MemberPreference::class,
 ];
 
 /** @return array<int, class-string<Model>> */
