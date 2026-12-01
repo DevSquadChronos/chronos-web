@@ -135,23 +135,71 @@ class RequestPto
         $ptoDays   = $this->ptoDates($member, $dates, $timezone);
         $errors    = [];
 
+        $alreadyRequested = [];
+
         foreach ($days as $index => $day) {
             $label = $day->isoFormat('ddd, MMM D, YYYY');
 
             $message = match (true) {
                 $day->toDateString() < $today->toDateString()   => __(':day is in the past.', ['day' => $label]),
                 $day->toDateString() > $horizon->toDateString() => __(':day is more than a year away.', ['day' => $label]),
-                in_array($dates[$index], $requested, true)      => __('You already requested :day off.', ['day' => $label]),
+                in_array($dates[$index], $requested, true)      => null,
                 in_array($dates[$index], $ptoDays, true)        => __(':day is already recorded as time off.', ['day' => $label]),
                 default                                         => null,
             };
 
             if ($message !== null) {
                 $errors["dates.{$index}"] = $message;
+            } elseif (in_array($dates[$index], $requested, true)) {
+                $alreadyRequested[] = $index;
             }
         }
 
+        if ($alreadyRequested !== []) {
+            $errors['dates.' . $alreadyRequested[0]] = __('You already requested :days off.', [
+                'days' => $this->describeDays($days, $alreadyRequested),
+            ]);
+        }
+
         return $errors;
+    }
+
+    /**
+     * Joins the given days into one phrase, collapsing runs of neighbouring requested days
+     * (weekends are not in the list, so Friday and Monday are neighbours) into ranges.
+     *
+     * @param list<CarbonImmutable> $days
+     * @param non-empty-list<int> $indexes positions in $days, ascending
+     */
+    private function describeDays(array $days, array $indexes): string
+    {
+        $runs = [];
+
+        foreach ($indexes as $index) {
+            $last = array_key_last($runs);
+
+            if ($last !== null && $runs[$last][1] === $index - 1) {
+                $runs[$last][1] = $index;
+            } else {
+                $runs[] = [$index, $index];
+            }
+        }
+
+        $phrases = collect($runs)->map(function (array $run) use ($days): string {
+            [$first, $last] = $run;
+
+            if ($first === $last) {
+                return $days[$first]->isoFormat('ddd, MMM D, YYYY');
+            }
+
+            return $days[$first]->isoFormat('MMM D, YYYY') . ' – ' . $days[$last]->isoFormat('MMM D, YYYY');
+        });
+
+        if ($phrases->count() === 1) {
+            return (string) $phrases->first();
+        }
+
+        return $phrases->slice(0, -1)->implode(', ') . ' ' . __('and') . ' ' . $phrases->last();
     }
 
     /**
