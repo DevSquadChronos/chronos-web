@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\TeamSummary;
 
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class ResolveTeamSummaryRecipients
     public function handle(Organization $organization): array
     {
         /** @var array<int, string> $roles */
-        $roles = DB::table('organization_user')
+        $roles = OrganizationUser::query()
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->leftJoin('member_preferences', 'member_preferences.user_id', '=', 'organization_user.user_id')
             ->where('organization_user.organization_id', $organization->id)
@@ -37,7 +38,7 @@ class ResolveTeamSummaryRecipients
             return [];
         }
 
-        $activeMemberIds = array_values(DB::table('organization_user')
+        $activeMemberIds = array_values(OrganizationUser::query()
             ->where('organization_id', $organization->id)
             ->whereNull('deactivated_at')
             ->pluck('user_id')

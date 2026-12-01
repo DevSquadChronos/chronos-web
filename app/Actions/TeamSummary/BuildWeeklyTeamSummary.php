@@ -103,8 +103,8 @@ class BuildWeeklyTeamSummary
             }
         }
 
-        uasort($flagged, fn(TeamSummaryRowDTO $a, TeamSummaryRowDTO $b) => [count($b->flags), $b->targetSeconds - $b->trackedSeconds]
-            <=> [count($a->flags), $a->targetSeconds - $a->trackedSeconds]);
+        uasort($flagged, fn(TeamSummaryRowDTO $firstRow, TeamSummaryRowDTO $secondRow): int => [count($secondRow->flags), $secondRow->targetSeconds - $secondRow->trackedSeconds]
+            <=> [count($firstRow->flags), $firstRow->targetSeconds - $firstRow->trackedSeconds]);
 
         return $flagged + $unflagged;
     }
