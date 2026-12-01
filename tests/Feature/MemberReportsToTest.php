@@ -120,18 +120,18 @@ test('a product manager cannot be set to report to themselves', function (): voi
 test('a reporting cycle is rejected', function (): void {
     [$owner, $organization] = reportsToOrganization();
 
-    $a = attachMember($organization);
-    $b = attachMember($organization);
+    $firstManager  = attachMember($organization);
+    $secondManager = attachMember($organization);
 
-    reportsToMembership($organization, $a)->update(['reports_to_user_id' => $b->id]);
+    reportsToMembership($organization, $firstManager)->update(['reports_to_user_id' => $secondManager->id]);
 
     actingAs($owner)
-        ->patch(route('members.reports-to.update', ['organization' => $organization->slug, 'user' => $b->id]), [
-            'reports_to' => $a->id,
+        ->patch(route('members.reports-to.update', ['organization' => $organization->slug, 'user' => $secondManager->id]), [
+            'reports_to' => $firstManager->id,
         ])
         ->assertSessionHasErrors(['reports_to']);
 
-    expect(reportsToMembership($organization, $b)->reports_to_user_id)->toBeNull();
+    expect(reportsToMembership($organization, $secondManager)->reports_to_user_id)->toBeNull();
 });
 
 test('a product manager without ManageRoles cannot set a reporting line', function (): void {
