@@ -1,0 +1,37 @@
+---
+title: Connect the desktop app
+section: Self-Hosting
+order: 4
+description: Point the Chronos desktop app at your own server.
+---
+
+The desktop app has no accounts of its own. Members sign in through your server in their browser, then the app takes over.
+
+## Point the app at your server
+
+The app reads the server address when it is built. Set the build's server address to the public address of your server, the same as `APP_URL`:
+
+```text
+https://chronos.example.com
+```
+
+If you use live updates, also set the real-time values to your real-time server. The build settings are in [Building from source](/docs/desktop-build-from-source). After that, distribute the built app to your team however you prefer. For how members sign in, see [Signing in](/docs/desktop-sign-in).
+
+## Server requirements
+
+- HTTPS on your server address.
+- The queue worker running, see [Keep it running](/docs/self-hosting-operations).
+- A working screenshot bucket.
+- Your web server and PHP set to accept the uploads the app sends.
+
+## Optional settings
+
+These go in the server's `.env`:
+
+| Variable                   | What it does                                                      |
+| -------------------------- | ----------------------------------------------------------------- |
+| `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                   |
+| `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days. |
+
+> [!WARNING]
+> Delete the empty `DTT_APP_CALLBACK_URI=` line from `.env`. An empty value blocks desktop sign-in.
