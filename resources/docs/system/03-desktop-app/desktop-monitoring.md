@@ -7,15 +7,15 @@ description: What Chronos records while you work, and how your organization cont
 
 Your organization's admin decides what Chronos records. You can't change it in the app.
 
-| What | When | Can your admin turn it off? |
-| ---- | ---- | --------------------------- |
-| Screenshots | While a timer runs | Yes |
-| Activity counts | While a timer runs | No |
-| Meeting app | While a timer runs | No |
-| Idle reminder | While a timer runs | Yes, it sets the time |
-| Suspicious activity | While a timer runs | No |
-| USB drives | Whenever you are signed in | Yes |
-| Git remote changes | Whenever you are signed in | Yes |
+| What                | When                       | Can your admin turn it off? |
+| ------------------- | -------------------------- | --------------------------- |
+| Screenshots         | While a timer runs         | Yes                         |
+| Activity counts     | While a timer runs         | No                          |
+| Meeting app         | While a timer runs         | No                          |
+| Idle reminder       | While a timer runs         | Yes, it sets the time       |
+| Suspicious activity | While a timer runs         | No                          |
+| USB drives          | Whenever you are signed in | Yes                         |
+| Git remote changes  | Whenever you are signed in | Yes                         |
 
 ## Screenshots
 

@@ -18,12 +18,12 @@ You have 5 minutes to finish. If you start again, the new attempt replaces the o
 
 If sign-in fails, Chronos shows one of these messages:
 
-| Message | What it means |
-| ------- | ------------- |
-| Sign-in was not completed. Please try again. | You cancelled or took too long. |
-| Sign-in failed, please try again. | The browser came back without a valid approval. |
-| Your session has expired. Please sign in again. | You need to sign in again. |
-| Something went wrong. Please try again. | Any other problem, for example the browser didn't open. |
+| Message                                         | What it means                                           |
+| ----------------------------------------------- | ------------------------------------------------------- |
+| Sign-in was not completed. Please try again.    | You cancelled or took too long.                         |
+| Sign-in failed, please try again.               | The browser came back without a valid approval.         |
+| Your session has expired. Please sign in again. | You need to sign in again.                              |
+| Something went wrong. Please try again.         | Any other problem, for example the browser didn't open. |
 
 See [Troubleshooting](/docs/desktop-troubleshooting#sign-in-doesnt-finish) for fixes.
 

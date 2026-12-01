@@ -41,11 +41,11 @@ Chronos doesn't ask while you are on a call in Zoom, Microsoft Teams, Google Mee
 
 The Timer page shows three cards:
 
-| Card | Shows |
-| ---- | ----- |
-| Worked today | Time tracked today, and how close you are to your daily goal. |
-| Tracked this week | This week compared with last week. |
-| Tracked this month | This month compared with last month. |
+| Card               | Shows                                                         |
+| ------------------ | ------------------------------------------------------------- |
+| Worked today       | Time tracked today, and how close you are to your daily goal. |
+| Tracked this week  | This week compared with last week.                            |
+| Tracked this month | This month compared with last month.                          |
 
 Your daily goal comes from the target hours your organization set for you. If none applies, the card shows only the time worked. Days follow your Mac's time zone.
 
@@ -67,15 +67,15 @@ Chronos can't edit entries. Press `e` to open the web app and correct the entry 
 
 Press `?` in the app to see them.
 
-| Keys | Action |
-| ---- | ------ |
-| `/` | Search |
-| `↑` `↓` | Move between tasks |
-| `Enter` | Start the selected task |
-| `Space` | Pause or resume |
-| `e` | Edit time (opens the web app) |
-| `c` | Create a task (opens the web app) |
-| `⌘ K` | Open the command palette |
-| `⌘ [` | Collapse or expand the sidebar |
-| `p` | Open the profile menu |
-| `?` | Show the shortcuts |
+| Keys    | Action                            |
+| ------- | --------------------------------- |
+| `/`     | Search                            |
+| `↑` `↓` | Move between tasks                |
+| `Enter` | Start the selected task           |
+| `Space` | Pause or resume                   |
+| `e`     | Edit time (opens the web app)     |
+| `c`     | Create a task (opens the web app) |
+| `⌘ K`   | Open the command palette          |
+| `⌘ [`   | Collapse or expand the sidebar    |
+| `p`     | Open the profile menu             |
+| `?`     | Show the shortcuts                |

@@ -7,12 +7,12 @@ description: Why Chronos asks for macOS permissions and how to turn each one on.
 
 macOS asks you to approve some things before Chronos can do them. You manage all of them in **System Settings > Privacy & Security**.
 
-| Permission | Needed to track time? | Why Chronos asks |
-| ---------- | --------------------- | ---------------- |
-| Screen Recording | Yes | To take screenshots and to recognize which meeting app you are in. |
-| Documents, Desktop and Downloads folders | No | To notice changes to Git projects, unless your organization turns that off. |
-| Removable volumes | No | To list file names on USB drives, unless your organization turns that off. |
-| Notifications | No | To show idle reminders and timebox alerts. |
+| Permission                               | Needed to track time? | Why Chronos asks                                                            |
+| ---------------------------------------- | --------------------- | --------------------------------------------------------------------------- |
+| Screen Recording                         | Yes                   | To take screenshots and to recognize which meeting app you are in.          |
+| Documents, Desktop and Downloads folders | No                    | To notice changes to Git projects, unless your organization turns that off. |
+| Removable volumes                        | No                    | To list file names on USB drives, unless your organization turns that off.  |
+| Notifications                            | No                    | To show idle reminders and timebox alerts.                                  |
 
 Which checks run is decided by your organization. See [What the app records](/docs/desktop-monitoring).
 
