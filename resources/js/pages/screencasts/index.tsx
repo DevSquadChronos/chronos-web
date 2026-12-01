@@ -3,6 +3,7 @@ import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import InfoTip from '@/components/info-tip';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
@@ -22,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import { dateTimeFormat } from '@/lib/date-time-format';
+import { METRIC_HINTS } from '@/lib/reports';
 import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { resolveBrowserTimezone } from '@/lib/timezones';
 import { cn } from '@/lib/utils';
@@ -480,6 +482,11 @@ export default function ScreencastsIndex({
 
             <PageHeader
                 title="Screencasts"
+                badges={
+                    <InfoTip label={METRIC_HINTS.screencasts.label}>
+                        {METRIC_HINTS.screencasts.text}
+                    </InfoTip>
+                }
                 description={`${memberName} · ${periodLabel} · ${formatDashboardDuration(trackedSeconds)} tracked`}
                 actions={
                     <>

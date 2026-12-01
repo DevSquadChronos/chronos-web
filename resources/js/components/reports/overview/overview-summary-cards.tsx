@@ -2,6 +2,7 @@ import { Activity, Clock, PenLine, TriangleAlert, Video } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/summary-metrics';
 import DashboardWidget from '@/components/dashboard-widget';
 import { formatHoursMinutes } from '@/lib/dashboard';
+import { METRIC_HINTS } from '@/lib/reports';
 import type { OverviewReport } from '@/types/reports';
 
 type Props = {
@@ -24,6 +25,7 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label="Activity"
+                hint={METRIC_HINTS.activity}
                 icon={Activity}
                 value={
                     totals?.activityPercent == null
@@ -38,6 +40,7 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label="Meeting time"
+                hint={METRIC_HINTS.meeting}
                 icon={Video}
                 value={totals ? formatHoursMinutes(totals.meetingSeconds) : '—'}
                 meta={
@@ -48,6 +51,7 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label="Manual time"
+                hint={METRIC_HINTS.manual}
                 icon={PenLine}
                 value={totals ? `${totals.manualPercent}%` : '—'}
                 meta={
@@ -58,6 +62,7 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label="Off expected hours"
+                hint={METRIC_HINTS.offExpected}
                 icon={TriangleAlert}
                 value={
                     totals ? String(totals.belowCount + totals.aboveCount) : '—'
