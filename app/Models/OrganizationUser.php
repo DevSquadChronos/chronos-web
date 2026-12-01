@@ -17,13 +17,21 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $organization_id
  * @property int $user_id
  * @property int $role_id
+ * @property ?string $time_doctor_id
  * @property ?string $expected_weekly_hours
+ * @property ?int $default_target_minutes
  * @property ?CarbonImmutable $deactivated_at
  * @property ?CarbonImmutable $get_started_dismissed_at
  */
 class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
+
+    public const DEFAULT_TARGET_MINUTES = 480;
+
+    public const MIN_TARGET_MINUTES = 60;
+
+    public const MAX_TARGET_MINUTES = 720;
 
     #[\Override]
     public $incrementing = true;
@@ -100,6 +108,7 @@ class OrganizationUser extends Pivot implements AuditableContract
             'deactivated_at'           => 'datetime',
             'get_started_dismissed_at' => 'datetime',
             'expected_weekly_hours'    => 'decimal:1',
+            'default_target_minutes'   => 'integer',
         ];
     }
 

@@ -82,17 +82,28 @@ export default function KpiCards() {
                 label="Avg tracked per person"
                 icon={User}
                 render={(kpis) => (
-                    <KpiValue
-                        value={formatDashboardDuration(
-                            kpis.avgPerPersonDaySeconds,
-                        )}
-                    >
-                        <ChangeBadge
-                            change={kpis.avgPerPersonChange}
-                            unit="m"
-                        />
-                        per working day
-                    </KpiValue>
+                    <div className="flex flex-col gap-1.5">
+                        <KpiValue
+                            value={formatDashboardDuration(
+                                kpis.avgPerPersonDaySeconds,
+                            )}
+                        >
+                            <ChangeBadge
+                                change={kpis.avgPerPersonChange}
+                                unit="m"
+                            />
+                            per working day
+                        </KpiValue>
+                        <p className="flex flex-wrap items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground">
+                            <span className="inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[11px]/4 font-semibold text-muted-foreground tabular-nums">
+                                {Math.round(
+                                    kpis.avgPerPersonMonthSeconds / 3600,
+                                ).toLocaleString('en-US')}
+                                h
+                            </span>
+                            <span>average per month</span>
+                        </p>
+                    </div>
                 )}
             />
             <KpiCard

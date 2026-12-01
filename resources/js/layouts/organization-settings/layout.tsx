@@ -6,6 +6,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
+import { edit as editTargetHours } from '@/routes/targetHours';
 import { edit as editWorkHours } from '@/routes/workHours';
 import type { Organization } from '@/types';
 
@@ -60,6 +61,11 @@ export default function OrganizationSettingsLayout({
             visible: true,
         },
         {
+            title: 'Target hours',
+            href: editTargetHours(args),
+            visible: true,
+        },
+        {
             title: 'Danger zone',
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
@@ -73,7 +79,11 @@ export default function OrganizationSettingsLayout({
         <div className="flex flex-col gap-4">
             <PageHeader
                 title="Settings"
-                description={`How ${currentOrganization.name} behaves for everyone in it`}
+                description={
+                    activeTab === editTargetHours(args).url
+                        ? 'Your personal workday goals in this organization'
+                        : `How ${currentOrganization.name} behaves for everyone in it`
+                }
             />
 
             <Tabs value={activeTab ?? ''}>

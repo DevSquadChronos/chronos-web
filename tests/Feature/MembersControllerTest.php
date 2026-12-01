@@ -1031,3 +1031,22 @@ test('the members listing issues the same number of queries regardless of how ma
 
     expect($queriesWithManyMembers)->toBe($queriesWithFewMembers);
 });
+
+test('a manager is only offered roles within the manager permissions for invites and self-join domains', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+
+    actingAs($manager)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props    = $page->toArray()['props'];
+            $expected = [DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER];
+
+            expect(collect($props['invitableRoles'])->pluck('value')->all())->toBe($expected)
+                ->and(collect($props['selfJoinRoles'])->pluck('value')->all())->toBe($expected);
+        });
+});
