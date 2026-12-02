@@ -82,10 +82,11 @@ class HandleInertiaRequests extends Middleware
 
         return $this->organizations($user)
             ->map(fn(Organization $organization) => [
-                'id'   => $organization->id,
-                'name' => $organization->name,
-                'slug' => $organization->slug,
-                'role' => $user->organizationRoleName($organization, $organization->pivot->role_id),
+                'id'       => $organization->id,
+                'name'     => $organization->name,
+                'slug'     => $organization->slug,
+                'timezone' => $organization->resolvedTimezone(),
+                'role'     => $user->organizationRoleName($organization, $organization->pivot->role_id),
             ])
             ->values()
             ->all();

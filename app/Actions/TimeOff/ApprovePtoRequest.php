@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Approves a Pending or Declined request, every day of its period at once, and records each
  * day off as its own PTO entry of the requested hours, starting at midnight (00:00) of that
- * local day in the requester's timezone, so a period never becomes one entry spanning days.
+ * local day in the organization's timezone, so a period never becomes one entry spanning days.
  *
  * Unlike the integration API, approval never overwrites tracked time: it
  * coexists with the PTO entry. It is refused when that local day already holds
@@ -61,9 +61,10 @@ class ApprovePtoRequest
             }
 
             $requester = $days->first()->user;
+            $timezone  = tenant()->resolvedTimezone();
 
             foreach ($days as $day) {
-                $this->approveDay($day, $requester, $approver);
+                $this->approveDay($day, $requester, $approver, $timezone);
             }
 
             $first = $days->first();
@@ -83,9 +84,8 @@ class ApprovePtoRequest
     }
 
     /** @throws ValidationException */
-    private function approveDay(PtoRequest $day, User $requester, User $approver): void
+    private function approveDay(PtoRequest $day, User $requester, User $approver, string $timezone): void
     {
-        $timezone = $requester->resolvedTimezone();
         $date     = $day->date->toDateString();
         $localDay = CarbonImmutable::parse($date, $timezone)->startOfDay();
 

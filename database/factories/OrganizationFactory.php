@@ -17,8 +17,14 @@ class OrganizationFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->company(),
+            'name'     => fake()->company(),
+            'timezone' => 'UTC',
         ];
+    }
+
+    public function inTimezone(string $timezone): static
+    {
+        return $this->state(['timezone' => $timezone]);
     }
 
     public function withoutPtoRequests(): static

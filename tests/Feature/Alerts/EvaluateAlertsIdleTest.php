@@ -7,23 +7,25 @@ use App\Enums\AlertRecipient;
 use App\Events\AlertNotification;
 use App\Models\Activity;
 use App\Models\Alert;
+use App\Models\AlertNotification as AlertNotificationRecord;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 /** @return array{App\Models\Organization, User, Alert} */
-function idleFixture(int $trackedSeconds, int $idleSamples): array
+function idleFixture(int $trackedSeconds, int $idleSamples, int $startHour = 2): array
 {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $alert = $organization->run(function () use ($organization, $member, $trackedSeconds, $idleSamples) {
+    $alert = $organization->run(function () use ($organization, $member, $trackedSeconds, $idleSamples, $startHour) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -35,7 +37,7 @@ function idleFixture(int $trackedSeconds, int $idleSamples): array
         ]);
 
         $task  = Task::factory()->create(['project_id' => $project->id]);
-        $start = now()->startOfDay()->addHours(2);
+        $start = now()->startOfDay()->addHours($startHour);
 
         TimeEntry::factory()->create([
             'project_id'       => $project->id,
@@ -49,7 +51,7 @@ function idleFixture(int $trackedSeconds, int $idleSamples): array
 
         $session = TrackingSession::factory()->startedBy($member)->create(['task_id' => $task->id]);
 
-        $sampleStart = now()->startOfDay()->addHours(3);
+        $sampleStart = now()->startOfDay()->addHours($startHour + 1);
 
         for ($offset = 0; $offset < $idleSamples; $offset++) {
             Activity::factory()->idle()->forSession($session)->at($sampleStart->copy()->addSeconds($offset * 60))->create();
@@ -107,6 +109,26 @@ test('a second sweep the same day stays silent', function (): void {
     runEvaluate($organization);
 
     Event::assertDispatchedTimes(AlertNotification::class, 1);
+});
+
+test('today and the dedupe key follow the organization timezone, not the member timezone', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-06-10 23:30:00', 'UTC'));
+
+    [$organization, $member] = idleFixture(14400, 50, 12);
+
+    $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $member->forceFill(['timezone' => 'Asia/Tokyo'])->save();
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization->refresh());
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+
+    $organization->run(function () use ($member): void {
+        expect(AlertNotificationRecord::query()->where('user_id', $member->id)->pluck('crossing_key')->all())
+            ->toBe(['day:2026-06-10']);
+    });
 });
 
 test('pto time does not dilute the idle share of worked time', function (): void {

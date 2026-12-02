@@ -209,16 +209,16 @@ class EvaluateAlerts
         $thresholdPercent    = (int) $alert->idle_percent;
         $scopedProjectFilter = $alert->project_ids === [] ? null : $projectIds->all();
 
+        $timezone = tenant()->resolvedTimezone();
+        $today    = CarbonImmutable::now($timezone)->toDateString();
+        $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
+
         foreach ($memberIds as $memberId) {
             $member = $members->get($memberId);
 
             if (!$member instanceof User) {
                 continue;
             }
-
-            $timezone = $member->resolvedTimezone();
-            $today    = CarbonImmutable::now($timezone)->toDateString();
-            $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
 
             $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
             $tracked  = $measured[$memberId]['trackedSeconds'] ?? 0;

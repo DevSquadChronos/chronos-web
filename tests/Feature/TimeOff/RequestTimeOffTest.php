@@ -151,9 +151,10 @@ test('declined and cancelled requests do not block a new one', function (PtoRequ
     expect(ptoRequestsOf($organization, $member))->toHaveCount(2);
 })->with([PtoRequestStatus::Declined, PtoRequestStatus::Cancelled]);
 
-test('a day that already has a PTO entry in the member timezone is refused', function (): void {
+test('a day that already has a PTO entry in the organization timezone is refused', function (): void {
     [$organization, $member] = timeOffFixture();
-    $member->update(['timezone' => 'America/Sao_Paulo']);
+    $organization->update(['timezone' => 'America/Sao_Paulo']);
+    $member->update(['timezone' => 'Asia/Tokyo']);
 
     // 2026-12-08 01:00 UTC is still Monday 2026-12-07 22:00 in Sao Paulo.
     $organization->run(fn() => TimeEntry::factory()->pto()->create([

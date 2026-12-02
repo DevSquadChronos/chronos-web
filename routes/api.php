@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
+use App\Http\Controllers\Api\ShowMemberTimezoneController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreCalendarEventTaskController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
+use App\Http\Controllers\Api\UpdateMemberTimezoneController;
 use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
@@ -106,9 +108,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::get('monitoring-settings', MonitoringSettingsController::class)
                             ->name('monitoring-settings.show');
 
+                        Route::get('timezone', ShowMemberTimezoneController::class)
+                            ->name('timezone.show');
+
                         Route::get('target-hours/daily-goal', TargetHoursDailyGoalController::class)
                             ->name('target-hours.daily-goal.show');
                     });
+
+                    Route::put('timezone', UpdateMemberTimezoneController::class)
+                        ->middleware('throttle:api')
+                        ->name('timezone.update');
 
                     Route::middleware('throttle:tracker-sync')->group(function (): void {
                         Route::post('tasks', StoreTaskController::class)

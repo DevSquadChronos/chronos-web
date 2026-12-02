@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Adds a PTO: it always takes the member's finished time in its range,
  * is refused while a running timer overlaps it (the desktop app owns that entry),
- * and a member gets at most one PTO per local day.
+ * and a member gets at most one PTO per organization-local day.
  * The lock, shared with the web approval, closes the race between two PTOs for that day.
  */
 class AddPto
@@ -37,7 +37,7 @@ class AddPto
      */
     public function handle(OrganizationApiKey $connection, User $member, CarbonImmutable $start, CarbonImmutable $end, string $reason): TimeEntry
     {
-        $timezone  = $member->resolvedTimezone();
+        $timezone  = $connection->organization->resolvedTimezone();
         $localDay  = $start->setTimezone($timezone)->startOfDay();
         $localDate = $localDay->toDateString();
         $context   = ['organization_id' => $connection->organization_id, 'user_id' => $member->id, 'date' => $localDate];

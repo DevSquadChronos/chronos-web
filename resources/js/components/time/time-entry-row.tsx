@@ -23,6 +23,7 @@ import {
     addMinutesToClock,
     clockMinutes,
     clockToInstant,
+    formatMonthDay,
     formatTime,
 } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
@@ -233,9 +234,7 @@ export function CarriedOverReadRow({
         0,
         (Date.parse(row.endedAt) - Date.parse(dayStart)) / 1000,
     );
-    const previousLabel = new Date(
-        `${row.previousDate}T00:00:00`,
-    ).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const previousLabel = formatMonthDay(row.previousDate);
     const href = editRoute.url(
         { organization },
         {

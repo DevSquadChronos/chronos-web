@@ -179,8 +179,9 @@ test('a pto on another day is accepted', function (): void {
     addPto(['start' => '2026-11-05T06:00:00.000Z', 'end' => '2026-11-05T14:00:00.000Z'])->assertCreated();
 });
 
-test('the duplicate check uses the member local day', function (): void {
-    $this->member->update(['timezone' => 'America/Denver']);
+test('the duplicate check uses the organization local day', function (): void {
+    $this->organization->update(['timezone' => 'America/Denver']);
+    $this->member->update(['timezone' => 'Asia/Tokyo']);
 
     addPto(['start' => '2026-11-04T07:00:00.000Z', 'end' => '2026-11-04T15:00:00.000Z'])->assertCreated();
 
@@ -189,6 +190,16 @@ test('the duplicate check uses the member local day', function (): void {
     addPto(['start' => '2026-11-04T05:00:00.000Z', 'end' => '2026-11-04T05:30:00.000Z'])
         ->assertConflict()
         ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-03.");
+});
+
+test('the member timezone does not move the pto day', function (): void {
+    $this->member->update(['timezone' => 'America/Denver']);
+
+    addPto(['start' => '2026-11-04T07:00:00.000Z', 'end' => '2026-11-04T15:00:00.000Z'])->assertCreated();
+
+    addPto(['start' => '2026-11-04T05:00:00.000Z', 'end' => '2026-11-04T05:30:00.000Z'])
+        ->assertConflict()
+        ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-04.");
 });
 
 test('the adjustment records the connecting admin and the reason', function (): void {

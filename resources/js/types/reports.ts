@@ -239,6 +239,7 @@ export type OverviewDay = {
 
 export type OverviewPersonDay = {
     seconds: number;
+    ptoSeconds: number;
     state: OverviewDayState;
 };
 

@@ -42,7 +42,7 @@ class TimeOffController
             ->get();
 
         return Inertia::render('time-off/index', [
-            'timezone'           => $member->resolvedTimezone(),
+            'timezone'           => $organization->resolvedTimezone(),
             'expectedDaySeconds' => $resolveExpectedDaySeconds->handle($organization, $member, CarbonImmutable::now()->startOfWeek()),
             'requests'           => PtoRequestResource::collection(PtoRequest::onePerPeriod($requests))->resolve(),
         ]);

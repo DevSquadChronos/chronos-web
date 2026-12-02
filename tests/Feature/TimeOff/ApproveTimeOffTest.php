@@ -16,9 +16,10 @@ function approveTimeOffUrl(Organization $organization, PtoRequest $request): str
     return route('timeOff.approve', ['organization' => $organization->slug, 'ptoRequest' => $request->id]);
 }
 
-test('an approver approves a pending request and a purple pto entry is created', function (): void {
+test('an approver approves a pending request and a purple pto entry is created at organization midnight, not requester midnight', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $requester->update(['timezone' => 'America/Sao_Paulo']);
+    $organization->update(['timezone' => 'America/Sao_Paulo']);
+    $requester->update(['timezone' => 'Asia/Tokyo']);
     $request = $organization->run(fn() => PtoRequest::factory()->create([
         'user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 6 * 3600,
     ]));
@@ -40,9 +41,10 @@ test('an approver approves a pending request and a purple pto entry is created',
     });
 });
 
-test('approving a multi-day period records one pto entry per day, each starting at local midnight', function (): void {
+test('approving a multi-day period records one pto entry per day, each starting at organization midnight', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $requester->update(['timezone' => 'America/Sao_Paulo']);
+    $organization->update(['timezone' => 'America/Sao_Paulo']);
+    $requester->update(['timezone' => 'Asia/Tokyo']);
     $batchId  = (string) Str::uuid();
     $requests = $organization->run(fn() => collect(['2026-12-07', '2026-12-08', '2026-12-09'])->map(fn(string $date) => PtoRequest::factory()->create([
         'user_id' => $requester->id, 'batch_id' => $batchId, 'date' => $date, 'expected_seconds' => 8 * 3600,

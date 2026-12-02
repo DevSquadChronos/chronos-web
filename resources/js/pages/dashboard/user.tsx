@@ -19,7 +19,6 @@ import TimelineSection, {
 } from '@/components/dashboard/user/timeline-section';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import {
     SECTION_CARD_CLASSES,
     UNAVAILABLE_METRICS,
@@ -51,7 +50,6 @@ export default function UserDashboard() {
         period,
         window,
         timezone,
-        hasStoredTimezone,
         can,
     } = usePage<PageProps>().props;
     const organization =
@@ -64,8 +62,6 @@ export default function UserDashboard() {
         { organization },
         { query: screencastsPeriodQuery(window) },
     );
-
-    useAutoSaveTimezone(organization, hasStoredTimezone);
 
     return (
         <>
