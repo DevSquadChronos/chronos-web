@@ -29,6 +29,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property CarbonImmutable $started_at
  * @property CarbonImmutable $last_occurred_at
  * @property int $occurrences
+ * @property CarbonImmutable|null $critical_notified_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -67,10 +68,11 @@ class SuspiciousActivityEvent extends Model
     protected function casts(): array
     {
         return [
-            'pattern'          => SuspiciousActivityPattern::class,
-            'started_at'       => 'immutable_datetime',
-            'last_occurred_at' => 'immutable_datetime',
-            'occurrences'      => 'integer',
+            'pattern'              => SuspiciousActivityPattern::class,
+            'started_at'           => 'immutable_datetime',
+            'last_occurred_at'     => 'immutable_datetime',
+            'occurrences'          => 'integer',
+            'critical_notified_at' => 'immutable_datetime',
         ];
     }
 }

@@ -17,6 +17,7 @@ return new class extends Migration {
             $table->dateTime('started_at');
             $table->dateTime('last_occurred_at');
             $table->unsignedInteger('occurrences')->default(1);
+            $table->dateTime('critical_notified_at')->nullable();
             $table->timestamps();
 
             $table->index(['organization_id', 'started_at']);
