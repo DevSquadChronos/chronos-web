@@ -127,6 +127,21 @@ test('a day with live requests is refused', function (PtoRequestStatus $status):
     expect(ptoRequestsOf($organization, $member))->toHaveCount(1);
 })->with([PtoRequestStatus::Pending, PtoRequestStatus::Approved]);
 
+test('days already requested are grouped into one message', function (): void {
+    [$organization, $member] = timeOffFixture();
+    $organization->run(function () use ($member): void {
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-11'] as $date) {
+            PtoRequest::factory()->create(['user_id' => $member->id, 'date' => $date, 'status' => PtoRequestStatus::Pending]);
+        }
+    });
+
+    $response = requestTimeOff($organization, $member, ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+
+    $response->assertSessionHasErrors(['dates.0' => 'You already requested Dec 7, 2026 – Dec 9, 2026 and Fri, Dec 11, 2026 off.']);
+    expect(session('errors')->keys())->toBe(['dates.0'])
+        ->and(ptoRequestsOf($organization, $member))->toHaveCount(4);
+});
+
 test('declined and cancelled requests do not block a new one', function (PtoRequestStatus $status): void {
     [$organization, $member] = timeOffFixture();
     $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $member->id, 'date' => MONDAY, 'status' => $status]));
