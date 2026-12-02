@@ -15,7 +15,7 @@ The app reads the server address when it is built. Set the build's server addres
 https://chronos.example.com
 ```
 
-If you use live updates, also set the real-time values to your real-time server. The build settings are in [Building from source](/docs/desktop-build-from-source). After that, distribute the built app to your team however you prefer. For how members sign in, see [Signing in](/docs/desktop-sign-in).
+If you use live updates, also set the real-time values to your real-time server. After that, distribute the built app to your team however you prefer. For how members sign in, see [Signing in](/docs/desktop-sign-in).
 
 ## Server requirements
 

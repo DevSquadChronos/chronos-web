@@ -53,7 +53,7 @@ After you change a `VITE_` setting, run `pnpm run build` again, because those va
 
 ## Mail
 
-Chronos sends e-mail for address verification, password resets and invitations. Mail is sent by the queue worker, so it must be running, see [Keep it running](/docs/self-hosting-operations).
+Chronos sends e-mail for address verification, password resets and invitations. Address verification and password reset e-mails are sent right away while the request is handled, so a wrong mail setting makes sign-up and password reset fail. Invitations, time-off and export e-mails are sent by the queue worker, so it must be running, see [Keep it running](/docs/self-hosting-operations).
 
 ```env
 MAIL_MAILER=smtp
