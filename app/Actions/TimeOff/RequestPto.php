@@ -22,8 +22,8 @@ use Illuminate\Validation\ValidationException;
  * Turns a list of local days into one Pending request, all or nothing. The days are stored
  * one row each, sharing a batch id, and are decided as a whole.
  *
- * Day policy: a day before the member's local today is refused, time off is requested
- * ahead of time. The future stops one year after the member's local today, a guard
+ * Day policy: a day before the organization's local today is refused, time off is requested
+ * ahead of time. The future stops one year after the organization's local today, a guard
  * against typos. Days that expect no working hours
  * (weekends) are skipped so a period can span them without adding hours; a selection
  * holding only such days is refused. A day is refused when it already has a Pending or
@@ -74,7 +74,7 @@ class RequestPto
                 $days     = array_map(fn(int $index): CarbonImmutable => $days[$index], $working);
                 $expected = array_map(fn(int $index): int => $expected[$index], $working);
 
-                $errors = $this->errorsFor($member, $dates, $days, $expected);
+                $errors = $this->errorsFor($organization, $member, $dates, $days, $expected);
 
                 if ($hours !== null && $errors === []) {
                     $seconds = (int) round($hours * 3600);
@@ -126,9 +126,9 @@ class RequestPto
      *
      * @return array<string, array<mixed>|string>
      */
-    private function errorsFor(User $member, array $dates, array $days, array $expected): array
+    private function errorsFor(Organization $organization, User $member, array $dates, array $days, array $expected): array
     {
-        $timezone  = $member->resolvedTimezone();
+        $timezone  = $organization->resolvedTimezone();
         $today     = CarbonImmutable::now($timezone)->startOfDay();
         $horizon   = $today->addYear();
         $requested = $this->liveRequestDates($member, $dates);
@@ -220,7 +220,7 @@ class RequestPto
     }
 
     /**
-     * Local days (member timezone) that already hold a PTO time entry.
+     * Local days (organization timezone) that already hold a PTO time entry.
      *
      * @param non-empty-list<string> $dates
      *
