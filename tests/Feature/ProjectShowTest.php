@@ -18,6 +18,8 @@ use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 
+require_once __DIR__ . '/../Support/JiraSite.php';
+
 test('a user with ManageProjects can view a project and its members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -395,7 +397,7 @@ test('the Jira section is absent when the organization has no Jira connection', 
     $project      = $organization->run(fn() => Project::factory()->create());
 
     actingAs($owner)
-        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->get(projectShowUrl($organization, $project))
         ->assertOk()
         ->assertInertia(fn($page) => $page->where('jira', null)->where('jiraSync', null));
 });
@@ -411,7 +413,7 @@ test('a project not linked to a Jira project gets the Jira section without tabs,
     });
 
     actingAs($owner)
-        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->get(projectShowUrl($organization, $project))
         ->assertOk()
         ->assertInertia(fn($page) => $page
             ->where('jira.isLinked', false)
@@ -423,7 +425,7 @@ test('a project not linked to a Jira project gets the Jira section without tabs,
 /**
  * A linked project with an active, a future, an older and a last closed sprint, unsprinted issues and an epic.
  *
- * @return array{0: Organization, 1: Project}
+ * @return array{0: User, 1: Organization, 2: Project}
  */
 function projectWithJiraSprints(?Closure $extra = null): array
 {
@@ -434,7 +436,7 @@ function projectWithJiraSprints(?Closure $extra = null): array
         JiraConnection::factory()->synced()->create(['site' => 'https://Acme.atlassian.net/']);
 
         $project     = Project::factory()->create();
-        $jiraProject = JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->create();
+        $jiraProject = linkedJiraProjectOf($project);
         $make        = fn() => JiraTask::factory()->for($jiraProject);
 
         $make()->inSprint('5', 'Sprint 5', now()->subDays(7), JiraSprintState::Active, now()->addDays(7))->create(['key' => 'DTT-1', 'jira_id' => '101', 'name' => 'Open in active', 'epic_name' => 'Reports']);
@@ -452,7 +454,7 @@ function projectWithJiraSprints(?Closure $extra = null): array
         return $project;
     });
 
-    return [$organization, $project];
+    return [$owner, $organization, $project];
 }
 
 /** @param array<string, mixed> $query */
@@ -462,9 +464,9 @@ function projectShowUrl(Organization $organization, Project $project, array $que
 }
 
 test('Jira tabs are active, future, backlog, the last closed sprint, then epics, with their own counts', function (): void {
-    [$organization, $project] = projectWithJiraSprints();
+    [$owner, $organization, $project] = projectWithJiraSprints();
 
-    actingAs($organization->users()->firstOrFail())
+    actingAs($owner)
         ->get(projectShowUrl($organization, $project))
         ->assertOk()
         ->assertInertia(fn($page) => $page
@@ -495,9 +497,9 @@ test('Jira tabs are active, future, backlog, the last closed sprint, then epics,
 });
 
 test('the rows are those of the selected tab, the first one by default and when the tab is unknown', function (string $sprint, array $expectedKeys, string $expectedSelected): void {
-    [$organization, $project] = projectWithJiraSprints();
+    [$owner, $organization, $project] = projectWithJiraSprints();
 
-    actingAs($organization->users()->firstOrFail())
+    actingAs($owner)
         ->get(projectShowUrl($organization, $project, $sprint === '' ? [] : ['jiraSprint' => $sprint]))
         ->assertInertia(fn($page) => $page
             ->where('jira.selectedSprintId', $expectedSelected)
@@ -517,11 +519,9 @@ test('the Backlog group is always present for a linked project and rows synced b
     $organization = $owner->currentOrganization;
 
     $project = $organization->run(function () {
-        JiraConnection::factory()->synced()->create();
-
         $project = Project::factory()->create();
 
-        JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->create();
+        linkedJiraProjectOf($project);
 
         return $project;
     });
@@ -543,13 +543,13 @@ test('the Backlog group is always present for a linked project and rows synced b
 });
 
 test('Jira rows never expose a per-task status and other projects are left out', function (): void {
-    [$organization, $project] = projectWithJiraSprints(function (Project $project): void {
+    [$owner, $organization, $project] = projectWithJiraSprints(function (Project $project): void {
         $other = Project::factory()->create();
 
-        JiraTask::factory()->for(JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($other))->create(['key' => 'OTH-1']);
+        JiraTask::factory()->for(linkedJiraProjectOf($other))->create(['key' => 'OTH-1']);
     });
 
-    actingAs($organization->users()->firstOrFail())
+    actingAs($owner)
         ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page
             ->where('jira.sprints', fn($sprints) => collect($sprints)->sum('taskCount') === 6)
@@ -559,34 +559,32 @@ test('Jira rows never expose a per-task status and other projects are left out',
 });
 
 test('searching narrows the rows by key or title and leaves the tab counts alone', function (): void {
-    [$organization, $project] = projectWithJiraSprints();
-    $actingAs                 = fn() => actingAs($organization->users()->firstOrFail());
+    [$owner, $organization, $project] = projectWithJiraSprints();
 
-    $actingAs()->get(projectShowUrl($organization, $project, ['jiraSearch' => 'Done in']))
+    actingAs($owner)->get(projectShowUrl($organization, $project, ['jiraSearch' => 'Done in']))
         ->assertInertia(fn($page) => $page
             ->where('jiraSearch', 'Done in')
             ->where('jiraTasks.data', fn($rows) => collect($rows)->pluck('key')->all() === ['DTT-2'])
             ->where('jira.sprints.0.taskCount', 2));
 
-    $actingAs()->get(projectShowUrl($organization, $project, ['jiraSearch' => 'dtt-1']))
+    actingAs($owner)->get(projectShowUrl($organization, $project, ['jiraSearch' => 'dtt-1']))
         ->assertInertia(fn($page) => $page->where('jiraTasks.data', fn($rows) => collect($rows)->pluck('key')->all() === ['DTT-1']));
 
-    $actingAs()->get(projectShowUrl($organization, $project, ['jiraSearch' => '%']))
+    actingAs($owner)->get(projectShowUrl($organization, $project, ['jiraSearch' => '%']))
         ->assertInertia(fn($page) => $page->has('jiraTasks.data', 0));
 });
 
 test('Jira rows are paged 50 at a time without repeating or skipping one, and the pages add up to the tab count', function (): void {
-    [$organization, $project] = projectWithJiraSprints(function (Project $project, JiraProject $jiraProject): void {
+    [$owner, $organization, $project] = projectWithJiraSprints(function (Project $project, JiraProject $jiraProject): void {
         foreach (range(1, 120) as $number) {
             JiraTask::factory()->for($jiraProject)->create(['key' => "BULK-{$number}", 'jira_id' => (string) (5000 + $number)]);
         }
     });
 
-    $user = $organization->users()->firstOrFail();
     $keys = [];
 
     foreach ([1, 2, 3] as $page) {
-        actingAs($user)
+        actingAs($owner)
             ->get(projectShowUrl($organization, $project, ['jiraSprint' => 'backlog', 'jiraPage' => $page]))
             ->assertInertia(function ($inertia) use (&$keys, $page): void {
                 $inertia->where('jira.sprints.2.taskCount', 121)
@@ -599,32 +597,32 @@ test('Jira rows are paged 50 at a time without repeating or skipping one, and th
 });
 
 test('the last sync time is the oldest of the linked Jira projects and empty while one never synced', function (): void {
+    $this->freezeTime();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $project = $organization->run(function () {
-        JiraConnection::factory()->synced()->create();
-
         $project = Project::factory()->create();
 
-        JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->syncedAt(now()->subHours(3)->startOfSecond())->create();
-        JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->syncedAt(now()->subHour()->startOfSecond())->create();
+        linkedJiraProjectOf($project, ['last_synced_at' => now()->subHours(3)->startOfSecond()]);
+        linkedJiraProjectOf($project, ['last_synced_at' => now()->subHour()->startOfSecond()]);
 
         return $project;
     });
 
-    $url = route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]);
+    $url = projectShowUrl($organization, $project);
 
     actingAs($owner)->get($url)->assertInertia(fn($page) => $page
         ->where('jiraSync.lastSyncedAt', now()->subHours(3)->startOfSecond()->toIso8601ZuluString()));
 
-    $organization->run(fn() => JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->create());
+    $organization->run(fn() => linkedJiraProjectOf($project));
 
     actingAs($owner)->get($url)->assertInertia(fn($page) => $page->where('jiraSync.lastSyncedAt', null));
 });
 
 test('tracked time is summed across members per task and ignores deleted entries', function (): void {
-    [$organization, $project] = projectWithJiraSprints(function (Project $project): void {
+    [$owner, $organization, $project] = projectWithJiraSprints(function (Project $project): void {
         $planned = JiraTask::query()->where('key', 'DTT-3')->firstOrFail();
         $open    = JiraTask::query()->where('key', 'DTT-1')->firstOrFail();
         $linked  = Task::factory()->fromJira($open)->create(['project_id' => $project->id]);
@@ -636,7 +634,7 @@ test('tracked time is summed across members per task and ignores deleted entries
         TimeEntry::factory()->forTask($future)->forUser(1)->lasting(600)->create();
     });
 
-    actingAs($organization->users()->firstOrFail())
+    actingAs($owner)
         ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page
             ->missing('jira.sprints.0.trackedSeconds')
@@ -661,7 +659,7 @@ test('manual tasks show the time every member tracked on them', function (): voi
     });
 
     actingAs($owner)
-        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page->where('chronosTasks.0.trackedSeconds', 3720));
 });
 
@@ -671,25 +669,25 @@ test('canSyncJira follows the syncJira policy', function (): void {
     $project      = $organization->run(fn() => Project::factory()->create());
 
     actingAs($owner)
-        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page->where('canSyncJira', true));
 
     $organization->run(fn() => $project->archive());
 
     actingAs($owner)
-        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page->where('canSyncJira', false));
 });
 
 test('a later page of Jira rows is a partial reload that skips the tabs, members and manual tasks', function (): void {
-    [$organization, $project] = projectWithJiraSprints(function (Project $project, JiraProject $jiraProject): void {
+    [$owner, $organization, $project] = projectWithJiraSprints(function (Project $project, JiraProject $jiraProject): void {
         foreach (range(1, 60) as $number) {
             JiraTask::factory()->for($jiraProject)->create(['key' => "BULK-{$number}", 'jira_id' => (string) (5000 + $number)]);
         }
     });
 
-    $queries = capturedQueries(function () use ($organization, $project): void {
-        actingAs($organization->users()->firstOrFail())
+    $queries = capturedQueries(function () use ($owner, $organization, $project): void {
+        actingAs($owner)
             ->get(projectShowUrl($organization, $project, ['jiraSprint' => 'backlog', 'jiraPage' => 2]), [
                 'X-Inertia'                   => 'true',
                 'X-Inertia-Version'           => (string) app(HandleInertiaRequests::class)->version(request()),

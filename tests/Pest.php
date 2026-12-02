@@ -54,7 +54,12 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->beforeEach(fn() => Http::preventStrayRequests())
+    ->beforeEach(function (): void {
+        Http::preventStrayRequests();
+
+        // With `pnpm dev` running, page renders would call the Vite SSR endpoint, which stray-request prevention blocks.
+        config(['inertia.ssr.enabled' => false]);
+    })
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();

@@ -20,7 +20,7 @@ class ListProjectJiraTaskRows
      */
     public function handle(Project $project, string $groupId, ?string $search): Paginator
     {
-        $like = $search === null || $search === '' ? null : '%' . addcslashes($search, '%_\\') . '%';
+        $like = filled($search) ? '%' . addcslashes($search, '%_\\') . '%' : null;
 
         return JiraTask::query()
             ->linkedTo($project)

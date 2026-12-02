@@ -1,4 +1,4 @@
-import { InfiniteScroll, router } from '@inertiajs/react';
+import { InfiniteScroll } from '@inertiajs/react';
 import { useState } from 'react';
 import JiraTaskRow from '@/components/projects/jira-task-row';
 import ProjectTasksSection from '@/components/projects/project-tasks-section';
@@ -8,9 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     countListedJiraTasks,
     normalizeSearchQuery,
+    visitProjectJiraTasks,
 } from '@/lib/project-task-search';
 import { cn } from '@/lib/utils';
-import { show } from '@/routes/projects';
 import type { Paginator } from '@/types/pagination';
 import type {
     JiraSprintGroup,
@@ -57,15 +57,12 @@ export default function JiraTasksSection({
             return;
         }
 
-        router.get(
-            show.url({ organization: organization.slug, project: project.id }),
-            { jiraSprint: sprintId, jiraSearch: search.trim() || undefined },
+        visitProjectJiraTasks(
+            { organization: organization.slug, id: project.id },
+            sprintId,
+            search,
+            ['jira', 'jiraTasks', 'jiraSearch'],
             {
-                only: ['jira', 'jiraTasks', 'jiraSearch'],
-                reset: ['jiraTasks'],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
                 onStart: () => setPendingId(sprintId),
                 onFinish: () => setPendingId(null),
             },

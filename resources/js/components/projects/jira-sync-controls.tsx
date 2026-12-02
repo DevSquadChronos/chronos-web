@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { formatJiraSyncedAgo } from '@/lib/jira-sync';
 import { sync } from '@/routes/projects/jira';
-import type { JiraSyncStatus, ProjectJiraSync } from '@/types/tasks';
+import type { JiraSyncStatus } from '@/types/jira';
+import type { ProjectJiraSync } from '@/types/tasks';
 
 const POLL_INTERVAL_MS = 2000;
 const SYNC_FAILED_MESSAGE =

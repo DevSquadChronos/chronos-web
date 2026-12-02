@@ -12,11 +12,8 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
-use Carbon\CarbonInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-
-require_once __DIR__ . '/../../Support/JiraSite.php';
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
@@ -28,15 +25,15 @@ beforeEach(function (): void {
  *
  * @return array{connection: JiraConnection, projectA: Project, projectB: Project, jiraProjects: array<string, JiraProject>}
  */
-function seedScopedJiraProjects(?CarbonInterface $lastSyncedAt = null): array
+function seedScopedJiraProjects(): array
 {
     $projectA   = Project::factory()->create();
     $projectB   = Project::factory()->create();
     $connection = JiraConnection::factory()->syncing()->create(['last_synced_at' => now()->subDays(2)]);
 
     $jiraProjects = [
-        '10001' => JiraProject::factory()->for($connection)->linkedTo($projectA)->syncedAt($lastSyncedAt ?? now()->subDays(2))->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']),
-        '10002' => JiraProject::factory()->for($connection)->linkedTo($projectA)->syncedAt($lastSyncedAt ?? now()->subDays(2))->create(['jira_id' => '10002', 'key' => 'SUP', 'name' => 'Support']),
+        '10001' => JiraProject::factory()->for($connection)->linkedTo($projectA)->syncedAt(now()->subDays(2))->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']),
+        '10002' => JiraProject::factory()->for($connection)->linkedTo($projectA)->syncedAt(now()->subDays(2))->create(['jira_id' => '10002', 'key' => 'SUP', 'name' => 'Support']),
         '10003' => JiraProject::factory()->for($connection)->linkedTo($projectB)->syncedAt(now()->subDays(2))->create(['jira_id' => '10003', 'key' => 'APP', 'name' => 'Mobile app']),
         '10004' => JiraProject::factory()->for($connection)->syncedAt(now()->subDays(2))->create(['jira_id' => '10004', 'key' => 'OPS', 'name' => 'Operations']),
     ];

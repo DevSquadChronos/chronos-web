@@ -37,7 +37,7 @@ readonly class JiraIssue
         $project = is_array($fields['project'] ?? null) ? $fields['project'] : [];
         $epic    = self::epic($fields);
         $type    = is_array($fields['issuetype'] ?? null) ? $fields['issuetype'] : [];
-        $done    = self::completedAt($fields) !== null;
+        $done    = self::completedAt($fields);
 
         return new self(
             id: (string) $issue['id'],
@@ -45,8 +45,8 @@ readonly class JiraIssue
             name: (string) ($fields['summary'] ?? ''),
             projectId: (string) ($project['id'] ?? ''),
             estimatePoints: self::estimatePoints($fields, $storyPointFieldIds),
-            completedAt: self::completedAt($fields),
-            sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), $done),
+            completedAt: $done,
+            sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), $done !== null),
             issueType: is_string($type['name'] ?? null) ? $type['name'] : null,
             isEpic: ($type['hierarchyLevel'] ?? null) === self::EPIC_HIERARCHY_LEVEL,
             epicKey: is_string($epic['key'] ?? null) ? $epic['key'] : null,
@@ -116,28 +116,38 @@ readonly class JiraIssue
      */
     private static function chooseSprint(array $sprints, bool $done): ?JiraSprint
     {
-        $inState = fn(JiraSprintState $state): array => array_values(array_filter($sprints, fn(JiraSprint $sprint) => $sprint->state === $state));
-        $byStart = fn(JiraSprint $first, JiraSprint $second): int => [$first->startedAt?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->startedAt?->getTimestamp() ?? 0, (int) $second->id];
-        $byEnd   = fn(JiraSprint $first, JiraSprint $second): int => [$first->endedAt?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->endedAt?->getTimestamp() ?? 0, (int) $second->id];
-
-        $active = $inState(JiraSprintState::Active);
-        usort($active, $byStart);
+        $active = self::oldestFirst($sprints, JiraSprintState::Active, 'startedAt');
 
         if ($active !== []) {
             return end($active);
         }
 
-        $future = $inState(JiraSprintState::Future);
-        usort($future, $byStart);
+        $future = self::oldestFirst($sprints, JiraSprintState::Future, 'startedAt');
 
         if ($future !== []) {
             return $future[0];
         }
 
-        $closed = $inState(JiraSprintState::Closed);
-        usort($closed, $byEnd);
+        $closed = self::oldestFirst($sprints, JiraSprintState::Closed, 'endedAt');
 
         return $done && $closed !== [] ? end($closed) : null;
+    }
+
+    /**
+     * The sprints in the state, ordered by the given date and then by id, oldest first.
+     *
+     * @param list<JiraSprint> $sprints
+     * @param 'startedAt'|'endedAt' $date
+     *
+     * @return list<JiraSprint>
+     */
+    private static function oldestFirst(array $sprints, JiraSprintState $state, string $date): array
+    {
+        $inState = array_values(array_filter($sprints, fn(JiraSprint $sprint): bool => $sprint->state === $state));
+
+        usort($inState, fn(JiraSprint $first, JiraSprint $second): int => [$first->{$date}?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->{$date}?->getTimestamp() ?? 0, (int) $second->id]);
+
+        return $inState;
     }
 
     /**

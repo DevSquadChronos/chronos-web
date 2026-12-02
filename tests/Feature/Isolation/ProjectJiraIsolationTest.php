@@ -6,29 +6,20 @@ use App\Enums\JiraSyncStatus;
 use App\Jobs\SyncJiraProjectsJob;
 use App\Jobs\SyncProjectJiraTasksJob;
 use App\Models\JiraConnection;
-use App\Models\JiraProject;
-use App\Models\Project;
+use App\Models\JiraTask;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
-test("an owner of one organization cannot sync a project of another organization's jira", function (string $slugOf): void {
+test("an owner of one organization cannot sync a project of another organization's jira", function (bool $useOwnSlug): void {
     Queue::fake();
 
-    $ownerA        = User::factory()->withOrganization()->create();
-    $organizationA = $ownerA->currentOrganization;
-    $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
+    $ownerA = User::factory()->withOrganization()->create();
 
-    [$projectB, $connectionB] = $organizationB->run(function (): array {
-        $project    = Project::factory()->create();
-        $connection = JiraConnection::factory()->synced()->create();
-        JiraProject::factory()->for($connection)->linkedTo($project)->create();
+    ['organization' => $organizationB, 'project' => $projectB, 'connection' => $connectionB] = organizationWithLinkedJiraProject();
 
-        return [$project, $connection];
-    });
-
-    $slug = $slugOf === 'own organization' ? $organizationA->slug : $organizationB->slug;
+    $slug = ($useOwnSlug ? $ownerA->currentOrganization : $organizationB)->slug;
 
     actingAs($ownerA)
         ->post(route('projects.jira.sync', ['organization' => $slug, 'project' => $projectB->id]))
@@ -39,26 +30,15 @@ test("an owner of one organization cannot sync a project of another organization
 
     expect($organizationB->run(fn() => $connectionB->refresh()->sync_status))->toBe(JiraSyncStatus::Completed);
 })->with([
-    'own organization'   => ['own organization'],
-    'other organization' => ['other organization'],
+    'with their own organization in the url' => [true],
+    'with the other organization in the url' => [false],
 ]);
 
 test("a sync of an own project never reaches another organization's connection", function (): void {
     Queue::fake();
 
-    $ownerA        = User::factory()->withOrganization()->create();
-    $organizationA = $ownerA->currentOrganization;
-    $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
-
-    $connectionB = $organizationB->run(fn() => JiraConnection::factory()->synced()->create());
-
-    [$projectA, $connectionA] = $organizationA->run(function (): array {
-        $project    = Project::factory()->create();
-        $connection = JiraConnection::factory()->synced()->create();
-        JiraProject::factory()->for($connection)->linkedTo($project)->create();
-
-        return [$project, $connection];
-    });
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA, 'connection' => $connectionA] = organizationWithLinkedJiraProject();
+    ['organization' => $organizationB, 'connection' => $connectionB]                                             = organizationWithLinkedJiraProject();
 
     actingAs($ownerA)
         ->post(route('projects.jira.sync', ['organization' => $organizationA->slug, 'project' => $projectA->id]))
@@ -66,4 +46,19 @@ test("a sync of an own project never reaches another organization's connection",
 
     expect($organizationA->run(fn() => $connectionA->refresh()->sync_status))->toBe(JiraSyncStatus::Running)
         ->and($organizationB->run(fn() => $connectionB->refresh()->sync_status))->toBe(JiraSyncStatus::Completed);
+});
+
+test("the project page lists no Jira task of another organization's linked project", function (): void {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = organizationWithLinkedJiraProject();
+    ['organization' => $organizationB]                                             = organizationWithLinkedJiraProject();
+
+    $organizationA->run(fn() => JiraTask::factory()->for(JiraConnection::query()->sole()->jiraProjects()->sole())->create(['key' => 'AAA-1']));
+    $organizationB->run(fn() => JiraTask::factory()->for(JiraConnection::query()->sole()->jiraProjects()->sole())->create(['key' => 'BBB-1']));
+
+    actingAs($ownerA)
+        ->get(route('projects.show', ['organization' => $organizationA->slug, 'project' => $projectA->id]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page
+            ->where('jira.sprints.0.taskCount', 1)
+            ->where('jiraTasks.data', fn($rows) => collect($rows)->pluck('key')->all() === ['AAA-1']));
 });

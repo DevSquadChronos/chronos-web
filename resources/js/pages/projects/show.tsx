@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import PageHeader from '@/components/page-header';
@@ -20,7 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { index as projectsIndex, show } from '@/routes/projects';
+import { visitProjectJiraTasks } from '@/lib/project-task-search';
+import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectMember } from '@/types/projects';
@@ -68,26 +69,15 @@ export default function ProjectShow({
         (organization) => organization.id === currentOrganizationId,
     );
     const [search, setSearch] = useDebouncedValue(jiraSearch ?? '', (value) => {
-        if (jira === null || !jira.isLinked || !currentOrganization) {
+        if (!jira?.isLinked || !currentOrganization) {
             return;
         }
 
-        router.get(
-            show.url({
-                organization: currentOrganization.slug,
-                project: project.id,
-            }),
-            {
-                jiraSprint: jira.selectedSprintId,
-                jiraSearch: value.trim() || undefined,
-            },
-            {
-                only: ['jiraTasks', 'jiraSearch'],
-                reset: ['jiraTasks'],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            },
+        visitProjectJiraTasks(
+            { organization: currentOrganization.slug, id: project.id },
+            jira.selectedSprintId,
+            value,
+            ['jiraTasks', 'jiraSearch'],
         );
     });
     const [addMembersOpen, setAddMembersOpen] = useState(false);

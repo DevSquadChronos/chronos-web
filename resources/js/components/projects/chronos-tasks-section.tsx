@@ -8,7 +8,7 @@ import {
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
-    readonly tasks: ProjectTask[];
+    readonly tasks: readonly ProjectTask[];
     readonly search: string;
     readonly canManageTasks: boolean;
     readonly onEdit: (task: ProjectTask) => void;

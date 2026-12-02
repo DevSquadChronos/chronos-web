@@ -8,7 +8,6 @@ use App\Enums\QueuePriority;
 use App\Jobs\SyncJiraProjectsJob;
 use App\Jobs\SyncProjectJiraTasksJob;
 use App\Models\JiraConnection;
-use App\Models\JiraProject;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
@@ -17,23 +16,13 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
-/**
- * @return array{owner: User, organization: Organization, project: Project, connection: JiraConnection}
- */
-function organizationWithLinkedJiraProject(): array
+require_once __DIR__ . '/../Support/JiraSite.php';
+
+/** Asserts that neither the project sync nor the full sync was queued. */
+function assertNoJiraSyncQueued(): void
 {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    [$project, $connection] = $organization->run(function (): array {
-        $project    = Project::factory()->create();
-        $connection = JiraConnection::factory()->synced()->create();
-        JiraProject::factory()->for($connection)->linkedTo($project)->create();
-
-        return [$project, $connection];
-    });
-
-    return ['owner' => $owner, 'organization' => $organization, 'project' => $project, 'connection' => $connection];
+    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
+    Queue::assertNotPushed(SyncJiraProjectsJob::class);
 }
 
 function projectJiraSyncUrl(Organization $organization, Project $project): string
@@ -53,7 +42,7 @@ test('a user with ManageProjects starts a project sync', function (string $role)
 
     $organization->run(fn() => expect($connection->refresh()->sync_status)->toBe(JiraSyncStatus::Running));
 
-    Queue::assertPushed(SyncProjectJiraTasksJob::class, 1);
+    Queue::assertPushedTimes(SyncProjectJiraTasksJob::class, 1);
     Queue::assertPushed(SyncProjectJiraTasksJob::class, fn(SyncProjectJiraTasksJob $job) => $job->jiraConnectionId === $connection->id && $job->projectId === $project->id);
     Queue::assertNotPushed(SyncJiraProjectsJob::class);
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
@@ -67,8 +56,7 @@ test('a user without ManageProjects cannot start a project sync', function (stri
         ->post(projectJiraSyncUrl($organization, $project))
         ->assertForbidden();
 
-    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
-    Queue::assertNotPushed(SyncJiraProjectsJob::class);
+    assertNoJiraSyncQueued();
     $organization->run(fn() => expect($connection->refresh()->sync_status)->toBe(JiraSyncStatus::Completed));
 })->with([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
 
@@ -83,8 +71,7 @@ test('an archived project cannot be synced', function (): void {
         ->post(projectJiraSyncUrl($organization, $project))
         ->assertForbidden();
 
-    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
-    Queue::assertNotPushed(SyncJiraProjectsJob::class);
+    assertNoJiraSyncQueued();
     $organization->run(fn() => expect($connection->refresh()->sync_status)->toBe(JiraSyncStatus::Completed));
 });
 
@@ -100,8 +87,7 @@ test('without a jira connection nothing is dispatched and an error toast is flas
         ->assertRedirect()
         ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Jira is not connected.']);
 
-    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
-    Queue::assertNotPushed(SyncJiraProjectsJob::class);
+    assertNoJiraSyncQueued();
 });
 
 test('a project that is not linked to a jira project is not synced', function (): void {
@@ -116,8 +102,7 @@ test('a project that is not linked to a jira project is not synced', function ()
         ->assertRedirect()
         ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'This project is not linked to a Jira project.']);
 
-    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
-    Queue::assertNotPushed(SyncJiraProjectsJob::class);
+    assertNoJiraSyncQueued();
     $organization->run(fn() => expect($connection->refresh()->sync_status)->toBe(JiraSyncStatus::Completed));
 });
 
@@ -135,26 +120,13 @@ test('a running sync is not started twice unless it went stale', function (int $
         ->post(projectJiraSyncUrl($organization, $project))
         ->assertRedirect();
 
-    Queue::assertPushed(SyncProjectJiraTasksJob::class, $pushed);
+    Queue::assertPushedTimes(SyncProjectJiraTasksJob::class, $pushed);
+    Queue::assertNotPushed(SyncJiraProjectsJob::class);
 })->with([
+    'just started' => [0, 0],
     'running'      => [1, 0],
     'stale (11 m)' => [11, 1],
 ]);
-
-test('a running full sync blocks a project sync', function (): void {
-    Queue::fake();
-
-    ['owner' => $owner, 'organization' => $organization, 'project' => $project, 'connection' => $connection] = organizationWithLinkedJiraProject();
-
-    $organization->run(fn() => JiraConnection::query()->whereKey($connection->id)->update(['sync_status' => JiraSyncStatus::Running->value, 'updated_at' => now()]));
-
-    actingAs($owner)
-        ->post(projectJiraSyncUrl($organization, $project))
-        ->assertRedirect();
-
-    Queue::assertNotPushed(SyncProjectJiraTasksJob::class);
-    Queue::assertNotPushed(SyncJiraProjectsJob::class);
-});
 
 test('the project sync is throttled to ten requests a minute', function (): void {
     Queue::fake();

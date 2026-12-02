@@ -26,7 +26,7 @@ class GetProjectJiraSync
             return null;
         }
 
-        $linkedProjects = JiraProject::query()->where('project_id', $project->id)->get(['id', 'last_synced_at']);
+        $linkedProjects = $project->jiraProjects()->get(['id', 'last_synced_at']);
 
         if ($linkedProjects->isEmpty()) {
             return null;

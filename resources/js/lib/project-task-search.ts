@@ -1,3 +1,6 @@
+import type { VisitOptions } from '@inertiajs/core';
+import { router } from '@inertiajs/react';
+import { show } from '@/routes/projects';
 import type { JiraSprintGroup, ProjectTask } from '@/types/tasks';
 
 export function normalizeSearchQuery(query: string): string {
@@ -7,11 +10,11 @@ export function normalizeSearchQuery(query: string): string {
 export function filterChronosTasks(
     tasks: readonly ProjectTask[],
     query: string,
-): ProjectTask[] {
+): readonly ProjectTask[] {
     const needle = normalizeSearchQuery(query);
 
     if (needle === '') {
-        return [...tasks];
+        return tasks;
     }
 
     return tasks.filter(
@@ -35,5 +38,30 @@ export function countListedJiraTasks(
                 ? total
                 : total + sprint.taskCount,
         0,
+    );
+}
+
+/**
+ * Reloads the Jira task list of a project page for a sprint tab and search text,
+ * replacing the history entry and keeping the page state and scroll position.
+ */
+export function visitProjectJiraTasks(
+    project: { readonly organization: string; readonly id: number },
+    sprintId: string,
+    search: string,
+    only: readonly string[],
+    options: VisitOptions = {},
+): void {
+    router.get(
+        show.url({ organization: project.organization, project: project.id }),
+        { jiraSprint: sprintId, jiraSearch: search.trim() || undefined },
+        {
+            only: [...only],
+            reset: ['jiraTasks'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            ...options,
+        },
     );
 }

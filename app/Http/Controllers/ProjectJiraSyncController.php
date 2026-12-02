@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\Jira\StartJiraSync;
 use App\Http\Requests\Projects\SyncProjectJiraRequest;
 use App\Models\JiraConnection;
-use App\Models\JiraProject;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -22,7 +21,7 @@ class ProjectJiraSyncController
             return $this->failed(__('Jira is not connected.'));
         }
 
-        if (!JiraProject::query()->where('project_id', $project->id)->exists()) {
+        if (!$project->jiraProjects()->exists()) {
             return $this->failed(__('This project is not linked to a Jira project.'));
         }
 

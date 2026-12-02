@@ -29,7 +29,8 @@ class StoreJiraIssues
      */
     public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds): void
     {
-        $tasks = [];
+        $localProjectIds = array_values($jiraProjectIds->all());
+        $tasks           = [];
 
         foreach ($issues as $issue) {
             if (!$jiraProjectIds->has($issue->projectId)) {
@@ -60,21 +61,20 @@ class StoreJiraIssues
             JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'issue_type', 'is_epic', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'sprint_state', 'sprint_ended_at', 'epic_key', 'epic_name']);
         }
 
-        // Compared in PHP and deleted in chunks: a NOT IN over thousands of ids can exceed the prepared statement placeholder limit.
+        // Compared in PHP and deleted by id in chunks: a NOT IN over thousands of ids can exceed the prepared statement placeholder limit.
         $fetchedIds  = array_flip(array_column($tasks, 'jira_id'));
         $vanishedIds = JiraTask::query()
             ->where('organization_id', $connection->organization_id)
-            ->whereIn('jira_project_id', $jiraProjectIds->values()->all())
+            ->whereIn('jira_project_id', $localProjectIds)
             ->whereNull('completed_at')
-            ->pluck('jira_id')
-            ->reject(fn(string $jiraId): bool => isset($fetchedIds[$jiraId]));
+            ->pluck('id', 'jira_id')
+            ->reject(fn(int $id, int | string $jiraId): bool => isset($fetchedIds[$jiraId]))
+            ->values();
 
         foreach ($vanishedIds->chunk(self::ID_CHUNK_SIZE) as $chunk) {
             JiraTask::query()
                 ->where('organization_id', $connection->organization_id)
-                ->whereIn('jira_project_id', $jiraProjectIds->values()->all())
-                ->whereIn('jira_id', $chunk->all())
-                ->whereNull('completed_at')
+                ->whereKey($chunk->all())
                 ->delete();
         }
 
@@ -89,9 +89,9 @@ class StoreJiraIssues
 
         JiraProject::query()
             ->where('organization_id', $connection->organization_id)
-            ->whereIn('id', $jiraProjectIds->values()->all())
+            ->whereIn('id', $localProjectIds)
             ->update(['last_synced_at' => now()]);
 
-        $this->syncLinkedJiraTasks->handle($connection, array_values($jiraProjectIds->all()));
+        $this->syncLinkedJiraTasks->handle($connection, $localProjectIds);
     }
 }

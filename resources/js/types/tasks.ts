@@ -1,9 +1,11 @@
+import type { JiraSyncStatus } from '@/types/jira';
+
 export type ProjectTask = {
-    id: number;
-    title: string;
-    description: string | null;
-    createdAt: string | null;
-    trackedSeconds: number;
+    readonly id: number;
+    readonly title: string;
+    readonly description: string | null;
+    readonly createdAt: string | null;
+    readonly trackedSeconds: number;
 };
 
 export type JiraSprintState =
@@ -13,32 +15,30 @@ export type JiraSprintState =
     | 'backlog'
     | 'epics';
 
-export type JiraSyncStatus = 'idle' | 'running' | 'completed' | 'failed';
-
 export type JiraTaskRow = {
-    id: number;
-    key: string;
-    title: string;
-    epicName: string | null;
-    storyPoints: number | null;
-    trackedSeconds: number;
+    readonly id: number;
+    readonly key: string;
+    readonly title: string;
+    readonly epicName: string | null;
+    readonly storyPoints: number | null;
+    readonly trackedSeconds: number;
 };
 
 export type JiraSprintGroup = {
-    id: string;
-    name: string;
-    state: JiraSprintState;
-    taskCount: number;
+    readonly id: string;
+    readonly name: string;
+    readonly state: JiraSprintState;
+    readonly taskCount: number;
 };
 
 export type ProjectJiraSync = {
-    syncStatus: JiraSyncStatus;
-    lastSyncedAt: string | null;
+    readonly syncStatus: JiraSyncStatus;
+    readonly lastSyncedAt: string | null;
 };
 
 export type ProjectJira = {
-    isLinked: boolean;
-    siteUrl: string;
-    selectedSprintId: string;
-    sprints: JiraSprintGroup[];
+    readonly isLinked: boolean;
+    readonly siteUrl: string;
+    readonly selectedSprintId: string;
+    readonly sprints: readonly JiraSprintGroup[];
 };

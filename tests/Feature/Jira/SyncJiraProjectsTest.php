@@ -15,8 +15,6 @@ use App\Models\TimeEntry;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-require_once __DIR__ . '/../../Support/JiraSite.php';
-
 beforeEach(function (): void {
     Http::preventStrayRequests();
 });
@@ -359,25 +357,9 @@ test('a sync picks the one sprint an issue belongs to', function (bool $done, ar
     'an open issue with only closed sprints has none'       => [false, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z')], null, null],
     'a done issue takes its most recent closed sprint'      => [true, [jiraSprintPayload(40, 'closed', '2026-09-22T09:00:00.000Z', '2026-10-06T09:00:00.000Z'), jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z')], '41', JiraSprintState::Closed],
     'a done issue still prefers an active sprint'           => [true, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z'), jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')], '42', JiraSprintState::Active],
+    'a sprint without a state counts as closed'             => [true, [['id' => 41, 'name' => 'Sprint 41', 'startDate' => '2026-10-06T09:00:00.000Z']], '41', JiraSprintState::Closed],
     'no sprint'                                             => [false, [], null, null],
 ]);
-
-test('a sprint without a state is treated as closed', function (): void {
-    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
-        jiraIssuePayload('20001', 'WEB-1', 'Done', '10001', [
-            ...jiraDoneFields('2026-10-21T14:30:00.000+0000'),
-            'customfield_10020' => [['id' => 41, 'name' => 'Sprint 41', 'startDate' => '2026-10-06T09:00:00.000Z']],
-        ]),
-    ]);
-
-    $organization = Organization::factory()->create();
-
-    $organization->run(function (): void {
-        app(SyncJiraProjects::class)->handle(JiraConnection::factory()->syncing()->create());
-
-        expect(JiraTask::query()->firstOrFail()->sprint_state)->toBe(JiraSprintState::Closed);
-    });
-});
 
 test('a sync keeps completed tasks jira no longer returns and drops open ones', function (): void {
     $organization = Organization::factory()->create();

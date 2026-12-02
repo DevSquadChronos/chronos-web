@@ -49,6 +49,9 @@ class SyncProjectJiraTasksJob implements ShouldQueue
                 'project_id'         => $this->projectId,
             ]);
 
+            // The connection was marked running when this job was queued: release it instead of leaving it locked until it goes stale.
+            $connection?->update(['sync_status' => JiraSyncStatus::Idle]);
+
             return;
         }
 

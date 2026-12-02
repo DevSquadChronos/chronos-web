@@ -6,7 +6,6 @@ namespace App\Actions\Projects;
 
 use App\Enums\JiraSprintState;
 use App\Models\JiraConnection;
-use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Project;
 use App\Services\Jira\Support\JiraSite;
@@ -37,7 +36,7 @@ class ListProjectJiraTasks
 
         $siteUrl = 'https://' . JiraSite::host($connection->site);
 
-        if (!JiraProject::query()->where('project_id', $project->id)->exists()) {
+        if (!$project->jiraProjects()->exists()) {
             return ['isLinked' => false, 'siteUrl' => $siteUrl, 'selectedSprintId' => '', 'sprints' => []];
         }
 

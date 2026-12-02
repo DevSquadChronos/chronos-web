@@ -2,6 +2,11 @@
 
 declare(strict_types = 1);
 
+use App\Models\JiraConnection;
+use App\Models\JiraProject;
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -68,4 +73,34 @@ function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssues
 function isDoneLookup(Request $request): bool
 {
     return str_contains($request->url(), '/search/jql') && str_ends_with($request->data()['jql'], 'AND statusCategory = Done');
+}
+
+/**
+ * Inside the current organization: links a Jira project of its (created on demand) synced connection to the project.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function linkedJiraProjectOf(Project $project, array $attributes = []): JiraProject
+{
+    $connection = JiraConnection::query()->first() ?? JiraConnection::factory()->synced()->create();
+
+    return JiraProject::factory()->for($connection)->linkedTo($project)->create($attributes);
+}
+
+/**
+ * @return array{owner: User, organization: Organization, project: Project, connection: JiraConnection}
+ */
+function organizationWithLinkedJiraProject(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$project, $connection] = $organization->run(function (): array {
+        $project = Project::factory()->create();
+        linkedJiraProjectOf($project);
+
+        return [$project, JiraConnection::query()->sole()];
+    });
+
+    return ['owner' => $owner, 'organization' => $organization, 'project' => $project, 'connection' => $connection];
 }
