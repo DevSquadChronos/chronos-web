@@ -29,6 +29,8 @@ use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\OrganizationOwnershipController;
+use App\Http\Controllers\Settings\OrganizationPtoRequestsController;
+use App\Http\Controllers\Settings\OrganizationTimezoneController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\Settings\TargetHoursController;
@@ -37,6 +39,8 @@ use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
 use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
+use App\Http\Controllers\TimeOffApprovalsController;
+use App\Http\Controllers\TimeOffController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +79,15 @@ Route::prefix('time')->as('time.')->group(function (): void {
     Route::delete('/entries/{timeEntry}', [EditTimeController::class, 'destroy'])->name('entries.destroy');
 });
 
+Route::prefix('time-off')->as('timeOff.')->group(function (): void {
+    Route::get('/', [TimeOffController::class, 'index'])->name('index');
+    Route::post('/', [TimeOffController::class, 'store'])->middleware('throttle:30,1')->name('store');
+    Route::get('/approvals', [TimeOffApprovalsController::class, 'index'])->name('approvals.index');
+    Route::post('/{ptoRequest}/cancel', [TimeOffController::class, 'cancel'])->name('cancel');
+    Route::post('/{ptoRequest}/approve', [TimeOffApprovalsController::class, 'approve'])->name('approve');
+    Route::post('/{ptoRequest}/decline', [TimeOffApprovalsController::class, 'decline'])->name('decline');
+});
+
 Route::prefix('screencasts')->as('screencasts.')->group(function (): void {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
@@ -90,6 +103,8 @@ Route::prefix('settings')->as('organization.')->group(function (): void {
         ->middleware('throttle:10,1')
         ->name('ownership.update');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
+    Route::put('/timezone', [OrganizationTimezoneController::class, 'update'])->name('timezone.update');
+    Route::put('/pto-requests', [OrganizationPtoRequestsController::class, 'update'])->name('ptoRequests.update');
 });
 
 Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void {

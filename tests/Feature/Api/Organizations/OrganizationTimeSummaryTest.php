@@ -282,6 +282,26 @@ test('each window also carries the idle and manual seconds the dashboard shows',
     $response->assertJsonMissingPath('activity.previous_week');
 });
 
+test('the measured window is the asked instants whatever the organization and member timezones', function (): void {
+    $organization = Organization::factory()->create();
+    $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
+
+    $organization->run(function () use ($member): void {
+        summaryTimeEntry($member, '2026-09-22T02:00:00Z', 300);
+        summaryTimeEntry($member, '2026-09-22T12:00:00Z', 600);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T03:00:00Z', '2026-09-23T03:00:00Z'),
+    ]) . '&with_activity=1');
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 600);
+    $response->assertJsonPath('activity.today.tracked_seconds', 600);
+});
+
 test('activity is only measured when asked for', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);

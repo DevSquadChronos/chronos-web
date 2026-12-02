@@ -20,7 +20,7 @@ class TimeboxResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $today = CarbonImmutable::now($request->user()->resolvedTimezone())->toDateString();
+        $today = CarbonImmutable::now(tenant()->resolvedTimezone())->toDateString();
 
         return [
             'task_id'           => $this->task_id,

@@ -12,6 +12,7 @@ use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -74,6 +75,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($members) => collect(collect($members)->firstWhere('role', 'Product Manager')['permissions'])->sort()->values()->all() === collect([
                         OrganizationPermission::ManageMembers->value,
                         OrganizationPermission::ManageTeamTime->value,
+                        OrganizationPermission::ApproveTimeOff->value,
                         OrganizationPermission::ViewTeamScreencasts->value,
                         OrganizationPermission::ViewTeamDashboard->value,
                         OrganizationPermission::ViewUserDashboard->value,
@@ -1000,6 +1002,35 @@ test('a user without ManageRoles cannot open the git remotes tab', function (): 
     actingAs($viewer)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'git-remotes']))
         ->assertForbidden();
+});
+
+test('the members listing issues the same number of queries regardless of how many members are listed', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $addMembers = function (int $count) use ($organization): void {
+        User::factory()->count($count)->create(['current_organization_id' => $organization->id])
+            ->each(fn(User $member) => $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]));
+    };
+
+    $countQueries = function () use ($owner, $organization): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        actingAs($owner)->get(route('members.index', ['organization' => $organization->slug]))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    $addMembers(2);
+    $countQueries();
+    $queriesWithFewMembers = $countQueries();
+
+    $addMembers(12);
+    $countQueries();
+    $queriesWithManyMembers = $countQueries();
+
+    expect($queriesWithManyMembers)->toBe($queriesWithFewMembers);
 });
 
 test('a manager is only offered roles within the manager permissions for invites and self-join domains', function (): void {

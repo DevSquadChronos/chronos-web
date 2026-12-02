@@ -74,6 +74,21 @@ test('a day with 8 hours tracked and 2 idle reports a quarter idle', function ()
         ]]);
 });
 
+test('totals are unchanged in a non-UTC organization', function (): void {
+    $this->organization->update(['timezone' => 'Asia/Tokyo']);
+    statsEntry($this->member, '2026-11-03T11:00:00Z', 8 * 3600);
+    idleMinutes($this->member, '2026-11-03T12:00:00Z', 120);
+
+    externalApiStats(statsDay($this->member))
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            'user_id'         => $this->member->id,
+            'total_mins'      => 480,
+            'idle_mins'       => 120,
+            'idle_mins_ratio' => 0.25,
+        ]]);
+});
+
 test('a day without time reports zeros', function (): void {
     externalApiStats(statsDay($this->member))
         ->assertOk()

@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
-use App\Models\MonitoringSetting;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,6 +14,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class RoleMonitoringResource extends JsonResource
 {
+    public function __construct(
+        Role $resource,
+        private readonly ResolveMonitoringSettings $resolver = new ResolveMonitoringSettings(),
+    ) {
+        parent::__construct($resource);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -23,10 +29,10 @@ class RoleMonitoringResource extends JsonResource
         /** @var Role $role */
         $role = $this->resource;
 
-        $resolver  = new ResolveMonitoringSettings();
+        $resolver  = $this->resolver;
         $effective = $resolver->handle($role);
         $inherited = $resolver->handle();
-        $override  = MonitoringSetting::forRole($role);
+        $override  = $resolver->overrideForRole($role);
 
         return [
             'id'        => $role->id,
