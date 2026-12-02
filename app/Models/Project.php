@@ -88,7 +88,11 @@ class Project extends Model
         return $this->hasMany(JiraProject::class);
     }
 
-    /** @return Collection<int, string> */
+    /**
+     * Raw timestamps keyed by user id; toBase() skips the pivot's date cast so values stay strings.
+     *
+     * @return Collection<int, string>
+     */
     public function memberJoinDates(): Collection
     {
         return ProjectUser::query()

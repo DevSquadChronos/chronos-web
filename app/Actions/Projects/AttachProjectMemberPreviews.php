@@ -45,7 +45,7 @@ class AttachProjectMemberPreviews
 
             $project->setAttribute(
                 'members_preview',
-                $rows->map(fn(ProjectUser $row) => $users->get($row->user_id))
+                $rows->map(fn(ProjectUser $row): ?User => $users->get($row->user_id))
                     ->filter()
                     ->values()
             );
