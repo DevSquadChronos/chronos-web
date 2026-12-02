@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira\Data;
 
+use App\Enums\JiraSprintState;
 use Carbon\CarbonImmutable;
 use Throwable;
 
@@ -18,9 +19,9 @@ readonly class JiraIssue
         public string $projectId,
         public ?float $estimatePoints,
         public ?CarbonImmutable $completedAt = null,
-        public ?string $sprintId = null,
-        public ?string $sprintName = null,
-        public ?CarbonImmutable $sprintStartedAt = null,
+        public ?JiraSprint $sprint = null,
+        public ?string $issueType = null,
+        public bool $isEpic = false,
         public ?string $epicKey = null,
         public ?string $epicName = null,
     ) {}
@@ -34,8 +35,9 @@ readonly class JiraIssue
     {
         $fields  = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
         $project = is_array($fields['project'] ?? null) ? $fields['project'] : [];
-        $sprint  = self::lastSprint($fields, $sprintFieldIds);
         $epic    = self::epic($fields);
+        $type    = is_array($fields['issuetype'] ?? null) ? $fields['issuetype'] : [];
+        $done    = self::completedAt($fields) !== null;
 
         return new self(
             id: (string) $issue['id'],
@@ -44,9 +46,9 @@ readonly class JiraIssue
             projectId: (string) ($project['id'] ?? ''),
             estimatePoints: self::estimatePoints($fields, $storyPointFieldIds),
             completedAt: self::completedAt($fields),
-            sprintId: isset($sprint['id']) && is_scalar($sprint['id']) ? (string) $sprint['id'] : null,
-            sprintName: is_string($sprint['name'] ?? null) ? $sprint['name'] : null,
-            sprintStartedAt: self::date($sprint['startDate'] ?? null),
+            sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), $done),
+            issueType: is_string($type['name'] ?? null) ? $type['name'] : null,
+            isEpic: ($type['hierarchyLevel'] ?? null) === self::EPIC_HIERARCHY_LEVEL,
             epicKey: is_string($epic['key'] ?? null) ? $epic['key'] : null,
             epicName: is_string($epic['fields']['summary'] ?? null) ? $epic['fields']['summary'] : null,
         );
@@ -83,19 +85,59 @@ readonly class JiraIssue
      * @param array<string, mixed> $fields
      * @param list<string> $sprintFieldIds
      *
-     * @return array<mixed>
+     * @return list<JiraSprint>
      */
-    private static function lastSprint(array $fields, array $sprintFieldIds): array
+    private static function sprints(array $fields, array $sprintFieldIds): array
     {
-        foreach ($sprintFieldIds as $fieldId) {
-            $sprints = $fields[$fieldId] ?? null;
+        $sprints = [];
 
-            if (is_array($sprints) && $sprints !== [] && is_array($last = end($sprints))) {
-                return $last;
+        foreach ($sprintFieldIds as $fieldId) {
+            foreach (is_array($fields[$fieldId] ?? null) ? $fields[$fieldId] : [] as $sprint) {
+                if (is_array($sprint) && isset($sprint['id']) && is_scalar($sprint['id'])) {
+                    $sprints[] = new JiraSprint(
+                        id: (string) $sprint['id'],
+                        name: is_string($sprint['name'] ?? null) ? $sprint['name'] : '',
+                        state: JiraSprintState::fromJira($sprint['state'] ?? null),
+                        startedAt: self::date($sprint['startDate'] ?? null),
+                        endedAt: self::date($sprint['endDate'] ?? null),
+                    );
+                }
             }
         }
 
-        return [];
+        return $sprints;
+    }
+
+    /**
+     * An issue belongs to one sprint: its active one, else its future one, else (only once done) its most recent closed one.
+     * An open issue whose sprints are all closed belongs to none, so it lands in the backlog.
+     *
+     * @param list<JiraSprint> $sprints
+     */
+    private static function chooseSprint(array $sprints, bool $done): ?JiraSprint
+    {
+        $inState = fn(JiraSprintState $state): array => array_values(array_filter($sprints, fn(JiraSprint $sprint) => $sprint->state === $state));
+        $byStart = fn(JiraSprint $first, JiraSprint $second): int => [$first->startedAt?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->startedAt?->getTimestamp() ?? 0, (int) $second->id];
+        $byEnd   = fn(JiraSprint $first, JiraSprint $second): int => [$first->endedAt?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->endedAt?->getTimestamp() ?? 0, (int) $second->id];
+
+        $active = $inState(JiraSprintState::Active);
+        usort($active, $byStart);
+
+        if ($active !== []) {
+            return end($active);
+        }
+
+        $future = $inState(JiraSprintState::Future);
+        usort($future, $byStart);
+
+        if ($future !== []) {
+            return $future[0];
+        }
+
+        $closed = $inState(JiraSprintState::Closed);
+        usort($closed, $byEnd);
+
+        return $done && $closed !== [] ? end($closed) : null;
     }
 
     /**

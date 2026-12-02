@@ -13,7 +13,21 @@ class ShowRequest extends FormRequest
     {
         return [
             'availableSearch' => ['nullable', 'string'],
+            'jiraSprint'      => ['nullable', 'string', 'max:64'],
+            'jiraSearch'      => ['nullable', 'string', 'max:100'],
         ];
+    }
+
+    public function jiraSprint(): ?string
+    {
+        /** @var string|null */
+        return $this->validated('jiraSprint');
+    }
+
+    public function jiraSearch(): ?string
+    {
+        /** @var string|null */
+        return $this->validated('jiraSearch');
     }
 
     public function availableSearch(): ?string

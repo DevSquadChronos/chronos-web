@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\AttachProjectMemberPreviews;
+use App\Actions\Projects\ListProjectJiraTaskRows;
+use App\Actions\Projects\ListProjectJiraTasks;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
 use App\Enums\ProjectStatus;
@@ -23,6 +25,7 @@ use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -159,21 +162,40 @@ class ProjectsController
         ShowRequest $request,
         Project $project,
         ListProjectMembers $listProjectMembers,
-        ListProjectTasks $listProjectTasks
+        ListProjectTasks $listProjectTasks,
+        ListProjectJiraTasks $listProjectJiraTasks,
+        ListProjectJiraTaskRows $listProjectJiraTaskRows
     ): Response {
         $this->authorize('view', $project);
 
         /** @var Organization $organization */
         $organization = tenant();
 
+        $isJiraResolved = false;
+        $jiraTabs       = null;
+        $jira           = function () use (&$isJiraResolved, &$jiraTabs, $listProjectJiraTasks, $project, $request): ?array {
+            if (!$isJiraResolved) {
+                $jiraTabs       = $listProjectJiraTasks->handle($project, $request->jiraSprint());
+                $isJiraResolved = true;
+            }
+
+            return $jiraTabs;
+        };
+
         $joinedAtByUserId = $project->memberJoinDates();
         $memberIds        = $joinedAtByUserId->keys()->all();
         $roles            = Role::query()->get()->keyBy('id');
 
         return Inertia::render('projects/show', [
-            'project'          => new ProjectResource($project)->resolve(),
-            'members'          => $listProjectMembers->handle($joinedAtByUserId, $roles),
-            'tasks'            => $listProjectTasks->handle($project),
+            'project'      => new ProjectResource($project)->resolve(),
+            'members'      => $listProjectMembers->handle($joinedAtByUserId, $roles),
+            'chronosTasks' => $listProjectTasks->handle($project),
+            'jira'         => fn() => $jira(),
+            'jiraSearch'   => $request->jiraSearch(),
+            'jiraTasks'    => Inertia::scroll(fn() => ($tabs = $jira()) === null
+                ? new LengthAwarePaginator([], 0, ListProjectJiraTaskRows::PER_PAGE)
+                : $listProjectJiraTaskRows->handle($project, $tabs['selectedSprintId'], $request->jiraSearch()))->matchOn('data.id'),
+            'canSyncJira'      => $request->user()->can('syncJira', $project),
             'availableMembers' => Inertia::scroll(
                 fn() => $organization->users()
                     ->forAvailableProjectMembersListing($memberIds, $request->availableSearch())

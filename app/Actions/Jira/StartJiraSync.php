@@ -6,13 +6,15 @@ namespace App\Actions\Jira;
 
 use App\Enums\JiraSyncStatus;
 use App\Jobs\SyncJiraProjectsJob;
+use App\Jobs\SyncProjectJiraTasksJob;
 use App\Models\JiraConnection;
 use App\Models\Organization;
+use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 
 class StartJiraSync
 {
-    public function handle(JiraConnection $connection): bool
+    public function handle(JiraConnection $connection, ?Project $project = null): bool
     {
         $started = JiraConnection::query()
             ->whereKey($connection->id)
@@ -29,7 +31,11 @@ class StartJiraSync
             /** @var Organization $organization */
             $organization = tenant();
 
-            SyncJiraProjectsJob::dispatch($organization, $connection->id);
+            if ($project instanceof Project) {
+                SyncProjectJiraTasksJob::dispatch($organization, $connection->id, $project->id);
+            } else {
+                SyncJiraProjectsJob::dispatch($organization, $connection->id);
+            }
         }
 
         return $started;

@@ -1,6 +1,6 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import TrackedTime from '@/components/projects/tracked-time';
 import TruncatedText from '@/components/truncated-text';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -13,6 +13,7 @@ import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
     readonly tasks: ProjectTask[];
+    readonly emptyMessage: string;
     readonly canManageTasks: boolean;
     readonly onEdit: (task: ProjectTask) => void;
     readonly onDelete: (task: ProjectTask) => void;
@@ -20,12 +21,17 @@ type Props = {
 
 export default function ProjectTasksList({
     tasks,
+    emptyMessage,
     canManageTasks,
     onEdit,
     onDelete,
 }: Props) {
     if (tasks.length === 0) {
-        return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
+        return (
+            <p className="px-2 py-2.5 text-sm text-muted-foreground">
+                {emptyMessage}
+            </p>
+        );
     }
 
     return (
@@ -36,13 +42,8 @@ export default function ProjectTasksList({
                     className="flex items-center gap-2 px-2 py-2.5"
                 >
                     <div className="min-w-0 flex-1">
-                        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                        <p className="min-w-0 text-sm font-medium">
                             <TruncatedText text={task.title} />
-                            {task.jiraKey !== null && (
-                                <Badge variant="primary" className="shrink-0">
-                                    Jira {task.jiraKey}
-                                </Badge>
-                            )}
                         </p>
                         <TruncatedText
                             text={task.description ?? 'No description.'}
@@ -50,17 +51,9 @@ export default function ProjectTasksList({
                         />
                     </div>
 
-                    {task.storyPoints !== null && (
-                        <Badge
-                            variant="neutral"
-                            className="shrink-0"
-                            title="Story points (from Jira)"
-                        >
-                            {task.storyPoints} pts
-                        </Badge>
-                    )}
+                    <TrackedTime seconds={task.trackedSeconds} />
 
-                    {canManageTasks && task.jiraKey === null && (
+                    {canManageTasks && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button

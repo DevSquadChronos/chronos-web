@@ -72,7 +72,7 @@ class TasksBuilder extends Builder
         return $this
             ->where('tasks.is_ad_hoc', false)
             ->where(function (self $query): void {
-                $query->where('tasks.is_from_jira', false)->orWhereIn('tasks.jira_task_id', JiraTask::query()->whereNull('completed_at')->select('id'));
+                $query->where('tasks.is_from_jira', false)->orWhereIn('tasks.jira_task_id', JiraTask::query()->whereNull('completed_at')->where('is_epic', false)->select('id'));
             });
     }
 
@@ -108,6 +108,18 @@ class TasksBuilder extends Builder
         return $this->with(['timeboxes' => fn(Relation $query) => $query->where('user_id', $userId)]);
     }
 
+    /**
+     * The seconds every member tracked on each task, across every day.
+     */
+    public function withTrackedSeconds(): self
+    {
+        return $this->addSelect([
+            'tracked_seconds' => TimeEntry::query()
+                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
+                ->whereColumn('time_entries.task_id', 'tasks.id'),
+        ]);
+    }
+
     public function withPinnedForMemberOn(int $userId, string $date): self
     {
         return $this->addSelect([
@@ -127,5 +139,16 @@ class TasksBuilder extends Builder
             ->offered()
             ->orderByDesc('created_at')
             ->orderByDesc('id');
+    }
+
+    /**
+     * The Project page's manual tasks: Jira tasks are listed from their own section.
+     */
+    public function manualForProjectListing(Project $project): self
+    {
+        return $this
+            ->forProjectTasksListing($project)
+            ->where('tasks.is_from_jira', false)
+            ->withTrackedSeconds();
     }
 }

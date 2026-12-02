@@ -265,3 +265,38 @@ test('completed jira tasks never become new live tasks but keep the tasks they a
             ->and($existing->refresh()->jira_task_id)->toBe($tracked->id);
     });
 });
+
+test('an epic never becomes a task and the tracked time of an epic task stays', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create();
+        $story      = JiraTask::factory()->for($linked)->create(['key' => 'WEB-1']);
+        $epic       = JiraTask::factory()->for($linked)->epic()->create(['key' => 'WEB-100']);
+        $epicTask   = Task::factory()->fromJira($epic)->create(['project_id' => $project->id]);
+
+        TimeEntry::factory()->forTask($epicTask)->create();
+
+        $before = timeEntriesSnapshot();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect(Task::query()->where('jira_issue_key', 'WEB-1')->sole()->jira_task_id)->toBe($story->id)
+            ->and(Task::query()->where('jira_issue_key', 'WEB-100')->count())->toBe(1)
+            ->and(Task::query()->where('jira_issue_key', 'WEB-100')->sole()->id)->toBe($epicTask->id)
+            ->and(timeEntriesSnapshot())->toBe($before);
+    });
+
+    $organization->run(function (): void {
+        $project = Project::factory()->create();
+        $linked  = JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->create();
+
+        JiraTask::factory()->for($linked)->epic()->create(['key' => 'WEB-200']);
+
+        app(SyncLinkedJiraTasks::class)->handle(JiraConnection::query()->firstOrFail());
+
+        expect(Task::query()->where('jira_issue_key', 'WEB-200')->exists())->toBeFalse();
+    });
+});

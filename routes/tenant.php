@@ -14,6 +14,7 @@ use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectJiraSyncController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
@@ -154,6 +155,7 @@ Route::prefix('projects')->as('projects.')->group(function (): void {
     Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
+    Route::post('/{project}/jira/sync', ProjectJiraSyncController::class)->middleware('throttle:10,1')->name('jira.sync');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::put('/{project}/tasks/{task}', [ProjectTasksController::class, 'update'])->name('tasks.update');

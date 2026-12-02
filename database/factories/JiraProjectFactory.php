@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\Project;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -31,6 +32,11 @@ class JiraProjectFactory extends Factory
     public function newlySynced(): static
     {
         return $this->state(fn() => ['is_new' => true]);
+    }
+
+    public function syncedAt(CarbonInterface $at): static
+    {
+        return $this->state(fn() => ['last_synced_at' => $at]);
     }
 
     public function linkedTo(Project $project): static

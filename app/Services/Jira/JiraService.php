@@ -186,7 +186,7 @@ class JiraService
         do {
             $query = [
                 'jql'        => "project = {$projectId} AND (statusCategory != Done OR statusCategoryChangedDate >= \"{$completedSince->toDateString()}\")",
-                'fields'     => implode(',', ['summary', 'project', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
+                'fields'     => implode(',', ['summary', 'project', 'issuetype', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
                 'maxResults' => self::ISSUES_PAGE_SIZE,
             ];
 

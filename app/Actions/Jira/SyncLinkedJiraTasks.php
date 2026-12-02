@@ -33,6 +33,7 @@ class SyncLinkedJiraTasks
             ->where('jira_tasks.organization_id', $connection->organization_id)
             ->whereNotNull('jira_projects.project_id')
             ->whereNull('jira_tasks.completed_at')
+            ->where('jira_tasks.is_epic', false)
             ->toBase()
             ->get(['jira_tasks.id', 'jira_tasks.jira_id', 'jira_tasks.key', 'jira_tasks.name', 'jira_tasks.estimate_points', 'jira_projects.project_id', 'jira_projects.hours_per_point'])
             ->map(fn(object $row) => [
