@@ -35,6 +35,7 @@ class OverwriteOverlappingEntries
             TimeEntry::query()
                 ->where('user_id', $owner->id)
                 ->whereNotNull('ended_at')
+                ->withoutPto()
                 ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
                 ->overlapping($startedAt, $endedAt)
                 ->with('task')

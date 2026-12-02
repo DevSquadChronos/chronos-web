@@ -9,19 +9,29 @@ use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class TimeEntryPolicy
 {
     public function __construct(private readonly ResolveTimeSubject $resolveTimeSubject) {}
 
-    public function update(User $user, TimeEntry $timeEntry): bool
+    public function update(User $user, TimeEntry $timeEntry): Response
     {
-        return $this->mayWrite($user, $timeEntry);
+        return $this->decide($user, $timeEntry);
     }
 
-    public function delete(User $user, TimeEntry $timeEntry): bool
+    public function delete(User $user, TimeEntry $timeEntry): Response
     {
-        return $this->mayWrite($user, $timeEntry);
+        return $this->decide($user, $timeEntry);
+    }
+
+    private function decide(User $user, TimeEntry $timeEntry): Response
+    {
+        if ($timeEntry->isPto()) {
+            return Response::deny(__('PTO entries are locked. They can\'t be edited or removed.'));
+        }
+
+        return $this->mayWrite($user, $timeEntry) ? Response::allow() : Response::deny();
     }
 
     private function mayWrite(User $user, TimeEntry $timeEntry): bool

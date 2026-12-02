@@ -24,7 +24,7 @@ class StoreUsbDeviceEventController
         );
 
         if ($event->action === UsbDeviceAction::Connected) {
-            RecordSuspiciousActivity::dispatch($event->user_id, SuspiciousActivityPattern::ExternalDevice, $event->client_event_id, $event->occurred_at);
+            RecordSuspiciousActivity::dispatch($event->user_id, SuspiciousActivityPattern::ExternalDevice, $event->client_event_id, $event->occurred_at, computerName: $request->computerName());
         }
 
         return response()->json(

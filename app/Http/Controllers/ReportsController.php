@@ -13,6 +13,7 @@ use App\Actions\Reports\BuildManualTimeSummary;
 use App\Actions\Reports\BuildMeetingTimeCsv;
 use App\Actions\Reports\BuildMeetingTimeReport;
 use App\Actions\Reports\BuildOverviewReport;
+use App\Actions\Reports\BuildPaidTimeOffReport;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\BuildSuspiciousActivityReport;
 use App\Actions\Reports\BuildTodayReport;
@@ -67,6 +68,7 @@ class ReportsController
         BuildManualTimeSummary $buildManualTimeSummary,
         QueryManualEditLog $queryManualEditLog,
         BuildManualEditLogEntry $buildManualEditLogEntry,
+        BuildPaidTimeOffReport $buildPaidTimeOffReport,
         BuildEstimatesReport $buildEstimatesReport,
         BuildAppsMeetingsReport $buildAppsMeetingsReport,
         BuildSuspiciousActivityReport $buildSuspiciousActivityReport,
@@ -102,6 +104,7 @@ class ReportsController
             ...$this->todayProps($organization, $query, $buildTodayReport),
             ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
+            ...$this->paidTimeOffProps($query, $buildPaidTimeOffReport),
             ...$this->appsMeetingsProps($query, $buildAppsMeetingsReport),
             ...$this->suspiciousActivityProps($query, $buildSuspiciousActivityReport),
         ]);
@@ -306,6 +309,16 @@ class ReportsController
             'manualTimeSummary' => Inertia::defer(fn() => $buildManualTimeSummary->handle($query)->toArray(), 'manual-time'),
             'manualEditLog'     => Inertia::defer(fn() => $this->manualEditLog($query, $queryManualEditLog, $buildManualEditLogEntry), 'manual-time'),
         ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function paidTimeOffProps(ReportQueryDTO $query, BuildPaidTimeOffReport $buildPaidTimeOffReport): array
+    {
+        if ($query->tab !== ReportTab::PaidTimeOff || !$query->hasPeople()) {
+            return [];
+        }
+
+        return ['paidTimeOff' => Inertia::defer(fn(): array => $buildPaidTimeOffReport->handle($query), 'paid-time-off')];
     }
 
     /** @return array<string, DeferProp> */

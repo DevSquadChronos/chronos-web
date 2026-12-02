@@ -11,6 +11,7 @@ enum ReportTab: string
     case ActivityBaseline   = 'activity-baseline';
     case AppsMeetings       = 'apps-meetings';
     case ManualTime         = 'manual-time';
+    case PaidTimeOff        = 'paid-time-off';
     case Estimates          = 'estimates';
     case SuspiciousActivity = 'suspicious-activity';
 
@@ -27,6 +28,7 @@ enum ReportTab: string
             self::ActivityBaseline   => 'Activity baseline',
             self::AppsMeetings       => 'Apps & meetings',
             self::ManualTime         => 'Manual time',
+            self::PaidTimeOff        => 'Paid time off',
             self::Estimates          => 'Estimates',
             self::SuspiciousActivity => 'Suspicious activity',
         };

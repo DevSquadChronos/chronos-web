@@ -90,6 +90,24 @@ export type CompanyRisk = {
     externalDevices: { count: number };
 };
 
+export type SecurityItemPattern =
+    | 'external_device'
+    | 'suspicious_command'
+    | 'artificial_activity'
+    | 'git_remote_changed';
+
+export type SecurityItem = {
+    id: number;
+    userId: number;
+    name: string;
+    pattern: SecurityItemPattern;
+    action: string;
+    startedAt: string;
+    occurrences: number;
+    computerName: string | null;
+    details: Record<string, string | number | null>;
+};
+
 export type CompanyNeedsAttention = {
     highManualTime: {
         total: number;
@@ -121,5 +139,6 @@ export type CompanyDashboardPageProps = {
     overwork?: CompanyOverwork;
     focus?: CompanyFocus;
     risk?: CompanyRisk;
+    securityItems?: { data: SecurityItem[]; total: number };
     needsAttention?: CompanyNeedsAttention;
 };
