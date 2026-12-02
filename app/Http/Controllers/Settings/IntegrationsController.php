@@ -28,6 +28,7 @@ class IntegrationsController
         $connection = $user->googleCalendarConnection;
 
         $canManageIntegrations = $user->can('manageIntegrations', $organization);
+        $mcp                   = $resolveMcpIntegration->handle($user, $organization, false);
 
         return Inertia::render('organization-settings/integrations', [
             'jiraConnected'       => $canManageIntegrations && JiraConnection::query()->exists(),
@@ -35,7 +36,7 @@ class IntegrationsController
             'externalApi'         => $canManageIntegrations ? $this->externalApi() : null,
             'timeDoctor'          => $canManageIntegrations ? $this->timeDoctor() : null,
             'timeDoctorCompanies' => $canManageIntegrations ? $resolvePending->handle($request->session(), $user)?->companyChoices() : null,
-            'mcp'                 => $resolveMcpIntegration->handle($user, $organization, !$request->session()->has('impersonate')),
+            'mcpConnected'        => $mcp['token'] !== null || $mcp['connections'] !== [],
         ]);
     }
 
