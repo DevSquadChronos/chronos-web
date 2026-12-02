@@ -39,7 +39,7 @@ enum OrganizationPermission: string
     {
         return match ($this) {
             self::ManageOrganization  => 'Change organization settings',
-            self::ManageMembers       => 'Invite and remove members',
+            self::ManageMembers       => 'View and invite members',
             self::DeactivateMembers   => 'Deactivate and reactivate members',
             self::ManageRoles         => "Change a member's role",
             self::ManageProjects      => 'Create and manage projects',
