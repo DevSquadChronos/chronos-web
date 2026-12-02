@@ -26,6 +26,7 @@ declare module '@inertiajs/core' {
                     viewAdminDashboard: boolean;
                     viewTeamDashboard: boolean;
                     viewUserDashboard: boolean;
+                    viewSecurityEvents: boolean;
                     deleteOrganization: boolean;
                     viewCompanyInsights: boolean;
                     updateMonitoring: boolean;
@@ -36,6 +37,7 @@ declare module '@inertiajs/core' {
             };
             impersonating: boolean;
             notificationsCount: number;
+            securityOpenEvents: number | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

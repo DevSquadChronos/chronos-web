@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\SecurityEventSeverity;
 use App\Enums\SuspiciousActivityPattern;
 use App\Enums\UsbDeviceAction;
 use App\Models\MonitoringSetting;
@@ -314,9 +315,24 @@ test('a connected device is recorded as an external device suspicious activity e
         expect($event->pattern)->toBe(SuspiciousActivityPattern::ExternalDevice)
             ->and($event->user_id)->toBe($member->id)
             ->and($event->started_at->utc()->toIso8601String())->toBe('2026-10-05T17:03:12+00:00')
+            ->and($event->subject)->toBe('KINGSTON')
+            ->and($event->severity)->toBe(SecurityEventSeverity::High)
             ->and(SuspiciousActivityOccurrence::query()->sole()->client_event_id)->toBe($payload['client_event_id']);
     });
 });
+
+test('a connected device without a volume name is named by the next detail reported', function (array $overrides, string $subject): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), usbDeviceEventPayload($overrides))->assertCreated();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->sole()->subject)->toBe($subject));
+})->with([
+    'model'             => [['volume_name' => null], 'DataTraveler 3.0'],
+    'vendor'            => [['volume_name' => null, 'model' => null], 'Kingston'],
+    'device identifier' => [['volume_name' => null, 'model' => null, 'vendor' => null], 'disk4s1'],
+]);
 
 test('a removed device is not suspicious activity', function (): void {
     $organization = Organization::factory()->create();

@@ -28,7 +28,7 @@ class AlertAdminsOfSuspiciousCommand
 
         $this->resolveRecipients->handle($organization, $event->user_id)->each(fn(int $recipientId) => event(new AlertNotification(
             recipientId: $recipientId,
-            id: "suspicious-activity-event:{$event->id}",
+            id: "suspicious-activity-event:{$event->id}:{$event->occurrences}",
             kind: AlertNotificationKind::SuspiciousCommand,
             title: 'Suspicious command detected',
             body: $body,
