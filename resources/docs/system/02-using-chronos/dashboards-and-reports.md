@@ -13,7 +13,7 @@ Dashboards give a quick picture. Reports let you dig deeper and export. Screenca
 
 | Page                       | Who sees it                                 |
 | -------------------------- | ------------------------------------------- |
-| **User** dashboard         | Everyone                                    |
+| **User** dashboard         | Everyone except Owner and Workspace Admin\* |
 | **Team** dashboard         | Product Manager\*                           |
 | **Admin** dashboard        | Owner, Workspace Admin\*                    |
 | **Company** dashboard      | Owner                                       |

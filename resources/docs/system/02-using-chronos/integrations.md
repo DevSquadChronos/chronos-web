@@ -53,7 +53,7 @@ When it ends, the status says **Finished** or **Finished with failures**. Discon
 
 ## Create an API key
 
-An API key lets other systems read your organization's data.
+An API key lets other systems read your organization's data. It can also create projects, change project members, edit tracked time and add time off.
 
 1. On the **API access** card, click **Generate key**.
 2. Copy the key right away. Chronos shows it only once.

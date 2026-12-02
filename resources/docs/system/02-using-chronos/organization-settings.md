@@ -12,7 +12,6 @@ Open **Settings** in the sidebar. Which tabs you see depends on your role.
 | Tab or page                           | Who                      |
 | ------------------------------------- | ------------------------ |
 | **General** and **Monitoring**        | Owner, Workspace Admin\* |
-| **Alerts**                            | Owner, Workspace Admin\* |
 | **Work hours** and **Danger zone**    | Owner                    |
 | **Target hours** and **Integrations** | Everyone                 |
 
