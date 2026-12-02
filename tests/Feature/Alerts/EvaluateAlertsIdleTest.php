@@ -130,3 +130,47 @@ test('today and the dedupe key follow the organization timezone, not the member 
             ->toBe(['day:2026-06-10']);
     });
 });
+
+test('pto time does not dilute the idle share of worked time', function (): void {
+    [$organization, $member] = idleFixture(7200, 25);
+
+    $organization->run(function () use ($member): void {
+        $start = now()->startOfDay();
+
+        TimeEntry::factory()->pto()->forUser($member->id)->create([
+            'started_at'       => $start,
+            'ended_at'         => $start->copy()->addHours(8),
+            'tracked_seconds'  => 28800,
+            'captured_seconds' => 28800,
+        ]);
+    });
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->kind === AlertNotificationKind::IdleTime
+        && $event->body === 'Your idle time today is 21%. Pause the timer.');
+});
+
+test('a day with only pto never fires the idle alert', function (): void {
+    [$organization, $member] = idleFixture(0, 0);
+
+    $organization->run(function () use ($member): void {
+        $start = now()->startOfDay();
+
+        TimeEntry::factory()->pto()->forUser($member->id)->create([
+            'started_at'       => $start,
+            'ended_at'         => $start->copy()->addHours(8),
+            'tracked_seconds'  => 28800,
+            'captured_seconds' => 28800,
+        ]);
+    });
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+});

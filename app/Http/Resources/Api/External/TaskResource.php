@@ -19,8 +19,14 @@ class TaskResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'   => $this->id,
-            'name' => $this->title,
+            'id'         => $this->id,
+            'project_id' => $this->project_id,
+            'name'       => $this->title,
+            'jira_key'   => $this->jiraKey(),
+            'status'     => null,
+            'active'     => !$this->project->isArchived(),
+            'is_ad_hoc'  => $this->is_ad_hoc,
+            'updated_at' => $this->updated_at?->toIso8601ZuluString('millisecond'),
         ];
     }
 }

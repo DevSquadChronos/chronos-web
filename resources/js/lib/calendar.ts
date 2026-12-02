@@ -77,3 +77,19 @@ export const formatDateRange = (
         ? `${start.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })} ${start.getUTCDate()} – ${end.getUTCDate()}${year}`
         : `${dayMonth(start, false)} – ${dayMonth(end, withYear)}`;
 };
+
+export const eachDay = (rangeStart: string, rangeEnd: string): string[] => {
+    const [year, month, day] = rangeStart.split('-').map(Number);
+    const last = Date.parse(`${rangeEnd}T00:00:00Z`);
+    const days: string[] = [];
+
+    for (
+        let cursor = Date.UTC(year, month - 1, day);
+        cursor <= last;
+        cursor += 86_400_000
+    ) {
+        days.push(new Date(cursor).toISOString().slice(0, 10));
+    }
+
+    return days;
+};

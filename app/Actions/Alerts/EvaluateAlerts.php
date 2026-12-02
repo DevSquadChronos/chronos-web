@@ -220,7 +220,7 @@ class EvaluateAlerts
                 continue;
             }
 
-            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter);
+            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
             $tracked  = $measured[$memberId]['trackedSeconds'] ?? 0;
             $idle     = $measured[$memberId]['idleSeconds'] ?? 0;
 

@@ -6,9 +6,11 @@ namespace App\Models;
 
 use App\Builders\TimeEntriesBuilder;
 use App\Enums\TimeEntrySource;
+use App\Observers\TimeEntryObserver;
 use Carbon\CarbonInterface;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,6 +34,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $captured_seconds
  * @property int $tracked_seconds
  * @property ?Carbon $manually_adjusted_at
+ * @property ?string $time_doctor_key
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  * @property ?Carbon $deleted_at
@@ -46,7 +49,9 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'captured_seconds',
     'tracked_seconds',
     'manually_adjusted_at',
+    'time_doctor_key',
 ])]
+#[ObservedBy(TimeEntryObserver::class)]
 class TimeEntry extends Model
 {
     use BelongsToTenant;

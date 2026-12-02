@@ -160,6 +160,8 @@ test('a long time entry history does not slow the usual level down', function ()
         ], $chunk));
     }
 
+    summarizeActivityUntil($organization, '2026-10-19 00:00:00');
+
     $rows = [];
     $took = Benchmark::measure(function () use ($owner, &$rows): void {
         $rows = ActivityBaselineReport::rows($owner);

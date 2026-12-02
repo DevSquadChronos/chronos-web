@@ -172,6 +172,7 @@ trait ValidatesEntryWindow
         $conflict = TimeEntry::query()
             ->where('user_id', $this->subjectMember()->id)
             ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
+            ->withoutPto()
             ->overlapping($startedAt, $endedAt)
             ->when($this->overwrites(), fn($query) => $query->where(function ($query) use ($allowedProjectIds): void {
                 $query
