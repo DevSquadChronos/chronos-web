@@ -39,6 +39,11 @@ class OrganizationPolicy
         return $user->isOwnerOf($organization);
     }
 
+    public function transferOwnership(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function updateMonitoring(User $user, Organization $organization): bool
     {
         return $user->isOwnerOf($organization)
@@ -46,6 +51,15 @@ class OrganizationPolicy
     }
 
     public function manageIntegrations(User $user, Organization $organization): bool
+    {
+        return in_array(
+            $user->organizationRole($organization)?->slug,
+            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
+            true
+        );
+    }
+
+    public function manageFeatures(User $user, Organization $organization): bool
     {
         return in_array(
             $user->organizationRole($organization)?->slug,
@@ -89,6 +103,15 @@ class OrganizationPolicy
         }
 
         if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
+            return false;
+        }
+
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
+
+    public function updateMemberReportsTo(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        if ($membership->organization_id !== $organization->id) {
             return false;
         }
 

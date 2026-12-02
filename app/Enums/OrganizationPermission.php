@@ -12,6 +12,7 @@ enum OrganizationPermission: string
     case ManageProjects      = 'manage projects';
     case ManageAlerts        = 'manage alerts';
     case ManageTeamTime      = 'manage team time';
+    case ApproveTimeOff      = 'approve time off';
     case ViewTeamScreencasts = 'view team screencasts';
     case ViewAdminDashboard  = 'view admin dashboard';
     case ViewTeamDashboard   = 'view team dashboard';
@@ -26,6 +27,7 @@ enum OrganizationPermission: string
             self::ManageProjects      => 'Manage projects',
             self::ManageAlerts        => 'Manage alerts',
             self::ManageTeamTime      => 'Manage team time',
+            self::ApproveTimeOff      => 'Approve time off',
             self::ViewTeamScreencasts => 'View team screencasts',
             self::ViewAdminDashboard  => 'View admin dashboard',
             self::ViewTeamDashboard   => 'View team dashboard',
@@ -42,6 +44,7 @@ enum OrganizationPermission: string
             self::ManageProjects      => 'Create and manage projects',
             self::ManageAlerts        => 'Create and manage alerts',
             self::ManageTeamTime      => "View and correct other members' time",
+            self::ApproveTimeOff      => 'Approve or decline paid time off requests',
             self::ViewTeamScreencasts => "View other members' screencasts",
             self::ViewAdminDashboard  => 'View organization-wide time and activity',
             self::ViewTeamDashboard   => "View and compare the team's time and activity",

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\ListSecurityItems;
 use App\Actions\Dashboard\RankCompanyProjects;
 use App\Actions\Dashboard\ResolveCompanyDashboardQuery;
 use App\Actions\Dashboard\ResolveGetStartedChecklist;
@@ -19,7 +20,7 @@ use Inertia\Response;
 
 class CompanyDashboardController
 {
-    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist): Response
+    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist, ListSecurityItems $listSecurityItems): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -40,6 +41,9 @@ class CompanyDashboardController
             'getStarted'       => fn() => $checklist->handle($user, $organization),
             'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
             ...$this->deferredWidgets($query),
+            'securityItems' => Inertia::scroll(fn() => $listSecurityItems->handle($query))
+                ->matchOn('data.id')
+                ->defer('securityItems'),
         ]);
     }
 

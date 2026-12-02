@@ -24,6 +24,8 @@
         "wayfinder-development",
         "telescope-debugging",
         "inertia-react-development",
+        "echo-react-development",
+        "echo-development",
         "tailwindcss-development",
         "laravel-pdf",
         "debug-using-debugbar",
