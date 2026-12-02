@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use Database\Factories\ProjectUserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -23,6 +24,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
+#[Fillable(['project_id', 'user_id'])]
 class ProjectUser extends Pivot
 {
     use BelongsToTenant;

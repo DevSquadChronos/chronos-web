@@ -61,6 +61,7 @@ test('every organization data model is scoped to the current organization', func
 test('no model lets organization_id be mass assigned', function (): void {
     $assignable = collect(applicationModels())
         ->filter(fn(string $class) => in_array('organization_id', new $class()->getFillable(), true))
+        ->filter(fn(string $class) => new $class()->isFillable('organization_id'))
         ->values()
         ->all();
 

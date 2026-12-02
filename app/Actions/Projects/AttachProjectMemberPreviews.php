@@ -20,12 +20,13 @@ class AttachProjectMemberPreviews
             return;
         }
 
-        /** @var Collection<int, Collection<int, ProjectUser>> $membersByProject */
+        /** @var Collection<int, Collection<int, object{project_id: int, user_id: int}>> $membersByProject */
         $membersByProject = ProjectUser::query()
             ->select(['project_id', 'user_id'])
             ->whereIn('project_id', $projectIds)
             ->orderBy('created_at')
             ->orderBy('id')
+            ->toBase()
             ->get()
             ->groupBy('project_id');
 
@@ -40,12 +41,12 @@ class AttachProjectMemberPreviews
         }
 
         foreach ($projects as $project) {
-            /** @var Collection<int, ProjectUser> $rows */
+            /** @var Collection<int, object{project_id: int, user_id: int}> $rows */
             $rows = $membersByProject->get($project->id, collect());
 
             $project->setAttribute(
                 'members_preview',
-                $rows->map(fn(ProjectUser $row): ?User => $users->get($row->user_id))
+                $rows->map(fn(object $row): ?User => $users->get($row->user_id))
                     ->filter()
                     ->values()
             );
