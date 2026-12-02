@@ -91,11 +91,30 @@ test('revoking removes only the mcp token for this organization', function (): v
         ->assertInertia(fn(Assert $page) => $page->where('mcp.token', null));
 });
 
+test('a member opens the ai assistants page with their token and connections', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    mcpTokenFor($member, $organization);
+
+    actingAs($member)
+        ->get(mcpIntegrationRoute('show', $organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('organization-settings/mcp-integration')
+            ->where('mcp.url', route('mcp.chronos', ['organization' => $organization->slug]))
+            ->where('mcp.canManage', true)
+            ->whereNot('mcp.token', null)
+            ->where('mcp.connections', []));
+});
+
 test('guests are redirected to login', function (string $method, string $action): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
 
     $this->{$method}(mcpIntegrationRoute($action, $organization))->assertRedirect(route('login'));
 })->with([
+    'show'    => ['get', 'show'],
     'store'   => ['post', 'store'],
     'destroy' => ['delete', 'destroy'],
 ]);
