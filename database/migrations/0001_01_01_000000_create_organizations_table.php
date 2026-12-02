@@ -14,6 +14,7 @@ return new class extends Migration {
             $table->string('name');
             $table->string('slug')->unique();
             $table->decimal('expected_weekly_hours', 4, 1)->default(40);
+            $table->boolean('pto_requests_enabled')->default(true);
             $table->json('data')->nullable();
             $table->timestamps();
         });

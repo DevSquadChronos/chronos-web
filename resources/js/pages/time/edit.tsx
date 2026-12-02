@@ -90,6 +90,13 @@ export default function EditTime({
     };
 
     const editFromTimeline = (entryId: number) => {
+        if (
+            timeline.some((band) => band.id === entryId && band.isPto) ||
+            (carriedOver?.id === entryId && carriedOver.isPto)
+        ) {
+            return;
+        }
+
         if (entries.data.some((entry) => entry.id === entryId)) {
             requestEdit(entryId);
 
@@ -123,7 +130,7 @@ export default function EditTime({
     const isToday = date >= todayIn(timezone);
 
     const adjustedCount = timeline.filter(
-        (band) => band.isManuallyAdjusted,
+        (band) => band.isManuallyAdjusted && !band.isPto,
     ).length;
 
     const intervalsSubtitle = [

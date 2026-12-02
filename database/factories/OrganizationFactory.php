@@ -21,6 +21,11 @@ class OrganizationFactory extends Factory
         ];
     }
 
+    public function withoutPtoRequests(): static
+    {
+        return $this->state(fn() => ['pto_requests_enabled' => false]);
+    }
+
     public function requiringTwoFactor(?CarbonInterface $since = null): static
     {
         return $this->afterCreating(function (Organization $organization) use ($since): void {

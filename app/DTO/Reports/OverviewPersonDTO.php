@@ -10,6 +10,8 @@ use App\Enums\ReportFlag;
 class OverviewPersonDTO
 {
     /**
+     * @param int $trackedSeconds Everything the person tracked, paid time off included.
+     * @param int $workedSeconds Tracked time without paid time off: the base of the idle, meeting and manual shares.
      * @param list<ReportFlag> $flags
      * @param list<array{seconds: int, state: OverviewDayState}> $days
      */
@@ -19,6 +21,7 @@ class OverviewPersonDTO
         public readonly ?string $avatar,
         public readonly ?string $role,
         public readonly int $trackedSeconds,
+        public readonly int $workedSeconds,
         public readonly int $idleSeconds,
         public readonly int $meetingSeconds,
         public readonly int $manualSeconds,
@@ -30,17 +33,17 @@ class OverviewPersonDTO
 
     public function idlePercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->idleSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->idleSeconds / $this->workedSeconds * 100) : 0;
     }
 
     public function meetingPercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->meetingSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->meetingSeconds / $this->workedSeconds * 100) : 0;
     }
 
     public function manualPercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->manualSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->manualSeconds / $this->workedSeconds * 100) : 0;
     }
 
     /**

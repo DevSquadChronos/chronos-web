@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PtoRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -105,6 +106,9 @@ class HandleInertiaRequests extends Middleware
                         : $user->hasOrganizationPermission($currentOrganization, $permission),
                 ])
                 ->all(),
+            'approveTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('viewApprovals', [PtoRequest::class, $currentOrganization]),
             'updateMonitoring' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('updateMonitoring', $currentOrganization),
@@ -120,6 +124,9 @@ class HandleInertiaRequests extends Middleware
             'viewReports' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('viewReports', $currentOrganization),
+            'requestTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('create', [PtoRequest::class, $currentOrganization]),
         ];
     }
 }
