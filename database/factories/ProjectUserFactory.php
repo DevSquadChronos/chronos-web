@@ -18,7 +18,7 @@ class ProjectUserFactory extends Factory
     public function definition(): array
     {
         return [
-            'organization_id' => fn(array $attributes) => $this->organizationIdFrom(Project::class, $attributes['project_id'] ?? null),
+            'organization_id' => fn(array $attributes) => $this->organizationIdFrom(Project::class, data_get($attributes, 'project_id')),
             'project_id'      => fn(array $attributes) => Project::factory()->state(['organization_id' => $attributes['organization_id']]),
             'user_id'         => User::factory(),
         ];

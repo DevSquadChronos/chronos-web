@@ -13,6 +13,7 @@ test('project memberships are read only within the current organization', functi
 
     $currentProject = $currentOrganization->run(fn() => Project::factory()->create());
     $foreignProject = $foreignOrganization->run(fn() => Project::factory()->create());
+
     ProjectUser::factory()->create(['project_id' => $currentProject->id, 'user_id' => $member->id]);
     ProjectUser::factory()->create(['project_id' => $foreignProject->id, 'user_id' => $member->id]);
 
