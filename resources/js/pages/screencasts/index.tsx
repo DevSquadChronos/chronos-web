@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import InfoTip from '@/components/info-tip';
@@ -25,13 +25,11 @@ import { formatDashboardDuration } from '@/lib/dashboard';
 import { dateTimeFormat } from '@/lib/date-time-format';
 import { METRIC_HINTS } from '@/lib/reports';
 import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
-import { resolveBrowserTimezone } from '@/lib/timezones';
 import { cn } from '@/lib/utils';
 import {
     index as screencastsIndex,
     restore as screencastsRestore,
 } from '@/routes/screencasts';
-import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type {
     CaptureGroup,
@@ -202,7 +200,6 @@ export default function ScreencastsIndex({
     activityPeaks,
     captures,
     timezone,
-    hasStoredTimezone,
 }: Readonly<ScreencastsPageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
@@ -215,20 +212,6 @@ export default function ScreencastsIndex({
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
     );
-
-    const browserTimezone = resolveBrowserTimezone();
-
-    useEffect(() => {
-        if (organization === undefined || hasStoredTimezone || !viewingSelf) {
-            return;
-        }
-
-        router.put(
-            timezoneRoute.update.url({ organization: organization.slug }),
-            { timezone: browserTimezone },
-            { preserveScroll: true },
-        );
-    }, [browserTimezone, hasStoredTimezone, organization, viewingSelf]);
 
     const captureGroups = useMemo(
         () => groupByCaptureMoment(captures.data),

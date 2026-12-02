@@ -31,9 +31,11 @@ class TodayRowResource extends JsonResource
             'expectedEndAt' => $row->expectedEndAt?->toIso8601ZuluString('millisecond'),
             'leftSeconds'   => $row->leftSeconds,
             'bands'         => array_map(fn(array $band): array => [
-                'startedAt' => $band['startedAt']->toIso8601ZuluString('millisecond'),
-                'endedAt'   => $band['endedAt']->toIso8601ZuluString('millisecond'),
-                'label'     => $band['label'],
+                'startedAt'          => $band['startedAt']->toIso8601ZuluString('millisecond'),
+                'endedAt'            => $band['endedAt']->toIso8601ZuluString('millisecond'),
+                'label'              => $band['label'],
+                'isPto'              => $band['isPto'],
+                'isManuallyAdjusted' => $band['isManuallyAdjusted'],
             ], $row->bands),
         ];
     }

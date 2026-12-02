@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
  * still lands in the right event; otherwise it starts a new one. Replaying a client event id records nothing. The
  * cache lock keeps two parallel triggers from each opening an event, and the row lock on the matched event keeps a
  * merge from overwriting another one even if the cache lock expires.
+ *
+ * Returns the event the trigger landed in, whether it was newly opened or an existing one it merged into, so callers
+ * can act on every trigger; `wasRecentlyCreated` tells a new event from a merge. A replayed trigger records nothing
+ * and returns null.
  */
 class RecordSuspiciousActivityOccurrence
 {
@@ -55,7 +59,7 @@ class RecordSuspiciousActivityOccurrence
                     'details'                      => $details,
                 ]);
 
-                return $event->wasRecentlyCreated ? $event : null;
+                return $event;
             }));
     }
 

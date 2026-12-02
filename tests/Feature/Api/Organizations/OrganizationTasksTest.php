@@ -727,8 +727,9 @@ test('pinned and tracked time are reported side by side so the app can place eac
     $this->travelTo(Carbon::parse('2026-09-08 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
 
     [$project, $offlineSync, $retryQueue] = pinScenarioFor($organization, $member);
 
@@ -773,20 +774,21 @@ test('a pin from a previous day is not reported as pinned', function (): void {
         ->and((int) TimeEntry::query()->withoutGlobalScopes()->sum('tracked_seconds'))->toBe(900);
 });
 
-test('a pin lasts until local midnight of the member, not utc midnight', function (): void {
+test('a pin lasts until utc midnight, whatever the organization and member timezones', function (): void {
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
 
     [, $offlineSync] = pinScenarioFor($organization, $member);
 
-    $this->travelTo(Carbon::parse('2026-10-12 23:30:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-12 23:30:00', 'UTC'));
     $this->withHeaders(tokenHeaderFor($member))->putJson("/api/organizations/{$organization->slug}/tasks/{$offlineSync->id}/pin")->assertOk();
 
-    $this->travelTo(Carbon::parse('2026-10-12 23:59:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-12 23:59:00', 'UTC'));
     $beforeMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
-    $this->travelTo(Carbon::parse('2026-10-13 00:05:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-13 00:05:00', 'UTC'));
     $afterMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     expect($beforeMidnight->json('tasks.0.pinned_today'))->toBeTrue()

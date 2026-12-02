@@ -1,4 +1,7 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import EmailNotificationsController from '@/actions/App/Http/Controllers/Settings/EmailNotificationsController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -7,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
@@ -15,14 +19,101 @@ type PageProps = {
     auth: Auth;
 };
 
+function EmailNotificationsCard({
+    weeklyTeamSummaryEnabled,
+}: {
+    readonly weeklyTeamSummaryEnabled: boolean;
+}) {
+    const [saving, setSaving] = useState(false);
+
+    const save = (enabled: boolean, isUndo = false) => {
+        setSaving(true);
+        router.patch(
+            EmailNotificationsController.update.url(),
+            { weekly_team_summary_enabled: enabled },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    const message = enabled
+                        ? 'Weekly team summary turned on'
+                        : 'Weekly team summary turned off';
+
+                    if (isUndo) {
+                        toast.success(message);
+
+                        return;
+                    }
+
+                    toast.success(message, {
+                        duration: 5000,
+                        action: {
+                            label: 'Undo',
+                            onClick: () => save(!enabled, true),
+                        },
+                    });
+                },
+                onError: () => {
+                    toast.error(
+                        "Couldn't save your email settings. Try again.",
+                    );
+                },
+                onFinish: () => setSaving(false),
+            },
+        );
+    };
+
+    return (
+        <Card id="email-notifications" className="scroll-mt-24">
+            <CardContent>
+                <div className="space-y-6">
+                    <Heading
+                        variant="small"
+                        title="Email notifications"
+                        description="Choose which emails Chronos sends you"
+                    />
+
+                    <div className="flex items-start justify-between gap-4 border-t pt-4">
+                        <div className="grid gap-1">
+                            <Label htmlFor="weekly-team-summary">
+                                Weekly team summary
+                            </Label>
+                            <p
+                                id="weekly-team-summary-description"
+                                className="text-sm text-muted-foreground"
+                            >
+                                Every Monday at 7:00, last week&apos;s hours for
+                                the people you oversee, with who needs
+                                attention. Applies to all your organizations.
+                            </p>
+                        </div>
+
+                        <Switch
+                            id="weekly-team-summary"
+                            checked={weeklyTeamSummaryEnabled}
+                            disabled={saving}
+                            onCheckedChange={(checked) => save(checked)}
+                            aria-describedby="weekly-team-summary-description"
+                        />
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function Profile({
     mustVerifyEmail,
     status,
     hasUploadedAvatar,
+    canReceiveWeeklyTeamSummary,
+    weeklyTeamSummaryEnabled,
 }: {
     readonly mustVerifyEmail: boolean;
     readonly status?: string;
     readonly hasUploadedAvatar: boolean;
+    readonly canReceiveWeeklyTeamSummary: boolean;
+    readonly weeklyTeamSummaryEnabled: boolean;
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -145,6 +236,12 @@ export default function Profile({
                         </>
                     )}
                 </Form>
+
+                {canReceiveWeeklyTeamSummary && (
+                    <EmailNotificationsCard
+                        weeklyTeamSummaryEnabled={weeklyTeamSummaryEnabled}
+                    />
+                )}
             </div>
         </>
     );
