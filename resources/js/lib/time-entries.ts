@@ -143,8 +143,14 @@ export function formatDayLabel(date: string, timezone: string): string {
     }).format(dayStart(date, timezone));
 }
 
-export function resolveBrowserTimezone(): string {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+});
+
+export function formatMonthDay(date: string): string {
+    return MONTH_DAY.format(new Date(`${date}T00:00:00Z`));
 }
 
 export function shiftDate(date: string, days: number): string {

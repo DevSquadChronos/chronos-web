@@ -18,4 +18,9 @@ class MemberPreferenceFactory extends Factory
             'user_id' => User::factory(),
         ];
     }
+
+    public function weeklyTeamSummaryDisabled(): static
+    {
+        return $this->state(['weekly_team_summary_enabled' => false]);
+    }
 }

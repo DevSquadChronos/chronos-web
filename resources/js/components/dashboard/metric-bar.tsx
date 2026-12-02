@@ -6,9 +6,15 @@ export type MetricTone =
     | 'danger'
     | 'warning'
     | 'success'
-    | 'neutral';
+    | 'neutral'
+    | 'worked'
+    | 'adjusted'
+    | 'pto';
 
 export const METRIC_FILL_COLORS: Record<MetricTone, string> = {
+    worked: 'bg-timeline-worked',
+    adjusted: 'bg-timeline-adjusted',
+    pto: 'bg-timeline-pto',
     series: 'bg-series-1',
     danger: 'bg-destructive',
     warning: 'bg-warning',

@@ -14,23 +14,17 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { formatMonthDay } from '@/lib/time-entries';
 import type { SuspiciousActivityReport } from '@/types/reports';
 
 type Props = {
     readonly report: Readonly<SuspiciousActivityReport>;
 };
 
-function dayLabel(date: string): string {
-    return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-    });
-}
-
 export default function SuspiciousActivityChart({ report }: Props) {
     const data = report.days.map((day) => ({
         date: day.date,
-        label: dayLabel(day.date),
+        label: formatMonthDay(day.date),
         ...day.counts,
     }));
 
