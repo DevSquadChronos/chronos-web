@@ -19,21 +19,16 @@ class ListUpcomingTimeOff
     /** @return Collection<int, TimeEntry> */
     public function handle(): Collection
     {
-        // One day before UTC today covers every timezone's "today"; the exact cut is applied per person below.
-        $from = CarbonImmutable::now('UTC')->subDay()->startOfDay();
+        $timezone = tenant()->resolvedTimezone();
+        $from     = CarbonImmutable::now($timezone)->startOfDay()->utc();
 
         return TimeEntry::query()
             ->pto()
             ->where('started_at', '>=', $from->format(new TimeEntry()->getDateFormat()))
-            ->with('user:id,name,timezone')
+            ->with('user:id,name')
             ->orderBy('started_at')
             ->orderBy('id')
             ->lazy(self::LIMIT)
-            ->filter(function (TimeEntry $entry): bool {
-                $timezone = $entry->user->resolvedTimezone();
-
-                return $entry->started_at->setTimezone($timezone)->toDateString() >= CarbonImmutable::now($timezone)->toDateString();
-            })
             ->take(self::LIMIT)
             ->collect()
             ->values();

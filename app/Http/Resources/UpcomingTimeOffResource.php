@@ -16,7 +16,7 @@ class UpcomingTimeOffResource extends JsonResource
     {
         return [
             'id'      => $this->id,
-            'date'    => $this->started_at->setTimezone($this->user->resolvedTimezone())->toDateString(),
+            'date'    => $this->started_at->setTimezone(tenant()->resolvedTimezone())->toDateString(),
             'seconds' => $this->ended_at === null ? 0 : (int) $this->started_at->diffInSeconds($this->ended_at),
             'person'  => ['id' => $this->user_id, 'name' => $this->user->name],
         ];

@@ -31,12 +31,10 @@ class TimeOffApprovalsController
     {
         /** @var Organization $organization */
         $organization = tenant();
-        /** @var User $approver */
-        $approver = $request->user();
 
         $this->authorize('viewApprovals', [PtoRequest::class, $organization]);
 
-        $timezone = $approver->resolvedTimezone();
+        $timezone = $organization->resolvedTimezone();
 
         $pending = PtoRequest::query()
             ->with(['user:id,name', 'period'])
