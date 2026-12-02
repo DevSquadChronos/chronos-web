@@ -73,13 +73,31 @@ test('list-time-entries gives the user\'s own entries of the day with what an ed
         ->and($result['structured']['entries'][0])->toMatchArray([
             'id'             => $this->entry->id,
             'taskId'         => $this->task->id,
-            'startedAt'      => '2026-10-07T10:00:00+00:00',
-            'endedAt'        => '2026-10-07T11:00:00+00:00',
+            'startedAt'      => '2026-10-07T10:00:00.000+00:00',
+            'endedAt'        => '2026-10-07T11:00:00.000+00:00',
             'trackedSeconds' => 3600,
             'isRunning'      => false,
             'version'        => $this->entry->updated_at?->toIso8601ZuluString('millisecond'),
         ])
         ->and(mcpEditCall($this->member, $this->organization, 'list-time-entries', ['date' => '2026-10-06'])['structured']['entries'])->toHaveCount(1);
+});
+
+test('edit-time-entry keeps the milliseconds list-time-entries gave, so back-to-back entries stay editable', function (): void {
+    $this->entry->delete();
+    editTimeEntryFor($this->organization, $this->member, $this->project, '2026-10-07 09:00:00.000', '2026-10-07 10:00:00.437', $this->task);
+    $next = editTimeEntryFor($this->organization, $this->member, $this->project, '2026-10-07 10:00:00.437', '2026-10-07 11:00:00.000', $this->task);
+
+    $listed = mcpEditCall($this->member, $this->organization, 'list-time-entries')['structured']['entries'][1];
+
+    $result = mcpEditCall($this->member, $this->organization, 'edit-time-entry', editArguments($next, [
+        'started_at' => $listed['startedAt'],
+        'ended_at'   => '2026-10-07T11:30:00.000+00:00',
+    ]));
+
+    expect($listed)->toMatchArray(['id' => $next->id, 'startedAt' => '2026-10-07T10:00:00.437+00:00'])
+        ->and($result['isError'])->toBeFalse()
+        ->and($result['structured']['entry']['startedAt'])->toBe('2026-10-07T10:00:00.437+00:00')
+        ->and($this->organization->run(fn() => TimeEntry::query()->findOrFail($next->id)->started_at->format('H:i:s.v')))->toBe('10:00:00.437');
 });
 
 test('edit-time-entry turns a 1h entry into 1h30 like Edit Time, with the reason in the history', function (): void {
@@ -88,7 +106,7 @@ test('edit-time-entry turns a 1h entry into 1h30 like Edit Time, with the reason
     $result = mcpEditCall($this->member, $this->organization, 'edit-time-entry', editArguments($this->entry));
 
     expect($result['isError'])->toBeFalse()
-        ->and($result['structured']['entry'])->toMatchArray(['id' => $this->entry->id, 'trackedSeconds' => 5400, 'endedAt' => '2026-10-07T11:30:00+00:00']);
+        ->and($result['structured']['entry'])->toMatchArray(['id' => $this->entry->id, 'trackedSeconds' => 5400, 'endedAt' => '2026-10-07T11:30:00.000+00:00']);
 
     $this->organization->run(function (): void {
         $entry      = TimeEntry::query()->findOrFail($this->entry->id);
