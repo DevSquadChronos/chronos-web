@@ -9,6 +9,7 @@ import {
     countListedJiraTasks,
     normalizeSearchQuery,
 } from '@/lib/project-task-search';
+import { cn } from '@/lib/utils';
 import { show } from '@/routes/projects';
 import type { Paginator } from '@/types/pagination';
 import type {
@@ -172,11 +173,10 @@ function SprintPanel({
         </p>
     ) : (
         <div
-            className={
-                isLoading
-                    ? 'max-h-96 overflow-x-hidden overflow-y-auto opacity-60'
-                    : 'max-h-96 overflow-x-hidden overflow-y-auto'
-            }
+            className={cn(
+                'max-h-96 overflow-x-hidden overflow-y-auto pr-3',
+                isLoading && 'opacity-60',
+            )}
         >
             <InfiniteScroll
                 data="jiraTasks"
