@@ -411,3 +411,29 @@ test('a replayed git remote change is one suspicious activity event', function (
 
     $organization->run(fn() => expect(SuspiciousActivityEvent::query()->sole()->occurrences)->toBe(1));
 });
+
+test('the computer a git remote changed on is kept with its suspicious activity', function (array $overrides, ?string $expected): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = gitRemoteEventPayload($overrides);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertAccepted();
+
+    $organization->run(function () use ($payload, $expected): void {
+        expect(SuspiciousActivityOccurrence::query()->sole()->computer_name)->toBe($expected)
+            ->and(GitRemoteEvent::query()->sole()->url)->toBe($payload['url']);
+    });
+})->with([
+    'reported'     => [['computer_name' => 'ANA-MBP-14'], 'ANA-MBP-14'],
+    'not reported' => [[], null],
+]);
+
+test('a git remote report with a computer name over 255 characters is rejected', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        gitRemoteEventsUrl($organization),
+        gitRemoteEventPayload(['computer_name' => str_repeat('a', 256)]),
+    )->assertUnprocessable()->assertJsonValidationErrors('computer_name');
+});

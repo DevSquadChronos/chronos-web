@@ -16,12 +16,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
 import { jira as jiraIntegration } from '@/lib/integrations';
-import {
-    formatTimeOfDay,
-    localDateOf,
-    resolveBrowserTimezone,
-    todayIn,
-} from '@/lib/time-entries';
+import { formatTimeOfDay, localDateOf, todayIn } from '@/lib/time-entries';
+import { resolveBrowserTimezone } from '@/lib/timezones';
 import { formatOccurredAt } from '@/lib/usb-devices';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { sync } from '@/routes/integrations/jira';

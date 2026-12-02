@@ -129,6 +129,7 @@ class DetectOverworkSignals
 
         return TimeEntry::query()
             ->forPeopleBetween($query->userIds, $query->window->from, $query->window->to)
+            ->withoutPto()
             ->get(['user_id', 'started_at', 'ended_at', 'tracked_seconds'])
             ->map(function (TimeEntry $entry) use ($now): array {
                 $start = CarbonImmutable::instance($entry->started_at);

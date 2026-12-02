@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Features\ProductManagerReportingLine;
+use App\Models\OrganizationUser;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Laravel\Pennant\Feature;
+
+use function Pest\Laravel\actingAs;
+
+function lifecycleSetup(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    return [$owner, $organization];
+}
+
+function lifecycleManager(object $organization, string $role = DefaultOrganizationRoles::MANAGER): User
+{
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
+
+    return $member;
+}
+
+function lifecycleMembership(object $organization, User $member): OrganizationUser
+{
+    return OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $member->id)
+        ->first();
+}
+
+test('a reporting line can be changed to a different product manager', function (): void {
+    [$owner, $organization] = lifecycleSetup();
+
+    $junior = lifecycleManager($organization);
+    $first  = lifecycleManager($organization);
+    $second = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $junior)->update(['reports_to_user_id' => $first->id]);
+
+    actingAs($owner)
+        ->patch(route('members.reports-to.update', ['organization' => $organization->slug, 'user' => $junior->id]), [
+            'reports_to' => $second->id,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBe($second->id);
+});
+
+test('a reporting line can be cleared', function (): void {
+    [$owner, $organization] = lifecycleSetup();
+
+    $junior = lifecycleManager($organization);
+    $senior = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $junior)->update(['reports_to_user_id' => $senior->id]);
+
+    actingAs($owner)
+        ->patch(route('members.reports-to.update', ['organization' => $organization->slug, 'user' => $junior->id]), [
+            'reports_to' => null,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBeNull();
+});
+
+test('changing a product manager to another role clears their own and incoming reporting lines', function (): void {
+    [$owner, $organization] = lifecycleSetup();
+
+    $senior = lifecycleManager($organization);
+    $middle = lifecycleManager($organization);
+    $junior = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $middle)->update(['reports_to_user_id' => $senior->id]);
+    lifecycleMembership($organization, $junior)->update(['reports_to_user_id' => $middle->id]);
+
+    actingAs($owner)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $middle->id]), [
+            'role' => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(lifecycleMembership($organization, $middle)->reports_to_user_id)->toBeNull()
+        ->and(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBeNull();
+});
+
+test('removing a membership clears reporting lines that point at that member', function (): void {
+    [, $organization] = lifecycleSetup();
+
+    $senior = lifecycleManager($organization);
+    $junior = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $junior)->update(['reports_to_user_id' => $senior->id]);
+
+    lifecycleMembership($organization, $senior)->delete();
+
+    expect(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBeNull();
+});
+
+test('deactivating a product manager preserves the reporting line', function (): void {
+    [, $organization] = lifecycleSetup();
+
+    $senior = lifecycleManager($organization);
+    $junior = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $junior)->update(['reports_to_user_id' => $senior->id]);
+
+    lifecycleMembership($organization, $junior)->deactivate();
+    lifecycleMembership($organization, $senior)->deactivate();
+
+    expect(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBe($senior->id);
+
+    lifecycleMembership($organization, $junior)->reactivate();
+
+    expect(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBe($senior->id);
+});

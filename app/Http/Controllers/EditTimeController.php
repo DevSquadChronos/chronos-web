@@ -63,6 +63,8 @@ class EditTimeController
         $entries    = $this->paginateEntries($member, $window, $page, $subject);
         $notWorking = $this->notWorkingRows($day, $this->dayOpensAt($member, $window, $subject), $window, $entries);
         $unsynced   = $resolveUnsyncedSeconds->handle($day);
+        $carried    = $this->carriedEntry($member, $window, $subject);
+        $ptoSeconds = $this->ptoSecondsWithin($day, $carried, $window);
 
         if ($subject->fellBack) {
             Inertia::flash('toast', [
@@ -75,10 +77,10 @@ class EditTimeController
             'date'               => $date,
             'timezone'           => $request->timezone(),
             'highlightedEntryId' => $linked?->id,
-            'summary'            => $this->summarize($day, $unsynced),
+            'summary'            => $this->summarize($day, $unsynced, $ptoSeconds),
             'entries'            => $this->entryRows($entries, $unsynced),
             'notWorking'         => $notWorking,
-            'carriedOver'        => $this->carriedOver($member, $window, $subject),
+            'carriedOver'        => $this->carriedOver($member, $carried),
             'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
             'hasStoredTimezone'  => $actor->timezone !== null,
@@ -315,7 +317,7 @@ class EditTimeController
         return $this->visibleTo(
             TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to'])->with('project:id,name'),
             $subject,
-        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
+        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source']);
     }
 
     /**
@@ -366,22 +368,51 @@ class EditTimeController
     /**
      * @param  Collection<int, TimeEntry> $day
      * @param  array<int, int>            $unsynced
+     * @param  int                        $ptoSeconds seconds of PTO that fall inside the viewed day
      * @return array{trackedSeconds: int, startedAt: ?string, finishedAt: ?string}
      */
-    private function summarize(Collection $day, array $unsynced): array
+    private function summarize(Collection $day, array $unsynced, int $ptoSeconds): array
     {
-        $closed = $day->filter(fn(TimeEntry $entry): bool => !$entry->isRunning());
+        $worked = $day->reject(fn(TimeEntry $entry): bool => $entry->isPto());
+        $closed = $worked->filter(fn(TimeEntry $entry): bool => !$entry->isRunning());
 
         return [
-            'trackedSeconds' => (int) $day->sum('tracked_seconds') + array_sum($unsynced),
-            'startedAt'      => $day->min('started_at')?->toIso8601ZuluString('millisecond'),
+            'trackedSeconds' => (int) $worked->sum('tracked_seconds') + array_sum($unsynced) + $ptoSeconds,
+            'startedAt'      => $worked->min('started_at')?->toIso8601ZuluString('millisecond'),
             'finishedAt'     => $closed->max('ended_at')?->toIso8601ZuluString('millisecond'),
         ];
     }
 
     /**
+     * Seconds of PTO inside the viewed day: a PTO entry that starts before midnight, or runs past it,
+     * only counts for the part that falls inside this day.
+     *
+     * @param  Collection<int, TimeEntry>                        $day
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     */
+    private function ptoSecondsWithin(Collection $day, ?TimeEntry $carried, array $window): int
+    {
+        $pto = $day->filter(fn(TimeEntry $entry): bool => $entry->isPto());
+
+        if ($carried instanceof TimeEntry && $carried->isPto()) {
+            $pto->push($carried);
+        }
+
+        return $pto->sum(function (TimeEntry $entry) use ($window): int {
+            if ($entry->ended_at === null) {
+                return 0;
+            }
+
+            $start = $entry->started_at->max($window['from']);
+            $end   = $entry->ended_at->min($window['to']);
+
+            return $end->greaterThan($start) ? (int) $start->diffInSeconds($end) : 0;
+        });
+    }
+
+    /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, label: string}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, isPto: bool, label: string}>
      */
     private function timeline(Collection $day): array
     {
@@ -393,6 +424,7 @@ class EditTimeController
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'isPto'              => $entry->isPto(),
                 'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
@@ -401,19 +433,26 @@ class EditTimeController
     }
 
     /**
-     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
-     * @return ?array{id: int, startedAt: string, endedAt: string, label: string, previousDate: string}
+     * @param array{from: CarbonImmutable, to: CarbonImmutable} $window
      */
-    private function carriedOver(User $member, array $window, TimeSubjectDTO $subject): ?array
+    private function carriedEntry(User $member, array $window, TimeSubjectDTO $subject): ?TimeEntry
     {
         $entry = $this->visibleTo(
             TimeEntry::query()
                 ->carriedInto($member->id, $window['from'], $window['to'])
                 ->with('project:id,name'),
             $subject,
-        )->first(['id', 'project_id', 'started_at', 'ended_at']);
+        )->first(['id', 'project_id', 'started_at', 'ended_at', 'source']);
 
-        if ($entry === null || $entry->ended_at === null) {
+        return $entry?->ended_at === null ? null : $entry;
+    }
+
+    /**
+     * @return ?array{id: int, startedAt: string, endedAt: string, label: string, isPto: bool, previousDate: string}
+     */
+    private function carriedOver(User $member, ?TimeEntry $entry): ?array
+    {
+        if (!$entry instanceof TimeEntry || $entry->ended_at === null) {
             return null;
         }
 
@@ -422,6 +461,7 @@ class EditTimeController
             'startedAt'    => $entry->started_at->toIso8601ZuluString('millisecond'),
             'endedAt'      => $entry->ended_at->toIso8601ZuluString('millisecond'),
             'label'        => $entry->project->name ?? __('PTO'),
+            'isPto'        => $entry->isPto(),
             'previousDate' => $entry->started_at->setTimezone($member->resolvedTimezone())->toDateString(),
         ];
     }

@@ -33,32 +33,42 @@ export type ComboboxGroup = {
 
 export type ComboboxProps = Readonly<{
     label: string;
-    allLabel: string;
+    /** Label of the option that clears the value; leave it out when a value is required. */
+    allLabel?: string;
     placeholder?: string;
     emptyText?: string;
     value: string | null;
     groups: ComboboxGroup[];
     onChange: (value: string | null) => void;
     className?: string;
+    contentClassName?: string;
     size?: 'default' | 'sm';
     triggerIcon?: ReactNode;
     disabled?: boolean;
     chevronDown?: boolean;
+    id?: string;
+    invalid?: boolean;
+    /** Set inside a modal dialog, whose scroll lock otherwise blocks wheel scrolling of the list. */
+    modal?: boolean;
 }>;
 
 export function Combobox({
     label,
     allLabel,
-    placeholder = allLabel,
+    placeholder = allLabel ?? '',
     emptyText = 'No results found.',
     value,
     groups,
     onChange,
     className,
+    contentClassName,
     size = 'default',
     triggerIcon,
     disabled,
     chevronDown = false,
+    id,
+    invalid,
+    modal,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -74,10 +84,12 @@ export function Combobox({
     );
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen} modal={modal}>
             <PopoverTrigger asChild>
                 <button
+                    id={id}
                     type="button"
+                    aria-invalid={invalid || undefined}
                     data-slot="select-trigger"
                     data-size={size}
                     role="combobox"
@@ -106,7 +118,7 @@ export function Combobox({
                 </button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-56 p-0"
+                className={cn('w-56 p-0', contentClassName)}
                 align="start"
                 container={portalContainer}
             >
@@ -114,24 +126,26 @@ export function Combobox({
                     <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
                     <CommandList>
                         <CommandEmpty>{emptyText}</CommandEmpty>
-                        <CommandGroup>
-                            <CommandItem
-                                className="flex items-center justify-between"
-                                value={allLabel}
-                                onSelect={() => {
-                                    onChange(null);
-                                    setOpen(false);
-                                }}
-                            >
-                                {allLabel}
-                                <CheckIcon
-                                    className={cn(
-                                        'ml-2 size-4 shrink-0',
-                                        value === null ? 'opacity-100' : 'opacity-0',
-                                    )}
-                                />
-                            </CommandItem>
-                        </CommandGroup>
+                        {allLabel !== undefined && (
+                            <CommandGroup>
+                                <CommandItem
+                                    className="flex items-center justify-between"
+                                    value={allLabel}
+                                    onSelect={() => {
+                                        onChange(null);
+                                        setOpen(false);
+                                    }}
+                                >
+                                    {allLabel}
+                                    <CheckIcon
+                                        className={cn(
+                                            'ml-2 size-4 shrink-0',
+                                            value === null ? 'opacity-100' : 'opacity-0',
+                                        )}
+                                    />
+                                </CommandItem>
+                            </CommandGroup>
+                        )}
                         {groups.map((group) => (
                             <CommandGroup key={group.heading} heading={group.heading}>
                                 {group.options.map((option) => (
