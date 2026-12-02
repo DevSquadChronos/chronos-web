@@ -10,6 +10,10 @@ import { useState } from 'react';
 import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
 import McpConnections from '@/components/organization-settings/mcp-connections';
 import type { McpConnection } from '@/components/organization-settings/mcp-connections';
+import {
+    McpHowItWorks,
+    McpReference,
+} from '@/components/organization-settings/mcp-guide';
 import McpSetupSteps, {
     McpCopyValue,
 } from '@/components/organization-settings/mcp-setup-steps';
@@ -256,6 +260,10 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                     </CardContent>
                 </Card>
 
+                <McpHowItWorks
+                    connected={mcp.token !== null || mcp.connections.length > 0}
+                />
+
                 <section className="flex flex-col gap-3">
                     <div className="flex flex-col gap-0.5">
                         <h3 className="text-lg font-extrabold tracking-tight">
@@ -291,6 +299,8 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         </div>
                     </div>
                 </section>
+
+                <McpReference />
             </div>
 
             <DisconnectMcpConnectionDialog

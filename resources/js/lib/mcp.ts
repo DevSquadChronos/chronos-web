@@ -1,3 +1,6 @@
+import { Building2, CalendarRange, Gauge, Timer } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+
 export type McpStepValue = {
     readonly kind: 'line' | 'block';
     readonly value: string;
@@ -176,3 +179,134 @@ export function mcpAssistants(
         },
     ];
 }
+
+export type McpToolArea = {
+    readonly name: string;
+    readonly tools: readonly {
+        readonly name: string;
+        readonly description: string;
+    }[];
+};
+
+export type McpLimit = {
+    readonly icon: LucideIcon;
+    readonly title: string;
+    readonly body: string;
+};
+
+export type McpTroubleshootingEntry = {
+    readonly title: string;
+    readonly body: string;
+};
+
+export const mcpHowItWorks: readonly {
+    readonly label: string;
+    readonly description: string;
+}[] = [
+    {
+        label: 'Add the server',
+        description: 'Paste the server URL into your assistant.',
+    },
+    {
+        label: 'Sign in to Chronos',
+        description: 'Your assistant opens the sign-in in your browser.',
+    },
+    {
+        label: 'It gets a token',
+        description: 'Lasts 1 hour and renews itself for 30 days.',
+    },
+    {
+        label: 'It picks a tool',
+        description: 'It calls the Chronos tool that fits your request.',
+    },
+    {
+        label: 'Chronos answers as you',
+        description: 'You only get data you can already see.',
+    },
+];
+
+export const mcpToolAreas: readonly McpToolArea[] = [
+    {
+        name: 'Projects and people',
+        tools: [
+            {
+                name: 'list-projects',
+                description: 'Lists the projects you can see, with their ids.',
+            },
+            {
+                name: 'list-people',
+                description:
+                    'Lists the members whose time you can see, with their roles.',
+            },
+        ],
+    },
+    {
+        name: 'Reports and review',
+        tools: [
+            {
+                name: 'tracked-time-report',
+                description:
+                    'Tracked time for a period, by person, project, task, day or week. Can include idle and meeting time.',
+            },
+            {
+                name: 'records-needing-review',
+                description:
+                    'Records that may need a review: high idle, days with no time, manual entries and long entries.',
+            },
+            {
+                name: 'task-effort-vs-estimate',
+                description: 'Tracked effort vs estimate per task.',
+            },
+        ],
+    },
+];
+
+export const mcpLimits: readonly McpLimit[] = [
+    {
+        icon: Gauge,
+        title: '120 calls per minute per person',
+        body: 'Past that, your assistant gets “Too many requests” for a minute.',
+    },
+    {
+        icon: Timer,
+        title: 'Tokens expire',
+        body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last 30 days.',
+    },
+    {
+        icon: Building2,
+        title: 'One organization per connection',
+        body: 'It works only in the organization in its URL. For another one, add its URL as a second connection.',
+    },
+    {
+        icon: CalendarRange,
+        title: 'Up to 45 days per call',
+        body: 'Reports and reviews cover 45 days at most. Ask for longer ranges in parts.',
+    },
+];
+
+export const mcpTroubleshooting: readonly McpTroubleshootingEntry[] = [
+    {
+        title: 'My assistant can’t find the Chronos tools',
+        body: 'Check that the URL ends with your organization, exactly as above, then sign in again. A new token loads the tool list.',
+    },
+    {
+        title: 'Sign-in stops at two-factor',
+        body: 'If your organization requires two-factor authentication, turn it on in your Chronos account first, then sign in again from the assistant.',
+    },
+    {
+        title: 'A tool I expected is missing',
+        body: 'Assistants can read projects, people, reports and records to review. Timers, time entries and approvals stay in Chronos.',
+    },
+    {
+        title: 'A tool returns an empty list',
+        body: 'You only get what you can see in the web app. Check that the period is 45 days or less, and that you belong to the project or manage the person.',
+    },
+    {
+        title: 'My token stopped working',
+        body: 'Personal tokens last 30 days, and a new token replaces the old one. Create a token and paste it into every assistant that used the old one.',
+    },
+    {
+        title: '“Too many requests”',
+        body: 'Your assistant made more than 120 calls in a minute. Wait a minute and ask again, or ask for a narrower range.',
+    },
+];
