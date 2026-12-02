@@ -95,15 +95,49 @@ trait HandleOrganizationPermissions
             return true;
         }
 
-        $held = $this->resolveOrganizationPermissions($organization);
+        $held   = self::comparablePermissions($this->organizationRole($organization)?->permissionKeys() ?? []);
+        $target = self::comparablePermissions($role->permissionKeys());
 
-        // Resolving drops the team and user dashboards for admin-dashboard viewers, yet that view already covers them.
-        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $held, true)) {
-            $held[] = OrganizationPermission::ViewTeamDashboard->value;
-            $held[] = OrganizationPermission::ViewUserDashboard->value;
+        return array_diff($target, $held) === [];
+    }
+
+    /**
+     * Whether this user sits above a member holding the given role. Holders of ManageRoles sit above every
+     * role but Owner; everyone else only above a role whose permissions are a strict subset of their own,
+     * so peers and anyone with a broader role are out of reach.
+     */
+    public function outranksRole(Organization $organization, ?Role $role): bool
+    {
+        if ($role?->slug === DefaultOrganizationRoles::OWNER) {
+            return false;
         }
 
-        return array_diff($role->permissionKeys(), $held) === [];
+        if ($this->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles)) {
+            return true;
+        }
+
+        $held   = self::comparablePermissions($this->organizationRole($organization)?->permissionKeys() ?? []);
+        $target = self::comparablePermissions($role?->permissionKeys() ?? []);
+
+        return array_diff($target, $held) === [] && array_diff($held, $target) !== [];
+    }
+
+    /**
+     * Normalizes a role's permission keys so two roles compare fairly: every role sees its own dashboard,
+     * and the admin dashboard already covers the team dashboard.
+     *
+     * @param  array<int, string>  $keys
+     * @return array<int, string>
+     */
+    private static function comparablePermissions(array $keys): array
+    {
+        $keys[] = OrganizationPermission::ViewUserDashboard->value;
+
+        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $keys, true)) {
+            $keys[] = OrganizationPermission::ViewTeamDashboard->value;
+        }
+
+        return array_values(array_unique($keys));
     }
 
     /** @return array<int, string> */

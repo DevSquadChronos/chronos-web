@@ -8,6 +8,7 @@ enum OrganizationPermission: string
 {
     case ManageOrganization  = 'manage organization';
     case ManageMembers       = 'manage members';
+    case DeactivateMembers   = 'deactivate members';
     case ManageRoles         = 'manage roles';
     case ManageProjects      = 'manage projects';
     case ManageAlerts        = 'manage alerts';
@@ -22,6 +23,7 @@ enum OrganizationPermission: string
         return match ($this) {
             self::ManageOrganization  => 'Manage settings',
             self::ManageMembers       => 'Manage members',
+            self::DeactivateMembers   => 'Deactivate members',
             self::ManageRoles         => 'Manage roles',
             self::ManageProjects      => 'Manage projects',
             self::ManageAlerts        => 'Manage alerts',
@@ -38,6 +40,7 @@ enum OrganizationPermission: string
         return match ($this) {
             self::ManageOrganization  => 'Change organization settings',
             self::ManageMembers       => 'Invite and remove members',
+            self::DeactivateMembers   => 'Deactivate and reactivate members',
             self::ManageRoles         => "Change a member's role",
             self::ManageProjects      => 'Create and manage projects',
             self::ManageAlerts        => 'Create and manage alerts',

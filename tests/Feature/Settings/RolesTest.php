@@ -20,6 +20,14 @@ test('a user with ManageRoles can view the roles page', function (): void {
             fn(Assert $page) => $page
                 ->component('roles')
                 ->has('permissions', count(OrganizationPermission::cases()))
+                ->where(
+                    'permissions',
+                    fn($permissions) => collect($permissions)->contains([
+                        'key'         => 'deactivate members',
+                        'label'       => 'Deactivate members',
+                        'description' => 'Deactivate and reactivate members',
+                    ])
+                )
                 ->has('roles', 4)
         );
 });

@@ -596,6 +596,30 @@ test('an owner is reported as not deactivatable', function (): void {
         );
 });
 
+test('a product manager is offered no deactivation for any member, while a workspace admin is', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin     = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $manager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $peer      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $canDeactivate = fn(User $viewer): array => collect(
+        actingAs($viewer)->get(route('members.index', ['organization' => $organization->slug]))->inertiaProps('members.data')
+    )->pluck('canDeactivate', 'id')->all();
+
+    expect($canDeactivate($manager))->toMatchArray(
+        array_fill_keys([$owner->id, $admin->id, $manager->id, $peer->id, $developer->id], false)
+    )->and($canDeactivate($admin))->toMatchArray([
+        $owner->id     => false,
+        $admin->id     => false,
+        $manager->id   => true,
+        $peer->id      => true,
+        $developer->id => true,
+    ]);
+});
+
 /**
  * Creates an organization with an owner who can view member details and a regular member.
  *

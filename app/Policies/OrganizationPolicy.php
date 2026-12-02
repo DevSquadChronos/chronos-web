@@ -159,6 +159,7 @@ class OrganizationPolicy
             return false;
         }
 
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::DeactivateMembers)
+            && $user->outranksRole($organization, $membership->role);
     }
 }
