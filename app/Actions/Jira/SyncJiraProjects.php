@@ -44,15 +44,17 @@ class SyncJiraProjects
             }
 
             // shortcut: issues deleted in Jira stay candidates and are re-asked each sync; track checked ids if this grows
+            $fetchedIds   = array_flip(array_column($issues, 'id'));
             $candidateIds = Task::query()
                 ->where('tasks.organization_id', $connection->organization_id)
                 ->where('is_from_jira', true)
                 ->whereNull('completed_at')
                 ->whereNotNull('jira_issue_id')
-                ->whereNotIn('jira_issue_id', array_column($issues, 'id'))
                 ->distinct()
                 ->pluck('jira_issue_id')
                 ->map(strval(...))
+                ->reject(fn(string $jiraIssueId): bool => isset($fetchedIds[$jiraIssueId]))
+                ->values()
                 ->all();
 
             $doneIds = [

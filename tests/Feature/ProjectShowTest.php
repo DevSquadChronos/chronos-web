@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\JiraSprintState;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
@@ -396,10 +397,10 @@ test('the Jira section is absent when the organization has no Jira connection', 
     actingAs($owner)
         ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
         ->assertOk()
-        ->assertInertia(fn($page) => $page->where('jira', null));
+        ->assertInertia(fn($page) => $page->where('jira', null)->where('jiraSync', null));
 });
 
-test('a project not linked to a Jira project has no Jira section', function (): void {
+test('a project not linked to a Jira project gets the Jira section without tabs, rows or sync', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -412,7 +413,11 @@ test('a project not linked to a Jira project has no Jira section', function (): 
     actingAs($owner)
         ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
         ->assertOk()
-        ->assertInertia(fn($page) => $page->where('jira', null));
+        ->assertInertia(fn($page) => $page
+            ->where('jira.isLinked', false)
+            ->where('jira.sprints', [])
+            ->where('jiraSync', null)
+            ->has('jiraTasks.data', 0));
 });
 
 /**
@@ -470,8 +475,8 @@ test('Jira tabs are active, future, backlog, the last closed sprint, then epics,
             ->where('jira.sprints.0.name', 'Sprint 5')
             ->where('jira.sprints.0.state', 'active')
             ->where('jira.sprints.0.taskCount', 2)
-            ->where('jira.sprints.0.openCount', 1)
-            ->where('jira.sprints.0.doneCount', 1)
+            ->missing('jira.sprints.0.openCount')
+            ->missing('jira.sprints.0.doneCount')
             ->where('jira.sprints.1.id', '6')
             ->where('jira.sprints.1.state', 'future')
             ->where('jira.sprints.1.taskCount', 1)
@@ -611,14 +616,14 @@ test('the last sync time is the oldest of the linked Jira projects and empty whi
     $url = route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]);
 
     actingAs($owner)->get($url)->assertInertia(fn($page) => $page
-        ->where('jira.lastSyncedAt', now()->subHours(3)->startOfSecond()->toIso8601ZuluString()));
+        ->where('jiraSync.lastSyncedAt', now()->subHours(3)->startOfSecond()->toIso8601ZuluString()));
 
     $organization->run(fn() => JiraProject::factory()->for(JiraConnection::query()->firstOrFail())->linkedTo($project)->create());
 
-    actingAs($owner)->get($url)->assertInertia(fn($page) => $page->where('jira.lastSyncedAt', null));
+    actingAs($owner)->get($url)->assertInertia(fn($page) => $page->where('jiraSync.lastSyncedAt', null));
 });
 
-test('tracked time is summed across members, per task and per tab, and ignores deleted entries', function (): void {
+test('tracked time is summed across members per task and ignores deleted entries', function (): void {
     [$organization, $project] = projectWithJiraSprints(function (Project $project): void {
         $planned = JiraTask::query()->where('key', 'DTT-3')->firstOrFail();
         $open    = JiraTask::query()->where('key', 'DTT-1')->firstOrFail();
@@ -634,12 +639,11 @@ test('tracked time is summed across members, per task and per tab, and ignores d
     actingAs($organization->users()->firstOrFail())
         ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page
-            ->where('jira.sprints.0.trackedSeconds', 5400)
+            ->missing('jira.sprints.0.trackedSeconds')
             ->where('jiraTasks.data.1.key', 'DTT-1')
             ->where('jiraTasks.data.1.trackedSeconds', 5400)
             ->where('jiraTasks.data.0.trackedSeconds', 0)
-            ->where('jira.sprints.1.trackedSeconds', 600)
-            ->where('jira.sprints.2.trackedSeconds', 0));
+            ->where('jiraTasks.data', fn($rows) => collect($rows)->sum('trackedSeconds') === 5400));
 });
 
 test('manual tasks show the time every member tracked on them', function (): void {
@@ -675,4 +679,29 @@ test('canSyncJira follows the syncJira policy', function (): void {
     actingAs($owner)
         ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
         ->assertInertia(fn($page) => $page->where('canSyncJira', false));
+});
+
+test('a later page of Jira rows is a partial reload that skips the tabs, members and manual tasks', function (): void {
+    [$organization, $project] = projectWithJiraSprints(function (Project $project, JiraProject $jiraProject): void {
+        foreach (range(1, 60) as $number) {
+            JiraTask::factory()->for($jiraProject)->create(['key' => "BULK-{$number}", 'jira_id' => (string) (5000 + $number)]);
+        }
+    });
+
+    $queries = capturedQueries(function () use ($organization, $project): void {
+        actingAs($organization->users()->firstOrFail())
+            ->get(projectShowUrl($organization, $project, ['jiraSprint' => 'backlog', 'jiraPage' => 2]), [
+                'X-Inertia'                   => 'true',
+                'X-Inertia-Version'           => (string) app(HandleInertiaRequests::class)->version(request()),
+                'X-Inertia-Partial-Component' => 'projects/show',
+                'X-Inertia-Partial-Data'      => 'jiraTasks',
+            ])
+            ->assertOk()
+            ->assertJsonPath('props.jiraTasks.data.0.key', 'BULK-10')
+            ->assertJsonMissingPath('props.members')
+            ->assertJsonMissingPath('props.jira');
+    });
+
+    expect(queriesTouching($queries, 'jira_connections'))->toBe(0)
+        ->and(queriesTouching($queries, 'project_user'))->toBe(0);
 });

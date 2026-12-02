@@ -258,7 +258,7 @@ test('a failed done lookup marks the connection failed and changes no task', fun
     });
 });
 
-test('a project without a linked jira project writes nothing and completes the sync', function (): void {
+test('a project without a linked jira project writes nothing and releases the sync lock', function (): void {
     $organization = Organization::factory()->create();
 
     $organization->run(function (): void {
@@ -273,7 +273,7 @@ test('a project without a linked jira project writes nothing and completes the s
 
         $connection->refresh();
 
-        expect($connection->sync_status)->toBe(JiraSyncStatus::Completed)
+        expect($connection->sync_status)->toBe(JiraSyncStatus::Idle)
             ->and($connection->last_synced_at->toDateTimeString())->toBe($lastSyncedAt)
             ->and(JiraTask::query()->orderBy('jira_id')->get()->toArray())->toBe($jiraTasks)
             ->and(JiraProject::query()->orderBy('jira_id')->get()->toArray())->toBe($jiraProjects);

@@ -10,16 +10,10 @@ import {
 type Props = {
     readonly title: string;
     readonly count: number;
-    readonly actions?: ReactNode;
     readonly children: ReactNode;
 };
 
-export default function ProjectTasksSection({
-    title,
-    count,
-    actions,
-    children,
-}: Props) {
+export default function ProjectTasksSection({ title, count, children }: Props) {
     return (
         <Collapsible defaultOpen asChild>
             <section aria-label={title}>
@@ -36,7 +30,6 @@ export default function ProjectTasksSection({
                             </Badge>
                         </CollapsibleTrigger>
                     </h3>
-                    {actions}
                 </div>
 
                 <CollapsibleContent className="pt-2">

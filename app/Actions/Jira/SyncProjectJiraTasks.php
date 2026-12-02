@@ -42,7 +42,8 @@ class SyncProjectJiraTasks
             ->get(['id', 'jira_id', 'last_synced_at']);
 
         if ($jiraProjects->isEmpty()) {
-            $connection->update(['sync_status' => JiraSyncStatus::Completed, 'last_sync_error' => null]);
+            // Nothing to sync (the project was unlinked meanwhile): release the lock without claiming a success.
+            $connection->update(['sync_status' => JiraSyncStatus::Idle]);
 
             return;
         }
@@ -57,16 +58,18 @@ class SyncProjectJiraTasks
                 array_push($issues, ...$this->jira->fetchIssues($connection->cloud_id, $accessToken, $jiraProject->jira_id, $fieldIds, $since));
             }
 
+            $fetchedIds   = array_flip(array_column($issues, 'id'));
             $candidateIds = Task::query()
                 ->where('tasks.organization_id', $connection->organization_id)
                 ->where('tasks.project_id', $project->id)
                 ->where('is_from_jira', true)
                 ->whereNull('completed_at')
                 ->whereNotNull('jira_issue_id')
-                ->whereNotIn('jira_issue_id', array_column($issues, 'id'))
                 ->distinct()
                 ->pluck('jira_issue_id')
                 ->map(strval(...))
+                ->reject(fn(string $jiraIssueId): bool => isset($fetchedIds[$jiraIssueId]))
+                ->values()
                 ->all();
 
             $doneIds = [

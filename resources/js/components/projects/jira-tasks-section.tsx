@@ -1,7 +1,5 @@
 import { InfiniteScroll, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
-import JiraSprintHeader from '@/components/projects/jira-sprint-header';
 import JiraTaskRow from '@/components/projects/jira-task-row';
 import ProjectTasksSection from '@/components/projects/project-tasks-section';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +23,6 @@ type Props = {
     readonly search: string;
     readonly organization: { readonly slug: string };
     readonly project: { readonly id: number };
-    readonly actions?: ReactNode;
 };
 
 const ROW_HEIGHT_PX = 42;
@@ -47,7 +44,6 @@ export default function JiraTasksSection({
     search,
     organization,
     project,
-    actions,
 }: Props) {
     const { sprints } = jira;
     const [pendingId, setPendingId] = useState<string | null>(null);
@@ -75,11 +71,26 @@ export default function JiraTasksSection({
         );
     }
 
+    if (!jira.isLinked) {
+        return (
+            <ProjectTasksSection title="Jira tasks" count={0}>
+                <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                    <p className="font-semibold text-foreground">
+                        This project is not linked to a Jira project yet.
+                    </p>
+                    <p>
+                        Link it in Settings → Integrations → Jira to see its
+                        sprints and tasks here.
+                    </p>
+                </div>
+            </ProjectTasksSection>
+        );
+    }
+
     return (
         <ProjectTasksSection
             title="Jira tasks"
             count={countListedJiraTasks(sprints)}
-            actions={actions}
         >
             <Tabs
                 value={activeId}
@@ -153,49 +164,43 @@ function SprintPanel({
 }: SprintPanelProps) {
     const isSearching = normalizeSearchQuery(search) !== '';
 
-    return (
-        <>
-            <JiraSprintHeader sprint={sprint} />
-
-            {tasks.length === 0 ? (
-                <p className="px-2 py-2.5 text-sm text-muted-foreground">
-                    {isSearching
-                        ? 'No Jira tasks match your search in this sprint.'
-                        : emptyMessageFor(sprint)}
-                </p>
-            ) : (
-                <div
-                    className={
-                        isLoading
-                            ? 'max-h-96 overflow-x-hidden overflow-y-auto opacity-60'
-                            : 'max-h-96 overflow-x-hidden overflow-y-auto'
-                    }
-                >
-                    <InfiniteScroll
-                        data="jiraTasks"
-                        as="div"
-                        onlyNext
-                        preserveUrl
-                        buffer={PREFETCH_ROWS * ROW_HEIGHT_PX}
-                        loading={
-                            <div className="flex justify-center py-3">
-                                <Spinner />
-                            </div>
-                        }
-                    >
-                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {tasks.map((task) => (
-                                <JiraTaskRow
-                                    key={task.id}
-                                    task={task}
-                                    siteUrl={siteUrl}
-                                    isMuted={sprint.state === 'closed'}
-                                />
-                            ))}
-                        </ul>
-                    </InfiniteScroll>
-                </div>
-            )}
-        </>
+    return tasks.length === 0 ? (
+        <p className="px-2 py-2.5 text-sm text-muted-foreground">
+            {isSearching
+                ? 'No Jira tasks match your search in this sprint.'
+                : emptyMessageFor(sprint)}
+        </p>
+    ) : (
+        <div
+            className={
+                isLoading
+                    ? 'max-h-96 overflow-x-hidden overflow-y-auto opacity-60'
+                    : 'max-h-96 overflow-x-hidden overflow-y-auto'
+            }
+        >
+            <InfiniteScroll
+                data="jiraTasks"
+                as="div"
+                onlyNext
+                preserveUrl
+                buffer={PREFETCH_ROWS * ROW_HEIGHT_PX}
+                loading={
+                    <div className="flex justify-center py-3">
+                        <Spinner />
+                    </div>
+                }
+            >
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {tasks.map((task) => (
+                        <JiraTaskRow
+                            key={task.id}
+                            task={task}
+                            siteUrl={siteUrl}
+                            isMuted={sprint.state === 'closed'}
+                        />
+                    ))}
+                </ul>
+            </InfiniteScroll>
+        </div>
     );
 }

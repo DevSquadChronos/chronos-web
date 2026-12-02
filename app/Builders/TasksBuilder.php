@@ -147,8 +147,11 @@ class TasksBuilder extends Builder
     public function manualForProjectListing(Project $project): self
     {
         return $this
-            ->forProjectTasksListing($project)
+            ->forProject($project)
+            ->where('tasks.is_ad_hoc', false)
             ->where('tasks.is_from_jira', false)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->withTrackedSeconds();
     }
 }

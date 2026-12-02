@@ -15,6 +15,8 @@ class StoreJiraIssues
 {
     private const int UPSERT_CHUNK_SIZE = 500;
 
+    private const int ID_CHUNK_SIZE = 1000;
+
     public function __construct(private readonly SyncLinkedJiraTasks $syncLinkedJiraTasks) {}
 
     /**
@@ -58,25 +60,38 @@ class StoreJiraIssues
             JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'issue_type', 'is_epic', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'sprint_state', 'sprint_ended_at', 'epic_key', 'epic_name']);
         }
 
-        JiraTask::query()
+        // Compared in PHP and deleted in chunks: a NOT IN over thousands of ids can exceed the prepared statement placeholder limit.
+        $fetchedIds  = array_flip(array_column($tasks, 'jira_id'));
+        $vanishedIds = JiraTask::query()
             ->where('organization_id', $connection->organization_id)
             ->whereIn('jira_project_id', $jiraProjectIds->values()->all())
-            ->whereNotIn('jira_id', array_column($tasks, 'jira_id'))
             ->whereNull('completed_at')
-            ->delete();
+            ->pluck('jira_id')
+            ->reject(fn(string $jiraId): bool => isset($fetchedIds[$jiraId]));
 
-        Task::query()
-            ->where('tasks.organization_id', $connection->organization_id)
-            ->where('is_from_jira', true)
-            ->whereIn('jira_issue_id', $doneIds)
-            ->whereNull('completed_at')
-            ->update(['completed_at' => now()]);
+        foreach ($vanishedIds->chunk(self::ID_CHUNK_SIZE) as $chunk) {
+            JiraTask::query()
+                ->where('organization_id', $connection->organization_id)
+                ->whereIn('jira_project_id', $jiraProjectIds->values()->all())
+                ->whereIn('jira_id', $chunk->all())
+                ->whereNull('completed_at')
+                ->delete();
+        }
+
+        foreach (array_chunk($doneIds, self::ID_CHUNK_SIZE) as $chunk) {
+            Task::query()
+                ->where('tasks.organization_id', $connection->organization_id)
+                ->where('is_from_jira', true)
+                ->whereIn('jira_issue_id', $chunk)
+                ->whereNull('completed_at')
+                ->update(['completed_at' => now()]);
+        }
 
         JiraProject::query()
             ->where('organization_id', $connection->organization_id)
             ->whereIn('id', $jiraProjectIds->values()->all())
             ->update(['last_synced_at' => now()]);
 
-        $this->syncLinkedJiraTasks->handle($connection);
+        $this->syncLinkedJiraTasks->handle($connection, array_values($jiraProjectIds->all()));
     }
 }

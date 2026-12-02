@@ -4,21 +4,31 @@ declare(strict_types = 1);
 
 namespace App\Actions\Jira;
 
+use App\Builders\TasksBuilder;
 use App\Models\JiraConnection;
+use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Task;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 class SyncLinkedJiraTasks
 {
     private const int UPSERT_CHUNK_SIZE = 500;
 
-    public function handle(JiraConnection $connection): void
+    /**
+     * @param list<int>|null $jiraProjectIds reconcile only the projects linked to these Jira projects; null reconciles every linked project
+     */
+    public function handle(JiraConnection $connection, ?array $jiraProjectIds = null): void
     {
         Task::query()
             ->where('tasks.organization_id', $connection->organization_id)
             ->where('tasks.is_from_jira', true)
             ->whereNotNull('tasks.jira_task_id')
+            ->when($jiraProjectIds !== null, fn(TasksBuilder $query) => $query->whereIn('tasks.project_id', JiraProject::query()
+                ->whereIn('id', $jiraProjectIds ?? [])
+                ->whereNotNull('project_id')
+                ->select('project_id')))
             ->whereNotExists(fn(Builder $query) => $query
                 ->selectRaw('1')
                 ->from('jira_tasks')
@@ -32,6 +42,7 @@ class SyncLinkedJiraTasks
             ->join('jira_projects', 'jira_projects.id', '=', 'jira_tasks.jira_project_id')
             ->where('jira_tasks.organization_id', $connection->organization_id)
             ->whereNotNull('jira_projects.project_id')
+            ->when($jiraProjectIds !== null, fn(EloquentBuilder $query) => $query->whereIn('jira_projects.id', $jiraProjectIds ?? []))
             ->whereNull('jira_tasks.completed_at')
             ->where('jira_tasks.is_epic', false)
             ->toBase()

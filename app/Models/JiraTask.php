@@ -51,6 +51,12 @@ class JiraTask extends Model
 
     public const string BACKLOG_GROUP = 'backlog';
 
+    /**
+     * The Project page tab of a row, as SQL. It must stay equal to the rule in the `inListingGroup` scope; the
+     * tab counts group by it, the rows filter by the scope, and a test pages through a tab to check they agree.
+     */
+    public const string GROUP_KEY_SQL = "case when jira_tasks.is_epic then 'epics' when jira_tasks.sprint_state is null then 'backlog' else jira_tasks.sprint_jira_id end";
+
     /** @return BelongsTo<JiraProject, $this> */
     public function jiraProject(): BelongsTo
     {

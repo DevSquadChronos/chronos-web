@@ -24,13 +24,19 @@ import { index as projectsIndex, show } from '@/routes/projects';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectMember } from '@/types/projects';
-import type { JiraTaskRow, ProjectJira, ProjectTask } from '@/types/tasks';
+import type {
+    JiraTaskRow,
+    ProjectJira,
+    ProjectJiraSync,
+    ProjectTask,
+} from '@/types/tasks';
 
 type Props = {
     readonly project: Project;
     readonly members: ProjectMember[];
     readonly chronosTasks: ProjectTask[];
     readonly jira: ProjectJira | null;
+    readonly jiraSync: ProjectJiraSync | null;
     readonly jiraTasks: Paginator<JiraTaskRow>;
     readonly jiraSearch: string | null;
     readonly availableSearch: string | null;
@@ -49,6 +55,7 @@ export default function ProjectShow({
     members,
     chronosTasks,
     jira,
+    jiraSync,
     jiraTasks,
     jiraSearch,
     availableSearch,
@@ -61,7 +68,7 @@ export default function ProjectShow({
         (organization) => organization.id === currentOrganizationId,
     );
     const [search, setSearch] = useDebouncedValue(jiraSearch ?? '', (value) => {
-        if (jira === null || !currentOrganization) {
+        if (jira === null || !jira.isLinked || !currentOrganization) {
             return;
         }
 
@@ -140,14 +147,14 @@ export default function ProjectShow({
 
                         <div className="flex items-center gap-2">
                             {currentOrganization &&
-                                jira !== null &&
+                                jiraSync !== null &&
                                 canSyncJira && (
                                     <JiraSyncButton
                                         organization={{
                                             slug: currentOrganization.slug,
                                         }}
                                         project={{ id: project.id }}
-                                        syncStatus={jira.syncStatus}
+                                        syncStatus={jiraSync.syncStatus}
                                     />
                                 )}
 
@@ -165,7 +172,7 @@ export default function ProjectShow({
                         </div>
                     </CardHeader>
 
-                    {jira !== null && <JiraSyncLine jira={jira} />}
+                    {jiraSync !== null && <JiraSyncLine jiraSync={jiraSync} />}
 
                     <div className="shrink-0 px-4">
                         <Input
@@ -173,6 +180,7 @@ export default function ProjectShow({
                             icon={<Search />}
                             placeholder="Search by title or key (e.g. DTT-231)"
                             aria-label="Search tasks"
+                            maxLength={100}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />

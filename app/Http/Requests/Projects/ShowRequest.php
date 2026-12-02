@@ -15,13 +15,29 @@ class ShowRequest extends FormRequest
             'availableSearch' => ['nullable', 'string'],
             'jiraSprint'      => ['nullable', 'string', 'max:64'],
             'jiraSearch'      => ['nullable', 'string', 'max:100'],
+            'jiraPage'        => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
+    }
+
+    /**
+     * Whether this is a partial reload that asks for the given prop (a full visit asks for every prop).
+     */
+    public function asksForProp(string $prop): bool
+    {
+        $partial = (string) $this->header('X-Inertia-Partial-Data');
+
+        return $partial === '' || in_array($prop, explode(',', $partial), true);
     }
 
     public function jiraSprint(): ?string
     {
         /** @var string|null */
         return $this->validated('jiraSprint');
+    }
+
+    public function jiraPage(): int
+    {
+        return (int) ($this->validated('jiraPage') ?? 1);
     }
 
     public function jiraSearch(): ?string

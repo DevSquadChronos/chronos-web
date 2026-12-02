@@ -28,18 +28,17 @@ export type JiraSprintGroup = {
     id: string;
     name: string;
     state: JiraSprintState;
-    startedAt: string | null;
-    endedAt: string | null;
-    openCount: number;
-    doneCount: number;
-    trackedSeconds: number;
     taskCount: number;
 };
 
-export type ProjectJira = {
-    siteUrl: string;
-    selectedSprintId: string;
+export type ProjectJiraSync = {
     syncStatus: JiraSyncStatus;
     lastSyncedAt: string | null;
+};
+
+export type ProjectJira = {
+    isLinked: boolean;
+    siteUrl: string;
+    selectedSprintId: string;
     sprints: JiraSprintGroup[];
 };

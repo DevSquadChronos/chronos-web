@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { formatJiraSyncedAgo } from '@/lib/jira-sync';
 import { sync } from '@/routes/projects/jira';
-import type { JiraSyncStatus, ProjectJira } from '@/types/tasks';
+import type { JiraSyncStatus, ProjectJiraSync } from '@/types/tasks';
 
 const POLL_INTERVAL_MS = 2000;
 const SYNC_FAILED_MESSAGE =
@@ -28,7 +28,7 @@ export function JiraSyncButton({
 
     const { start, stop } = usePoll(
         POLL_INTERVAL_MS,
-        { only: ['jira'] },
+        { only: ['jiraSync'] },
         { autoStart: false },
     );
 
@@ -91,16 +91,16 @@ export function JiraSyncButton({
 }
 
 type SyncLineProps = {
-    readonly jira: Pick<ProjectJira, 'syncStatus' | 'lastSyncedAt'>;
+    readonly jiraSync: ProjectJiraSync;
 };
 
-export function JiraSyncLine({ jira }: SyncLineProps) {
+export function JiraSyncLine({ jiraSync }: SyncLineProps) {
     let label = 'Jira not synced yet';
 
-    if (jira.syncStatus === 'running') {
+    if (jiraSync.syncStatus === 'running') {
         label = 'Syncing Jira…';
-    } else if (jira.lastSyncedAt !== null) {
-        label = `Jira synced ${formatJiraSyncedAgo(jira.lastSyncedAt)}`;
+    } else if (jiraSync.lastSyncedAt !== null) {
+        label = `Jira synced ${formatJiraSyncedAgo(jiraSync.lastSyncedAt)}`;
     }
 
     return <p className="px-4 text-xs text-muted-foreground">{label}</p>;

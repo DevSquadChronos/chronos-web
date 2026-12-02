@@ -20,8 +20,6 @@ class ProjectTaskResource extends JsonResource
             'id'             => $this->id,
             'title'          => $this->title,
             'description'    => $this->description,
-            'jiraKey'        => $this->jiraKey(),
-            'storyPoints'    => $this->story_points,
             'trackedSeconds' => (int) $this->getAttribute('tracked_seconds'),
             'createdAt'      => $this->created_at?->toFormattedDateString(),
         ];
