@@ -49,4 +49,17 @@ enum SuspiciousActivityPattern: string
             self::GitRemoteChanged   => "A repository's remote was added, changed or removed.",
         };
     }
+
+    /**
+     * What the person did, read after their name: "Robert Grey connected an external device".
+     */
+    public function action(): string
+    {
+        return match ($this) {
+            self::ExternalDevice     => 'connected an external device',
+            self::SuspiciousCommand  => 'used a suspicious command',
+            self::ArtificialActivity => 'had artificial activity detected',
+            self::GitRemoteChanged   => 'changed a git remote',
+        };
+    }
 }
