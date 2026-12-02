@@ -159,6 +159,7 @@ test('the edit time worked total counts only the part of a pto that carries into
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->where('carriedOver.label', 'PTO')
+            ->where('carriedOver.isPto', true)
             ->where('summary.trackedSeconds', 3_600));
 });
 

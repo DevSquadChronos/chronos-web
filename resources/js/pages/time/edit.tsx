@@ -90,7 +90,10 @@ export default function EditTime({
     };
 
     const editFromTimeline = (entryId: number) => {
-        if (timeline.some((band) => band.id === entryId && band.isPto)) {
+        if (
+            timeline.some((band) => band.id === entryId && band.isPto) ||
+            (carriedOver?.id === entryId && carriedOver.isPto)
+        ) {
             return;
         }
 

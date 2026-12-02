@@ -53,6 +53,8 @@ type SummaryItem = {
 };
 
 type CarriedOver = {
+    readonly id?: number;
+    readonly isPto?: boolean;
     readonly endedAt: string;
     readonly label: string;
     readonly previousDate: string;
@@ -133,8 +135,10 @@ export default function TimelineBar({
             ? null
             : secondsIntoDay(carriedOver.endedAt, day.date, timezone);
 
+    const carriedPto = carriedOver?.isPto === true ? carriedOver : null;
+
     const segments = useMemo<Segment[]>(() => {
-        const built = day.bands
+        const built: Segment[] = day.bands
             .filter(
                 (band) =>
                     band.endedAt !== null &&
@@ -163,11 +167,27 @@ export default function TimelineBar({
                 } satisfies Segment;
             });
 
+        if (carriedPto !== null && carriedTo !== null && carriedTo > 0) {
+            const startsAt = new Date(
+                Date.parse(carriedPto.endedAt) - carriedTo * 1000,
+            ).toISOString();
+
+            built.push({
+                id: carriedPto.id ?? -1,
+                label: carriedPto.label,
+                kind: 'pto',
+                from: 0,
+                to: carriedTo,
+                clockRange: `${formatTime(startsAt, timezone, timeFormat)} – ${formatTime(carriedPto.endedAt, timezone, timeFormat)}`,
+                duration: formatDashboardDuration(carriedTo),
+            });
+        }
+
         // PTO is painted first so tracked time sits on top of it, solid.
         return built.sort(
             (a, b) => Number(b.kind === 'pto') - Number(a.kind === 'pto'),
         );
-    }, [day, timeFormat, timezone]);
+    }, [carriedPto, carriedTo, day, timeFormat, timezone]);
 
     const blends = useMemo(
         () =>
@@ -304,32 +324,34 @@ export default function TimelineBar({
                         />
                     ))}
 
-                    {carriedOver !== null && carriedTo !== null && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <button
-                                    type="button"
-                                    aria-label={`${carriedOver.label} · continues from the previous day until ${formatTime(carriedOver.endedAt, timezone, timeFormat)}`}
-                                    className="absolute inset-y-0 origin-left cursor-default rounded-[6px] bg-timeline-worked/35 [background-image:repeating-linear-gradient(135deg,transparent,transparent_5px,var(--color-card)_5px,var(--color-card)_6px)] ring-1 ring-card ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    style={{
-                                        left: `${percent(0)}%`,
-                                        width: `${Math.max(0.4, percent(carriedTo) - percent(0))}%`,
-                                    }}
-                                />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                {carriedOver.label} · continues from the
-                                previous day ·{' '}
-                                <span className="font-mono">
-                                    {formatTime(
-                                        carriedOver.endedAt,
-                                        timezone,
-                                        timeFormat,
-                                    )}
-                                </span>
-                            </TooltipContent>
-                        </Tooltip>
-                    )}
+                    {carriedOver !== null &&
+                        carriedPto === null &&
+                        carriedTo !== null && (
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        type="button"
+                                        aria-label={`${carriedOver.label} · continues from the previous day until ${formatTime(carriedOver.endedAt, timezone, timeFormat)}`}
+                                        className="absolute inset-y-0 origin-left cursor-default rounded-[6px] bg-timeline-worked/35 [background-image:repeating-linear-gradient(135deg,transparent,transparent_5px,var(--color-card)_5px,var(--color-card)_6px)] ring-1 ring-card ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        style={{
+                                            left: `${percent(0)}%`,
+                                            width: `${Math.max(0.4, percent(carriedTo) - percent(0))}%`,
+                                        }}
+                                    />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {carriedOver.label} · continues from the
+                                    previous day ·{' '}
+                                    <span className="font-mono">
+                                        {formatTime(
+                                            carriedOver.endedAt,
+                                            timezone,
+                                            timeFormat,
+                                        )}
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
+                        )}
 
                     {segments.map((segment, index) => {
                         const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · manual time' : ''}`;

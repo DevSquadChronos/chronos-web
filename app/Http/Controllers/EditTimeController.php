@@ -448,7 +448,7 @@ class EditTimeController
     }
 
     /**
-     * @return ?array{id: int, startedAt: string, endedAt: string, label: string, previousDate: string}
+     * @return ?array{id: int, startedAt: string, endedAt: string, label: string, isPto: bool, previousDate: string}
      */
     private function carriedOver(User $member, ?TimeEntry $entry): ?array
     {
@@ -461,6 +461,7 @@ class EditTimeController
             'startedAt'    => $entry->started_at->toIso8601ZuluString('millisecond'),
             'endedAt'      => $entry->ended_at->toIso8601ZuluString('millisecond'),
             'label'        => $entry->project->name ?? __('PTO'),
+            'isPto'        => $entry->isPto(),
             'previousDate' => $entry->started_at->setTimezone($member->resolvedTimezone())->toDateString(),
         ];
     }
