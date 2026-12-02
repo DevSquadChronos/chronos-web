@@ -328,6 +328,19 @@ test("another person's connection to another organization does not hide the assi
         ->assertInertia(fn(Assert $page) => $page->has('mcp.connections', 1));
 });
 
+test('the disconnect message keeps the name the assistant registered as plain text', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $client       = ClientFactory::new()->asPublic()->create(['name' => '<b>Claude</b>']);
+
+    oauthTokenFor($owner, $client, now()->addHour());
+
+    actingAs($owner)
+        ->delete(mcpConnectionRoute($organization, (string) $client->getKey()))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => '<b>Claude</b> disconnected']);
+});
+
 test('disconnecting an assistant ends its access and its refresh token', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -340,7 +353,7 @@ test('disconnecting an assistant ends its access and its refresh token', functio
     actingAs($owner)
         ->delete(mcpConnectionRoute($organization, $connection['clientId']))
         ->assertRedirect()
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'AI assistant disconnected']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => "{$client->name} disconnected"]);
 
     mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertUnauthorized();
 

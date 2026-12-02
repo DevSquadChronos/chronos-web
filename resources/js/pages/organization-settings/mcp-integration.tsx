@@ -7,6 +7,9 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import { useState } from 'react';
+import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
+import McpConnections from '@/components/organization-settings/mcp-connections';
+import type { McpConnection } from '@/components/organization-settings/mcp-connections';
 import McpSetupSteps, {
     McpCopyValue,
 } from '@/components/organization-settings/mcp-setup-steps';
@@ -31,18 +34,11 @@ export type McpToken = {
     readonly expiresAt: string | null;
 };
 
-export type McpConnectionProps = {
-    readonly id: string;
-    readonly name: string;
-    readonly connectedAt: string | null;
-    readonly lastUsedAt: string | null;
-};
-
 export type Mcp = {
     readonly url: string;
     readonly canManage: boolean;
     readonly token: McpToken | null;
-    readonly connections: readonly McpConnectionProps[];
+    readonly connections: readonly McpConnection[];
 };
 
 type PageProps = {
@@ -175,6 +171,9 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+    const [disconnecting, setDisconnecting] = useState<McpConnection | null>(
+        null,
+    );
 
     if (currentOrganization === undefined) {
         return null;
@@ -280,6 +279,11 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         </Card>
 
                         <div className="flex flex-col gap-4">
+                            <McpConnections
+                                connections={mcp.connections}
+                                canManage={mcp.canManage}
+                                onDisconnect={setDisconnecting}
+                            />
                             <PersonalTokenCard
                                 mcp={mcp}
                                 organization={currentOrganization}
@@ -288,6 +292,12 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                     </div>
                 </section>
             </div>
+
+            <DisconnectMcpConnectionDialog
+                connection={disconnecting}
+                onClose={() => setDisconnecting(null)}
+                organization={currentOrganization}
+            />
         </>
     );
 }

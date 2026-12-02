@@ -74,7 +74,7 @@ class McpIntegrationController
 
         $revokeMcpOAuthConnection->handle($user, $connection);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('AI assistant disconnected')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name disconnected', ['name' => $connection->name])]);
 
         return back();
     }

@@ -387,11 +387,8 @@ export default function Integrations({
                 </div>
 
                 <McpConnections
-                    serverUrl={mcp.url}
                     connections={mcp.connections}
                     canManage={mcp.canManage}
-                    formatDate={(date) => formatIntegrationDate(date)}
-                    formatLastUsed={formatLastUsed}
                     onDisconnect={setDisconnectingMcpConnection}
                 />
             </div>
