@@ -38,7 +38,7 @@ test('a member creates an mcp token and sees it once', function (): void {
         ->from(route('integrations.index', ['organization' => $organization->slug]))
         ->post(mcpIntegrationRoute('store', $organization))
         ->assertRedirect(route('integrations.index', ['organization' => $organization->slug]))
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'MCP token created']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Token created']);
 
     $plainToken = session()->get(SessionKey::FLASH_DATA, [])['mcpToken'] ?? null;
     $token      = PersonalAccessToken::findToken((string) $plainToken);
@@ -80,7 +80,7 @@ test('revoking removes only the mcp token for this organization', function (): v
     actingAs($owner)
         ->delete(mcpIntegrationRoute('destroy', $organization))
         ->assertRedirect()
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'MCP token revoked']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Token revoked']);
 
     expect(mcpTokensOf($owner))->toBe(1)
         ->and(PersonalAccessToken::findToken($otherOrganizationToken))->not->toBeNull()

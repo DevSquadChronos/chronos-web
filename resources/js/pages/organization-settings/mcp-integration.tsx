@@ -1,11 +1,28 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { Building2, ChevronRight, Eye } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Building2,
+    ChevronRight,
+    Eye,
+    KeyRound,
+    RefreshCw,
+} from 'lucide-react';
+import { useState } from 'react';
 import McpSetupSteps, {
     McpCopyValue,
 } from '@/components/organization-settings/mcp-setup-steps';
+import McpTokenDialog from '@/components/organization-settings/mcp-token-dialog';
+import NewMcpTokenDialog from '@/components/organization-settings/new-mcp-token-dialog';
+import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-token-dialog';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { aiAssistants } from '@/lib/integrations';
+import { Spinner } from '@/components/ui/spinner';
+import {
+    aiAssistants,
+    formatIntegrationDate,
+    formatLastUsed,
+} from '@/lib/integrations';
 import { index as integrationsIndex } from '@/routes/integrations';
+import { store as storeMcpToken } from '@/routes/integrations/mcp';
 import type { Organization } from '@/types';
 
 export type McpToken = {
@@ -32,6 +49,125 @@ type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
 };
+
+function tokenMeta(token: McpToken): string {
+    const created =
+        token.createdAt === null
+            ? null
+            : `Created on ${formatIntegrationDate(token.createdAt)}`;
+    const lastUsed =
+        token.lastUsedAt === null
+            ? 'never used'
+            : `last used ${formatLastUsed(token.lastUsedAt)}`;
+    const expires =
+        token.expiresAt === null
+            ? null
+            : `expires on ${formatIntegrationDate(token.expiresAt)}`;
+
+    return [created, lastUsed, expires]
+        .filter((part) => part !== null)
+        .join(' · ');
+}
+
+function PersonalTokenCard({
+    mcp,
+    organization,
+}: {
+    readonly mcp: Mcp;
+    readonly organization: Organization;
+}) {
+    const { flash } = usePage();
+    const [dismissedToken, setDismissedToken] = useState<string | null>(null);
+    const [newTokenOpen, setNewTokenOpen] = useState(false);
+    const [revokeOpen, setRevokeOpen] = useState(false);
+    const [creating, setCreating] = useState(false);
+    const flashedToken =
+        typeof flash.mcpToken === 'string' ? flash.mcpToken : null;
+    const shownToken = flashedToken === dismissedToken ? null : flashedToken;
+
+    const createToken = () =>
+        router.visit(storeMcpToken({ organization: organization.slug }), {
+            preserveScroll: true,
+            onStart: () => setCreating(true),
+            onFinish: () => setCreating(false),
+            onSuccess: () => setNewTokenOpen(false),
+        });
+
+    return (
+        <Card>
+            <CardContent className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                    <h4 className="font-semibold">Personal token</h4>
+                    <p className="text-sm text-pretty text-muted-foreground">
+                        For tools that can’t sign in. Only for you, only for{' '}
+                        {organization.name}, for 30 days.
+                    </p>
+                </div>
+
+                {mcp.token === null ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm text-muted-foreground">
+                            No token.
+                        </p>
+                        {mcp.canManage && (
+                            <Button
+                                size="sm"
+                                disabled={creating}
+                                onClick={createToken}
+                            >
+                                {creating ? <Spinner /> : <KeyRound />}
+                                Create token
+                            </Button>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <p className="text-xs text-muted-foreground">
+                            {tokenMeta(mcp.token)}
+                        </p>
+                        {mcp.canManage && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    size="sm"
+                                    variant="outline-neutral"
+                                    disabled={creating}
+                                    onClick={() => setNewTokenOpen(true)}
+                                >
+                                    <RefreshCw />
+                                    New token
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={creating}
+                                    onClick={() => setRevokeOpen(true)}
+                                >
+                                    Revoke
+                                </Button>
+                            </div>
+                        )}
+                    </>
+                )}
+            </CardContent>
+
+            <McpTokenDialog
+                token={shownToken}
+                onClose={() => setDismissedToken(shownToken)}
+            />
+            <NewMcpTokenDialog
+                open={newTokenOpen}
+                onOpenChange={setNewTokenOpen}
+                processing={creating}
+                onConfirm={createToken}
+            />
+            <RevokeMcpTokenDialog
+                open={revokeOpen}
+                onOpenChange={setRevokeOpen}
+                organization={organization}
+            />
+        </Card>
+    );
+}
 
 export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
     const { organizations, currentOrganizationId, auth } =
@@ -142,6 +278,13 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                                 />
                             </CardContent>
                         </Card>
+
+                        <div className="flex flex-col gap-4">
+                            <PersonalTokenCard
+                                mcp={mcp}
+                                organization={currentOrganization}
+                            />
+                        </div>
                     </div>
                 </section>
             </div>

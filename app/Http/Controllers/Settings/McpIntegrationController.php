@@ -42,7 +42,7 @@ class McpIntegrationController
         $user = $request->user();
 
         Inertia::flash('mcpToken', $createMcpToken->handle($user, $organization)->plainTextToken);
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('MCP token created')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Token created')]);
 
         return back();
     }
@@ -57,7 +57,7 @@ class McpIntegrationController
 
         $revokeMcpToken->handle($user, $organization);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('MCP token revoked')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Token revoked')]);
 
         return back();
     }

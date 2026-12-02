@@ -17,7 +17,11 @@ import RegenerateExternalApiKeyDialog from '@/components/organization-settings/r
 import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-token-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { integrations } from '@/lib/integrations';
+import {
+    formatIntegrationDate,
+    formatLastUsed,
+    integrations,
+} from '@/lib/integrations';
 import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
@@ -72,33 +76,8 @@ type PageProps = {
     };
 };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
-function formatLastUsed(lastUsedAt: string | null): string {
-    if (lastUsedAt === null) {
-        return 'never';
-    }
-
-    const minutes = Math.round(
-        (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
-    );
-    const relative = new Intl.RelativeTimeFormat(undefined, {
-        numeric: 'auto',
-    });
-
-    if (Math.abs(minutes) < 60) {
-        return relative.format(minutes, 'minute');
-    }
-
-    if (Math.abs(minutes) < 60 * 24) {
-        return relative.format(Math.round(minutes / 60), 'hour');
-    }
-
-    return relative.format(Math.round(minutes / (60 * 24)), 'day');
-}
-
 function externalApiMeta(externalApi: OrganizationApiKey): string {
-    const connectedOn = dateFormat.format(new Date(externalApi.connectedAt));
+    const connectedOn = formatIntegrationDate(externalApi.connectedAt);
     const connectedBy = externalApi.connectedBy ?? 'a former member';
 
     return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
@@ -108,12 +87,12 @@ function mcpTokenMeta(token: McpToken): string {
     const createdOn =
         token.createdAt === null
             ? 'unknown date'
-            : dateFormat.format(new Date(token.createdAt));
+            : formatIntegrationDate(token.createdAt);
 
     const expires =
         token.expiresAt === null
             ? ''
-            : ` · Expires on ${dateFormat.format(new Date(token.expiresAt))}`;
+            : ` · Expires on ${formatIntegrationDate(token.expiresAt)}`;
 
     return `Token created on ${createdOn} · Last used ${formatLastUsed(token.lastUsedAt)}${expires}`;
 }
@@ -123,7 +102,7 @@ function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
     const connectedOn =
         timeDoctor.connectedAt === null
             ? ''
-            : ` on ${dateFormat.format(new Date(timeDoctor.connectedAt))}`;
+            : ` on ${formatIntegrationDate(timeDoctor.connectedAt)}`;
 
     return `Connected to ${timeDoctor.companyName} by ${connectedBy}${connectedOn}`;
 }
@@ -411,7 +390,7 @@ export default function Integrations({
                     serverUrl={mcp.url}
                     connections={mcp.connections}
                     canManage={mcp.canManage}
-                    formatDate={(date) => dateFormat.format(new Date(date))}
+                    formatDate={(date) => formatIntegrationDate(date)}
                     formatLastUsed={formatLastUsed}
                     onDisconnect={setDisconnectingMcpConnection}
                 />
@@ -450,7 +429,6 @@ export default function Integrations({
 
             <McpTokenDialog
                 token={mcpToken}
-                serverUrl={mcp.url}
                 onClose={() => setDismissedMcpToken(mcpToken)}
             />
 
