@@ -9,6 +9,7 @@
 @import './components/badge.css';
 @import './components/slider.css';
 @import './components/sonner.css';
+@import './components/docs.css';
 
 @custom-variant dark (&:is(.dark *));
 
