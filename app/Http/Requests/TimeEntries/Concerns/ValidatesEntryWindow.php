@@ -5,11 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Requests\TimeEntries\Concerns;
 
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Rules\Iso8601Instant;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
 
 trait ValidatesEntryWindow
@@ -121,7 +121,7 @@ trait ValidatesEntryWindow
         $belongsToMember = Project::query()
             ->whereKey($projectId)
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $this->subjectMember()->id)->select('project_id'))
+            ->whereIn('id', ProjectUser::query()->where('user_id', $this->subjectMember()->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->exists();
 

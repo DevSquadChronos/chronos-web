@@ -21,6 +21,7 @@ use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -263,7 +264,7 @@ class EditTimeController
         $projects = Project::query()
             ->select(['id', 'name'])
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $member->id)->select('project_id'))
+            ->whereIn('id', ProjectUser::query()->where('user_id', $member->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->with(['tasks' => fn($query) => $query->offered()->select(['id', 'project_id', 'title', 'jira_issue_key', 'is_from_jira'])->orderBy('title')])
             ->orderBy('name')
