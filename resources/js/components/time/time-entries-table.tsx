@@ -160,7 +160,8 @@ function instantFor(
 
 /**
  * Closed intervals the new times would overwrite. A running interval is left
- * out on purpose: the server refuses to overwrite it and explains why.
+ * out on purpose: the server refuses to overwrite it and explains why. PTO is
+ * never overwritten: tracked time sits alongside it, so it is not a conflict.
  */
 function overlappedBands(
     timeline: readonly TimelineBand[],
@@ -178,6 +179,7 @@ function overlappedBands(
     return timeline.filter(
         (band) =>
             band.id !== ignoringId &&
+            !band.isPto &&
             Date.parse(band.startedAt) < end &&
             (band.endedAt === null || Date.parse(band.endedAt) > start),
     );
@@ -193,7 +195,9 @@ function freeAround(
     date: string,
     timezone: string,
 ): { earliest?: string; latest?: string } {
-    const others = timeline.filter((band) => band.id !== entry.id);
+    const others = timeline.filter(
+        (band) => band.id !== entry.id && !band.isPto,
+    );
 
     const previousEnd = others.reduce<string | null>(
         (latest, band) =>
@@ -404,6 +408,10 @@ export default function TimeEntriesTable({
 
     const startEditing = useCallback(
         (entry: EntryRow) => {
+            if (entry.source === 'pto') {
+                return;
+            }
+
             setFillingGap(null);
             setEditingId(entry.id);
             setAddDraft(freshAddDraft());

@@ -7,7 +7,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('the page lists the seven tabs in order', function (): void {
+test('the page lists the eight tabs in order', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     actingAs($owner)
@@ -20,6 +20,7 @@ test('the page lists the seven tabs in order', function (): void {
                 ['value' => 'activity-baseline', 'label' => 'Activity baseline'],
                 ['value' => 'apps-meetings', 'label' => 'Apps & meetings'],
                 ['value' => 'manual-time', 'label' => 'Manual time'],
+                ['value' => 'paid-time-off', 'label' => 'Paid time off'],
                 ['value' => 'estimates', 'label' => 'Estimates'],
                 ['value' => 'suspicious-activity', 'label' => 'Suspicious activity'],
             ]));

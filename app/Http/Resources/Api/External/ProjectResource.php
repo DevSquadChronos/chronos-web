@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Resources\Api\External;
 
+use App\Models\JiraProject;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,8 +20,11 @@ class ProjectResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'   => $this->id,
-            'name' => $this->name,
+            'id'        => $this->id,
+            'name'      => $this->name,
+            'slug'      => null,
+            'archived'  => $this->isArchived(),
+            'jira_keys' => $this->jiraProjects->map(fn(JiraProject $jiraProject) => $jiraProject->key)->sort()->values()->all(),
         ];
     }
 }

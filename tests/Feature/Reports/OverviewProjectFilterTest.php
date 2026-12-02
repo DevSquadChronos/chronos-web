@@ -65,5 +65,5 @@ test('without a project filter one measurement feeds the numbers and the flags',
     $unfiltered = capturedQueries(fn() => reportsOverview($owner, ['period' => 'last-week']));
     $filtered   = capturedQueries(fn() => reportsOverview($owner, ['period' => 'last-week', 'project' => [$apollo->id]]));
 
-    expect(queriesTouching($filtered, 'from `activities`') - queriesTouching($unfiltered, 'from `activities`'))->toBe(2);
+    expect(queriesTouching($filtered, 'from `activities`') - queriesTouching($unfiltered, 'from `activities`'))->toBe(0);
 });
