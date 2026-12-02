@@ -10,6 +10,7 @@ import {
     LayoutGrid,
     Lock,
     MonitorPlay,
+    Plane,
     Settings,
     ShieldAlert,
     Users,
@@ -45,6 +46,8 @@ import { index as screencastsIndex } from '@/routes/screencasts';
 import { index as securityIndex } from '@/routes/security';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
+import { index as timeOffIndex } from '@/routes/timeOff';
+import { index as timeOffApprovalsIndex } from '@/routes/timeOff/approvals';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -62,6 +65,8 @@ type PageProps = {
             manageIntegrations: boolean;
             viewReports: boolean;
             viewSecurityEvents: boolean;
+            requestTimeOff: boolean;
+            approveTimeOff: boolean;
         };
     };
 };
@@ -99,6 +104,19 @@ function buildNavItems(
     ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
 
     const gatedItems: readonly (readonly [boolean, NavItem])[] = [
+        [
+            permissions.requestTimeOff || permissions.approveTimeOff,
+            {
+                ...item(
+                    'Time off',
+                    permissions.requestTimeOff
+                        ? timeOffIndex
+                        : timeOffApprovalsIndex,
+                    Plane,
+                ),
+                activeUrl: timeOffIndex({ organization: slug }).url,
+            },
+        ],
         [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
         [
             permissions.viewSecurityEvents,

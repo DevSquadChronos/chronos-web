@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
                     manageProjects: boolean;
                     manageAlerts: boolean;
                     manageTeamTime: boolean;
+                    approveTimeOff: boolean;
                     viewTeamScreencasts: boolean;
                     viewAdminDashboard: boolean;
                     viewTeamDashboard: boolean;
@@ -29,7 +30,9 @@ declare module '@inertiajs/core' {
                     deleteOrganization: boolean;
                     viewCompanyInsights: boolean;
                     updateMonitoring: boolean;
+                    manageFeatures: boolean;
                     viewReports: boolean;
+                    requestTimeOff: boolean;
                 };
             };
             impersonating: boolean;

@@ -30,6 +30,7 @@ class StoreUsbDeviceEventController
                 $event->client_event_id,
                 $event->occurred_at,
                 subject: $event->volume_name ?? $event->model ?? $event->vendor ?? $event->device_identifier,
+                computerName: $request->computerName(),
             );
         }
 

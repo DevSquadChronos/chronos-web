@@ -117,6 +117,21 @@ export function screencastsPeriodQuery(
           };
 }
 
+/**
+ * The Reports period query for a dashboard window. Reports and the dashboard use different period
+ * enums, so the exact window is forwarded as a date range (both cap it at 45 days) to land on the
+ * same dates the signal was measured over.
+ */
+export function reportsPeriodQuery(
+    window: Readonly<DashboardWindow>,
+): Record<string, string> {
+    return {
+        period: 'range',
+        start: window.startDate,
+        end: window.endDate,
+    };
+}
+
 export const SEGMENTED_LIST_CLASSES =
     'h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card';
 

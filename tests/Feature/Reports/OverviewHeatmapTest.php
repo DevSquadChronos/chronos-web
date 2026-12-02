@@ -25,13 +25,13 @@ test('each person-day gets the state of its tracked hours', function (): void {
     $people   = reportsOverviewPeople($overview);
 
     expect($people['Hana Dev']['days'])->toBe([
-        ['seconds' => 0, 'state' => 'missing'],
-        ['seconds' => 14400, 'state' => 'short'],
-        ['seconds' => 21600, 'state' => 'expected'],
-        ['seconds' => 28800, 'state' => 'expected'],
-        ['seconds' => 32400, 'state' => 'over'],
-        ['seconds' => 0, 'state' => 'weekend-off'],
-        ['seconds' => 10800, 'state' => 'short'],
+        ['seconds' => 0, 'ptoSeconds' => 0, 'state' => 'missing'],
+        ['seconds' => 14400, 'ptoSeconds' => 0, 'state' => 'short'],
+        ['seconds' => 21600, 'ptoSeconds' => 0, 'state' => 'expected'],
+        ['seconds' => 28800, 'ptoSeconds' => 0, 'state' => 'expected'],
+        ['seconds' => 32400, 'ptoSeconds' => 0, 'state' => 'over'],
+        ['seconds' => 0, 'ptoSeconds' => 0, 'state' => 'weekend-off'],
+        ['seconds' => 10800, 'ptoSeconds' => 0, 'state' => 'short'],
     ])->and(count($people['Olivia Owner']['days']))->toBe(7);
 });
 
@@ -61,7 +61,7 @@ test('cells under a project filter only count that project', function (): void {
 
     $row = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week', 'project' => [$project->id]]))['Hana Dev'];
 
-    expect($row['days'][1])->toBe(['seconds' => 7200, 'state' => 'short']);
+    expect($row['days'][1])->toBe(['seconds' => 7200, 'ptoSeconds' => 0, 'state' => 'short']);
 });
 
 test('today under 6h is in progress instead of short or missing', function (int $seconds, string $state): void {
@@ -75,7 +75,7 @@ test('today under 6h is in progress instead of short or missing', function (int 
 
     $days = reportsOverviewPeople(reportsOverview($owner, ['period' => 'this-week']))['Hana Dev']['days'];
 
-    expect(array_last($days))->toBe(['seconds' => $seconds, 'state' => $state]);
+    expect(array_last($days))->toBe(['seconds' => $seconds, 'ptoSeconds' => 0, 'state' => $state]);
 })->with([
     'nothing yet'        => [0, 'in-progress'],
     'part of the day'    => [10800, 'in-progress'],

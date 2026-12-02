@@ -32,7 +32,7 @@ test('PTO time and tracked time add up, and the status follows the tracking', fu
         ->and($row['startedAt'])->toBe('2026-11-04T09:00:00.000Z');
 });
 
-test('started shows the real first start even before the timeline window, and bands are clipped to it', function (): void {
+test('bands cover the whole day, with no early-morning or evening cut-off', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -44,23 +44,23 @@ test('started shows the real first start even before the timeline window, and ba
     expect($row['startedAt'])->toBe('2026-11-04T06:00:00.000Z')
         ->and($row['workedSeconds'])->toBe(9000)
         ->and($row['bands'])->toHaveCount(1)
-        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T07:00:00.000Z')
+        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T06:00:00.000Z')
         ->and($row['bands'][0]['endedAt'])->toBe('2026-11-04T08:30:00.000Z');
 });
 
-test('a band never runs past the end of the window', function (): void {
-    $this->travelTo(CarbonImmutable::parse('2026-11-04T22:00:00Z'));
+test('a band never runs past the end of the day', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-04T23:00:00Z'));
 
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
 
-    editTimeEntryFor($org, $member, editTimeProjectFor($org, $member), '2026-11-04T19:00:00Z', '2026-11-04T21:00:00Z');
+    editTimeEntryFor($org, $member, editTimeProjectFor($org, $member), '2026-11-04T22:00:00Z', null);
 
     $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
 
-    expect($row['bands'][0]['endedAt'])->toBe('2026-11-04T20:00:00.000Z')
-        ->and($row['workedSeconds'])->toBe(7200);
+    expect($row['bands'][0]['startedAt'])->toBe('2026-11-04T22:00:00.000Z')
+        ->and($row['bands'][0]['endedAt'])->toBe('2026-11-04T23:00:00.000Z');
 });
 
 test('time carried over from the previous day shows as a band but is not counted', function (): void {
@@ -75,7 +75,7 @@ test('time carried over from the previous day shows as a band but is not counted
     expect($row['workedSeconds'])->toBe(0)
         ->and($row['startedAt'])->toBeNull()
         ->and($row['bands'])->toHaveCount(1)
-        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T07:00:00.000Z')
+        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T00:00:00.000Z')
         ->and($row['bands'][0]['endedAt'])->toBe('2026-11-04T09:00:00.000Z');
 });
 

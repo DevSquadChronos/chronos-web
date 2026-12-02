@@ -11,6 +11,7 @@ const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
     'manage projects': 'Projects & Time',
     'manage alerts': 'Projects & Time',
     'manage team time': 'Projects & Time',
+    'approve time off': 'Projects & Time',
     'view team screencasts': 'Projects & Time',
     'view security events': 'Projects & Time',
     'view admin dashboard': 'Dashboards',

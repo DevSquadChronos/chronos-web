@@ -87,8 +87,16 @@ class StoreRequest extends FormRequest
             return;
         }
 
-        if (!$this->roleExists($role)) {
+        $defaultRole = Role::query()->with('rolePermissions')->where('slug', $role)->first();
+
+        if (!$defaultRole instanceof Role) {
             $validator->errors()->add('default_role', 'The selected role is invalid.');
+
+            return;
+        }
+
+        if (!$this->user()->canAssignRole($this->organization(), $defaultRole)) {
+            $validator->errors()->add('default_role', 'You cannot let members join with permissions you do not have.');
         }
     }
 
@@ -106,11 +114,6 @@ class StoreRequest extends FormRequest
                 "{$domain} is a public email domain. Allowing it would let anyone with such an address join this organization.",
             );
         }
-    }
-
-    private function roleExists(string $role): bool
-    {
-        return Role::query()->where('slug', $role)->exists();
     }
 
     private function isPublicDomain(string $domain): bool

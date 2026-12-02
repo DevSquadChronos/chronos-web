@@ -16,8 +16,9 @@ use Illuminate\Support\Collection;
 
 /**
  * Manual time per person: entries added by hand at their current length, plus the time edits added to other
- * entries. Shortening or deleting never lowers it, and entries that no longer exist do not count. Only people with
- * manual time in the period are listed.
+ * entries. Shortening or deleting never lowers it, and entries that no longer exist do not count. Paid time off,
+ * whether approved or sent by the integration API, is neither manual nor tracked time: it has its own report tab.
+ * Only people with manual time in the period are listed.
  */
 class BuildManualTimeSummary
 {
@@ -52,6 +53,7 @@ class BuildManualTimeSummary
     {
         return TimeEntry::query()
             ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->timeProjectIds())
+            ->withoutPto()
             ->toBase()
             ->select('user_id')
             ->selectRaw('SUM(tracked_seconds) as tracked_seconds')
@@ -66,6 +68,7 @@ class BuildManualTimeSummary
     {
         $entries = TimeEntry::withTrashed()
             ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->timeProjectIds())
+            ->withoutPto()
             ->select('id');
 
         $adjustments = TimeEntryAdjustment::query()

@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PtoRequest;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -83,10 +84,11 @@ class HandleInertiaRequests extends Middleware
 
         return $this->organizations($user)
             ->map(fn(Organization $organization) => [
-                'id'   => $organization->id,
-                'name' => $organization->name,
-                'slug' => $organization->slug,
-                'role' => $user->organizationRoleName($organization, $organization->pivot->role_id),
+                'id'       => $organization->id,
+                'name'     => $organization->name,
+                'slug'     => $organization->slug,
+                'timezone' => $organization->resolvedTimezone(),
+                'role'     => $user->organizationRoleName($organization, $organization->pivot->role_id),
             ])
             ->values()
             ->all();
@@ -128,12 +130,18 @@ class HandleInertiaRequests extends Middleware
                         : $user->hasOrganizationPermission($currentOrganization, $permission),
                 ])
                 ->all(),
+            'approveTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('viewApprovals', [PtoRequest::class, $currentOrganization]),
             'updateMonitoring' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('updateMonitoring', $currentOrganization),
             'manageIntegrations' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('manageIntegrations', $currentOrganization),
+            'manageFeatures' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('manageFeatures', $currentOrganization),
             'deleteOrganization' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('delete', $currentOrganization),
@@ -143,6 +151,9 @@ class HandleInertiaRequests extends Middleware
             'viewReports' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('viewReports', $currentOrganization),
+            'requestTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('create', [PtoRequest::class, $currentOrganization]),
         ];
     }
 }

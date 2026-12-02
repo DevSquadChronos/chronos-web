@@ -21,7 +21,11 @@ use Illuminate\Support\Facades\DB;
  * cache lock keeps two parallel triggers from each opening an event, and the row lock on the matched event keeps a
  * merge from overwriting another one even if the cache lock expires. A merged trigger only ever raises the event's
  * severity, taking over its command rule when it does. It keeps the review status, except that a more severe trigger
- * reopens a reviewed or dismissed event so it counts as open again and the admins are alerted.
+ * reopens a reviewed or dismissed event so it counts as open again; `wasChanged('status')` tells a reopened event.
+ *
+ * Returns the event the trigger landed in, whether it was newly opened or an existing one it merged into, so callers
+ * can act on every trigger; `wasRecentlyCreated` tells a new event from a merge. A replayed trigger records nothing
+ * and returns null.
  */
 class RecordSuspiciousActivityOccurrence
 {
@@ -30,13 +34,13 @@ class RecordSuspiciousActivityOccurrence
     private const int LOCK_WAIT_SECONDS = 5;
 
     /** @param array<string, string|null>|null $details */
-    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null, ?string $subject = null): ?SuspiciousActivityEvent
+    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null, ?string $subject = null, ?string $computerName = null): ?SuspiciousActivityEvent
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         return Cache::lock("suspicious-activity:{$organization->id}:{$userId}:{$pattern->value}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details, $subject): ?SuspiciousActivityEvent {
+            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details, $subject, $computerName): ?SuspiciousActivityEvent {
                 $replayed = SuspiciousActivityOccurrence::query()
                     ->where('user_id', $userId)
                     ->where('pattern', $pattern)
@@ -55,11 +59,12 @@ class RecordSuspiciousActivityOccurrence
                     'suspicious_activity_event_id' => $event->id,
                     'pattern'                      => $pattern,
                     'client_event_id'              => $clientEventId,
+                    'computer_name'                => $computerName,
                     'occurred_at'                  => $occurredAt,
                     'details'                      => $details,
                 ]);
 
-                return $event->wasRecentlyCreated || $event->wasChanged('status') ? $event : null;
+                return $event;
             }));
     }
 
@@ -93,7 +98,7 @@ class RecordSuspiciousActivityOccurrence
 
         $raisesSeverity = $severity->value > $event->severity->value;
 
-        $reopens        = $raisesSeverity && $event->status !== SecurityEventStatus::Open;
+        $reopens = $raisesSeverity && $event->status !== SecurityEventStatus::Open;
 
         $event->forceFill([
             'occurrences'       => $event->occurrences + 1,

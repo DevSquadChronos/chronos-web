@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import ExpandButton from '@/components/expand-button';
@@ -18,6 +19,17 @@ import type {
 } from '@/types/reports';
 
 export type HoursByProjectGrouping = 'project' | 'person';
+
+export type HeadSort = {
+    readonly direction: 'asc' | 'desc' | null;
+    readonly onToggle: () => void;
+};
+
+export type HeadLabel = {
+    readonly label: string;
+    readonly end?: boolean;
+    readonly sort?: HeadSort;
+};
 
 const FRAME_CLASSES =
     'overflow-hidden rounded-2xl border border-border bg-card';
@@ -137,13 +149,51 @@ function PersonLabel({
     );
 }
 
+function SortButton({
+    label,
+    sort,
+}: {
+    readonly label: string;
+    readonly sort: HeadSort;
+}) {
+    const SortIcon =
+        sort.direction === null
+            ? ChevronsUpDown
+            : sort.direction === 'asc'
+              ? ArrowUp
+              : ArrowDown;
+
+    return (
+        <button
+            type="button"
+            onClick={sort.onToggle}
+            className={cn(
+                '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none',
+                sort.direction === null
+                    ? 'text-[#e7e3f0] dark:text-[#f2f0f7]'
+                    : 'text-white dark:text-[#f2f0f7]',
+            )}
+        >
+            {label}
+            <SortIcon
+                aria-hidden="true"
+                className={cn(
+                    'size-3',
+                    sort.direction === null &&
+                        'text-[#9ea4ba] dark:text-thistle',
+                )}
+            />
+        </button>
+    );
+}
+
 export function HeadRow({
     columns,
     labels,
     hasToggle = true,
 }: {
     readonly columns: string;
-    readonly labels: readonly { label: string; end?: boolean }[];
+    readonly labels: readonly HeadLabel[];
     readonly hasToggle?: boolean;
 }) {
     return (
@@ -157,28 +207,37 @@ export function HeadRow({
             )}
         >
             {hasToggle ? <div role="presentation" /> : null}
-            {labels.map(({ label, end }) => (
+            {labels.map(({ label, end, sort }) => (
                 <div
                     key={label}
                     role="columnheader"
+                    aria-sort={
+                        sort?.direction === 'asc'
+                            ? 'ascending'
+                            : sort?.direction === 'desc'
+                              ? 'descending'
+                              : undefined
+                    }
                     className={cn(HEAD_CELL_CLASSES, end && 'justify-end')}
                 >
-                    {label}
+                    {sort === undefined ? (
+                        label
+                    ) : (
+                        <SortButton label={label} sort={sort} />
+                    )}
                 </div>
             ))}
         </div>
     );
 }
 
-function NestedTable({
+export function NestedTable({
     caption,
-    firstColumn,
-    shareColumn,
+    labels,
     children,
 }: {
     readonly caption: string;
-    readonly firstColumn: string;
-    readonly shareColumn: string;
+    readonly labels: readonly { label: string; end?: boolean }[];
     readonly children: ReactNode;
 }) {
     return (
@@ -191,11 +250,7 @@ function NestedTable({
                 <HeadRow
                     columns={NESTED_COLUMNS}
                     hasToggle={false}
-                    labels={[
-                        { label: firstColumn },
-                        { label: 'Tracked', end: true },
-                        { label: shareColumn },
-                    ]}
+                    labels={labels}
                 />
             </div>
             <div role="rowgroup">{children}</div>
@@ -203,7 +258,7 @@ function NestedTable({
     );
 }
 
-function DetailRow({
+export function DetailRow({
     panelId,
     children,
 }: {
@@ -225,7 +280,7 @@ function DetailRow({
     );
 }
 
-function NestedRow({ children }: { readonly children: ReactNode }) {
+export function NestedRow({ children }: { readonly children: ReactNode }) {
     return (
         <div
             role="row"
@@ -342,8 +397,11 @@ function ProjectGroupRows({
                 <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`People on ${project.name}`}
-                        firstColumn="Person"
-                        shareColumn="Share of project"
+                        labels={[
+                            { label: 'Person' },
+                            { label: 'Tracked', end: true },
+                            { label: 'Share of project' },
+                        ]}
                     >
                         {project.people.map((person) => (
                             <ProjectPersonRow
@@ -413,8 +471,11 @@ function PersonGroupRows({
                 <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`Projects of ${person.name}`}
-                        firstColumn="Project"
-                        shareColumn="Share of person"
+                        labels={[
+                            { label: 'Project' },
+                            { label: 'Tracked', end: true },
+                            { label: 'Share of person' },
+                        ]}
                     >
                         {person.projects.map((project) => (
                             <PersonProjectRow

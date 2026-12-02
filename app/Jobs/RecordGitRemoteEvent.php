@@ -34,6 +34,7 @@ class RecordGitRemoteEvent implements ShouldQueue
         public readonly int $userId,
         public readonly string $clientEventId,
         public readonly array $attributes,
+        public readonly ?string $computerName = null,
     ) {
         $this->onQueue(QueuePriority::Tracking->value);
     }
@@ -51,6 +52,6 @@ class RecordGitRemoteEvent implements ShouldQueue
             $this->attributes,
         );
 
-        $recordSuspiciousActivityOccurrence->handle($this->userId, SuspiciousActivityPattern::GitRemoteChanged, $this->clientEventId, $this->attributes['occurred_at'], subject: $this->attributes['remote_name']);
+        $recordSuspiciousActivityOccurrence->handle($this->userId, SuspiciousActivityPattern::GitRemoteChanged, $this->clientEventId, $this->attributes['occurred_at'], subject: $this->attributes['remote_name'], computerName: $this->computerName);
     }
 }

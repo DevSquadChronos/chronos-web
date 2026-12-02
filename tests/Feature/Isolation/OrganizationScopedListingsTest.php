@@ -248,8 +248,8 @@ test('the projects list ignores product managers and tasks of another organizati
 });
 
 test('the security page only lists and counts the current organization events', function (): void {
-    $owner = User::factory()->withOrganization()->create();
-    $ownOrganization     = $owner->currentOrganization;
+    $owner           = User::factory()->withOrganization()->create();
+    $ownOrganization = $owner->currentOrganization;
 
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
@@ -267,8 +267,8 @@ test('the security page only lists and counts the current organization events', 
 });
 
 test('the security export never includes another organization events', function (): void {
-    $owner = User::factory()->withOrganization()->create();
-    $ownOrganization     = $owner->currentOrganization;
+    $owner           = User::factory()->withOrganization()->create();
+    $ownOrganization = $owner->currentOrganization;
 
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 

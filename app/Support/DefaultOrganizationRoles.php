@@ -44,6 +44,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageAlerts,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ApproveTimeOff,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewAdminDashboard,
                     OrganizationPermission::ViewSecurityEvents,
@@ -54,6 +55,7 @@ class DefaultOrganizationRoles
                 'permissions' => [
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ApproveTimeOff,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewTeamDashboard,
                     OrganizationPermission::ViewUserDashboard,

@@ -304,3 +304,18 @@ test('a less severe trigger merged into a dismissed event leaves it dismissed', 
         expect(SuspiciousActivityEvent::query()->sole()->status)->toBe(SecurityEventStatus::Dismissed);
     });
 });
+
+test('the computer name is kept with the trigger, and a replay does not change it', function (): void {
+    $organization  = Organization::factory()->create();
+    $member        = activeMemberOf($organization);
+    $clientEventId = Str::uuid()->toString();
+
+    $organization->run(function () use ($member, $clientEventId): void {
+        $record = app(RecordSuspiciousActivityOccurrence::class);
+
+        $record->handle($member->id, SuspiciousActivityPattern::SuspiciousCommand, $clientEventId, CarbonImmutable::parse('2026-11-10 10:00:00'), computerName: 'FIRST-MBP');
+        $record->handle($member->id, SuspiciousActivityPattern::SuspiciousCommand, $clientEventId, CarbonImmutable::parse('2026-11-10 10:00:00'), computerName: 'SECOND-MBP');
+
+        expect(SuspiciousActivityOccurrence::query()->sole()->computer_name)->toBe('FIRST-MBP');
+    });
+});

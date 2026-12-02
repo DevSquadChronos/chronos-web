@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
@@ -45,6 +46,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property SecurityEventStatus $status
  * @property int|null $status_changed_by
  * @property CarbonImmutable|null $status_changed_at
+ * @property CarbonImmutable|null $critical_notified_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -162,6 +164,16 @@ class SuspiciousActivityEvent extends Model
     }
 
     /**
+     * The earliest reported trigger, whose details describe the event.
+     *
+     * @return HasOne<SuspiciousActivityOccurrence, $this>
+     */
+    public function firstTrigger(): HasOne
+    {
+        return $this->hasOne(SuspiciousActivityOccurrence::class)->oldestOfMany('occurred_at');
+    }
+
+    /**
      * @param Builder<SuspiciousActivityEvent> $query
      * @param array<int, int> $userIds
      */
@@ -177,14 +189,15 @@ class SuspiciousActivityEvent extends Model
     protected function casts(): array
     {
         return [
-            'pattern'           => SuspiciousActivityPattern::class,
-            'severity'          => SecurityEventSeverity::class,
-            'command_rule'      => SuspiciousCommandRule::class,
-            'status'            => SecurityEventStatus::class,
-            'status_changed_at' => 'immutable_datetime',
-            'started_at'        => 'immutable_datetime',
-            'last_occurred_at'  => 'immutable_datetime',
-            'occurrences'       => 'integer',
+            'pattern'              => SuspiciousActivityPattern::class,
+            'severity'             => SecurityEventSeverity::class,
+            'command_rule'         => SuspiciousCommandRule::class,
+            'status'               => SecurityEventStatus::class,
+            'status_changed_at'    => 'immutable_datetime',
+            'started_at'           => 'immutable_datetime',
+            'last_occurred_at'     => 'immutable_datetime',
+            'occurrences'          => 'integer',
+            'critical_notified_at' => 'immutable_datetime',
         ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Jobs;
 
 use App\Actions\SuspiciousActivity\AlertAdminsOfSuspiciousCommand;
+use App\Actions\SuspiciousActivity\EmailAdminsOfCriticalSuspiciousCommand;
 use App\Actions\SuspiciousActivity\RecordSuspiciousActivityOccurrence;
 use App\Enums\QueuePriority;
 use App\Enums\SuspiciousActivityPattern;
@@ -40,6 +41,7 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
         public readonly CarbonImmutable $occurredAt,
         public readonly ?array $details = null,
         public readonly ?string $subject = null,
+        public readonly ?string $computerName = null,
     ) {
         $this->onQueue(QueuePriority::Tracking->value);
     }
@@ -50,12 +52,18 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
         return [1, 5, 10];
     }
 
-    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand): void
+    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand, EmailAdminsOfCriticalSuspiciousCommand $emailAdminsOfCriticalSuspiciousCommand): void
     {
-        $openedEvent = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details, $this->subject);
+        $event = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details, $this->subject, $this->computerName);
 
-        if ($openedEvent instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
-            $alertAdminsOfSuspiciousCommand->handle($openedEvent, $this->details['rule'] ?? null);
+        if ($event instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
+            $rule = $this->details['rule'] ?? null;
+
+            if ($event->wasRecentlyCreated || $event->wasChanged('status')) {
+                $alertAdminsOfSuspiciousCommand->handle($event, $rule);
+            }
+
+            $emailAdminsOfCriticalSuspiciousCommand->handle($event, $rule);
         }
     }
 }

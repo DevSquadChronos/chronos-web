@@ -1,5 +1,6 @@
 import { ShieldAlert, Users } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/summary-metrics';
+import { METRIC_HINTS } from '@/lib/reports';
 import type { SuspiciousActivityReport } from '@/types/reports';
 
 type Props = {
@@ -16,6 +17,7 @@ export default function SuspiciousActivitySummary({ report }: Props) {
             <MetricCard
                 isFeatured
                 label="Suspicious events"
+                hint={METRIC_HINTS.suspicious}
                 icon={ShieldAlert}
                 value={String(report.totalEvents)}
                 meta={`${plural(report.people.length, 'person', 'people')} involved`}

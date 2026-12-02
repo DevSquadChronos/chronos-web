@@ -11,6 +11,7 @@ test('organization permission cases have expected string values', function (): v
         ->and(OrganizationPermission::ManageProjects->value)->toBe('manage projects')
         ->and(OrganizationPermission::ManageAlerts->value)->toBe('manage alerts')
         ->and(OrganizationPermission::ManageTeamTime->value)->toBe('manage team time')
+        ->and(OrganizationPermission::ApproveTimeOff->value)->toBe('approve time off')
         ->and(OrganizationPermission::ViewTeamScreencasts->value)->toBe('view team screencasts')
         ->and(OrganizationPermission::ViewAdminDashboard->value)->toBe('view admin dashboard')
         ->and(OrganizationPermission::ViewTeamDashboard->value)->toBe('view team dashboard')

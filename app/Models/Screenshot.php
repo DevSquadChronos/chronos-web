@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\TimeEntriesBuilder;
+use Carbon\CarbonInterface;
 use Database\Factories\ScreenshotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -18,6 +20,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 /**
  * @property int $id
  * @property int $organization_id
+ * @property int $user_id
  * @property ?string $client_id
  * @property int $tracking_session_period_id
  * @property int $time_entry_id
@@ -29,10 +32,12 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?int $mouse_movements
  * @property ?string $disk
  * @property ?string $path
+ * @property ?string $thumbnail_path
  * @property ?int $display_index
  * @property ?Carbon $deleted_at
  */
 #[Fillable([
+    'user_id',
     'client_id',
     'tracking_session_period_id',
     'time_entry_id',
@@ -44,6 +49,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'mouse_movements',
     'disk',
     'path',
+    'thumbnail_path',
     'display_index',
 ])]
 class Screenshot extends Model
@@ -52,6 +58,11 @@ class Screenshot extends Model
     /** @use HasFactory<ScreenshotFactory> */
     use HasFactory;
     use SoftDeletes;
+
+    /** Captures whose rounded keyboard and mouse average falls below this percent count as low activity. */
+    public const int LOW_ACTIVITY_THRESHOLD = 30;
+
+    public const string ACTIVITY_AVERAGE_SQL = 'ROUND((keyboard_activity_percent + mouse_activity_percent) / 2)';
 
     /** @return BelongsTo<TrackingSessionPeriod, $this> */
     public function trackingSessionPeriod(): BelongsTo
@@ -69,8 +80,8 @@ class Screenshot extends Model
             return [];
         }
 
-        /** @var array<int, int> $totals */
-        $totals = self::query()
+        /** @var array<int, int> */
+        return self::query()
             ->fromSub(
                 self::query()
                     ->onlyTrashed()
@@ -85,8 +96,6 @@ class Screenshot extends Model
             ->pluck('discarded_seconds', 'time_entry_id')
             ->map(fn(mixed $seconds): int => (int) $seconds)
             ->all();
-
-        return $totals;
     }
 
     /** @return BelongsTo<TimeEntry, $this> */
@@ -95,11 +104,33 @@ class Screenshot extends Model
         return $this->belongsTo(TimeEntry::class);
     }
 
+    /**
+     * @param Builder<Screenshot> $query
+     * @param ?array<int, int>    $projectIds null means every project of the member
+     */
+    #[Scope]
+    protected function capturedBy(Builder $query, int $userId, ?array $projectIds = null): void
+    {
+        $query
+            ->where('user_id', $userId)
+            ->when(
+                !is_null($projectIds),
+                fn(Builder $query) => $query->whereHas('timeEntry', fn(TimeEntriesBuilder $query) => $query->whereIn('project_id', $projectIds ?? [])),
+            );
+    }
+
     /** @param Builder<Screenshot> $query */
     #[Scope]
-    protected function lowActivity(Builder $query, int $threshold = 30): void
+    protected function capturedBetween(Builder $query, CarbonInterface $start, CarbonInterface $end): void
     {
-        $query->whereRaw('ROUND((keyboard_activity_percent + mouse_activity_percent) / 2) < ?', [$threshold]);
+        $query->where('captured_at', '>=', $start)->where('captured_at', '<', $end);
+    }
+
+    /** @param Builder<Screenshot> $query */
+    #[Scope]
+    protected function lowActivity(Builder $query, int $threshold = self::LOW_ACTIVITY_THRESHOLD): void
+    {
+        $query->whereRaw(self::ACTIVITY_AVERAGE_SQL . ' < ?', [$threshold]);
     }
 
     protected function casts(): array
