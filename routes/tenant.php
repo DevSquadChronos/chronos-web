@@ -28,6 +28,7 @@ use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationOwnershipController;
 use App\Http\Controllers\Settings\OrganizationPtoRequestsController;
 use App\Http\Controllers\Settings\OrganizationTimezoneController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
@@ -98,6 +99,9 @@ Route::prefix('settings')->as('organization.')->group(function (): void {
     Route::put('/general', [OrganizationController::class, 'update'])->name('update');
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
     Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
+    Route::put('/ownership', [OrganizationOwnershipController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('ownership.update');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
     Route::put('/timezone', [OrganizationTimezoneController::class, 'update'])->name('timezone.update');
     Route::put('/pto-requests', [OrganizationPtoRequestsController::class, 'update'])->name('ptoRequests.update');
