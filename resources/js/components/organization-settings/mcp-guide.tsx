@@ -51,7 +51,13 @@ function Section({
     );
 }
 
-export function McpHowItWorks({ connected }: { readonly connected: boolean }) {
+export function McpHowItWorks({
+    connected,
+    organizationName,
+}: {
+    readonly connected: boolean;
+    readonly organizationName: string;
+}) {
     return (
         <Section
             title="How it works"
@@ -60,19 +66,31 @@ export function McpHowItWorks({ connected }: { readonly connected: boolean }) {
             <ol className="grid gap-4 @min-[768px]:grid-cols-5">
                 {mcpHowItWorks.map((step, position) => (
                     <li key={step.label} className="flex flex-col gap-2">
-                        <span
-                            className={
-                                connected
-                                    ? 'flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground'
-                                    : 'flex size-6 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground'
-                            }
-                        >
-                            {connected ? (
-                                <Check className="size-3.5" aria-hidden />
-                            ) : (
-                                position + 1
+                        <div className="flex items-center gap-3">
+                            <span
+                                className={
+                                    connected
+                                        ? 'flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground'
+                                        : 'flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground'
+                                }
+                            >
+                                {connected ? (
+                                    <Check className="size-4" aria-hidden />
+                                ) : (
+                                    position + 1
+                                )}
+                            </span>
+                            {position < mcpHowItWorks.length - 1 && (
+                                <span
+                                    aria-hidden
+                                    className={
+                                        connected
+                                            ? 'hidden h-0.5 flex-1 rounded-full bg-primary @min-[768px]:block'
+                                            : 'hidden h-0.5 flex-1 rounded-full bg-border @min-[768px]:block'
+                                    }
+                                />
                             )}
-                        </span>
+                        </div>
                         <p className="text-sm font-semibold">
                             {step.label}
                             {connected && (
@@ -80,7 +98,10 @@ export function McpHowItWorks({ connected }: { readonly connected: boolean }) {
                             )}
                         </p>
                         <p className="text-xs text-pretty text-muted-foreground">
-                            {step.description}
+                            {step.description.replace(
+                                '{organization}',
+                                organizationName,
+                            )}
                         </p>
                     </li>
                 ))}

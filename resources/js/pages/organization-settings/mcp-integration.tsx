@@ -262,6 +262,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
 
                 <McpHowItWorks
                     connected={mcp.token !== null || mcp.connections.length > 0}
+                    organizationName={currentOrganization.name}
                 />
 
                 <section className="flex flex-col gap-3">

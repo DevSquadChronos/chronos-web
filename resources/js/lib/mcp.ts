@@ -205,7 +205,7 @@ export const mcpHowItWorks: readonly {
 }[] = [
     {
         label: 'Add the server',
-        description: 'Paste the server URL into your assistant.',
+        description: 'Paste the {organization} URL into your assistant.',
     },
     {
         label: 'Sign in to Chronos',
@@ -213,7 +213,8 @@ export const mcpHowItWorks: readonly {
     },
     {
         label: 'It gets a token',
-        description: 'Lasts 1 hour and renews itself for 30 days.',
+        description:
+            'Lasts 1 hour and renews itself for 30 days. Scope: mcp:use.',
     },
     {
         label: 'It picks a tool',
