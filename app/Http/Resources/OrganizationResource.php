@@ -23,6 +23,7 @@ class OrganizationResource extends JsonResource
             'slug'             => $this->slug,
             'requireTwoFactor' => $this->requiresTwoFactor(),
             'timezone'         => $this->resolvedTimezone(),
+            'allowPtoRequests' => $this->allowsPtoRequests(),
         ];
     }
 }

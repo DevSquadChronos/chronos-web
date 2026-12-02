@@ -243,6 +243,34 @@ test('tab=low_activity narrows to captures below the fixed activity threshold', 
             ->where('captures.data.0.id', $low->id));
 });
 
+test('tab=low_activity pages over the low activity captures only', function (): void {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    $organization->run(function () use ($member): void {
+        $entry = TimeEntry::factory()->forUser($member->id)->lasting(3600 * 12)->onDay(CarbonImmutable::parse('2026-09-16'))->create();
+
+        Screenshot::factory()
+            ->count(61)
+            ->sequence(fn($sequence) => ['captured_at' => CarbonImmutable::parse('2026-09-16 08:00:00')->addMinutes($sequence->index)])
+            ->create(['time_entry_id' => $entry->id, 'keyboard_activity_percent' => 5, 'mouse_activity_percent' => 5]);
+
+        Screenshot::factory()
+            ->count(5)
+            ->sequence(fn($sequence) => ['captured_at' => CarbonImmutable::parse('2026-09-16 18:00:00')->addMinutes($sequence->index)])
+            ->create(['time_entry_id' => $entry->id, 'keyboard_activity_percent' => 90, 'mouse_activity_percent' => 90]);
+    });
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-09-16', 'tab' => 'low_activity', 'page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('captures.data', 1)
+            ->where('captures.total', 61)
+            ->where('captures.last_page', 2)
+            ->where('filterCounts.all', 66));
+});
+
 test('filterCounts always reports both counts regardless of the active tab', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
@@ -390,7 +418,49 @@ test('a capture with a stored file gets a temporary preview url', function (): v
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->where('captures.data.1.thumbnailUrl', fn(string $url) => str_contains($url, 'screenshots/example.png?expiration='))
-            ->where('captures.data.0.thumbnailUrl', null));
+            ->where('captures.data.1.imageUrl', fn(string $url) => str_contains($url, 'screenshots/example.png?expiration='))
+            ->where('captures.data.0.thumbnailUrl', null)
+            ->where('captures.data.0.imageUrl', null));
+});
+
+test('a capture with a thumbnail shows it in the grid and keeps the original for the viewer', function (): void {
+    Illuminate\Support\Facades\Storage::fake('local');
+
+    $member       = App\Models\User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    screencastsCaptureFor($organization, $member, CarbonImmutable::now('UTC')->toDateString() . 'T09:00:00Z', [
+        'disk'           => 'local',
+        'path'           => 'screenshots/example.png',
+        'thumbnail_path' => 'screenshots/thumbnails/example.webp',
+    ]);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('captures.data.0.thumbnailUrl', fn(string $url) => str_contains($url, 'screenshots/thumbnails/example.webp?expiration='))
+            ->where('captures.data.0.imageUrl', fn(string $url) => str_contains($url, 'screenshots/example.png?expiration=')));
+});
+
+test('the preview urls stay the same across visits so the browser can reuse the cached images', function (): void {
+    Illuminate\Support\Facades\Storage::fake('local');
+
+    $member       = App\Models\User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    screencastsCaptureFor($organization, $member, CarbonImmutable::now('UTC')->toDateString() . 'T09:00:00Z', [
+        'disk' => 'local',
+        'path' => 'screenshots/example.png',
+    ]);
+
+    $urlsOf = fn(): array => actingAs($member)->get(screencastsUrl($organization))->inertiaProps('captures.data.0');
+
+    $first = $urlsOf();
+    $this->travel(30)->minutes();
+
+    expect(Illuminate\Support\Arr::only($urlsOf(), ['thumbnailUrl', 'imageUrl']))
+        ->toBe(Illuminate\Support\Arr::only($first, ['thumbnailUrl', 'imageUrl']));
 });
 
 test('a member cannot delete another member capture without permission', function (): void {
@@ -864,6 +934,23 @@ test('activityPeaks holds the busiest counts per local day in the member timezon
             ->where('activityPeaks', [
                 '2026-09-16' => ['keystrokes' => 600, 'mouseMovements' => 900],
                 '2026-09-17' => ['keystrokes' => 70, 'mouseMovements' => null],
+            ]));
+});
+
+test('activityPeaks split the days at local midnight in a timezone offset by 45 minutes', function (): void {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'Asia/Kathmandu']);
+    $organization = $member->currentOrganization;
+
+    screencastsCaptureFor($organization, $member, '2026-09-16T18:14:00Z', ['keystrokes' => 100, 'mouse_movements' => 10]);
+    screencastsCaptureFor($organization, $member, '2026-09-16T18:16:00Z', ['keystrokes' => 20, 'mouse_movements' => 200]);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'week', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('activityPeaks', [
+                '2026-09-16' => ['keystrokes' => 100, 'mouseMovements' => 10],
+                '2026-09-17' => ['keystrokes' => 20, 'mouseMovements' => 200],
             ]));
 });
 

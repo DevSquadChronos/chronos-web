@@ -17,6 +17,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $organization_id
  * @property int $user_id
  * @property int $role_id
+ * @property ?string $time_doctor_id
  * @property ?string $expected_weekly_hours
  * @property ?int $default_target_minutes
  * @property ?CarbonImmutable $deactivated_at
@@ -48,6 +49,10 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function roleSlug(): ?string
     {
+        if ($this->relationLoaded('role')) {
+            return $this->role?->slug;
+        }
+
         return $this->role()->value('slug');
     }
 

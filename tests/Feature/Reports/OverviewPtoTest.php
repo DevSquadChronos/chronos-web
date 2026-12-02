@@ -21,7 +21,7 @@ test('a PTO on Wednesday shows in the heatmap and takes 8h off the expected hour
         ->and($people['Olivia Owner']['expectedSeconds'])->toBe(144000);
 });
 
-test('a PTO only lowers expected hours and never counts as tracked or manual time', function (): void {
+test('a PTO lowers expected hours and counts as tracked time, but never as manual time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -35,11 +35,12 @@ test('a PTO only lowers expected hours and never counts as tracked or manual tim
     $overview = reportsOverview($owner, ['period' => 'last-week']);
     $row      = reportsOverviewPeople($overview)['Pia Dev'];
 
-    expect($row['trackedSeconds'])->toBe(115200)
+    expect($row['trackedSeconds'])->toBe(144000)
         ->and($row['manualSeconds'])->toBe(0)
+        ->and($row['manualPercent'])->toBe(0)
         ->and($row['expectedSeconds'])->toBe(115200)
         ->and($row['flags'])->toBe([])
-        ->and($overview['totals']['trackedSeconds'])->toBe(115200)
+        ->and($overview['totals']['trackedSeconds'])->toBe(144000)
         ->and($overview['totals']['manualSeconds'])->toBe(0);
 });
 
@@ -71,7 +72,7 @@ test('PTO on every workday expects nothing and raises no expected-hours flag', f
         ->and($row['flags'])->toBe([]);
 });
 
-test('time tracked on a PTO day still reads PTO and counts toward tracked', function (): void {
+test('time tracked on a PTO day still reads PTO and adds to the PTO in tracked', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -82,7 +83,7 @@ test('time tracked on a PTO day still reads PTO and counts toward tracked', func
     $row = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week']))['Pia Dev'];
 
     expect($row['days'][2])->toBe(['seconds' => 7200, 'ptoSeconds' => 28800, 'state' => 'pto'])
-        ->and($row['trackedSeconds'])->toBe(7200)
+        ->and($row['trackedSeconds'])->toBe(36000)
         ->and($row['expectedSeconds'])->toBe(115200);
 });
 
@@ -153,10 +154,10 @@ test('the hours by day export adds up to the Tracked total of the activity summa
     $summaryRow    = collect(reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', $query))))->firstWhere(0, 'Pia Dev');
 
     $workedHoursInGrid = collect(array_slice($hoursByDayRow, 1))
-        ->sum(fn(string $cell): float => (float) str_replace(['PTO (8h) + ', 'PTO (8h)'], ['', '0'], $cell));
+        ->sum(fn(string $cell): float => str_starts_with($cell, 'PTO (8h)') ? 8.0 + (float) str_replace(['PTO (8h) + ', 'PTO (8h)'], ['', '0'], $cell) : (float) $cell);
 
-    expect($workedHoursInGrid)->toEqual(16.0)
-        ->and($summaryRow[1])->toBe('16h 00m');
+    expect($workedHoursInGrid)->toEqual(24.0)
+        ->and($summaryRow[1])->toBe('24h 00m');
 });
 
 test('the hours by day export keeps the filtered worked hours on a PTO day', function (): void {

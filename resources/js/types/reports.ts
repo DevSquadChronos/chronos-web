@@ -139,6 +139,7 @@ export type ReportsPageProps = {
     hoursByProject?: HoursByProject;
     manualTimeSummary?: ManualTimeSummary;
     manualEditLog?: ManualEditLog;
+    paidTimeOff?: PaidTimeOffReport;
     overview?: OverviewReport;
     suspiciousActivity?: SuspiciousActivityReport;
 };
@@ -284,6 +285,8 @@ export type TodayBand = {
     startedAt: string;
     endedAt: string;
     label: string;
+    isPto: boolean;
+    isManuallyAdjusted: boolean;
 };
 
 export type TodayRow = {
@@ -319,6 +322,30 @@ export type ManualTimeSummary = {
         share: number | null;
         isHighManual: boolean;
         edits: number;
+    };
+};
+
+export type PaidTimeOffPeriod = {
+    from: string;
+    to: string;
+    requests: number;
+    seconds: number;
+};
+
+export type PaidTimeOffRow = {
+    userId: number;
+    name: string;
+    requests: number;
+    seconds: number;
+    periods: PaidTimeOffPeriod[];
+};
+
+export type PaidTimeOffReport = {
+    rows: PaidTimeOffRow[];
+    totals: {
+        seconds: number;
+        requests: number;
+        people: number;
     };
 };
 

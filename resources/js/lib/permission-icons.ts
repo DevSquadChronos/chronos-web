@@ -1,5 +1,6 @@
 import {
     BellRing,
+    CalendarCheck,
     CalendarClock,
     ChartColumn,
     FolderKanban,
@@ -19,6 +20,7 @@ const PERMISSION_ICONS: Record<string, LucideIcon> = {
     'manage projects': FolderKanban,
     'manage alerts': BellRing,
     'manage team time': CalendarClock,
+    'approve time off': CalendarCheck,
     'view team screencasts': Video,
     'view admin dashboard': LayoutDashboard,
     'view team dashboard': ChartColumn,

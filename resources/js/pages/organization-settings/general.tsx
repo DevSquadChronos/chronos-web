@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { update as updatePtoRequests } from '@/routes/organization/ptoRequests';
 import { update as updateTimezone } from '@/routes/organization/timezone';
 import { update as updateTwoFactor } from '@/routes/organization/twoFactor';
 
@@ -17,6 +18,7 @@ type Props = {
         slug: string;
         requireTwoFactor: boolean;
         timezone: string;
+        allowPtoRequests: boolean;
     };
 };
 
@@ -29,6 +31,10 @@ export default function General({ organization }: Props) {
     });
     const timezoneForm = useForm({
         timezone: organization.timezone,
+    });
+
+    const ptoRequestsForm = useForm({
+        pto_requests_enabled: organization.allowPtoRequests,
     });
 
     return (
@@ -207,6 +213,75 @@ export default function General({ organization }: Props) {
                         </Button>
                     </div>
                 )}
+            </form>
+
+            <form
+                className="mt-4 max-w-3xl space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+
+                    ptoRequestsForm.put(
+                        updatePtoRequests.url({
+                            organization: organization.slug,
+                        }),
+                        { preserveScroll: true },
+                    );
+                }}
+            >
+                <Card>
+                    <CardContent>
+                        <div className="space-y-6">
+                            <Heading
+                                variant="small"
+                                title="Time off"
+                                description="Control how members request paid time off"
+                            />
+
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="pto_requests_enabled">
+                                        Allow members to request paid time off
+                                    </Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Members can request paid time off for a
+                                        day and someone who can approve time off
+                                        approves or declines it. Turning this
+                                        off hides the paid time off flow in the
+                                        web app.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="pto_requests_enabled"
+                                    checked={
+                                        ptoRequestsForm.data
+                                            .pto_requests_enabled
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        ptoRequestsForm.setData(
+                                            'pto_requests_enabled',
+                                            checked,
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            <InputError
+                                message={
+                                    ptoRequestsForm.errors.pto_requests_enabled
+                                }
+                            />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <div className="flex justify-end">
+                    <Button
+                        disabled={ptoRequestsForm.processing}
+                        data-test="update-pto-requests-button"
+                    >
+                        Save
+                    </Button>
+                </div>
             </form>
         </>
     );
