@@ -26,9 +26,7 @@ class UpdateMemberReportsToRequest extends FormRequest
 
         abort_unless(Feature::for($organization)->active(ProductManagerReportingLine::class), 404);
 
-        $membership = OrganizationUser::query()->forMember($organization, $targetUser)->first();
-
-        abort_if($membership === null, 404);
+        $membership = OrganizationUser::query()->forMember($organization, $targetUser)->firstOrFail();
 
         abort_unless($membership->hasRole(DefaultOrganizationRoles::MANAGER), 404);
 

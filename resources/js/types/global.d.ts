@@ -29,6 +29,7 @@ declare module '@inertiajs/core' {
                     viewCompanyInsights: boolean;
                     manageWorkHours: boolean;
                     updateMonitoring: boolean;
+                    manageFeatures: boolean;
                     viewReports: boolean;
                 };
             };

@@ -9,6 +9,7 @@ import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
 import { PageTitle } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -141,7 +142,7 @@ export default function MemberShow({
         );
     }
 
-    function changeReportsTo(value: string) {
+    function changeReportsTo(value: string | null) {
         if (!currentOrganization) {
             return;
         }
@@ -151,7 +152,7 @@ export default function MemberShow({
                 organization: currentOrganization.slug,
                 user: member.id,
             }),
-            { reports_to: value === 'none' ? null : Number(value) },
+            { reports_to: value === null ? null : Number(value) },
             {
                 preserveScroll: true,
                 onSuccess: () => setReportsToError(null),
@@ -309,42 +310,36 @@ export default function MemberShow({
                                     <Label htmlFor="reports-to">
                                         Reports to
                                     </Label>
-                                    <Select
+                                    <Combobox
+                                        label="Reports to"
+                                        allLabel="No one"
                                         value={
                                             reportingLine.reportsTo
                                                 ? String(
                                                       reportingLine.reportsTo
                                                           .id,
                                                   )
-                                                : 'none'
+                                                : null
                                         }
-                                        onValueChange={changeReportsTo}
+                                        groups={[
+                                            {
+                                                heading: 'Product Managers',
+                                                options:
+                                                    reportingLine.options.map(
+                                                        (option) => ({
+                                                            value: String(
+                                                                option.value,
+                                                            ),
+                                                            label: option.label,
+                                                        }),
+                                                    ),
+                                            },
+                                        ]}
+                                        onChange={changeReportsTo}
                                         disabled={!reportingLine.canEdit}
-                                    >
-                                        <SelectTrigger
-                                            id="reports-to"
-                                            className="w-full max-w-sm"
-                                        >
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="none">
-                                                No one
-                                            </SelectItem>
-                                            {reportingLine.options.map(
-                                                (option) => (
-                                                    <SelectItem
-                                                        key={option.value}
-                                                        value={String(
-                                                            option.value,
-                                                        )}
-                                                    >
-                                                        {option.label}
-                                                    </SelectItem>
-                                                ),
-                                            )}
-                                        </SelectContent>
-                                    </Select>
+                                        chevronDown
+                                        className="w-full max-w-sm"
+                                    />
                                     <InputError
                                         message={reportsToError ?? undefined}
                                     />

@@ -24,6 +24,7 @@ use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
+use App\Http\Controllers\Settings\FeaturesController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
@@ -96,6 +97,11 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
+});
+
+Route::prefix('settings/features')->as('features.')->group(function (): void {
+    Route::get('/', [FeaturesController::class, 'edit'])->name('edit');
+    Route::put('/', [FeaturesController::class, 'update'])->name('update');
 });
 
 Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void {
