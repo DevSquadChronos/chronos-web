@@ -146,3 +146,72 @@ test('the user dashboard ranks a pto entry under pto in projects and top tasks',
     expect(userDashboardSlot($member, 'topProjects')['slices'][0]['label'])->toBe('PTO')
         ->and(userDashboardSlot($member, 'topTasks')['tasks'][0]['projectName'])->toBe('PTO');
 });
+
+test('the edit time worked total counts only the part of a pto that carries into the viewed day', function (): void {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Phoenix']);
+    $organization = $member->currentOrganization;
+
+    ptoEntryFor($organization, $member, '2026-09-16T00:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('carriedOver.label', 'PTO')
+            ->where('summary.trackedSeconds', 3_600));
+});
+
+test('the edit time worked total counts only the part of a pto that falls inside the viewed day', function (): void {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Phoenix']);
+    $organization = $member->currentOrganization;
+
+    ptoEntryFor($organization, $member, '2026-09-16T00:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('summary.trackedSeconds', 25_200));
+});
+
+test('the edit time worked total adds tracked time to the carried over pto portion', function (): void {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Phoenix']);
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    ptoEntryFor($organization, $member, '2026-09-16T00:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-16T15:00:00Z', '2026-09-16T16:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('summary.trackedSeconds', 7_200));
+});
+
+test('the edit time summary leaves pto out of the started and finished times', function (): void {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Phoenix']);
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    ptoEntryFor($organization, $member, '2026-09-16T01:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('summary.startedAt', null)
+            ->where('summary.finishedAt', null)
+            ->where('summary.trackedSeconds', 21_600));
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T15:00:00Z', '2026-09-15T16:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('summary.startedAt', '2026-09-15T15:00:00.000Z')
+            ->where('summary.finishedAt', '2026-09-15T16:00:00.000Z'));
+});
