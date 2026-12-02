@@ -20,6 +20,7 @@ use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
+use App\Notifications\WeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -28,6 +29,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
@@ -1078,6 +1080,106 @@ function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active =
 function runEvaluate(Organization $organization): int
 {
     return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
+}
+
+/**
+ * An organization whose admin gets the weekly team summary, with the clock on
+ * Monday 2026-11-23 at the given local time (the summarised week is Nov 16–22).
+ *
+ * @return array{admin: User, organization: Organization, project: Project}
+ */
+function summaryOrganization(string $timezone = 'America/Sao_Paulo', string $now = '2026-11-23 07:00:00'): array
+{
+    test()->travelTo(CarbonImmutable::parse($now, $timezone));
+
+    $admin        = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create(['name' => 'Ada Admin']);
+    $organization = $admin->currentOrganization;
+    $organization->update(['timezone' => $timezone]);
+
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $admin->id)
+        ->update(['created_at' => CarbonImmutable::parse('2026-01-05 09:00:00', $timezone)->utc()]);
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Apollo']));
+
+    return ['admin' => $admin, 'organization' => $organization, 'project' => $project];
+}
+
+function summaryMember(Organization $organization, string $name, string $role = DefaultOrganizationRoles::MEMBER, string $joinedOn = '2026-01-05'): User
+{
+    $user = activeMemberOf($organization, $role);
+    $user->update(['name' => $name]);
+
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $user->id)
+        ->update(['created_at' => CarbonImmutable::parse($joinedOn . ' 09:00:00', $organization->resolvedTimezone())->utc()]);
+
+    return $user;
+}
+
+/** Tracks time, or with $manual adds it by hand the way CreateTimeEntry records it. */
+function summaryTrack(Organization $organization, User $user, Project $project, string $localStart, int $seconds, bool $manual = false): TimeEntry
+{
+    $startedAt = CarbonImmutable::parse($localStart, $organization->resolvedTimezone())->utc();
+    $entry     = userDashboardEntry($organization, $user, $startedAt, $seconds, ['project_id' => $project->id, 'manually_adjusted_at' => $manual ? now() : null]);
+
+    if ($manual) {
+        manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, [
+            'before' => [],
+            'after'  => manualTimeSnapshot($startedAt->toDateTimeString(), $startedAt->addSeconds($seconds)->toDateTimeString(), $project->id),
+        ], $startedAt->addSeconds($seconds)->toDateTimeString());
+    }
+
+    return $entry;
+}
+
+function summaryWorkWeek(Organization $organization, User $user, Project $project, int $secondsPerDay = 28800): void
+{
+    foreach (['16', '17', '18', '19', '20'] as $day) {
+        summaryTrack($organization, $user, $project, "2026-11-{$day} 09:00:00", $secondsPerDay);
+    }
+}
+
+function summaryPto(Organization $organization, User $user, string $localDate): void
+{
+    $startedAt = CarbonImmutable::parse($localDate . ' 09:00:00', $organization->resolvedTimezone())->utc();
+
+    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+        'user_id'    => $user->id,
+        'started_at' => $startedAt,
+        'ended_at'   => $startedAt->addHours(8),
+    ]));
+}
+
+function summarySend(): void
+{
+    test()->artisan('team-summaries:send')->assertSuccessful();
+}
+
+/** @return list<WeeklyTeamSummary> */
+function summariesSentTo(User $user): array
+{
+    /** @var list<WeeklyTeamSummary> $sent */
+    $sent = Notification::sent($user, WeeklyTeamSummary::class)->values()->all();
+
+    return $sent;
+}
+
+/** @return array<string, array{trackedSeconds: int, targetSeconds: int, flags: list<string>}> */
+function summaryRows(WeeklyTeamSummary $summary): array
+{
+    $rows = [];
+
+    foreach ($summary->rows as $row) {
+        $rows[$row->name] = [
+            'trackedSeconds' => $row->trackedSeconds,
+            'targetSeconds'  => $row->targetSeconds,
+            'flags'          => array_map(fn($flag) => $flag->value, $row->flags),
+        ];
+    }
+
+    return $rows;
 }
 
 function summarizeActivityUntil(Organization $organization, string $until): void

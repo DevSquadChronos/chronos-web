@@ -1,3 +1,4 @@
+@props(['settingsUrl' => null])
 <x-mail::layout>
 {{-- Preheader --}}
 @isset($preheader)
@@ -25,6 +26,6 @@
 
 {{-- Footer --}}
 <x-slot:footer>
-<x-mail::footer :reason="$reason ?? null" />
+<x-mail::footer :reason="$reason ?? null" :settings-url="$settingsUrl ?? null" />
 </x-slot:footer>
 </x-mail::layout>
