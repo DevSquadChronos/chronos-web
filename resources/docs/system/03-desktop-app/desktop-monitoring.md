@@ -11,6 +11,7 @@ Your organization's admin decides what Chronos records. You can't change it in t
 | ------------------- | -------------------------- | --------------------------- |
 | Screenshots         | While a timer runs         | Yes                         |
 | Activity counts     | While a timer runs         | No                          |
+| Apps and websites   | While a timer runs         | No                          |
 | Meeting app         | While a timer runs         | No                          |
 | Idle reminder       | While a timer runs         | Yes, it sets the time       |
 | Suspicious activity | While a timer runs         | No                          |
@@ -42,11 +43,11 @@ While a timer runs, Chronos looks for two things:
 
 ## USB drives
 
-This is on unless your admin turns it off. Chronos records when a USB drive is connected and the names of the files on it. It never reads what is inside the files. This happens even when no timer is running.
+This is on unless your admin turns it off. Chronos records when a USB drive is connected, with the drive's vendor, model, vendor and product IDs, volume name, UUID, capacity and file system. It also records the name, folder path and size of each file on it. It never reads what is inside the files. This happens even when no timer is running.
 
 ## Git remote changes
 
-This is on unless your admin turns it off. Chronos reports when a Git project on your Mac changes where it sends code. This happens even when no timer is running.
+This is on unless your admin turns it off. Chronos reports when a Git project on your Mac changes where it sends code. It records the folder of the project and the old and new remote addresses. This happens even when no timer is running.
 
 > [!NOTE]
 > Everything above is sent to your organization's Chronos. People with the right access can see it in the web app. If you have questions about what is turned on, ask your Chronos administrator.

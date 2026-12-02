@@ -14,8 +14,6 @@ Chronos never asks for your password. You approve the sign-in in your browser.
 3. If the browser asks to open Chronos, allow it.
 4. Chronos opens and shows the Timer.
 
-You have 5 minutes to finish. If you start again, the new attempt replaces the old one.
-
 If sign-in fails, Chronos shows one of these messages:
 
 | Message                                         | What it means                                           |
