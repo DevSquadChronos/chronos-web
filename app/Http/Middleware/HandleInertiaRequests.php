@@ -116,6 +116,9 @@ class HandleInertiaRequests extends Middleware
             'manageIntegrations' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('manageIntegrations', $currentOrganization),
+            'manageFeatures' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('manageFeatures', $currentOrganization),
             'deleteOrganization' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('delete', $currentOrganization),

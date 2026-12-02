@@ -59,6 +59,15 @@ class OrganizationPolicy
         );
     }
 
+    public function manageFeatures(User $user, Organization $organization): bool
+    {
+        return in_array(
+            $user->organizationRole($organization)?->slug,
+            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
+            true
+        );
+    }
+
     public function restore(User $user, Organization $organization): bool
     {
         return false;
@@ -94,6 +103,15 @@ class OrganizationPolicy
         }
 
         if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
+            return false;
+        }
+
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
+
+    public function updateMemberReportsTo(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        if ($membership->organization_id !== $organization->id) {
             return false;
         }
 

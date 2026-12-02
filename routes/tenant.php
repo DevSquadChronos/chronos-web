@@ -12,6 +12,7 @@ use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
 use App\Http\Controllers\CompanyDashboardOverworkUsersController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberReportsToController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
+use App\Http\Controllers\Settings\FeaturesController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
@@ -116,6 +118,11 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
 });
 
+Route::prefix('settings/features')->as('features.')->group(function (): void {
+    Route::get('/', [FeaturesController::class, 'edit'])->name('edit');
+    Route::put('/', [FeaturesController::class, 'update'])->name('update');
+});
+
 Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void {
     Route::get('/', [WorkHoursController::class, 'edit'])->name('edit');
     Route::put('/', [WorkHoursController::class, 'update'])->name('update');
@@ -189,6 +196,7 @@ Route::prefix('members')->as('members.')->group(function (): void {
     Route::get('/', [MembersController::class, 'index'])->name('index');
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
+    Route::patch('/{user}/reports-to', [MemberReportsToController::class, 'update'])->name('reports-to.update');
     Route::post('/{user}/deactivate', [MembersController::class, 'deactivate'])->name('deactivate');
     Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
 });
