@@ -297,7 +297,7 @@ test('a connected assistant reads chronos through mcp', function (): void {
         ->assertOk()
         ->json('result.tools');
 
-    expect(array_column($tools, 'name'))->toContain('list-projects', 'tracked-time-report');
+    expect(array_column($tools, 'name'))->toContain('list-projects', 'tracked-time-report', 'start-timer', 'pause-timer', 'edit-time-entry');
 });
 
 test('a connection works only in the first organization it reaches, even after refreshing', function (): void {

@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\Auth\ShowPreferencesController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
+use App\Http\Controllers\Api\ClaimTimerCommandController;
+use App\Http\Controllers\Api\CompleteTimerCommandController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\Activity\EditTimeController as ExternalEditTimeController;
 use App\Http\Controllers\Api\External\Activity\WorklogController as ExternalWorklogController;
@@ -25,6 +27,7 @@ use App\Http\Controllers\Api\External\TimeEntriesController as ExternalTimeEntri
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\PendingTimerCommandsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
@@ -102,6 +105,9 @@ Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
                         Route::get('tracking/sessions/active', ActiveTrackingSessionController::class)
                             ->name('tracking.sessions.active');
 
+                        Route::get('tracking/commands', PendingTimerCommandsController::class)
+                            ->name('tracking.commands.index');
+
                         Route::get('monitoring-settings', MonitoringSettingsController::class)
                             ->name('monitoring-settings.show');
 
@@ -160,6 +166,14 @@ Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');
                             });
+
+                        Route::post('tracking/commands/{commandId}/claim', ClaimTimerCommandController::class)
+                            ->whereNumber('commandId')
+                            ->name('tracking.commands.claim');
+
+                        Route::post('tracking/commands/{commandId}/complete', CompleteTimerCommandController::class)
+                            ->whereNumber('commandId')
+                            ->name('tracking.commands.complete');
 
                         Route::post('usb-device-events', StoreUsbDeviceEventController::class)
                             ->name('usb-device-events.store');

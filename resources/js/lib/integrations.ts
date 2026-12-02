@@ -48,7 +48,7 @@ export const aiAssistants: Integration = {
     id: 'ai-assistants',
     name: 'AI assistants (MCP)',
     description:
-        'Ask Claude, ChatGPT, Cursor or another MCP client about the time you can see in Chronos. Read-only.',
+        'Ask Claude, ChatGPT, Cursor or another MCP client about the time you can see in Chronos, or have it start, pause and edit your own time.',
     icon: Bot,
     comingSoon: false,
 };

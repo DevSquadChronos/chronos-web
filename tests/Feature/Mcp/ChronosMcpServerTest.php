@@ -8,22 +8,33 @@ use Laravel\Fortify\Fortify;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 
-test('an mcp token lists the read-only chronos tools', function (): void {
+test('an mcp token lists the chronos tools, with only the ones that change time marked as such', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $tools = mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/list')
+    $tools = collect(mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/list')
         ->assertOk()
-        ->json('result.tools');
+        ->json('result.tools'))
+        ->mapWithKeys(fn(array $tool) => [$tool['name'] => $tool['annotations'] ?? []]);
 
-    expect(array_column($tools, 'name'))->toEqualCanonicalizing([
+    $actions = ['start-timer', 'pause-timer', 'edit-time-entry'];
+
+    expect($tools->keys()->all())->toEqualCanonicalizing([
         'list-projects',
         'list-people',
         'tracked-time-report',
         'task-effort-vs-estimate',
         'records-needing-review',
+        'get-timer',
+        'list-my-tasks',
+        'list-time-entries',
+        ...$actions,
     ])
-        ->and(array_column(array_column($tools, 'annotations'), 'readOnlyHint'))->each->toBeTrue();
+        ->and($tools->except($actions)->pluck('readOnlyHint')->all())->each->toBeTrue()
+        ->and($tools->only($actions)->pluck('readOnlyHint')->filter()->all())->toBeEmpty()
+        ->and($tools->get('start-timer'))->toMatchArray(['destructiveHint' => false, 'idempotentHint' => true])
+        ->and($tools->get('pause-timer'))->toMatchArray(['destructiveHint' => false, 'idempotentHint' => true])
+        ->and($tools->get('edit-time-entry'))->toMatchArray(['destructiveHint' => true]);
 });
 
 test('a request without a token is unauthorized', function (): void {
