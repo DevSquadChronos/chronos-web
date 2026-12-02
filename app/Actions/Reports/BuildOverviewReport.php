@@ -46,6 +46,7 @@ class BuildOverviewReport
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
         $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false, withActivity: false);
+        $withPto       = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withActivity: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $activity      = $this->measureOverviewActivity->handle($query);
         $dailyActivity = $activity['activity'];
@@ -61,9 +62,9 @@ class BuildOverviewReport
         $baseline = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
         $ptoDays  = $this->measurePtoDays->handle($userIds, $window);
 
-        $people = array_map(function (User $person) use ($measured, $activity, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
-            $ptoDates           = $ptoDays[$person->id] ?? [];
-            $expectedSeconds    = $this->expectedSeconds($workdays, $ptoDates);
+        $people = array_map(function (User $person) use ($measured, $withPto, $activity, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
+            $ptoSeconds         = $ptoDays[$person->id] ?? [];
+            $expectedSeconds    = $this->expectedSeconds($workdays, $ptoSeconds);
             $pastTrackedSeconds = array_sum(array_filter($flagDailyTracked[$person->id] ?? [], fn(string $date) => $date < $today, ARRAY_FILTER_USE_KEY));
 
             return new OverviewPersonDTO(
@@ -71,7 +72,8 @@ class BuildOverviewReport
                 name: $person->name,
                 avatar: $person->avatar,
                 role: $person->getAttribute('role_name'),
-                trackedSeconds: $measured[$person->id]['trackedSeconds'],
+                trackedSeconds: $withPto[$person->id]['trackedSeconds'],
+                workedSeconds: $measured[$person->id]['trackedSeconds'],
                 idleSeconds: max(0, min((int) round(array_sum($activity['idle'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
                 meetingSeconds: max(0, min((int) round(array_sum($activity['meeting'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
                 manualSeconds: $measured[$person->id]['manualSeconds'],
@@ -84,7 +86,7 @@ class BuildOverviewReport
                 days: array_map(fn(array $day) => $this->day(
                     $dailyTracked[$person->id][$day['date']] ?? 0,
                     $day['isWeekend'],
-                    in_array($day['date'], $ptoDates, true),
+                    $ptoSeconds[$day['date']] ?? 0,
                     $day['date'] === $today,
                 ), $days),
             );
@@ -157,20 +159,21 @@ class BuildOverviewReport
 
     /**
      * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $workdays
-     * @param list<string> $ptoDates
+     * @param array<string, int> $ptoSeconds
      */
-    private function expectedSeconds(array $workdays, array $ptoDates): int
+    private function expectedSeconds(array $workdays, array $ptoSeconds): int
     {
-        return count(array_filter($workdays, fn(array $day) => !in_array($day['date'], $ptoDates, true))) * self::WORKDAY_SECONDS;
+        return array_sum(array_map(fn(array $day) => self::WORKDAY_SECONDS - min(self::WORKDAY_SECONDS, $ptoSeconds[$day['date']] ?? 0), $workdays));
     }
 
-    /** @return array{seconds: int, state: OverviewDayState} */
-    private function day(int $seconds, bool $isWeekend, bool $isPto, bool $isToday): array
+    /** @return array{seconds: int, ptoSeconds: int, state: OverviewDayState} */
+    private function day(int $seconds, bool $isWeekend, int $ptoSeconds, bool $isToday): array
     {
         return [
-            'seconds' => $seconds,
-            'state'   => match (true) {
-                $isPto                                         => OverviewDayState::Pto,
+            'seconds'    => $seconds,
+            'ptoSeconds' => $ptoSeconds,
+            'state'      => match (true) {
+                $ptoSeconds > 0                                => OverviewDayState::Pto,
                 $seconds === 0 && $isWeekend                   => OverviewDayState::WeekendOff,
                 $isToday && $seconds < self::SHORT_DAY_SECONDS => OverviewDayState::InProgress,
                 $seconds === 0                                 => OverviewDayState::Missing,

@@ -62,6 +62,15 @@ test('the day sums the finished entries and leaves the running one out', functio
         ->and($response->json('data.*.source'))->toBe(['tracked', 'manual']);
 });
 
+test('instants stay in UTC for a non-UTC organization', function (): void {
+    $this->organization->update(['timezone' => 'Asia/Tokyo']);
+    worklogEntry($this->member, '2026-11-03T11:00:00Z', 3600);
+
+    worklog([...worklogDay(), 'user_id' => $this->member->id])
+        ->assertOk()
+        ->assertJsonPath('data.0.start', '2026-11-03T11:00:00.000Z');
+});
+
 test('an entry carries its project, task and the reason of its latest adjustment', function (): void {
     [$entry, $project, $task] = $this->organization->run(function () {
         $project = Project::factory()->create(['name' => 'Chronos']);

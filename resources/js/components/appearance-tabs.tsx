@@ -34,14 +34,16 @@ export default function AppearanceToggleTab({
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
+                    type="button"
+                    title={label}
+                    aria-label={label}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-black dark:text-slate-400 dark:hover:bg-slate-700/60',
+                        'flex items-center rounded-md px-2.5 py-1.5 text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-black dark:text-slate-400 dark:hover:bg-slate-700/60',
                         activeTabClasses[value],
                     )}
                 >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
+                    <Icon aria-hidden="true" className="h-4 w-4" />
                 </button>
             ))}
         </div>

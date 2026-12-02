@@ -134,6 +134,7 @@ class ValidateEntryWindow
         return TimeEntry::query()
             ->where('user_id', $subject->member->id)
             ->when($ignoring instanceof TimeEntry, fn(Builder $query) => $query->whereKeyNot($ignoring->id))
+            ->withoutPto()
             ->overlapping($startedAt, $endedAt)
             ->when($overwrite, fn(Builder $query) => $query->where(function (Builder $query) use ($allowedProjectIds): void {
                 $query

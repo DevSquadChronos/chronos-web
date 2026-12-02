@@ -18,7 +18,7 @@ function externalApiUsersHeaders(Organization $organization): array
 }
 
 test('the external api lists every member of the organization, deactivated included', function (): void {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->inTimezone('America/Sao_Paulo')->create();
     $ana          = activeMemberOf($organization);
     $bruno        = activeMemberOf($organization);
 
@@ -45,13 +45,24 @@ test('the external api lists every member of the organization, deactivated inclu
                     'id'             => $bruno->id,
                     'name'           => 'Bruno Lima',
                     'email'          => 'bruno.lima@devsquad.com',
-                    'timezone'       => 'UTC',
+                    'timezone'       => 'America/Sao_Paulo',
                     'deactivated_at' => '2026-10-15T13:02:11.000Z',
                     'active'         => false,
                     'deleted_at'     => null,
                 ],
             ],
         ]);
+});
+
+test('a UTC organization reports UTC whatever the member timezone is', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $member->update(['timezone' => 'Asia/Tokyo']);
+
+    $this->withHeaders(externalApiUsersHeaders($organization))
+        ->getJson(route('api.external.users.index'))
+        ->assertOk()
+        ->assertJsonPath('data.0.timezone', 'UTC');
 });
 
 test('members of other organizations are left out', function (): void {

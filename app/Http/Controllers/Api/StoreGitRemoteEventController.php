@@ -17,6 +17,7 @@ class StoreGitRemoteEventController
             $request->user()->id,
             $request->clientEventId(),
             [...$request->eventAttributes(), 'occurred_at' => $request->occurredAt()],
+            $request->computerName(),
         );
 
         return response()->noContent(Response::HTTP_ACCEPTED);
