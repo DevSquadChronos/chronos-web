@@ -15,14 +15,8 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/organization/ownership';
 
@@ -110,31 +104,32 @@ export default function TransferOwnership({
 
                         <div className="grid gap-2">
                             <Label htmlFor="user_id">New owner</Label>
-                            <Select
-                                name="user_id"
-                                value={data.user_id}
-                                onValueChange={(value) =>
-                                    setData('user_id', value)
+                            <Combobox
+                                id="user_id"
+                                label="New owner"
+                                placeholder="Select a member…"
+                                emptyText="No members found."
+                                value={data.user_id || null}
+                                groups={[
+                                    {
+                                        heading: 'Active members',
+                                        options: candidates.map(
+                                            (candidate) => ({
+                                                value: String(candidate.id),
+                                                label: candidate.name,
+                                                description: candidate.email,
+                                            }),
+                                        ),
+                                    },
+                                ]}
+                                onChange={(value) =>
+                                    setData('user_id', value ?? '')
                                 }
-                            >
-                                <SelectTrigger
-                                    id="user_id"
-                                    className="w-full"
-                                    aria-invalid={!!errors.user_id}
-                                >
-                                    <SelectValue placeholder="Select a member…" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {candidates.map((candidate) => (
-                                        <SelectItem
-                                            key={candidate.id}
-                                            value={String(candidate.id)}
-                                        >
-                                            {candidate.name} ({candidate.email})
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                invalid={!!errors.user_id}
+                                className="w-full"
+                                contentClassName="w-(--radix-popover-trigger-width)"
+                                modal
+                            />
                             <InputError message={errors.user_id} />
                         </div>
 
