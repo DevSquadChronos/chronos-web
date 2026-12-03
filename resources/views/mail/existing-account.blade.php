@@ -16,7 +16,7 @@
 {{ __("If that was you, you can log in or reset your password below.") }}
 
 <x-mail::button :url="$loginUrl">
-{{ __("Log in") }}
+{{ __("Sign in") }}
 </x-mail::button>
 
 {{ __('Forgot your password?') }} [{{ __('Reset it here') }}]({{ $resetUrl }}).

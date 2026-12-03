@@ -98,7 +98,7 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={handleLogout}>
                             <LogOutIcon />
-                            {t('Log out')}
+                            {t('Sign out')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
