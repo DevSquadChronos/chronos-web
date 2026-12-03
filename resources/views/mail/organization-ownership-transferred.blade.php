@@ -16,7 +16,11 @@ You received this email because the ownership of {{ $organizationName }} on Chro
 
 Hi {{ $newOwnerName }},
 
+@if ($previousOwnerDeletedAccount)
+<p>{{ $previousOwnerName }} deleted their Chronos account and chose you as the new owner of {{ $organizationName }}. You can now manage every setting of the organization, including transferring or deleting it.</p>
+@else
 <p>{{ $previousOwnerName }} transferred ownership of {{ $organizationName }} to you. You can now manage every setting of the organization, including transferring or deleting it.</p>
+@endif
 @else
 <h1>You are now an Admin of {{ $organizationName }}</h1>
 
