@@ -115,6 +115,7 @@ export default function OAuthAuthorize({
                 <div className="flex flex-col gap-2">
                     <form
                         {...approve.form()}
+                        className="flex flex-col"
                         onSubmit={() => setChoice('approve')}
                     >
                         <input type="hidden" name="_token" value={csrfToken} />
@@ -134,7 +135,11 @@ export default function OAuthAuthorize({
                         </Button>
                     </form>
 
-                    <form {...deny.form()} onSubmit={() => setChoice('deny')}>
+                    <form
+                        {...deny.form()}
+                        className="flex flex-col"
+                        onSubmit={() => setChoice('deny')}
+                    >
                         <input type="hidden" name="_token" value={csrfToken} />
                         <input
                             type="hidden"
