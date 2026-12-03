@@ -10,7 +10,6 @@ import TimeEntriesTable from '@/components/time/time-entries-table';
 import type { EditRequest } from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Card } from '@/components/ui/card';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
 import { shiftDate, timeFormatFor, todayIn } from '@/lib/time-entries';
@@ -37,7 +36,6 @@ export default function EditTime({
     carriedOver,
     timeline,
     projects,
-    hasStoredTimezone,
     members,
     selectedMemberId,
     viewerId,
@@ -54,11 +52,6 @@ export default function EditTime({
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
-    );
-
-    useAutoSaveTimezone(
-        organization?.slug ?? '',
-        hasStoredTimezone || !viewingSelf,
     );
 
     if (organization === undefined) {
@@ -91,6 +84,13 @@ export default function EditTime({
     };
 
     const editFromTimeline = (entryId: number) => {
+        if (
+            timeline.some((band) => band.id === entryId && band.isPto) ||
+            (carriedOver?.id === entryId && carriedOver.isPto)
+        ) {
+            return;
+        }
+
         if (entries.data.some((entry) => entry.id === entryId)) {
             requestEdit(entryId);
 
@@ -124,7 +124,7 @@ export default function EditTime({
     const isToday = date >= todayIn(timezone);
 
     const adjustedCount = timeline.filter(
-        (band) => band.isManuallyAdjusted,
+        (band) => band.isManuallyAdjusted && !band.isPto,
     ).length;
 
     const intervalsSubtitle = [

@@ -2,6 +2,7 @@ import { Download, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import InfoTip from '@/components/info-tip';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import {
@@ -10,7 +11,7 @@ import {
     formatHoursMinutes,
 } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
-import { formatPercentage } from '@/lib/reports';
+import { METRIC_HINTS, formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { AppsMeetingsReport } from '@/types/reports';
 
@@ -77,9 +78,14 @@ export default function MeetingTimeTable({
         <section className="flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
-                    <h2 className="text-base/6 font-bold text-foreground">
-                        {t('Time in meetings')}
-                    </h2>
+                    <div className="-my-1 flex items-center gap-0.5">
+                        <h2 className="text-base/6 font-bold text-foreground">
+                            {t('Time in meetings')}
+                        </h2>
+                        <InfoTip label={t(METRIC_HINTS.meeting.label)}>
+                            {t(METRIC_HINTS.meeting.text)}
+                        </InfoTip>
+                    </div>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {t(
                             "Time in calls detected on each person's computer · {{range}}",

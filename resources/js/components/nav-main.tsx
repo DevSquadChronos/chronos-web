@@ -13,6 +13,7 @@ import {
 import {
     SidebarGroup,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarMenuSub,
@@ -34,6 +35,8 @@ export function NavMain({
         url: string;
         activeUrl?: string;
         icon?: LucideIcon;
+        badge?: number;
+        textKey?: string;
         items?: {
             titleKey: string;
             url: string;
@@ -119,8 +122,19 @@ export function NavMain({
                                 <Link href={item.url}>
                                     {item.icon && <item.icon />}
                                     <span>{title}</span>
+                                    {item.badge && item.textKey ? (
+                                        <span className="sr-only">{`, ${item.badge} ${t(item.textKey)}`}</span>
+                                    ) : null}
                                 </Link>
                             </SidebarMenuButton>
+                            {item.badge ? (
+                                <SidebarMenuBadge
+                                    aria-hidden="true"
+                                    className="right-2.5 rounded-full bg-white/20 px-1.5 font-semibold text-white peer-data-[size=default]/menu-button:top-2.5"
+                                >
+                                    {item.badge > 99 ? '99+' : item.badge}
+                                </SidebarMenuBadge>
+                            ) : null}
                         </SidebarMenuItem>
                     );
                 })}

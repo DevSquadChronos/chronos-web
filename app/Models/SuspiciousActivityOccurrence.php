@@ -25,12 +25,13 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $suspicious_activity_event_id
  * @property SuspiciousActivityPattern $pattern
  * @property string $client_event_id
+ * @property string|null $computer_name
  * @property CarbonImmutable $occurred_at
  * @property array<string, string|null>|null $details
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'suspicious_activity_event_id', 'pattern', 'client_event_id', 'occurred_at', 'details'])]
+#[Fillable(['user_id', 'suspicious_activity_event_id', 'pattern', 'client_event_id', 'computer_name', 'occurred_at', 'details'])]
 #[Hidden(['details'])]
 class SuspiciousActivityOccurrence extends Model
 {

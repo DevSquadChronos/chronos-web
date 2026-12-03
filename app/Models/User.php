@@ -70,11 +70,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'language' => 'en',
     ];
 
+    /**
+     * The user's own timezone, or the organization's when none is stored.
+     */
     public function resolvedTimezone(): string
     {
         return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
-            : 'UTC';
+            : tenant()->resolvedTimezone();
     }
 
     public function firstName(): string
@@ -160,9 +163,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->ownedOrganizations()
-            ->whereKey($organization)
-            ->exists();
+        return $this->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
     }
 
     /** @return array<int, int> */

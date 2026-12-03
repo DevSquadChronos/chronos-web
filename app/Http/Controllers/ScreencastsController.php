@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
 use App\Actions\Screencasts\RestoreScreencasts;
+use App\Actions\Screencasts\SummarizeCaptures;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\DeleteScreencastsRequest;
@@ -27,7 +28,7 @@ class ScreencastsController
 {
     use AuthorizesRequests;
 
-    public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
+    public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers, SummarizeCaptures $summarizeCaptures): Response
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -49,29 +50,25 @@ class ScreencastsController
 
         $tab = $request->tab();
 
-        $members = $this->memberOptions($resolveVisibleMembers, $organization, $actor);
+        $summary = $summarizeCaptures->handle($subject, $captureStart, $captureEnd, $timezone);
 
-        $inRange = Screenshot::query()
-            ->whereHas('timeEntry', fn($query) => $query
-                ->where('user_id', $subject->member->id)
-                ->when(
-                    $subject->restrictsProjects(),
-                    fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []),
-                ))
-            ->where('captured_at', '>=', $captureStart)
-            ->where('captured_at', '<', $captureEnd);
-
-        $captures = $inRange->clone()
-            ->with('timeEntry')
-            ->when($tab === 'low_activity', fn($query) => $query->lowActivity())
+        $captures = Screenshot::query()
+            ->select([
+                'id', 'time_entry_id', 'captured_at', 'display_index', 'disk', 'path', 'thumbnail_path',
+                'keyboard_activity_percent', 'mouse_activity_percent', 'duration_seconds', 'keystrokes', 'mouse_movements',
+            ])
+            ->capturedBy($subject->member->id, $subject->projectIds)
+            ->capturedBetween($captureStart, $captureEnd)
+            ->with('timeEntry:id,user_id,project_id,started_at,ended_at,tracked_seconds')
+            ->when($tab === 'low_activity', fn(Builder $query) => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
             ->orderBy('id')
-            ->paginate(60, ['*'], 'page', (int) $request->integer('page', 1))
+            ->paginate(60, pageName: 'page', page: $request->integer('page', 1), total: $tab === 'low_activity' ? $summary['lowActivity'] : $summary['all'])
             ->withQueryString();
 
         return Inertia::render('screencasts/index', [
-            'members'                  => $members,
+            'members'                  => fn(): ?array => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
             'memberName'               => $subject->member->name,
             'selectedMemberId'         => $subject->member->id,
             'viewerId'                 => $actor->id,
@@ -84,8 +81,8 @@ class ScreencastsController
             'maxRangeDays'             => 45,
             'tab'                      => $tab,
             'filterCounts'             => [
-                'all'         => $inRange->count(),
-                'lowActivity' => $inRange->clone()->lowActivity()->count(),
+                'all'         => $summary['all'],
+                'lowActivity' => $summary['lowActivity'],
             ],
             'trackedSeconds' => (int) TimeEntry::query()
                 ->where('user_id', $subject->member->id)
@@ -93,14 +90,19 @@ class ScreencastsController
                 ->where('started_at', '<', $rangeEnd)
                 ->when($subject->restrictsProjects(), fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []))
                 ->sum('tracked_seconds'),
-            'activityPeaks' => $this->activityPeaks($inRange, $timezone),
-            'captures'      => $captures->through(fn(Screenshot $screenshot): array => [
-                ...new CaptureResource($screenshot)->resolve(),
-                'timeEntryId'             => $screenshot->time_entry_id,
-                'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
-                'timeEntryRunning'        => $screenshot->timeEntry->isRunning(),
-                'timeEntryInPeriod'       => $screenshot->timeEntry->started_at->gte($rangeStart) && $screenshot->timeEntry->started_at->lt($rangeEnd),
-            ]),
+            'activityPeaks' => $summary['peaks'],
+            'captures'      => $captures->through(function (Screenshot $screenshot) use ($rangeStart, $rangeEnd): array {
+                $resource = new CaptureResource($screenshot);
+
+                return [
+                    ...$resource->resolve(),
+                    'imageUrl'                => $resource->imageUrl(),
+                    'timeEntryId'             => $screenshot->time_entry_id,
+                    'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
+                    'timeEntryRunning'        => $screenshot->timeEntry->isRunning(),
+                    'timeEntryInPeriod'       => $screenshot->timeEntry->started_at->gte($rangeStart) && $screenshot->timeEntry->started_at->lt($rangeEnd),
+                ];
+            }),
             'timezone'          => $timezone,
             'hasStoredTimezone' => $actor->timezone !== null,
         ]);
@@ -137,24 +139,6 @@ class ScreencastsController
         }
 
         return back();
-    }
-
-    /**
-     * @param Builder<Screenshot> $inRange
-     *
-     * @return array<string, array{keystrokes: ?int, mouseMovements: ?int}>
-     */
-    private function activityPeaks(Builder $inRange, string $timezone): array
-    {
-        return $inRange->clone()
-            ->where(fn($query) => $query->whereNotNull('keystrokes')->orWhereNotNull('mouse_movements'))
-            ->get(['captured_at', 'keystrokes', 'mouse_movements'])
-            ->groupBy(fn(Screenshot $screenshot): string => $screenshot->captured_at->setTimezone($timezone)->toDateString())
-            ->map(fn(Collection $day): array => [
-                'keystrokes'     => $day->max('keystrokes'),
-                'mouseMovements' => $day->max('mouse_movements'),
-            ])
-            ->all();
     }
 
     private function canDeleteCaptures(User $actor, ?Screenshot $firstCapture): bool

@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\Settings\AvatarController;
+use App\Http\Controllers\Settings\EmailNotificationsController;
 use App\Http\Controllers\Settings\LanguageController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -23,6 +24,10 @@ Route::middleware(['auth'])->group(function () use ($settingsProfilePath, $setti
     Route::delete($settingsAvatarPath, [AvatarController::class, 'destroy'])
         ->middleware('throttle:10,1')
         ->name('profile.avatar.destroy');
+
+    Route::patch('settings/email-notifications', [EmailNotificationsController::class, 'update'])
+        ->middleware('throttle:30,1')
+        ->name('email-notifications.update');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfilePath): void {

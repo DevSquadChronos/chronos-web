@@ -17,7 +17,10 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $organization_id
  * @property int $user_id
  * @property int $role_id
+ * @property ?string $time_doctor_id
  * @property ?string $expected_weekly_hours
+ * @property ?int $default_target_minutes
+ * @property ?int $reports_to_user_id
  * @property ?CarbonImmutable $deactivated_at
  * @property ?CarbonImmutable $get_started_dismissed_at
  */
@@ -25,8 +28,24 @@ class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
 
+    public const DEFAULT_TARGET_MINUTES = 480;
+
+    public const MIN_TARGET_MINUTES = 60;
+
+    public const MAX_TARGET_MINUTES = 720;
+
     #[\Override]
     public $incrementing = true;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (OrganizationUser $membership): void {
+            static::query()
+                ->where('organization_id', $membership->organization_id)
+                ->where('reports_to_user_id', $membership->user_id)
+                ->update(['reports_to_user_id' => null]);
+        });
+    }
 
     /**
      * Memberships are read across organizations, so the role is resolved past
@@ -39,8 +58,24 @@ class OrganizationUser extends Pivot implements AuditableContract
         return $this->belongsTo(Role::class)->withoutGlobalScope(TenantScope::class);
     }
 
+    /**
+     * The Product Manager this membership reports to. Resolved past the tenant
+     * scope because the referenced user is read as a plain central record;
+     * reports_to_user_id always points at a member of this membership's organization.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function reportsTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reports_to_user_id')->withoutGlobalScope(TenantScope::class);
+    }
+
     public function roleSlug(): ?string
     {
+        if ($this->relationLoaded('role')) {
+            return $this->role?->slug;
+        }
+
         return $this->role()->value('slug');
     }
 
@@ -96,6 +131,8 @@ class OrganizationUser extends Pivot implements AuditableContract
             'deactivated_at'           => 'datetime',
             'get_started_dismissed_at' => 'datetime',
             'expected_weekly_hours'    => 'decimal:1',
+            'default_target_minutes'   => 'integer',
+            'reports_to_user_id'       => 'integer',
         ];
     }
 

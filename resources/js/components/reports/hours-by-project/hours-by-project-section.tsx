@@ -3,10 +3,6 @@ import { FolderOpen } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-    PERIOD_LIST_CLASSES,
-    PERIOD_TRIGGER_CLASSES,
-} from '@/components/dashboard/period-tabs';
-import {
     ChartSkeleton,
     DataTableSkeleton,
 } from '@/components/dashboard/section-card';
@@ -18,6 +14,10 @@ import ProjectShareBars from '@/components/reports/hours-by-project/project-shar
 import ExportCsvLink from '@/components/reports/overview/export-csv-link';
 import OverviewSection from '@/components/reports/overview/overview-section';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    SEGMENTED_LIST_CLASSES,
+    SEGMENTED_TRIGGER_CLASSES,
+} from '@/lib/dashboard';
 import type { ReportsPageProps } from '@/types/reports';
 
 type PageProps = Pick<ReportsPageProps, 'hoursByProject'>;
@@ -115,13 +115,13 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
                     >
                         <TabsList
                             aria-label={t('Group by')}
-                            className={PERIOD_LIST_CLASSES}
+                            className={SEGMENTED_LIST_CLASSES}
                         >
                             {GROUPINGS.map((grouping) => (
                                 <TabsTrigger
                                     key={grouping.value}
                                     value={grouping.value}
-                                    className={PERIOD_TRIGGER_CLASSES}
+                                    className={SEGMENTED_TRIGGER_CLASSES}
                                 >
                                     {t(grouping.labelKey)}
                                 </TabsTrigger>

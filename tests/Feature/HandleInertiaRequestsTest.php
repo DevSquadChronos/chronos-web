@@ -4,7 +4,9 @@ declare(strict_types = 1);
 
 use App\Enums\Language;
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
@@ -214,4 +216,52 @@ test('shares english when the stored language is unsupported', function (): void
         ->get(route('profile.edit'))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->where('locale', 'en'));
+});
+
+test('securityOpenEvents counts the open security events of the current organization', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () use ($owner): void {
+        SuspiciousActivityEvent::factory()->count(3)->create();
+        SuspiciousActivityEvent::factory()->reviewed($owner)->create();
+        SuspiciousActivityEvent::factory()->dismissed($owner)->create();
+    });
+
+    actingAs($owner)
+        ->get(route('time.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', 3));
+});
+
+test('securityOpenEvents is null without the view security events permission', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+
+    $organization->run(fn() => SuspiciousActivityEvent::factory()->create());
+
+    actingAs($manager)
+        ->get(route('time.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', null));
+});
+
+test('securityOpenEvents is null for a user with no current organization', function (): void {
+    actingAs(User::factory()->create())
+        ->get(route('onboarding.organization.create'))
+        ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', null));
+});
+
+test('securityOpenEvents on a page outside the organization counts only the current organization', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $other        = Organization::factory()->create();
+
+    $organization->run(fn() => SuspiciousActivityEvent::factory()->count(2)->create());
+    $other->run(fn() => SuspiciousActivityEvent::factory()->count(5)->create());
+
+    actingAs($owner)
+        ->get(route('profile.edit'))
+        ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', 2));
 });

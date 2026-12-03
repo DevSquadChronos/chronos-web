@@ -7,6 +7,7 @@ import { home } from '@/routes';
 
 type Props = {
     readonly status: number;
+    readonly message?: string | null;
 };
 
 const messages: Record<number, { titleKey: string; descriptionKey: string }> = {
@@ -42,7 +43,7 @@ const messages: Record<number, { titleKey: string; descriptionKey: string }> = {
 
 const subscribe = () => () => undefined;
 
-export default function ErrorPage({ status }: Props) {
+export default function ErrorPage({ status, message }: Props) {
     const { t } = useTranslation();
     const { titleKey, descriptionKey } = messages[status] ?? messages[500];
     const title = t(titleKey);
@@ -74,7 +75,7 @@ export default function ErrorPage({ status }: Props) {
                         <h1 className="text-[28px] leading-[1.15] font-extrabold tracking-tight">
                             {title}
                         </h1>
-                        <p className="text-body">{description}</p>
+                        <p className="text-body">{message ?? description}</p>
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-3">

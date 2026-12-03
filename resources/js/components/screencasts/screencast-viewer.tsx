@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ImageOffIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,20 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { useFormat } from '@/lib/format';
 import type { CaptureGroup } from '@/types/screencasts';
+
+/** Warms the browser cache with the previous and next screencasts so arrowing through them is instant. */
+function preloadNeighbours(groups: CaptureGroup[], index: number): void {
+    for (const neighbour of [groups[index - 1], groups[index + 1]]) {
+        for (const capture of neighbour?.captures ?? []) {
+            if (capture.imageUrl !== null) {
+                new Image().src = capture.imageUrl;
+            }
+        }
+    }
+}
 
 type Props = Readonly<{
     groups: CaptureGroup[];
@@ -31,10 +43,16 @@ export default function ScreencastViewer({
     activity,
 }: Props) {
     const { t } = useTranslation();
-    const { date } = useFormat();
+    const { locale } = useFormat();
     const openerRef = useRef<HTMLElement | null>(null);
     const group = openIndex === null ? undefined : groups[openIndex];
     const lastIndex = groups.length - 1;
+
+    useEffect(() => {
+        if (openIndex !== null) {
+            preloadNeighbours(groups, openIndex);
+        }
+    }, [groups, openIndex]);
 
     const goTo = (index: number) => {
         onIndexChange(Math.min(Math.max(index, 0), lastIndex));
@@ -63,21 +81,22 @@ export default function ScreencastViewer({
         return null;
     }
 
-    const time = date(group.capturedAt, {
+    const moment = new Date(group.capturedAt);
+    const time = dateTimeFormat(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: timezone,
-    });
-    const hour = date(group.capturedAt, {
+    }).format(moment);
+    const hour = dateTimeFormat(locale, {
         hour: 'numeric',
         timeZone: timezone,
-    });
-    const day = date(group.capturedAt, {
+    }).format(moment);
+    const day = dateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
         timeZone: timezone,
-    });
+    }).format(moment);
 
     return (
         <Dialog
@@ -153,10 +172,10 @@ export default function ScreencastViewer({
 
                 <div className="flex min-h-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-border bg-muted">
                     {group.captures.map((capture, position) =>
-                        capture.thumbnailUrl ? (
+                        capture.imageUrl ? (
                             <img
                                 key={capture.id}
-                                src={capture.thumbnailUrl}
+                                src={capture.imageUrl}
                                 alt={
                                     group.captures.length > 1
                                         ? t(

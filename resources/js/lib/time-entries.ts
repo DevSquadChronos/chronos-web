@@ -153,10 +153,6 @@ export function formatDayLabel(
     }).format(dayStart(date, timezone));
 }
 
-export function resolveBrowserTimezone(): string {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-}
-
 export function shiftDate(date: string, days: number): string {
     const [year, month, day] = date.split('-').map(Number);
     const shifted = new Date(Date.UTC(year, month - 1, day + days));

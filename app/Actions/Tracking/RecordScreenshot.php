@@ -5,13 +5,14 @@ declare(strict_types = 1);
 namespace App\Actions\Tracking;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
+use App\DTO\Tracking\ScreenshotCaptureDTO;
+use App\Jobs\GenerateScreenshotThumbnailJob;
 use App\Models\Activity;
 use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 class RecordScreenshot
@@ -22,15 +23,11 @@ class RecordScreenshot
         TrackingSession $trackingSession,
         User $user,
         ?Role $role,
-        string $disk,
-        string $path,
-        CarbonImmutable $capturedAt,
-        int $displayIndex,
-        string $clientId,
+        ScreenshotCaptureDTO $capture,
     ): ?Screenshot {
         $period = $trackingSession->periods()
-            ->where('started_at', '<=', $capturedAt)
-            ->where(fn(Builder $query) => $query->whereNull('ended_at')->orWhere('ended_at', '>=', $capturedAt))
+            ->where('started_at', '<=', $capture->capturedAt)
+            ->where(fn(Builder $query) => $query->whereNull('ended_at')->orWhere('ended_at', '>=', $capture->capturedAt))
             ->first();
 
         if (!$period instanceof TrackingSessionPeriod) {
@@ -41,19 +38,20 @@ class RecordScreenshot
         $durationSeconds = $settings['screenshotInterval']->value * 60;
 
         $values = [
-            'client_id'                  => $clientId,
+            'user_id'                    => $user->id,
+            'client_id'                  => $capture->clientId,
             'tracking_session_period_id' => $period->id,
-            'captured_at'                => $capturedAt,
-            'display_index'              => $displayIndex,
+            'captured_at'                => $capture->capturedAt,
+            'display_index'              => $capture->displayIndex,
             'time_entry_id'              => $period->time_entry_id,
-            'disk'                       => $disk,
-            'path'                       => $path,
+            'disk'                       => $capture->disk,
+            'path'                       => $capture->path,
             'duration_seconds'           => $durationSeconds,
         ];
 
         $activityAverages = Activity::query()
             ->where('tracking_session_id', $trackingSession->id)
-            ->whereBetween('captured_at', [$capturedAt->subSeconds($durationSeconds), $capturedAt])
+            ->whereBetween('captured_at', [$capture->capturedAt->subSeconds($durationSeconds), $capture->capturedAt])
             ->selectRaw('AVG(mouse_activity_percent) as mouse_avg, AVG(keyboard_activity_percent) as keyboard_avg, SUM(keystrokes) as keystrokes_sum, SUM(mouse_movements) as mouse_movements_sum')
             ->first();
 
@@ -70,6 +68,12 @@ class RecordScreenshot
         $values['keystrokes']      = $keystrokesSum === null ? null : (int) $keystrokesSum;
         $values['mouse_movements'] = $mouseMovementsSum === null ? null : (int) $mouseMovementsSum;
 
-        return Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);
+        $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $capture->clientId], $values);
+
+        if (is_null($screenshot->thumbnail_path)) {
+            GenerateScreenshotThumbnailJob::dispatch($screenshot)->afterCommit();
+        }
+
+        return $screenshot;
     }
 }

@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { edit as editFeatures } from '@/routes/features';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
+import { edit as editTargetHours } from '@/routes/targetHours';
 import { edit as editWorkHours } from '@/routes/workHours';
 import type { Organization } from '@/types';
 
@@ -18,6 +20,7 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageFeatures: boolean;
             viewCompanyInsights: boolean;
         };
     };
@@ -62,6 +65,16 @@ export default function OrganizationSettingsLayout({
             visible: true,
         },
         {
+            title: t('Features'),
+            href: editFeatures(args),
+            visible: can.organization.manageFeatures,
+        },
+        {
+            title: t('Target hours'),
+            href: editTargetHours(args),
+            visible: true,
+        },
+        {
             title: t('Danger zone'),
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
@@ -75,9 +88,13 @@ export default function OrganizationSettingsLayout({
         <div className="flex flex-col gap-4">
             <PageHeader
                 title={t('Settings')}
-                description={t('How {{name}} behaves for everyone in it', {
-                    name: currentOrganization.name,
-                })}
+                description={
+                    activeTab === editTargetHours(args).url
+                        ? t('Your personal workday goals in this organization')
+                        : t('How {{name}} behaves for everyone in it', {
+                              name: currentOrganization.name,
+                          })
+                }
             />
 
             <Tabs value={activeTab ?? ''}>

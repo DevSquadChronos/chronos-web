@@ -2,13 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\Actions\Dashboard\MeasureTrackedTime;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
-use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
@@ -24,11 +24,13 @@ test('the page carries the header context, team options and an export link, with
         ->assertOk();
 
     expect($response->viewData('page')['deferredProps'])->toEqual([
-        'time'          => ['kpis', 'timeAllocation', 'utilization'],
-        'timeByProject' => ['timeByProject'],
-        'overwork'      => ['overwork'],
-        'focus'         => ['focus'],
-        'risk'          => ['risk'],
+        'time'           => ['kpis', 'timeAllocation', 'utilization', 'manualTime'],
+        'timeByProject'  => ['timeByProject'],
+        'overwork'       => ['overwork'],
+        'focus'          => ['focus'],
+        'risk'           => ['risk'],
+        'needsAttention' => ['needsAttention'],
+        'securityItems'  => ['securityItems'],
     ]);
 
     $response
@@ -55,11 +57,12 @@ test('the time widgets load together and measure the current period once', funct
     $url  = companyDashboardUrl($owner->currentOrganization);
     $page = actingAs($owner)->get($url)->assertOk()->viewData('page');
 
-    // One call for the current period, shared by the three widgets, one for the KPI comparison
-    // and one for utilization, which leaves out today because it is still in progress.
-    $this->partialMock(MeasureTrackedTime::class, function (MockInterface $mock): void {
-        $mock->shouldReceive('perPerson')->times(3)->passthru();
-    });
+    // One call for the current period, shared by the three widgets, one for the KPI comparison,
+    // one for the KPI monthly average, fixed to the last 30 days, and one for utilization, which
+    // leaves out today because it is still in progress.
+    $measureTrackedTime = Mockery::mock(MeasureTrackedTime::class, [app(ReadActivitySlots::class)])->makePartial();
+    $measureTrackedTime->shouldReceive('perPerson')->times(4)->passthru();
+    $this->instance(MeasureTrackedTime::class, $measureTrackedTime);
 
     actingAs($owner)
         ->get($url, [

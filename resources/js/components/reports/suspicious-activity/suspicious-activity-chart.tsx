@@ -48,8 +48,8 @@ export default function SuspiciousActivityChart({ report }: Props) {
     const data = report.days.map((day) => ({
         date: day.date,
         label: formatDate(
-            `${day.date}T00:00:00`,
-            { month: 'short', day: 'numeric' },
+            `${day.date}T00:00:00Z`,
+            { month: 'short', day: 'numeric', timeZone: 'UTC' },
             locale,
         ),
         ...day.counts,

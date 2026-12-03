@@ -4,6 +4,7 @@ import {
     ArrowUpIcon,
     ArrowUpRightIcon,
     CheckIcon,
+    LockIcon,
     PencilIcon,
     Trash2Icon,
     XIcon,
@@ -16,6 +17,7 @@ import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { BAND_CELL, BAND_ROW } from '@/lib/band-table';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import { formatDate, useFormat } from '@/lib/format';
 import {
@@ -39,18 +41,12 @@ import type {
 
 export const INTERVAL_ERRORS_ID = 'interval-errors';
 
-const CELL_CLASSES =
-    'px-3 py-2.5 align-middle whitespace-nowrap first:pl-6 last:pr-6';
-
-const ROW_CLASSES =
-    'h-[60px] border-t border-divider text-[13px]/[18px] font-medium text-body first:border-t-0';
-
 export function Cell({ className, ...props }: Readonly<ComponentProps<'td'>>) {
-    return <td className={cn(CELL_CLASSES, className)} {...props} />;
+    return <td className={cn(BAND_CELL, className)} {...props} />;
 }
 
 function Row({ className, ...props }: Readonly<ComponentProps<'tr'>>) {
-    return <tr className={cn(ROW_CLASSES, className)} {...props} />;
+    return <tr className={cn(BAND_ROW, className)} {...props} />;
 }
 
 export type EntryDraft = {
@@ -82,6 +78,7 @@ export function TimeEntryReadRow({
     const { t } = useTranslation();
     const { locale } = useFormat();
     const timeFormat = timeFormatFor(locale);
+    const isPto = entry.source === 'pto';
     const muted = entry.isRunning && 'text-muted-foreground';
     const startedLabel = formatTime(entry.startedAt, timezone, timeFormat);
 
@@ -89,8 +86,11 @@ export function TimeEntryReadRow({
         <Row
             data-entry-id={entry.id}
             data-adjusted={entry.isManuallyAdjusted || undefined}
+            data-pto={isPto || undefined}
             className={cn(
-                entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
+                isPto
+                    ? 'bg-timeline-pto/14'
+                    : entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
                 highlighted && 'ring-2 ring-ring ring-inset',
             )}
         >
@@ -125,7 +125,19 @@ export function TimeEntryReadRow({
             </Cell>
             <Cell>
                 {!canEdit && <span className="text-muted-foreground">—</span>}
-                {canEdit && (
+                {canEdit && isPto && (
+                    <div className="flex items-center justify-end">
+                        <span
+                            role="img"
+                            title={t('PTO is locked')}
+                            aria-label={t('PTO is locked')}
+                            className="inline-flex size-8 items-center justify-center text-muted-foreground"
+                        >
+                            <LockIcon className="size-4" />
+                        </span>
+                    </div>
+                )}
+                {canEdit && !isPto && (
                     <div className="flex items-center justify-end gap-1">
                         <Button
                             type="button"
@@ -277,11 +289,7 @@ export function CarriedOverReadRow({
             <Cell className="max-w-56 truncate">
                 <TruncatedText text={row.label} />
             </Cell>
-            <Cell className="not-italic">
-                <Badge variant="neutral">
-                    {t('Continues from {{date}}', { date: previousLabel })}
-                </Badge>
-            </Cell>
+            <Cell>—</Cell>
             <Cell>—</Cell>
             <Cell>
                 <div className="flex items-center justify-end gap-1">

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import MetricBar from '@/components/dashboard/metric-bar';
 import { TextSkeleton } from '@/components/dashboard/section-card';
+import InfoTip from '@/components/info-tip';
 import {
     FEATURED_SURFACE_CLASSES,
     UNAVAILABLE_METRICS,
@@ -29,13 +30,26 @@ export function MetricCard({
     value,
     meta,
     isFeatured = false,
+    hint,
 }: {
     readonly label: string;
     readonly icon: LucideIcon;
     readonly value: string;
     readonly meta: string;
     readonly isFeatured?: boolean;
+    readonly hint?: Readonly<{ label: string; text: string }>;
 }) {
+    const labelText = (
+        <p
+            className={cn(
+                'text-xs/4 font-bold tracking-[0.12em] uppercase',
+                isFeatured ? 'text-thistle' : 'text-muted-foreground',
+            )}
+        >
+            {label}
+        </p>
+    );
+
     return (
         <div
             className={cn(
@@ -46,14 +60,23 @@ export function MetricCard({
             )}
         >
             <div className="flex items-start justify-between gap-3">
-                <p
-                    className={cn(
-                        'text-xs/4 font-bold tracking-[0.12em] uppercase',
-                        isFeatured ? 'text-thistle' : 'text-muted-foreground',
-                    )}
-                >
-                    {label}
-                </p>
+                {hint === undefined ? (
+                    labelText
+                ) : (
+                    <div className="-my-1 flex min-w-0 items-center gap-0.5">
+                        {labelText}
+                        <InfoTip
+                            label={hint.label}
+                            className={
+                                isFeatured
+                                    ? 'text-thistle hover:text-white'
+                                    : undefined
+                            }
+                        >
+                            {hint.text}
+                        </InfoTip>
+                    </div>
+                )}
                 <Icon
                     aria-hidden="true"
                     className={cn(
@@ -151,7 +174,7 @@ export default function SummaryMetrics({
                             label={t('Manual time')}
                             seconds={manualSeconds}
                             totalSeconds={trackedSeconds}
-                            tone="warning"
+                            tone="adjusted"
                         />
                         <MetricBar
                             label={t('Mobile time')}

@@ -33,8 +33,9 @@ class RenderErrorPage
         }
 
         return $response->render('errors/error', [
-            'status' => $status,
-            'locale' => $this->locale($response->request),
+            'status'  => $status,
+            'locale'  => $this->locale($response->request),
+            'message' => $this->messageFor($response, $status),
         ]);
     }
 
@@ -44,6 +45,21 @@ class RenderErrorPage
         $cookie = $request->cookie(SetLocale::COOKIE);
 
         return (Language::tryFrom(is_string($cookie) ? $cookie : '') ?? Language::default())->value;
+    }
+
+    /**
+     * A 403 raised with a deliberate reason (e.g. a policy denial message)
+     * keeps that reason; Laravel's stock text is replaced by the page copy.
+     */
+    private function messageFor(ExceptionResponse $response, int $status): ?string
+    {
+        if ($status !== 403) {
+            return null;
+        }
+
+        $message = $response->exception->getMessage();
+
+        return $message === '' || $message === 'This action is unauthorized.' ? null : $message;
     }
 
     private function isExcluded(ExceptionResponse $response): bool

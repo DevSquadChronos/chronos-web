@@ -89,3 +89,19 @@ export const formatDateRange = (
         ? format.format(start)
         : format.formatRange(start, end);
 };
+
+export const eachDay = (rangeStart: string, rangeEnd: string): string[] => {
+    const [year, month, day] = rangeStart.split('-').map(Number);
+    const last = Date.parse(`${rangeEnd}T00:00:00Z`);
+    const days: string[] = [];
+
+    for (
+        let cursor = Date.UTC(year, month - 1, day);
+        cursor <= last;
+        cursor += 86_400_000
+    ) {
+        days.push(new Date(cursor).toISOString().slice(0, 10));
+    }
+
+    return days;
+};
