@@ -7,6 +7,7 @@ namespace App\Builders;
 use App\Enums\TimeEntrySource;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -43,13 +44,32 @@ class TimeEntriesBuilder extends Builder
      */
     public function forPeopleBetween(array $userIds, CarbonInterface $from, CarbonInterface $to, ?array $projectIds = null): self
     {
+        return $this
+            ->whereIn('user_id', $userIds)
+            ->startedBetween($from, $to)
+            ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+    }
+
+    /**
+     * Entries that start at or after $from and before $to, compared in the model's own date format (with milliseconds).
+     */
+    public function startedBetween(CarbonInterface $from, CarbonInterface $to): self
+    {
         $format = $this->getModel()->getDateFormat();
 
         return $this
-            ->whereIn('user_id', $userIds)
             ->where('started_at', '>=', $from->format($format))
-            ->where('started_at', '<', $to->format($format))
-            ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+            ->where('started_at', '<', $to->format($format));
+    }
+
+    /**
+     * The member's PTO entries that start inside the local day beginning at $localDayStart.
+     */
+    public function ptoOnLocalDay(int $userId, CarbonImmutable $localDayStart): self
+    {
+        return $this
+            ->forPeopleBetween([$userId], $localDayStart->utc(), $localDayStart->addDay()->utc())
+            ->pto();
     }
 
     public function pto(): self

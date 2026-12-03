@@ -20,7 +20,6 @@ use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
 use App\Actions\Reports\QueryManualEditLog;
 use App\Actions\Reports\ResolveReportQuery;
-use App\Actions\Reports\ResolveReportWindow;
 use App\Actions\Reports\WriteEstimatesCsv;
 use App\DTO\Reports\ManualEditLogEntryDTO;
 use App\DTO\Reports\ReportQueryDTO;
@@ -53,10 +52,7 @@ class ReportsController
 {
     private const int EDIT_LOG_PER_PAGE = 25;
 
-    public function __construct(
-        private readonly ResolveReportWindow $resolveReportWindow,
-        private readonly ResolveReportQuery $resolveReportQuery,
-    ) {}
+    public function __construct(private readonly ResolveReportQuery $resolveReportQuery) {}
 
     public function index(
         ReportsRequest $request,
@@ -230,18 +226,7 @@ class ReportsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        /** @var User $user */
-        $user = $request->user();
-
-        return $this->resolveReportQuery->handle(
-            $organization,
-            $user,
-            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
-            $tab,
-            $request->teamSlugs(),
-            $request->personIds(),
-            $request->projectIds(),
-        );
+        return $this->resolveReportQuery->forRequest($organization, $request, $tab);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Notifications\PtoRequestApproved;
+use App\Support\DateFormat;
 use App\Support\PtoDayLock;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -91,13 +92,13 @@ class ApprovePtoRequest
 
         if ($this->hasOtherOpenRequest($day)) {
             throw ValidationException::withMessages([
-                'request' => __(':day already has another open request.', ['day' => $localDay->isoFormat('ddd, MMM D, YYYY')]),
+                'request' => __(':day already has another open request.', ['day' => $localDay->isoFormat(DateFormat::DAY_LABEL)]),
             ]);
         }
 
-        if ($this->hasPtoOn($requester, $localDay)) {
+        if (TimeEntry::query()->ptoOnLocalDay($requester->id, $localDay)->exists()) {
             throw ValidationException::withMessages([
-                'request' => __(':day is already recorded as time off.', ['day' => $localDay->isoFormat('ddd, MMM D, YYYY')]),
+                'request' => __(':day is already recorded as time off.', ['day' => $localDay->isoFormat(DateFormat::DAY_LABEL)]),
             ]);
         }
 
@@ -128,18 +129,6 @@ class ApprovePtoRequest
             ->where('date', $ptoRequest->date->toDateString())
             ->whereKeyNot($ptoRequest->id)
             ->live()
-            ->exists();
-    }
-
-    private function hasPtoOn(User $requester, CarbonImmutable $localDay): bool
-    {
-        $format = new TimeEntry()->getDateFormat();
-
-        return TimeEntry::query()
-            ->where('user_id', $requester->id)
-            ->where('source', TimeEntrySource::Pto)
-            ->where('started_at', '>=', $localDay->utc()->format($format))
-            ->where('started_at', '<', $localDay->addDay()->utc()->format($format))
             ->exists();
     }
 }

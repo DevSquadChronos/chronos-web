@@ -43,7 +43,7 @@ class AddPto
         $context   = ['organization_id' => $connection->organization_id, 'user_id' => $member->id, 'date' => $localDate];
 
         return PtoDayLock::run($connection->organization_id, $member->id, [$localDate], function () use ($connection, $member, $start, $end, $reason, $localDay, $localDate, $context): TimeEntry {
-            if ($this->hasPtoOn($member, $localDay)) {
+            if (TimeEntry::query()->ptoOnLocalDay($member->id, $localDay)->exists()) {
                 Log::info('External API PTO refused as a duplicate', $context);
 
                 throw PtoAlreadyExists::on($member, $localDate);
@@ -77,17 +77,5 @@ class AddPto
 
             return $entry;
         });
-    }
-
-    private function hasPtoOn(User $member, CarbonImmutable $localDay): bool
-    {
-        $format = new TimeEntry()->getDateFormat();
-
-        return TimeEntry::query()
-            ->where('user_id', $member->id)
-            ->where('source', TimeEntrySource::Pto)
-            ->where('started_at', '>=', $localDay->utc()->format($format))
-            ->where('started_at', '<', $localDay->addDay()->utc()->format($format))
-            ->exists();
     }
 }

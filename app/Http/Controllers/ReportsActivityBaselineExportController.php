@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineExport;
 use App\Actions\Reports\ActivityBaseline\BuildFlaggedPeriodsExport;
 use App\Actions\Reports\ResolveReportQuery;
-use App\Actions\Reports\ResolveReportWindow;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
@@ -19,7 +18,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportsActivityBaselineExportController
 {
     public function __construct(
-        private readonly ResolveReportWindow $resolveReportWindow,
         private readonly ResolveReportQuery $resolveReportQuery,
         private readonly BuildActivityBaselineExport $buildActivityBaselineExport,
         private readonly BuildFlaggedPeriodsExport $buildFlaggedPeriodsExport,
@@ -27,27 +25,19 @@ class ReportsActivityBaselineExportController
 
     public function baseline(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->buildActivityBaselineExport->handle($user, $this->query($request, $user));
+        return $this->buildActivityBaselineExport->handle($user, $this->query($request));
     }
 
     public function flaggedPeriods(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->buildFlaggedPeriodsExport->handle($user, $this->query($request, $user));
+        return $this->buildFlaggedPeriodsExport->handle($user, $this->query($request));
     }
 
-    private function query(ReportsRequest $request, User $user): ReportQueryDTO
+    private function query(ReportsRequest $request): ReportQueryDTO
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->resolveReportQuery->handle(
-            $organization,
-            $user,
-            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
-            ReportTab::ActivityBaseline,
-            $request->teamSlugs(),
-            $request->personIds(),
-            $request->projectIds(),
-        );
+        return $this->resolveReportQuery->forRequest($organization, $request, ReportTab::ActivityBaseline);
     }
 }
