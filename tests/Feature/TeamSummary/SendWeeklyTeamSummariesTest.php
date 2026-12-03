@@ -25,7 +25,7 @@ test('admins get last week\'s summary on Monday at 07:00 in the organization\'s 
 
     expect($sent)->toHaveCount(1)
         ->and($sent[0]->organizationName)->toBe($organization->name)
-        ->and($sent[0]->weekLabel)->toBe('Mon, Nov 16 – Sun, Nov 22')
+        ->and($sent[0]->weekLabel())->toBe('Mon, Nov 16 – Sun, Nov 22')
         ->and($sent[0]->role)->toBe(DefaultOrganizationRoles::ADMIN)
         ->and($sent[0]->reportsUrl)->toBe(route('reports.index', [
             'organization' => $organization->slug,

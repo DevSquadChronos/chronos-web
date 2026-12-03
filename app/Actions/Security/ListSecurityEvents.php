@@ -155,10 +155,20 @@ class ListSecurityEvents
     private function reportedDetails(array $details): array
     {
         return $this->withoutBlanks(array_map(
-            fn(string $key, ?string $value) => ['label' => Str::ucfirst(str_replace('_', ' ', $key)), 'value' => $value],
+            fn(string $key, ?string $value) => ['label' => $this->reportedLabel($key), 'value' => $value],
             array_keys($details),
             array_values($details),
         ));
+    }
+
+    /** The label of a detail the desktop app reported: known keys are translated, anything else is shown as sent. */
+    private function reportedLabel(string $key): string
+    {
+        return match ($key) {
+            'input_type'       => __('Input type'),
+            'duration_seconds' => __('Duration seconds'),
+            default            => Str::ucfirst(str_replace('_', ' ', $key)),
+        };
     }
 
     /**

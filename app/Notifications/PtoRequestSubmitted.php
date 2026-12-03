@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Notifications;
 
 use App\Enums\QueuePriority;
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,7 +17,7 @@ class PtoRequestSubmitted extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /** @param non-empty-list<string> $days formatted days off, ascending */
+    /** @param non-empty-list<string> $days days off as Y-m-d, ascending; formatted per recipient in the language they read */
     public function __construct(
         public readonly string $requesterName,
         public readonly array $days,
@@ -35,7 +36,7 @@ class PtoRequestSubmitted extends Notification implements ShouldQueue
     {
         return new MailMessage()
             ->subject(__(':name requested time off', ['name' => $this->requesterName]))
-            ->line(__(':name requested time off on: :days.', ['name' => $this->requesterName, 'days' => implode(', ', $this->days)]))
+            ->line(__(':name requested time off on: :days.', ['name' => $this->requesterName, 'days' => implode(', ', array_map(fn(string $day): string => CarbonImmutable::parse($day)->locale(app()->getLocale())->isoFormat('ddd, MMM D, YYYY'), $this->days))]))
             ->action(__('Review requests'), $this->approvalsUrl);
     }
 }

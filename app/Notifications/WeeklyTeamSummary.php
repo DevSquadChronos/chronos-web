@@ -38,7 +38,6 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         public readonly int $recipientId,
         public readonly string $weekStart,
         public readonly string $organizationName,
-        public readonly string $weekLabel,
         public readonly string $reportsUrl,
         public readonly string $role,
         public readonly array $rows,
@@ -83,7 +82,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
             ->subject($flagged === 0 ? $this->title() : trans_choice('{1} :title: :count person needs attention|[2,*] :title: :count people need attention', $flagged, ['title' => $this->title(), 'count' => $flagged]))
             ->markdown('mail.weekly-team-summary', [
                 'organizationName'  => $this->organizationName,
-                'weekLabel'         => $this->weekLabel,
+                'weekLabel'         => $this->weekLabel(),
                 'reportsUrl'        => $this->reportsUrl,
                 'reasonText'        => $this->reason(),
                 'coversOwnProjects' => $this->coversOwnProjects(),
@@ -165,6 +164,14 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     private function coversOwnProjects(): bool
     {
         return $this->role === DefaultOrganizationRoles::MANAGER;
+    }
+
+    /** The summarised week, Monday to Sunday, in the language of whoever reads it. */
+    public function weekLabel(): string
+    {
+        $monday = CarbonImmutable::parse($this->weekStart)->locale(app()->getLocale());
+
+        return $monday->isoFormat('ddd, MMM D') . ' – ' . $monday->addDays(6)->isoFormat('ddd, MMM D');
     }
 
     private function title(): string

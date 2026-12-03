@@ -14,6 +14,7 @@ use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -192,3 +193,17 @@ test('validation messages name the field in the active language', function (Lang
     'portuguese' => [Language::Pt, 'idioma'],
     'spanish'    => [Language::Es, 'idioma'],
 ]);
+
+test('month and day names follow the active language', function (): void {
+    app()->setLocale('pt');
+
+    expect(Date::parse('2026-12-07')->translatedFormat('l, F'))->toBe('segunda-feira, dezembro');
+
+    app()->setLocale('es');
+
+    expect(Date::parse('2026-12-07')->translatedFormat('l, F'))->toBe('lunes, diciembre');
+
+    app()->setLocale('en');
+
+    expect(Date::parse('2026-12-07')->translatedFormat('l, F'))->toBe('Monday, December');
+});

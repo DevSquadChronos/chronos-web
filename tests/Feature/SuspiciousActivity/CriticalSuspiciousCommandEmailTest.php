@@ -2,12 +2,14 @@
 
 declare(strict_types = 1);
 
+use App\Enums\SuspiciousCommandRule;
 use App\Events\AlertNotification;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Notifications\CriticalSuspiciousCommandDetected;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -215,4 +217,23 @@ test('the event time follows the recipient locale', function (): void {
     Notification::assertSentTo($admin, CriticalSuspiciousCommandDetected::class, function (CriticalSuspiciousCommandDetected $notification) use ($admin): bool {
         return str_contains(renderCriticalEmail($notification, $admin), '16 de nov de 2026');
     });
+});
+
+test('the rule is named in the language of whoever reads the email', function (): void {
+    $notification = new CriticalSuspiciousCommandDetected(
+        actorName: 'Ana',
+        rule: SuspiciousCommandRule::ChronosTampering,
+        occurredAt: CarbonImmutable::parse('2026-11-16 10:00:00', 'UTC'),
+        timezone: 'UTC',
+        organizationSlug: 'acme',
+        actorUserId: 1,
+    );
+
+    app()->setLocale('en');
+
+    expect($notification->toMail(new User())->subject)->toContain('Chronos stopped or removed');
+
+    app()->setLocale('pt');
+
+    expect($notification->toMail(new User())->subject)->toContain('Chronos interrompido ou removido');
 });

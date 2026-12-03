@@ -546,5 +546,7 @@
     "{1} :count connection|[2,*] :count connections": "{1} :count conexión|[2,*] :count conexiones",
     "{1} :count weekend day|[2,*] :count weekend days": "{1} :count día de fin de semana|[2,*] :count días de fin de semana",
     "The organization name does not match.": "El nombre de la organización no coincide.",
-    "You already own an organization with this name.": "Ya eres propietario de una organización con este nombre."
+    "You already own an organization with this name.": "Ya eres propietario de una organización con este nombre.",
+    "Input type": "Tipo de entrada",
+    "Duration seconds": "Duración (segundos)"
 }
