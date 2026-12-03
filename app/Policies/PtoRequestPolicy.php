@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Concerns\ResolvesCurrentOrganization;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\PtoRequest;
@@ -11,6 +12,8 @@ use App\Models\User;
 
 class PtoRequestPolicy
 {
+    use ResolvesCurrentOrganization;
+
     public function viewAny(User $user, Organization $organization): bool
     {
         return $organization->allowsPtoRequests();
@@ -23,10 +26,10 @@ class PtoRequestPolicy
 
     public function cancel(User $user, PtoRequest $ptoRequest): bool
     {
-        /** @var Organization $organization */
-        $organization = tenant();
+        $organization = $this->currentOrganization();
 
-        return $organization->allowsPtoRequests()
+        return !is_null($organization)
+            && $organization->allowsPtoRequests()
             && $ptoRequest->user_id === $user->id
             && $ptoRequest->isPending();
     }
@@ -50,10 +53,7 @@ class PtoRequestPolicy
     /** Deciding is never open to the requester, and ignores the "allow requests" setting so existing requests never get stuck. */
     private function decides(User $user, PtoRequest $ptoRequest): bool
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
         return $ptoRequest->user_id !== $user->id
-            && $user->hasOrganizationPermission($organization, OrganizationPermission::ApproveTimeOff);
+            && $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ApproveTimeOff);
     }
 }

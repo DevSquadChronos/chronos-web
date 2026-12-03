@@ -94,19 +94,8 @@ class OrganizationPolicy
 
     public function updateMemberRole(User $user, Organization $organization, OrganizationUser $membership): bool
     {
-        if ($membership->organization_id !== $organization->id) {
-            return false;
-        }
-
-        if ($membership->user_id === $user->id) {
-            return false;
-        }
-
-        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
-            return false;
-        }
-
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+        return $this->targetsManageableMember($user, $organization, $membership)
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
     }
 
     public function updateMemberReportsTo(User $user, Organization $organization, OrganizationUser $membership): bool
@@ -170,18 +159,15 @@ class OrganizationPolicy
 
     private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool
     {
-        if ($membership->organization_id !== $organization->id) {
-            return false;
-        }
+        return $this->targetsManageableMember($user, $organization, $membership)
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    }
 
-        if ($membership->user_id === $user->id) {
-            return false;
-        }
-
-        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
-            return false;
-        }
-
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    /** The membership belongs to the organization, is not the acting user's own and is not the owner's. */
+    private function targetsManageableMember(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        return $membership->organization_id === $organization->id
+            && $membership->user_id !== $user->id
+            && !$membership->hasRole(DefaultOrganizationRoles::OWNER);
     }
 }

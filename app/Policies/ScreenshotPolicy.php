@@ -6,9 +6,9 @@ namespace App\Policies;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Actions\TimeEntries\ResolveTimeSubject;
+use App\Concerns\ResolvesCurrentOrganization;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Enums\OrganizationPermission;
-use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Screenshot;
 use App\Models\User;
@@ -16,6 +16,8 @@ use App\Support\DefaultOrganizationRoles;
 
 class ScreenshotPolicy
 {
+    use ResolvesCurrentOrganization;
+
     public function __construct(
         private readonly ResolveTimeSubject $resolveTimeSubject,
         private readonly ResolveMonitoringSettings $resolveMonitoringSettings,
@@ -23,10 +25,7 @@ class ScreenshotPolicy
 
     public function viewTeam(User $user): bool
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts);
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ViewTeamScreencasts);
     }
 
     public function delete(User $user, Screenshot $screenshot): bool
@@ -40,8 +39,11 @@ class ScreenshotPolicy
 
     private function canDeleteOwn(User $user): bool
     {
-        /** @var Organization $organization */
-        $organization = tenant();
+        $organization = $this->currentOrganization();
+
+        if (is_null($organization)) {
+            return false;
+        }
 
         $role = OrganizationUser::roleSlugOf($organization, $user);
 
@@ -53,12 +55,11 @@ class ScreenshotPolicy
     {
         $timeEntry = $screenshot->timeEntry;
 
-        if (!$this->viewTeam($user)) {
+        $organization = $this->currentOrganization();
+
+        if (is_null($organization) || !$this->viewTeam($user)) {
             return null;
         }
-
-        /** @var Organization $organization */
-        $organization = tenant();
 
         $subject = $this->resolveTimeSubject->handle($organization, $user, $timeEntry->user_id);
 

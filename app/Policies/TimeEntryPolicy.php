@@ -5,14 +5,16 @@ declare(strict_types = 1);
 namespace App\Policies;
 
 use App\Actions\TimeEntries\ResolveTimeSubject;
+use App\Concerns\ResolvesCurrentOrganization;
 use App\DTO\TimeEntries\TimeSubjectDTO;
-use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 class TimeEntryPolicy
 {
+    use ResolvesCurrentOrganization;
+
     public function __construct(private readonly ResolveTimeSubject $resolveTimeSubject) {}
 
     public function update(User $user, TimeEntry $timeEntry): Response
@@ -40,8 +42,11 @@ class TimeEntryPolicy
             return true;
         }
 
-        /** @var Organization $organization */
-        $organization = tenant();
+        $organization = $this->currentOrganization();
+
+        if (is_null($organization)) {
+            return false;
+        }
 
         $subject = $this->resolveTimeSubject->handle($organization, $user, $timeEntry->user_id);
 
