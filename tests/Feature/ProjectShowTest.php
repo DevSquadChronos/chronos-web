@@ -477,8 +477,6 @@ test('Jira tabs are active, future, backlog, the last closed sprint, then epics,
             ->where('jira.sprints.0.name', 'Sprint 5')
             ->where('jira.sprints.0.state', 'active')
             ->where('jira.sprints.0.taskCount', 2)
-            ->missing('jira.sprints.0.openCount')
-            ->missing('jira.sprints.0.doneCount')
             ->where('jira.sprints.1.id', '6')
             ->where('jira.sprints.1.state', 'future')
             ->where('jira.sprints.1.taskCount', 1)
@@ -493,7 +491,7 @@ test('Jira tabs are active, future, backlog, the last closed sprint, then epics,
             ->where('jira.sprints.4.name', 'Epics')
             ->where('jira.sprints.4.state', 'epics')
             ->where('jira.sprints.4.taskCount', 1)
-            ->missing('jira.sprints.0.tasks'));
+            ->where('jira.sprints', fn($sprints) => collect($sprints)->every(fn($sprint) => array_keys($sprint) === ['id', 'name', 'state', 'taskCount'])));
 });
 
 test('the rows are those of the selected tab, the first one by default and when the tab is unknown', function (string $sprint, array $expectedKeys, string $expectedSelected): void {
@@ -637,7 +635,6 @@ test('tracked time is summed across members per task and ignores deleted entries
     actingAs($owner)
         ->get(projectShowUrl($organization, $project))
         ->assertInertia(fn($page) => $page
-            ->missing('jira.sprints.0.trackedSeconds')
             ->where('jiraTasks.data.1.key', 'DTT-1')
             ->where('jiraTasks.data.1.trackedSeconds', 5400)
             ->where('jiraTasks.data.0.trackedSeconds', 0)
