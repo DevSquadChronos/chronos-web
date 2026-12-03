@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Enums\OrganizationPermission;
+use App\Models\Traits\GeneratesUniqueSlug;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,7 +14,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -26,6 +26,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 class Role extends Model
 {
     use BelongsToTenant;
+    use GeneratesUniqueSlug;
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 
@@ -54,17 +55,6 @@ class Role extends Model
     public function label(): string
     {
         return $this->name;
-    }
-
-    public static function generateUniqueSlug(string $name): string
-    {
-        $base = Str::slug($name);
-
-        do {
-            $slug = $base . '-' . Str::lower(Str::random(4));
-        } while (static::query()->where('slug', $slug)->exists());
-
-        return $slug;
     }
 
     /** @param Builder<Role> $query */

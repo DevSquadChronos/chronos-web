@@ -27,6 +27,23 @@ class HandleInertiaRequests extends Middleware
     #[\Override]
     protected $rootView = 'app';
 
+    /**
+     * Policy abilities shared under can.organization, checked against the current organization. The optional second
+     * entry is the policy model class passed before the organization.
+     *
+     * @var array<string, array{0: string, 1?: class-string}>
+     */
+    private const array ORGANIZATION_ABILITIES = [
+        'approveTimeOff'      => ['viewApprovals', PtoRequest::class],
+        'updateMonitoring'    => ['updateMonitoring'],
+        'manageIntegrations'  => ['manageIntegrations'],
+        'manageFeatures'      => ['manageFeatures'],
+        'deleteOrganization'  => ['delete'],
+        'viewCompanyInsights' => ['viewCompanyInsights'],
+        'viewReports'         => ['viewReports'],
+        'requestTimeOff'      => ['create', PtoRequest::class],
+    ];
+
     /** @var Collection<int, Organization>|null */
     private ?Collection $organizations = null;
 
@@ -120,38 +137,25 @@ class HandleInertiaRequests extends Middleware
     {
         $currentOrganization = $this->currentOrganization($user);
 
+        if (!$currentOrganization instanceof Organization || !$user instanceof User) {
+            return array_fill_keys([
+                ...array_map(fn(OrganizationPermission $permission): string => Str::camel($permission->name), OrganizationPermission::cases()),
+                ...array_keys(self::ORGANIZATION_ABILITIES),
+            ], false);
+        }
+
         return [
             ...collect(OrganizationPermission::cases())
                 ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                    Str::camel($permission->name) => $currentOrganization === null || !$user instanceof User
-                        ? false
-                        : $user->hasOrganizationPermission($currentOrganization, $permission),
+                    Str::camel($permission->name) => $user->hasOrganizationPermission($currentOrganization, $permission),
                 ])
                 ->all(),
-            'approveTimeOff' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('viewApprovals', [PtoRequest::class, $currentOrganization]),
-            'updateMonitoring' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('updateMonitoring', $currentOrganization),
-            'manageIntegrations' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('manageIntegrations', $currentOrganization),
-            'manageFeatures' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('manageFeatures', $currentOrganization),
-            'deleteOrganization' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('delete', $currentOrganization),
-            'viewCompanyInsights' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('viewCompanyInsights', $currentOrganization),
-            'viewReports' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('viewReports', $currentOrganization),
-            'requestTimeOff' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('create', [PtoRequest::class, $currentOrganization]),
+            ...collect(self::ORGANIZATION_ABILITIES)
+                ->map(fn(array $ability): bool => $user->can(
+                    $ability[0],
+                    isset($ability[1]) ? [$ability[1], $currentOrganization] : $currentOrganization,
+                ))
+                ->all(),
         ];
     }
 }

@@ -4,21 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Invitations\SendOrganizationInvitation;
 use App\Http\Requests\StoreInvitationRequest;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
-use App\Notifications\OrganizationInvitationReceived;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 
 class InvitationController
 {
     use AuthorizesRequests;
 
-    public function store(StoreInvitationRequest $request): RedirectResponse
+    public function store(StoreInvitationRequest $request, SendOrganizationInvitation $sendInvitation): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -29,14 +27,10 @@ class InvitationController
                 'email'           => $email,
                 'role'            => $request->validated('role'),
                 'invited_by'      => $request->user()->id,
-                'token'           => OrganizationInvitation::generateToken(),
-                'expires_at'      => now()->addDays((int) config('invitations.expires_in_days')),
+                ...$sendInvitation->freshTokenAttributes(),
             ]);
 
-            $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
-
-            Notification::route('mail', $email)
-                ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+            $sendInvitation->handle($organization, $invitation);
         }
 
         $message = count($request->validated('emails')) > 1
@@ -48,7 +42,7 @@ class InvitationController
         return back();
     }
 
-    public function resend(OrganizationInvitation $invitation): RedirectResponse
+    public function resend(OrganizationInvitation $invitation, SendOrganizationInvitation $sendInvitation): RedirectResponse
     {
         $this->authorize('resend', $invitation);
 
@@ -68,15 +62,11 @@ class InvitationController
         $organization = tenant();
 
         $invitation->update([
-            'token'        => OrganizationInvitation::generateToken(),
-            'expires_at'   => now()->addDays((int) config('invitations.expires_in_days')),
+            ...$sendInvitation->freshTokenAttributes(),
             'last_sent_at' => now(),
         ]);
 
-        $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
-
-        Notification::route('mail', $invitation->email)
-            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+        $sendInvitation->handle($organization, $invitation);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation resent.')]);
 
