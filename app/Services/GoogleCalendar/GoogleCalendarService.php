@@ -4,21 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Services\GoogleCalendar;
 
+use App\Concerns\SendsRetriedHttpRequests;
 use App\Services\GoogleCalendar\Data\GoogleCalendarEvent;
 use App\Services\GoogleCalendar\Data\GoogleTokens;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
 use Carbon\CarbonInterface;
-use Closure;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class GoogleCalendarService
 {
+    use SendsRetriedHttpRequests;
+
     private const string TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const string REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
@@ -26,16 +24,6 @@ class GoogleCalendarService
     private const string EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 
     private const int MAX_EVENTS = 250;
-
-    private const int TIMEOUT_SECONDS = 10;
-
-    private const int CONNECT_TIMEOUT_SECONDS = 5;
-
-    private const int RETRY_TIMES = 3;
-
-    private const int RETRY_SLEEP_MILLISECONDS = 100;
-
-    private const int MAX_RETRY_AFTER_SECONDS = 30;
 
     private const array MISSING_EVENT_STATUSES = [404, 410];
 
@@ -123,32 +111,6 @@ class GoogleCalendarService
         );
     }
 
-    /**
-     * @param Closure(PendingRequest): Response $call
-     * @param Closure(?Response): GoogleCalendarConnectionFailed $failure
-     * @param list<int> $expectedFailureStatuses
-     *
-     * @throws GoogleCalendarConnectionFailed
-     */
-    private function send(string $url, Closure $call, Closure $failure, array $expectedFailureStatuses = []): Response
-    {
-        try {
-            $response = $call($this->request());
-        } catch (ConnectionException) {
-            $this->logFailure($url, null);
-
-            throw $failure(null);
-        }
-
-        if ($response->failed() && !in_array($response->status(), $expectedFailureStatuses, true)) {
-            $this->logFailure($url, $response->status());
-
-            throw $failure($response);
-        }
-
-        return $response;
-    }
-
     private function revokedOrUnreachable(?Response $response): GoogleCalendarConnectionFailed
     {
         $revoked = $response instanceof Response
@@ -164,31 +126,5 @@ class GoogleCalendarService
             'url'     => $url,
             'status'  => $status,
         ]);
-    }
-
-    private function request(): PendingRequest
-    {
-        return Http::timeout(self::TIMEOUT_SECONDS)
-            ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
-            ->retry(
-                self::RETRY_TIMES,
-                $this->retryDelay(...),
-                fn(Throwable $exception) => $exception instanceof ConnectionException
-                    || ($exception instanceof RequestException
-                        && ($exception->response->serverError() || $exception->response->tooManyRequests())),
-                throw: false,
-            )
-            ->acceptJson();
-    }
-
-    private function retryDelay(int $attempt, mixed $exception): int
-    {
-        if ($exception instanceof RequestException && $exception->response->tooManyRequests()) {
-            $retryAfter = (int) $exception->response->header('Retry-After');
-
-            return min(max($retryAfter, 1), self::MAX_RETRY_AFTER_SECONDS) * 1000;
-        }
-
-        return self::RETRY_SLEEP_MILLISECONDS;
     }
 }

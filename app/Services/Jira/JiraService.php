@@ -4,24 +4,22 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira;
 
+use App\Concerns\SendsRetriedHttpRequests;
 use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject;
 use App\Services\Jira\Data\JiraTokens;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\Support\JiraSite;
 use Carbon\CarbonInterface;
-use Closure;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
-use Throwable;
 
 class JiraService
 {
+    use SendsRetriedHttpRequests;
+
     private const string AUTHORIZE_URL = 'https://auth.atlassian.com/authorize';
 
     private const string TOKEN_URL = 'https://auth.atlassian.com/oauth/token';
@@ -45,16 +43,6 @@ class JiraService
     private const int PROJECTS_PAGE_SIZE = 50;
 
     private const int ISSUES_PAGE_SIZE = 100;
-
-    private const int TIMEOUT_SECONDS = 10;
-
-    private const int CONNECT_TIMEOUT_SECONDS = 5;
-
-    private const int RETRY_TIMES = 3;
-
-    private const int RETRY_SLEEP_MILLISECONDS = 100;
-
-    private const int MAX_RETRY_AFTER_SECONDS = 30;
 
     public function authorizationUrl(string $state): string
     {
@@ -265,31 +253,6 @@ class JiraService
         );
     }
 
-    /**
-     * @param Closure(PendingRequest): Response $call
-     * @param Closure(?Response): JiraConnectionFailed $failure
-     *
-     * @throws JiraConnectionFailed
-     */
-    private function send(string $url, Closure $call, Closure $failure): Response
-    {
-        try {
-            $response = $call($this->request());
-        } catch (ConnectionException) {
-            $this->logFailure($url, null);
-
-            throw $failure(null);
-        }
-
-        if ($response->failed()) {
-            $this->logFailure($url, $response->status());
-
-            throw $failure($response);
-        }
-
-        return $response;
-    }
-
     private function revokedOrUnreachable(?Response $response): JiraConnectionFailed
     {
         $revoked = $response instanceof Response
@@ -311,31 +274,5 @@ class JiraService
     private function listOf(mixed $value): array
     {
         return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
-    }
-
-    private function request(): PendingRequest
-    {
-        return Http::timeout(self::TIMEOUT_SECONDS)
-            ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
-            ->retry(
-                self::RETRY_TIMES,
-                $this->retryDelay(...),
-                fn(Throwable $exception) => $exception instanceof ConnectionException
-                    || ($exception instanceof RequestException
-                        && ($exception->response->serverError() || $exception->response->tooManyRequests())),
-                throw: false,
-            )
-            ->acceptJson();
-    }
-
-    private function retryDelay(int $attempt, mixed $exception): int
-    {
-        if ($exception instanceof RequestException && $exception->response->tooManyRequests()) {
-            $retryAfter = (int) $exception->response->header('Retry-After');
-
-            return min(max($retryAfter, 1), self::MAX_RETRY_AFTER_SECONDS) * 1000;
-        }
-
-        return self::RETRY_SLEEP_MILLISECONDS;
     }
 }
