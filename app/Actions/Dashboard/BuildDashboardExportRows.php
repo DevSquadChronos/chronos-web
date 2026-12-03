@@ -4,13 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Reports\SanitizeCsvCell;
+use App\Actions\Reports\StreamCsvDownload;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\LazyCollection;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildDashboardExportRows
@@ -19,7 +20,10 @@ class BuildDashboardExportRows
 
     public const array TEAM_HEADER = ['Person', ...self::USER_HEADER];
 
-    public const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
+    public function __construct(
+        private readonly StreamCsvDownload $streamCsvDownload,
+        private readonly SanitizeCsvCell $sanitizeCsvCell,
+    ) {}
 
     /**
      * @param array<int, int> $userIds
@@ -27,27 +31,10 @@ class BuildDashboardExportRows
      */
     public function download(string $filename, Organization $organization, array $userIds, ?array $projectIds, DashboardWindowDTO $window, bool $includePerson): StreamedResponse
     {
-        return response()->streamDownload(
-            function () use ($organization, $userIds, $projectIds, $window, $includePerson): void {
-                $output = fopen('php://output', 'w');
-
-                if ($output === false) {
-                    throw new RuntimeException('Unable to open the output stream for the dashboard export.');
-                }
-
-                fputcsv($output, $includePerson ? self::TEAM_HEADER : self::USER_HEADER, escape: '');
-
-                foreach ($this->handle($organization, $userIds, $projectIds, $window, $includePerson) as $row) {
-                    fputcsv($output, $row, escape: '');
-                }
-
-                fclose($output);
-            },
+        return $this->streamCsvDownload->handle(
             $filename,
-            [
-                'Content-Type'  => 'text/csv; charset=UTF-8',
-                'Cache-Control' => 'no-store, private',
-            ],
+            $includePerson ? self::TEAM_HEADER : self::USER_HEADER,
+            $this->handle($organization, $userIds, $projectIds, $window, $includePerson),
         );
     }
 
@@ -86,21 +73,16 @@ class BuildDashboardExportRows
             $startedAt->format('H:i'),
             $endedAt->copy()->setTimezone($timezone)->format('H:i'),
             $this->duration($entry->tracked_seconds),
-            self::escapeFormula($entry->project->name ?? __('PTO')),
-            self::escapeFormula($entry->task->title ?? 'No task'),
+            $this->sanitizeCsvCell->handle($entry->project->name ?? __('PTO')),
+            $this->sanitizeCsvCell->handle($entry->task->title ?? 'No task'),
             $entry->isManuallyAdjusted() ? 'Manually adjusted' : 'Worked',
         ];
 
-        return $includePerson ? [self::escapeFormula($entry->user->name), ...$row] : $row;
+        return $includePerson ? [$this->sanitizeCsvCell->handle($entry->user->name), ...$row] : $row;
     }
 
     private function duration(int $seconds): string
     {
         return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
-    }
-
-    public static function escapeFormula(string $value): string
-    {
-        return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;
     }
 }

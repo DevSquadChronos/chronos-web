@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports\ActivityBaseline;
 
+use App\Actions\Reports\SanitizeCsvCell;
 use App\Actions\Reports\StreamCsvDownload;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Models\User;
@@ -13,11 +14,10 @@ class BuildFlaggedPeriodsExport
 {
     public const array HEADER = ['Person', 'Day', 'Start', 'End', 'Activity %'];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
-
     public function __construct(
         private readonly BuildActivityBaselineReport $buildActivityBaselineReport,
         private readonly StreamCsvDownload $streamCsvDownload,
+        private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
 
     public function handle(User $viewer, ReportQueryDTO $query): StreamedResponse
@@ -26,7 +26,7 @@ class BuildFlaggedPeriodsExport
 
         foreach ($this->buildActivityBaselineReport->handle($viewer, $query) as $row) {
             foreach ($row->flaggedPeriods as $period) {
-                $rows[] = [$this->escapeFormula($row->name), $period->date, $period->start, $period->end, (string) $period->activity];
+                $rows[] = [$this->sanitizeCsvCell->handle($row->name), $period->date, $period->start, $period->end, (string) $period->activity];
             }
         }
 
@@ -35,10 +35,5 @@ class BuildFlaggedPeriodsExport
             self::HEADER,
             $rows,
         );
-    }
-
-    private function escapeFormula(string $value): string
-    {
-        return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;
     }
 }

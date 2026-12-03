@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
-use App\Actions\Dashboard\BuildDashboardExportRows;
+use App\Enums\EstimateAccuracy;
 use App\Enums\EstimateGroup;
 
 class WriteEstimatesCsv
@@ -16,6 +16,8 @@ class WriteEstimatesCsv
     ];
 
     private const array NUMBER_HEADERS = ['Points', 'Estimated h', 'Tracked h', 'Difference h', 'Accuracy'];
+
+    public function __construct(private readonly SanitizeCsvCell $sanitizeCsvCell) {}
 
     /**
      * @param array{group: string, rows: array<int, array<string, mixed>>, total: array<string, int|float>, unpointedCount: int} $report
@@ -50,7 +52,7 @@ class WriteEstimatesCsv
      */
     private function text(array $cells): array
     {
-        return array_map(fn(mixed $cell) => is_string($cell) ? BuildDashboardExportRows::escapeFormula($cell) : $cell, $cells);
+        return array_map(fn(mixed $cell) => is_string($cell) ? $this->sanitizeCsvCell->handle($cell) : $cell, $cells);
     }
 
     /**
@@ -76,9 +78,9 @@ class WriteEstimatesCsv
     private function accuracy(array $row): string
     {
         return match ($row['accuracy']) {
-            'on_plan' => 'On plan',
-            'over'    => "{$row['deviation']}% over",
-            default   => -$row['deviation'] . '% under',
+            EstimateAccuracy::OnPlan->value => 'On plan',
+            EstimateAccuracy::Over->value   => "{$row['deviation']}% over",
+            default                         => -$row['deviation'] . '% under',
         };
     }
 }

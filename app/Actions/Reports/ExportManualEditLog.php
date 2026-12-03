@@ -17,14 +17,13 @@ class ExportManualEditLog
 {
     public const array HEADER = ['Day', 'Person', 'Changed at', 'Change', 'Before', 'After', 'Difference', 'Changed by', 'Reason'];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
-
     private const int CHUNK = 500;
 
     public function __construct(
         private readonly QueryManualEditLog $queryManualEditLog,
         private readonly BuildManualEditLogEntry $buildManualEditLogEntry,
         private readonly StreamCsvDownload $streamCsvDownload,
+        private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
 
     public function handle(ReportQueryDTO $query): StreamedResponse
@@ -62,14 +61,14 @@ class ExportManualEditLog
     {
         return [
             $entry->day,
-            $this->escapeFormula($entry->person),
+            $this->sanitizeCsvCell->handle($entry->person),
             CarbonImmutable::parse($entry->changedAt)->setTimezone($timezone)->format('Y-m-d H:i'),
             ucfirst($entry->type),
             $this->interval($entry->before, $timezone),
             $this->interval($entry->after, $timezone),
             $this->difference($entry->differenceSeconds),
-            $this->escapeFormula($entry->changedBy),
-            $this->escapeFormula($entry->reason),
+            $this->sanitizeCsvCell->handle($entry->changedBy),
+            $this->sanitizeCsvCell->handle($entry->reason),
         ];
     }
 
@@ -90,10 +89,5 @@ class ExportManualEditLog
         $absolute = abs($seconds);
 
         return sprintf('%s%dh %dm', $seconds < 0 ? '-' : '+', intdiv($absolute, 3600), intdiv($absolute % 3600, 60));
-    }
-
-    private function escapeFormula(string $value): string
-    {
-        return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;
     }
 }

@@ -12,11 +12,10 @@ class ExportManualTimeSummary
 {
     public const array HEADER = ['Person', 'Manual time', 'Tracked time', 'Manual share', 'Edits', 'High manual'];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
-
     public function __construct(
         private readonly BuildManualTimeSummary $buildManualTimeSummary,
         private readonly StreamCsvDownload $streamCsvDownload,
+        private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
 
     public function handle(ReportQueryDTO $query): StreamedResponse
@@ -24,7 +23,7 @@ class ExportManualTimeSummary
         $summary = $this->buildManualTimeSummary->handle($query);
 
         $rows = array_map(fn(ManualTimeRowDTO $row) => [
-            $this->escapeFormula($row->name),
+            $this->sanitizeCsvCell->handle($row->name),
             $this->duration($row->manualSeconds),
             $this->duration($row->trackedSeconds),
             $this->share($row->share),
@@ -56,10 +55,5 @@ class ExportManualTimeSummary
     private function share(?float $share): string
     {
         return $share === null ? '—' : number_format($share, 1) . '%';
-    }
-
-    private function escapeFormula(string $value): string
-    {
-        return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;
     }
 }
