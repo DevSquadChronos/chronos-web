@@ -273,12 +273,6 @@ function jiraDoneFields(string $completedAt): array
     return ['status' => ['statusCategory' => ['key' => 'done']], 'statuscategorychangedate' => $completedAt];
 }
 
-/** @return array<string, mixed> */
-function jiraSprintPayload(int $id, string $state, ?string $startDate, ?string $endDate = null): array
-{
-    return ['id' => $id, 'name' => "Sprint {$id}", 'state' => $state, 'startDate' => $startDate, 'endDate' => $endDate];
-}
-
 test('a sync stores when an issue was completed, its sprint, its type and its epic', function (): void {
     fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
         jiraIssuePayload('20001', 'WEB-1', 'Still open', '10001', ['status' => ['statusCategory' => ['key' => 'indeterminate']], 'statuscategorychangedate' => '2026-10-01T10:00:00.000+0000']),
@@ -329,6 +323,75 @@ test('a sync stores when an issue was completed, its sprint, its type and its ep
             ->and($tasks['WEB-100']->issue_type)->toBe('Epic');
     });
 });
+
+test('a sync closes a sprint whose done issues are older than the sync window', function (): void {
+    fakeJiraSite(
+        [jiraProjectPayload('10001', 'WEB', 'Website')],
+        [],
+        sprints: ['42' => jiraSprintPayload(42, 'closed', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')],
+    );
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $connection  = JiraConnection::factory()->syncing()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        JiraTask::factory()->for($jiraProject)->completed(now()->subDays(120))->inSprint('42', 'Sprint 42', now()->subDays(140), JiraSprintState::Active)->create(['key' => 'WEB-1']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $tasks = JiraTask::query()->get()->keyBy('key');
+
+        expect($tasks['WEB-1']->sprint_state)->toBe(JiraSprintState::Closed)
+            ->and($tasks['WEB-1']->sprint_ended_at?->toIso8601String())->toBe('2026-11-03T09:00:00+00:00');
+    });
+
+    Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql') && $request->data()['jql'] === 'sprint = 42');
+});
+
+test('a sync takes the state of a sprint from the fetched issues to its stored tasks that were not fetched', function (): void {
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Shipped last week', '10001', [
+            ...jiraDoneFields(now()->subDay()->toIso8601String()),
+            'customfield_10020' => [jiraSprintPayload(42, 'closed', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')],
+        ]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $connection  = JiraConnection::factory()->syncing()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        JiraTask::factory()->for($jiraProject)->completed(now()->subDays(120))->inSprint('42', 'Sprint 42', now()->subDays(140), JiraSprintState::Active)->create(['key' => 'WEB-9']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraTask::query()->where('key', 'WEB-9')->sole()->sprint_state)->toBe(JiraSprintState::Closed);
+    });
+
+    Http::assertNotSent(fn(Request $request) => str_contains($request->url(), '/search/jql') && $request->data()['jql'] === 'sprint = 42');
+});
+
+test('a sync treats every issue type above a story as an epic', function (int $hierarchyLevel, bool $isEpic): void {
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Issue', '10001', ['issuetype' => ['name' => 'Type', 'hierarchyLevel' => $hierarchyLevel]]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($isEpic): void {
+        app(SyncJiraProjects::class)->handle(JiraConnection::factory()->syncing()->create());
+
+        expect(JiraTask::query()->sole()->is_epic)->toBe($isEpic);
+    });
+})->with([
+    'a subtask'     => [-1, false],
+    'a story'       => [0, false],
+    'an epic'       => [1, true],
+    'an initiative' => [2, true],
+]);
 
 test('a sync picks the one sprint an issue belongs to', function (bool $done, array $sprints, ?string $expectedSprintId, ?JiraSprintState $expectedState): void {
     $status = $done

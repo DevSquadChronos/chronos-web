@@ -9,6 +9,7 @@ use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Task;
 use App\Services\Jira\Data\JiraIssue;
+use App\Services\Jira\Data\JiraSprint;
 use Illuminate\Support\Collection;
 
 class StoreJiraIssues
@@ -26,8 +27,9 @@ class StoreJiraIssues
      * @param Collection<array-key, int> $jiraProjectIds local jira_projects ids keyed by Jira project id
      * @param list<JiraIssue> $issues
      * @param array<int, string> $doneIds
+     * @param array<string, JiraSprint> $sprints the current state of the sprints, which also reaches the stored tasks that were not fetched
      */
-    public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds): void
+    public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds, array $sprints): void
     {
         $localProjectIds = array_values($jiraProjectIds->all());
         $tasks           = [];
@@ -59,6 +61,20 @@ class StoreJiraIssues
 
         foreach (array_chunk($tasks, self::UPSERT_CHUNK_SIZE) as $chunk) {
             JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'issue_type', 'is_epic', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'sprint_state', 'sprint_ended_at', 'epic_key', 'epic_name']);
+        }
+
+        foreach ($sprints as $sprint) {
+            JiraTask::query()
+                ->where('organization_id', $connection->organization_id)
+                ->whereIn('jira_project_id', $localProjectIds)
+                ->where('sprint_jira_id', $sprint->id)
+                ->where('sprint_state', '!=', $sprint->state->value)
+                ->update([
+                    'sprint_name'       => $sprint->name,
+                    'sprint_started_at' => $sprint->startedAt,
+                    'sprint_state'      => $sprint->state->value,
+                    'sprint_ended_at'   => $sprint->endedAt,
+                ]);
         }
 
         // Compared in PHP and deleted by id in chunks: a NOT IN over thousands of ids can exceed the prepared statement placeholder limit.

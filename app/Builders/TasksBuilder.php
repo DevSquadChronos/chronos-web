@@ -76,6 +76,17 @@ class TasksBuilder extends Builder
             });
     }
 
+    /**
+     * An epic is a container, never a task time is tracked on. Unlike offered(), a task completed in Jira still passes.
+     */
+    public function excludingEpics(): self
+    {
+        return $this->whereNotIn('tasks.id', Task::query()
+            ->join('jira_tasks', 'jira_tasks.id', '=', 'tasks.jira_task_id')
+            ->where('jira_tasks.is_epic', true)
+            ->select('tasks.id'));
+    }
+
     public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
     {
         return $this->addSelect([

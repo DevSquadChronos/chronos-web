@@ -10,6 +10,7 @@ use Throwable;
 
 readonly class JiraIssue
 {
+    /** Epics sit on level 1 and the issue types above them (initiatives and up) on higher levels; none of them is workable. */
     private const int EPIC_HIERARCHY_LEVEL = 1;
 
     public function __construct(
@@ -48,7 +49,7 @@ readonly class JiraIssue
             completedAt: $done,
             sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), $done !== null),
             issueType: is_string($type['name'] ?? null) ? $type['name'] : null,
-            isEpic: ($type['hierarchyLevel'] ?? null) === self::EPIC_HIERARCHY_LEVEL,
+            isEpic: is_int($type['hierarchyLevel'] ?? null) && $type['hierarchyLevel'] >= self::EPIC_HIERARCHY_LEVEL,
             epicKey: is_string($epic['key'] ?? null) ? $epic['key'] : null,
             epicName: is_string($epic['fields']['summary'] ?? null) ? $epic['fields']['summary'] : null,
         );
@@ -87,7 +88,7 @@ readonly class JiraIssue
      *
      * @return list<JiraSprint>
      */
-    private static function sprints(array $fields, array $sprintFieldIds): array
+    public static function sprints(array $fields, array $sprintFieldIds): array
     {
         $sprints = [];
 

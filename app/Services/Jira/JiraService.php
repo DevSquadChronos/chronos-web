@@ -6,6 +6,7 @@ namespace App\Services\Jira;
 
 use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Data\JiraTokens;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\Support\JiraSite;
@@ -204,6 +205,43 @@ class JiraService
         } while (is_string($nextPageToken) && $response->json('isLast') !== true);
 
         return $issues;
+    }
+
+    /**
+     * The sprint as Jira reports it now, read from one of its issues: an issue lists each sprint it belongs to with its live state.
+     * Null when no issue is left in the sprint.
+     *
+     * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
+     *
+     * @throws JiraConnectionFailed
+     */
+    public function fetchSprint(string $cloudId, string $accessToken, string $sprintId, array $fieldIds): ?JiraSprint
+    {
+        if (!ctype_digit($sprintId)) {
+            throw new InvalidArgumentException("Jira sprint id [{$sprintId}] is not numeric.");
+        }
+
+        if ($fieldIds['sprints'] === []) {
+            return null;
+        }
+
+        $response = $this->apiGet($cloudId, $accessToken, '/search/jql', [
+            'jql'        => "sprint = {$sprintId}",
+            'fields'     => implode(',', $fieldIds['sprints']),
+            'maxResults' => 1,
+        ]);
+
+        foreach ($this->listOf($response->json('issues')) as $issue) {
+            $fields = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
+
+            foreach (JiraIssue::sprints($fields, $fieldIds['sprints']) as $sprint) {
+                if ($sprint->id === $sprintId) {
+                    return $sprint;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

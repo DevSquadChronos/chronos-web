@@ -22,12 +22,19 @@ function jiraIssuePayload(string $id, string $key, string $summary, string $proj
     return ['id' => $id, 'key' => $key, 'fields' => ['summary' => $summary, 'project' => ['id' => $projectId], ...$estimate]];
 }
 
+/** @return array<string, mixed> */
+function jiraSprintPayload(int $id, string $state, ?string $startDate, ?string $endDate = null): array
+{
+    return ['id' => $id, 'name' => "Sprint {$id}", 'state' => $state, 'startDate' => $startDate, 'endDate' => $endDate];
+}
+
 /**
  * @param  list<array{id: string, key: string, name: string}>  $projects
  * @param  list<array<string, mixed>>  $issues
  * @param  list<string>  $doneIssueIds
+ * @param  array<string, array<string, mixed>>  $sprints  the sprints Jira still lists, by id, for the lookup of a sprint no fetched issue carries
  */
-function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null, array $doneIssueIds = []): void
+function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null, array $doneIssueIds = [], array $sprints = []): void
 {
     $projectIds    = array_column($projects, 'id');
     $lastProjectId = end($projectIds);
@@ -44,7 +51,13 @@ function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssues
             ['id' => 'customfield_10026', 'name' => 'Story Points', 'schema' => ['custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:float']],
             ['id' => 'customfield_10020', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
         ]),
-        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage, $doneIssueIds) {
+        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage, $doneIssueIds, $sprints) {
+            if (preg_match('/^sprint = (\d+)$/', $request->data()['jql'], $matches) === 1) {
+                $sprint = $sprints[$matches[1]] ?? null;
+
+                return Http::response(['issues' => $sprint === null ? [] : [['id' => '1', 'key' => 'X-1', 'fields' => ['customfield_10020' => [$sprint]]]], 'isLast' => true]);
+            }
+
             if (preg_match('/^id in \(([\d,]+)\) AND statusCategory = Done$/', $request->data()['jql'], $matches) === 1) {
                 $doneIssueIdsInChunk = array_values(array_intersect(explode(',', $matches[1]), $doneIssueIds));
 

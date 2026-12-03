@@ -10,6 +10,7 @@ use App\Models\JiraProject;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\Jira\Data\JiraIssue;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
 use Carbon\CarbonImmutable;
@@ -27,6 +28,7 @@ class SyncProjectJiraTasks
         private readonly JiraService $jira,
         private readonly RefreshJiraAccessToken $refreshJiraAccessToken,
         private readonly StoreJiraIssues $storeJiraIssues,
+        private readonly ResolveJiraSprints $resolveJiraSprints,
     ) {}
 
     /**
@@ -76,6 +78,8 @@ class SyncProjectJiraTasks
                 ...array_column(array_filter($issues, fn(JiraIssue $issue) => $issue->completedAt !== null), 'id'),
                 ...$this->jira->fetchDoneIssueIds($connection->cloud_id, $accessToken, $candidateIds),
             ];
+
+            $sprints = $this->resolveJiraSprints->handle($connection, $accessToken, $fieldIds, $issues, $jiraProjects->pluck('id')->all());
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira project sync failed', [
                 'organization_id' => $connection->organization_id,
@@ -91,7 +95,7 @@ class SyncProjectJiraTasks
             return;
         }
 
-        DB::transaction(fn() => $this->write($connection->id, $jiraProjects->pluck('id', 'jira_id'), $issues, $doneIds));
+        DB::transaction(fn() => $this->write($connection->id, $jiraProjects->pluck('id', 'jira_id'), $issues, $doneIds, $sprints));
     }
 
     /**
@@ -116,8 +120,9 @@ class SyncProjectJiraTasks
      * @param Collection<array-key, int> $jiraProjectIds local jira_projects ids keyed by Jira project id
      * @param list<JiraIssue> $issues
      * @param array<int, string> $doneIds
+     * @param array<string, JiraSprint> $sprints
      */
-    private function write(int $connectionId, Collection $jiraProjectIds, array $issues, array $doneIds): void
+    private function write(int $connectionId, Collection $jiraProjectIds, array $issues, array $doneIds, array $sprints): void
     {
         $connection = JiraConnection::query()->lockForUpdate()->find($connectionId);
 
@@ -125,7 +130,7 @@ class SyncProjectJiraTasks
             return;
         }
 
-        $this->storeJiraIssues->handle($connection, $jiraProjectIds, $issues, $doneIds);
+        $this->storeJiraIssues->handle($connection, $jiraProjectIds, $issues, $doneIds, $sprints);
 
         $connection->update([
             'sync_status'     => JiraSyncStatus::Completed,

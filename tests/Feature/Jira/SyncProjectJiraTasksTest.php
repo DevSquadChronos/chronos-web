@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\Jira\SyncJiraProjects;
 use App\Actions\Jira\SyncProjectJiraTasks;
+use App\Enums\JiraSprintState;
 use App\Enums\JiraSyncStatus;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
@@ -47,7 +48,7 @@ function seedScopedJiraProjects(): array
     return ['connection' => $connection, 'projectA' => $projectA, 'projectB' => $projectB, 'jiraProjects' => $jiraProjects];
 }
 
-function fakeScopedJiraSite(array $doneIssueIds = []): void
+function fakeScopedJiraSite(array $doneIssueIds = [], array $sprints = []): void
 {
     fakeJiraSite(
         [jiraProjectPayload('10001', 'WEB', 'Website'), jiraProjectPayload('10002', 'SUP', 'Support'), jiraProjectPayload('10003', 'APP', 'Mobile app'), jiraProjectPayload('10004', 'OPS', 'Operations')],
@@ -59,6 +60,7 @@ function fakeScopedJiraSite(array $doneIssueIds = []): void
             jiraIssuePayload('20005', 'WEB-5', 'Brand new', '10001'),
         ],
         doneIssueIds: $doneIssueIds,
+        sprints: $sprints,
     );
 }
 
@@ -152,6 +154,25 @@ test('the done lookup asks only about the open jira tasks of this project', func
     });
 
     Http::assertSent(fn(Request $request) => isDoneLookup($request) && $request->data()['jql'] === 'id in (30001) AND statusCategory = Done');
+});
+
+test('the scoped sync refreshes the sprint state of the synced projects only', function (): void {
+    fakeScopedJiraSite(sprints: ['42' => jiraSprintPayload(42, 'closed', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        ['connection' => $connection, 'projectA' => $projectA, 'jiraProjects' => $jiraProjects] = seedScopedJiraProjects();
+
+        foreach (['10001' => 'WEB-8', '10003' => 'APP-8'] as $jiraId => $key) {
+            JiraTask::factory()->for($jiraProjects[$jiraId])->completed(now()->subDays(120))->inSprint('42', 'Sprint 42', now()->subDays(140), JiraSprintState::Active)->create(['key' => $key]);
+        }
+
+        app(SyncProjectJiraTasks::class)->handle($connection, $projectA);
+
+        expect(JiraTask::query()->where('key', 'WEB-8')->sole()->sprint_state)->toBe(JiraSprintState::Closed)
+            ->and(JiraTask::query()->where('key', 'APP-8')->sole()->sprint_state)->toBe(JiraSprintState::Active);
+    });
 });
 
 test('the scoped sync stamps the synced projects only and never the connection', function (): void {
