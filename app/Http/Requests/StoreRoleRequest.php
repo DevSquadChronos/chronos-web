@@ -28,7 +28,7 @@ class StoreRoleRequest extends FormRequest
         return [
             'name'          => ['required', 'string', 'max:255', $organization->unique('roles', 'name')],
             'permissions'   => ['array'],
-            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
+            'permissions.*' => ['distinct', Rule::enum(OrganizationPermission::class)],
         ];
     }
 }
