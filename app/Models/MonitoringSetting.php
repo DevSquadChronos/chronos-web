@@ -154,7 +154,7 @@ class MonitoringSetting extends Model
      */
     private static function storeOverride(?self $setting, MonitoringScope $scope, int $scopeId, array $values): ?self
     {
-        if (collect($values)->every(fn(mixed $value) => $value === null)) {
+        if (collect($values)->every(fn(mixed $value) => is_null($value))) {
             $setting?->delete();
 
             return null;

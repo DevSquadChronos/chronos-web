@@ -120,6 +120,6 @@ trait HandlePermissions
 
     private function permissionsCacheKey(): string
     {
-        return "user::{$this->id}::permissions";
+        return "user::$this->id::permissions";
     }
 }

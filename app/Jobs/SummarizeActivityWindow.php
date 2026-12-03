@@ -51,7 +51,7 @@ class SummarizeActivityWindow implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        return "{$this->organizationId}:{$this->from}";
+        return "$this->organizationId:$this->from";
     }
 
     public function retryUntil(): DateTimeInterface

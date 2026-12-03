@@ -67,7 +67,7 @@ class ScreenshotPolicy
             return null;
         }
 
-        $visible = $subject->projectIds === null || in_array($timeEntry->project_id, $subject->projectIds, true);
+        $visible = is_null($subject->projectIds) || in_array($timeEntry->project_id, $subject->projectIds, true);
 
         return $visible ? $subject : null;
     }

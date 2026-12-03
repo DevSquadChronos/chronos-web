@@ -37,7 +37,7 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
 
         $mail = new MailMessage()->subject(__('Your time off request was declined'));
 
-        if ($this->until === null || $this->until->isSameDay($this->date)) {
+        if (is_null($this->until) || $this->until->isSameDay($this->date)) {
             return $mail->line(__('Your request for time off on :day was declined.', ['day' => $day]));
         }
 

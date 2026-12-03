@@ -75,11 +75,11 @@ class ExportManualEditLog
     /** @param ?array{startedAt: string, endedAt: ?string} $interval */
     private function interval(?array $interval, string $timezone): string
     {
-        if ($interval === null) {
+        if (is_null($interval)) {
             return '';
         }
 
-        $clock = fn(?string $instant) => $instant === null ? '—' : CarbonImmutable::parse($instant)->setTimezone($timezone)->format('H:i');
+        $clock = fn(?string $instant) => is_null($instant) ? '—' : CarbonImmutable::parse($instant)->setTimezone($timezone)->format('H:i');
 
         return $clock($interval['startedAt']) . ' – ' . $clock($interval['endedAt']);
     }

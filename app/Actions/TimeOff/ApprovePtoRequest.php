@@ -102,7 +102,7 @@ class ApprovePtoRequest
             ]);
         }
 
-        $start = CarbonImmutable::parse("{$date} " . self::START_TIME, $timezone)->utc();
+        $start = CarbonImmutable::parse("$date " . self::START_TIME, $timezone)->utc();
 
         $entry = $this->createTimeEntry->handle($requester, $approver, [
             'started_at'     => $start,

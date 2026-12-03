@@ -42,7 +42,7 @@ class WorkHoursController
                         'name'                => $member->name,
                         'avatar'              => $member->avatar,
                         'role'                => (string) $roles->get($membership->role_id, ''),
-                        'expectedWeeklyHours' => $membership->expected_weekly_hours !== null ? (float) $membership->expected_weekly_hours : null,
+                        'expectedWeeklyHours' => !is_null($membership->expected_weekly_hours) ? (float) $membership->expected_weekly_hours : null,
                     ];
                 })
                 ->all(),

@@ -23,7 +23,7 @@ class ResolveCompanyDashboardQuery
         /** @var list<int> $userIds */
         $userIds = OrganizationUser::query()
             ->inOrganization($organization)
-            ->when($roleSlug !== null, fn(Builder $query) => $query
+            ->when(!is_null($roleSlug), fn(Builder $query) => $query
                 ->withRoleSlug($roleSlug)
                 ->where('roles.organization_id', $organization->id))
             ->orderBy('organization_user.user_id')
@@ -34,7 +34,7 @@ class ResolveCompanyDashboardQuery
         /** @var User $viewer */
         $viewer = $request->user();
 
-        if ($roleSlug === null) {
+        if (is_null($roleSlug)) {
             $userIds = $this->withFormerMembers($organization, $userIds, $window->previous()->from, $window->to);
         }
 

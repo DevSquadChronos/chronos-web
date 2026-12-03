@@ -79,13 +79,13 @@ class DownloadOverviewCsv
     {
         $sign = $direction === SortDirection::Asc ? 1 : -1;
 
-        usort($people, function (OverviewPersonDTO $a, OverviewPersonDTO $b) use ($sort, $sign): int {
-            $byName = strcasecmp($a->name, $b->name);
-            $valueA = $this->sortValue($a, $sort);
-            $valueB = $this->sortValue($b, $sort);
+        usort($people, function (OverviewPersonDTO $firstRow, OverviewPersonDTO $secondRow) use ($sort, $sign): int {
+            $byName = strcasecmp($firstRow->name, $secondRow->name);
+            $valueA = $this->sortValue($firstRow, $sort);
+            $valueB = $this->sortValue($secondRow, $sort);
 
-            if ($valueA === null || $valueB === null) {
-                return $valueA === $valueB ? $byName : ($valueA === null ? 1 : -1);
+            if (is_null($valueA) || is_null($valueB)) {
+                return $valueA === $valueB ? $byName : (is_null($valueA) ? 1 : -1);
             }
 
             return $sign * ($valueA <=> $valueB) ?: $byName;

@@ -51,7 +51,7 @@ class OrganizationController
                 ->get()
                 ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])
                 ->values(),
-            'hasPassword' => $owner->password !== null,
+            'hasPassword' => !is_null($owner->password),
         ]);
     }
 

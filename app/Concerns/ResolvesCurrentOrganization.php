@@ -13,17 +13,14 @@ trait ResolvesCurrentOrganization
 {
     protected function currentOrganization(): ?Organization
     {
-        /** @var Organization|null $organization */
-        $organization = tenant();
-
-        return $organization;
+        return tenant();
     }
 
     protected function hasCurrentOrganizationPermission(User $user, OrganizationPermission $permission): bool
     {
         $organization = $this->currentOrganization();
 
-        return $organization !== null
+        return !is_null($organization)
             && $user->hasOrganizationPermission($organization, $permission);
     }
 

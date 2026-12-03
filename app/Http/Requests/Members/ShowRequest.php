@@ -35,7 +35,7 @@ class ShowRequest extends FormRequest
     {
         $filesEvent = $this->validated('filesEvent');
 
-        return $filesEvent === null ? null : (int) $filesEvent;
+        return is_null($filesEvent) ? null : (int) $filesEvent;
     }
 
     public function filesSearch(): ?string

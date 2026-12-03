@@ -105,7 +105,7 @@ class ScreencastsController
                 ];
             }),
             'timezone'          => $timezone,
-            'hasStoredTimezone' => $actor->timezone !== null,
+            'hasStoredTimezone' => !is_null($actor->timezone),
         ]);
     }
 
@@ -165,17 +165,17 @@ class ScreencastsController
             'id'            => $member->id,
             'name'          => $member->name,
             'avatar'        => $member->avatar,
-            'isDeactivated' => $member->pivot->deactivated_at !== null,
+            'isDeactivated' => !is_null($member->pivot->deactivated_at),
         ];
 
         return [
             'active' => $visible
-                ->filter(fn(User $member): bool => $member->pivot->deactivated_at === null)
+                ->filter(fn(User $member): bool => is_null($member->pivot->deactivated_at))
                 ->map($toOption)
                 ->values()
                 ->all(),
             'deactivated' => $visible
-                ->filter(fn(User $member): bool => $member->pivot->deactivated_at !== null)
+                ->filter(fn(User $member): bool => !is_null($member->pivot->deactivated_at))
                 ->map($toOption)
                 ->values()
                 ->all(),

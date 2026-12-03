@@ -59,7 +59,7 @@ class CompanyDashboardController
                 ->where('organization_user.organization_id', $organization->id))
             ->orderBy('roles.name')
             ->toBase()
-            ->get(['roles.slug', 'roles.name'])
+            ->select(['roles.slug', 'roles.name'])->get()
             ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
             ->all();
 

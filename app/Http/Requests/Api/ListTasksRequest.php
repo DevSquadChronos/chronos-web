@@ -42,7 +42,7 @@ class ListTasksRequest extends FormRequest
 
             $window = $this->trackedWindow();
 
-            if ($window === null) {
+            if (is_null($window)) {
                 return;
             }
 

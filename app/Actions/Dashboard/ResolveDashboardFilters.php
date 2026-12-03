@@ -52,13 +52,13 @@ class ResolveDashboardFilters
     /** @param ?array<int, int> $visibleUserIds */
     public function person(?int $requestedPersonId, ?array $visibleUserIds, Organization $organization): ?int
     {
-        if ($requestedPersonId === null) {
+        if (is_null($requestedPersonId)) {
             return null;
         }
 
         $exists = $organization->users()
             ->wherePivot('user_id', $requestedPersonId)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds))
+            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('users.id', $visibleUserIds))
             ->exists();
 
         return $exists ? $requestedPersonId : null;
@@ -72,7 +72,7 @@ class ResolveDashboardFilters
     public function people(array $requestedIds, ?array $offeredIds, Organization $organization): array
     {
         $offered = fn(BelongsToMany $members): BelongsToMany => $members
-            ->when($offeredIds !== null, fn($query) => $query->whereIn('users.id', $offeredIds))
+            ->when(!is_null($offeredIds), fn($query) => $query->whereIn('users.id', $offeredIds))
             ->orderBy('name');
 
         if ($requestedIds !== []) {

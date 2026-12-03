@@ -46,8 +46,8 @@ class MeasureFocusTime
         return [
             'companyAverageSeconds' => $companyAverage,
             'change'                => MetricChange::difference(
-                $companyAverage === null ? null : $companyAverage / 60,
-                $previousAverage === null ? null : $previousAverage / 60,
+                is_null($companyAverage) ? null : $companyAverage / 60,
+                is_null($previousAverage) ? null : $previousAverage / 60,
             ),
             'byTeam' => $byTeam,
         ];
@@ -71,7 +71,7 @@ class MeasureFocusTime
         }
 
         $format = new ActivityFocusRun()->getDateFormat();
-        $split  = $organization->activity_summarized_until === null
+        $split  = is_null($organization->activity_summarized_until)
             ? $window->from
             : CarbonImmutable::instance($organization->activity_summarized_until)->max($window->from)->min($window->to);
 
@@ -87,7 +87,7 @@ class MeasureFocusTime
 
         return DB::query()
             ->fromSub($runs, 'runs')
-            ->selectRaw("user_id, {$day} as day, MAX(seconds) as longest", $dayBindings)
+            ->selectRaw("user_id, $day as day, MAX(seconds) as longest", $dayBindings)
             ->groupBy('user_id', 'day')
             ->get()
             ->groupBy(fn(object $row) => (int) $row->user_id)

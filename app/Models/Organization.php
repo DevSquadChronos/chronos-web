@@ -110,7 +110,7 @@ class Organization extends Tenant
 
     public function requiresTwoFactor(): bool
     {
-        return $this->two_factor_required_at !== null;
+        return !is_null($this->two_factor_required_at);
     }
 
     public function allowsPtoRequests(): bool

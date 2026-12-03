@@ -232,7 +232,7 @@ class AlertsController
             return [];
         }
 
-        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->get(['id', 'name'])
+        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->select(['id', 'name'])->get()
             ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
             ->all();
     }
@@ -240,7 +240,7 @@ class AlertsController
     /** Stored hours read back as the option values, e.g. "1.0" → "1". */
     private function hours(?string $hours): ?string
     {
-        return $hours === null ? null : rtrim(rtrim($hours, '0'), '.');
+        return is_null($hours) ? null : rtrim(rtrim($hours, '0'), '.');
     }
 
     /** @return array<string, mixed> */
@@ -269,10 +269,10 @@ class AlertsController
                     'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
                 ],
             ],
-            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->get(['id', 'name'])
+            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->select(['id', 'name'])->get()
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
                 ->all(),
-            'roles' => Role::query()->orderBy('name')->get(['id', 'name'])
+            'roles' => Role::query()->orderBy('name')->select(['id', 'name'])->get()
                 ->map(fn(Role $role) => ['value' => (string) $role->id, 'label' => $role->name])
                 ->all(),
             'members' => $organization->activeUsers()->select(['users.id', 'users.name'])->orderBy('name')->get()

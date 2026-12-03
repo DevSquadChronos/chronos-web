@@ -99,7 +99,7 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function isDeactivated(): bool
     {
-        return $this->deactivated_at !== null;
+        return !is_null($this->deactivated_at);
     }
 
     public function deactivate(): void
@@ -124,7 +124,7 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function hasDismissedGetStarted(): bool
     {
-        return $this->get_started_dismissed_at !== null;
+        return !is_null($this->get_started_dismissed_at);
     }
 
     protected function casts(): array

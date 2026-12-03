@@ -30,13 +30,13 @@ class ShowScreencastsRequest extends FormRequest
         return [
             'member'      => ['nullable', 'integer', 'min:1'],
             'view'        => ['nullable', Rule::enum(ScreencastView::class)],
-            'date'        => ["required_if:view,{$day}", "required_if:view,{$week}", "required_if:view,{$month}", 'date_format:Y-m-d'],
-            'range_start' => ["required_if:view,{$range}", 'date_format:Y-m-d'],
-            'range_end'   => ["required_if:view,{$range}", 'date_format:Y-m-d', 'after_or_equal:range_start'],
+            'date'        => ["required_if:view,$day", "required_if:view,$week", "required_if:view,$month", 'date_format:Y-m-d'],
+            'range_start' => ["required_if:view,$range", 'date_format:Y-m-d'],
+            'range_end'   => ["required_if:view,$range", 'date_format:Y-m-d', 'after_or_equal:range_start'],
             'tab'         => ['nullable', Rule::enum(ScreencastTab::class)],
-            'from'        => ['nullable', 'date_format:H:i', 'required_with:to', "prohibited_unless:view,{$day}"],
-            'to'          => ['nullable', 'date_format:H:i', 'required_with:from', "prohibited_unless:view,{$day}", 'after:from'],
-            'offset'      => ['nullable', 'regex:/^[+-](0\d|1[0-4]):[0-5]\d$/', "prohibited_unless:view,{$day}"],
+            'from'        => ['nullable', 'date_format:H:i', 'required_with:to', "prohibited_unless:view,$day"],
+            'to'          => ['nullable', 'date_format:H:i', 'required_with:from', "prohibited_unless:view,$day", 'after:from'],
+            'offset'      => ['nullable', 'regex:/^[+-](0\d|1[0-4]):[0-5]\d$/', "prohibited_unless:view,$day"],
         ];
     }
 
@@ -59,7 +59,7 @@ class ShowScreencastsRequest extends FormRequest
     {
         $window = $this->timeWindow();
 
-        if ($window === null) {
+        if (is_null($window)) {
             return $this->resolvedRange($timezone);
         }
 

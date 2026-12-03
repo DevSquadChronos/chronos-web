@@ -77,6 +77,6 @@ class AdminDashboardRequest extends FormRequest
     {
         $person = $this->validated('person');
 
-        return $person !== null ? (int) $person : null;
+        return !is_null($person) ? (int) $person : null;
     }
 }

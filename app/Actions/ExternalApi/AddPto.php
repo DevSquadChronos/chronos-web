@@ -14,6 +14,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\PtoDayLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -34,6 +35,7 @@ class AddPto
     /**
      * @throws PtoAlreadyExists
      * @throws PtoOverlapsRunningEntry
+     * @throws LockTimeoutException
      */
     public function handle(OrganizationApiKey $connection, User $member, CarbonImmutable $start, CarbonImmutable $end, string $reason): TimeEntry
     {

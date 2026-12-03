@@ -43,8 +43,8 @@ class BackfillActivitySummary extends Command
     {
         $first = Activity::query()->min('captured_at');
 
-        if ($first === null) {
-            $this->line("Organization {$organization->id}: no activity to summarize.");
+        if (is_null($first)) {
+            $this->line("Organization $organization->id: no activity to summarize.");
 
             return 0;
         }
@@ -57,7 +57,7 @@ class BackfillActivitySummary extends Command
 
         Bus::chain($jobs)->onConnection(QueueConnection::LongTimeout->value)->dispatch();
 
-        $this->line("Organization {$organization->id}: queued " . count($jobs) . ' monthly summary job(s).');
+        $this->line("Organization $organization->id: queued " . count($jobs) . ' monthly summary job(s).');
 
         return count($jobs);
     }
@@ -84,17 +84,17 @@ class BackfillActivitySummary extends Command
                 ->where('slot_start', '>=', $from->toDateTimeString())
                 ->where('slot_start', '<', $to->toDateTimeString())
                 ->toBase()
-                ->get(['slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples']);
+                ->select(['slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])->get();
 
             $rebuilt = $buildActivitySlotRows->handle([(int) $day->user_id], $from, $to)->get();
 
             if ($this->normalize($stored) !== $this->normalize($rebuilt)) {
                 $differences++;
-                $this->warn("Organization {$organization->id}: person {$day->user_id} differs on {$day->day}.");
+                $this->warn("Organization $organization->id: person $day->user_id differs on $day->day.");
             }
         }
 
-        $this->line("Organization {$organization->id}: {$differences} of {$days->count()} sampled person-days differ.");
+        $this->line("Organization $organization->id: $differences of {$days->count()} sampled person-days differ.");
 
         return $differences;
     }

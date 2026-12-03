@@ -120,7 +120,7 @@ class MembersController
             'tab'             => $request->tab()->value,
             'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
             'filesSearch'     => $request->filesSearch(),
-            'usbVolumeFiles'  => $filesEvent === null
+            'usbVolumeFiles'  => is_null($filesEvent)
                 ? null
                 : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
             'gitRemoteEvents' => Inertia::defer(fn() => $listMemberGitRemoteEvents->handle($user)),

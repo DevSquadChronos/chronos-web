@@ -156,7 +156,7 @@ test('a product manager\'s overview never counts time on projects they do not ma
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
 
     foreach (['19', '20', '21', '22', '23'] as $day) {
-        reportsTrack($organization, $alice, $shared, "2026-10-{$day} 09:00:00", 28800);
+        reportsTrack($organization, $alice, $shared, "2026-10-$day 09:00:00", 28800);
     }
 
     reportsTrack($organization, $alice, $other, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]);
@@ -180,7 +180,7 @@ test('a product manager\'s exports leave out unmanaged projects and the flags th
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
 
     foreach (['19', '20', '21', '22', '23'] as $day) {
-        reportsTrack($organization, $alice, $shared, "2026-10-{$day} 09:00:00", 28800);
+        reportsTrack($organization, $alice, $shared, "2026-10-$day 09:00:00", 28800);
     }
 
     reportsTrack($organization, $alice, $other, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]);

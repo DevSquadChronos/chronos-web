@@ -27,7 +27,7 @@ class MeasureDailyTrackedTime
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->withoutPto()
             ->toBase()
-            ->selectRaw("user_id, {$dayCase} as day, SUM(tracked_seconds) as seconds", $bindings)
+            ->selectRaw("user_id, $dayCase as day, SUM(tracked_seconds) as seconds", $bindings)
             ->groupBy('user_id', 'day')
             ->orderBy('day')
             ->get()

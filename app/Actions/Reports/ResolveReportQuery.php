@@ -71,7 +71,7 @@ class ResolveReportQuery
         $selectedIds = $this->selectedPeople($organization, $visibility->userIds, $roles, $requestedPersonIds);
         $people      = $selectedIds === []
             ? $this->resolveDashboardFilters->people([], $offeredIds, $organization)
-            : array_values(array_filter($selectedIds, fn(int $id) => $offeredIds === null || in_array($id, $offeredIds, true)));
+            : array_values(array_filter($selectedIds, fn(int $id) => is_null($offeredIds) || in_array($id, $offeredIds, true)));
 
         return new ReportQueryDTO(
             window: $window,
@@ -117,14 +117,14 @@ class ResolveReportQuery
      */
     private function peopleWhoTracked(?array $visibleUserIds, ?array $projectIds, DashboardWindowDTO $window): ?array
     {
-        if ($projectIds === null) {
+        if (is_null($projectIds)) {
             return $visibleUserIds;
         }
 
         return TimeEntry::query()
             ->startedBetween($window->from, $window->to)
             ->whereIn('project_id', $projectIds)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)
@@ -141,13 +141,13 @@ class ResolveReportQuery
      */
     private function projectMembers(?array $visibleUserIds, ?array $projectIds): ?array
     {
-        if ($projectIds === null) {
+        if (is_null($projectIds)) {
             return $visibleUserIds;
         }
 
         return DB::table('project_user')
             ->whereIn('project_id', $projectIds)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)

@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Undoes the deletion of the user's target for a month, only within a few seconds of it.
@@ -22,22 +23,23 @@ class RestoreTargetMonth
      * @param string $month the month as Y-m
      *
      * @throws AuthorizationException
-     * @throws ValidationException
+     * @throws ValidationException|Throwable
      */
     public function handle(User $user, string $month): void
     {
         DB::transaction(function () use ($user, $month): void {
             $target = MonthlyHourTarget::query()
                 ->withTrashed()
-                ->forUserMonth($user, "{$month}-01")
+                ->forUserMonth($user, "$month-01")
                 ->lockForUpdate()
                 ->firstOrFail();
 
             Gate::forUser($user)->authorize('restore', $target);
 
-            if (!$target->trashed() || $target->deleted_at->lt(now()->subSeconds(self::WINDOW_SECONDS))) {
-                throw ValidationException::withMessages(['month' => 'This Undo is no longer available.']);
-            }
+            throw_if(
+                !$target->trashed() || $target->deleted_at->lt(now()->subSeconds(self::WINDOW_SECONDS)),
+                ValidationException::withMessages(['month' => 'This Undo is no longer available.'])
+            );
 
             $target->restore();
         });

@@ -116,7 +116,7 @@ class TargetHoursController
     private function ownedMonth(User $user, string $month): MonthlyHourTarget
     {
         return MonthlyHourTarget::query()
-            ->forUserMonth($user, "{$month}-01")
+            ->forUserMonth($user, "$month-01")
             ->firstOrFail();
     }
 

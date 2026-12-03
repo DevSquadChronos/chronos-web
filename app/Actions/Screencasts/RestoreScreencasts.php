@@ -60,7 +60,7 @@ class RestoreScreencasts
 
                 $entry->tracked_seconds = $entry->isManuallyAdjusted()
                     ? min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds)
-                    : max(0, $entry->captured_seconds - ($discarded[$entry->id] ?? 0));
+                    : max(0, $entry->captured_seconds - data_get($discarded, $entry->id, 0));
                 $entry->save();
             }
 

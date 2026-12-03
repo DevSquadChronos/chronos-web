@@ -33,7 +33,7 @@ class ResolveMonitoringSettings
     {
         $this->preloadedUserIds = $userIds;
         $this->preloaded        = MonitoringSetting::query()
-            ->when($userIds !== null, fn(Builder $query) => $query->where(
+            ->when(!is_null($userIds), fn(Builder $query) => $query->where(
                 fn(Builder $query) => $query
                     ->where('scope_type', '!=', MonitoringScope::User)
                     ->orWhere(fn(Builder $query) => $query
@@ -55,7 +55,7 @@ class ResolveMonitoringSettings
 
     public function overrideForUser(User $user): ?MonitoringSetting
     {
-        if ($this->preloaded instanceof Collection && ($this->preloadedUserIds === null || in_array($user->id, $this->preloadedUserIds, true))) {
+        if ($this->preloaded instanceof Collection && (is_null($this->preloadedUserIds) || in_array($user->id, $this->preloadedUserIds, true))) {
             return $this->preloaded->get(self::scopeKey(MonitoringScope::User, $user->id));
         }
 
@@ -120,9 +120,9 @@ class ResolveMonitoringSettings
         $userSetting = $user instanceof User ? $this->overrideForUser($user) : null;
 
         $layerFor = fn(string $column): MonitoringLayer => match (true) {
-            $userSetting?->getAttribute($column) !== null => MonitoringLayer::Member,
-            $roleSetting?->getAttribute($column) !== null => MonitoringLayer::Role,
-            default                                       => MonitoringLayer::Organization,
+            !is_null($userSetting?->getAttribute($column)) => MonitoringLayer::Member,
+            !is_null($roleSetting?->getAttribute($column)) => MonitoringLayer::Role,
+            default                                        => MonitoringLayer::Organization,
         };
 
         /** @var array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer, usbMonitoring: MonitoringLayer, gitRemoteMonitoring: MonitoringLayer} */
@@ -131,6 +131,6 @@ class ResolveMonitoringSettings
 
     private static function scopeKey(MonitoringScope $scope, mixed $scopeId): string
     {
-        return $scope->value . ':' . $scopeId;
+        return sprintf("%s:%s", $scope->value, $scopeId);
     }
 }

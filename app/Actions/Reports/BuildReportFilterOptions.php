@@ -23,7 +23,7 @@ class BuildReportFilterOptions
      */
     public function handle(Organization $organization, ReportQueryDTO $query): array
     {
-        $offeredPeopleIds = $query->offeredPeopleIds === null
+        $offeredPeopleIds = is_null($query->offeredPeopleIds)
             ? null
             : array_values(array_unique([...$query->offeredPeopleIds, ...$query->selectedPeopleIds]));
 
@@ -75,7 +75,7 @@ class BuildReportFilterOptions
         $counts = OrganizationUser::query()
             ->where('organization_id', $organization->id)
             ->active()
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->selectRaw('role_id, count(*) as total')
             ->groupBy('role_id')
             ->pluck('total', 'role_id');
@@ -86,7 +86,7 @@ class BuildReportFilterOptions
             ->map(fn(Role $role) => [
                 'value' => $role->slug,
                 'label' => $role->name,
-                'count' => (int) ($counts[$role->id] ?? 0),
+                'count' => (int) data_get($counts, $role->id, 0),
             ])
             ->all();
     }

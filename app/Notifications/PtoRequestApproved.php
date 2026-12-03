@@ -37,7 +37,7 @@ class PtoRequestApproved extends Notification implements ShouldQueue
 
         $mail = new MailMessage()->subject(__('Your time off request was approved'));
 
-        if ($this->until === null || $this->until->isSameDay($this->date)) {
+        if (is_null($this->until) || $this->until->isSameDay($this->date)) {
             return $mail->line(__('Your request for time off on :day was approved.', ['day' => $day]));
         }
 

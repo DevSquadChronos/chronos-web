@@ -54,6 +54,6 @@ class ExportManualTimeSummary
 
     private function share(?float $share): string
     {
-        return $share === null ? '—' : number_format($share, 1) . '%';
+        return is_null($share) ? '—' : number_format($share, 1) . '%';
     }
 }

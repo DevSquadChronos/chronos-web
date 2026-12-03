@@ -45,7 +45,7 @@ class EvaluateAlerts extends Command
             'failed'        => $failed,
         ]);
 
-        $this->info("Evaluated alerts for {$organizations} organization(s); dispatched {$dispatched} notification(s); {$failed} failed.");
+        $this->info("Evaluated alerts for $organizations organization(s); dispatched $dispatched notification(s); $failed failed.");
 
         return self::SUCCESS;
     }

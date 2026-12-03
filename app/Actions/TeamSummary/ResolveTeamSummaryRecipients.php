@@ -86,7 +86,7 @@ class ResolveTeamSummaryRecipients
             ->where('managed.organization_id', $organization->id)
             ->whereIn('managed.user_id', $managerIds)
             ->distinct()
-            ->get(['managed.user_id as manager_id', 'managed.project_id', 'member.user_id as member_id'])
+            ->select(['managed.user_id as manager_id', 'managed.project_id', 'member.user_id as member_id'])->get()
             ->groupBy(fn(object $row) => (int) $row->manager_id)
             ->map(fn(Collection $rows) => [
                 'memberIds'  => array_values($rows->map(fn(object $row) => (int) $row->member_id)->unique()->all()),

@@ -45,7 +45,7 @@ class ProjectsController
             'tab'     => $tab->value,
             'search'  => $request->validated('search'),
             'members' => array_map(strval(...), $members),
-            'manager' => $manager !== null ? (string) $manager : null,
+            'manager' => !is_null($manager) ? (string) $manager : null,
         ];
 
         $projects = Project::query()

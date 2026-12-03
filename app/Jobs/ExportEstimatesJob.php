@@ -48,7 +48,7 @@ class ExportEstimatesJob implements ShouldQueue
 
     public static function path(Organization $organization, string $uuid): string
     {
-        return "exports/{$organization->getTenantKey()}/estimates/{$uuid}.csv";
+        return "exports/{$organization->getTenantKey()}/estimates/$uuid.csv";
     }
 
     public function handle(BuildEstimatesReport $buildEstimatesReport, WriteEstimatesCsv $writeEstimatesCsv): void
@@ -56,9 +56,7 @@ class ExportEstimatesJob implements ShouldQueue
         $path   = self::path($this->organization, $this->uuid);
         $buffer = tmpfile();
 
-        if ($buffer === false) {
-            throw new RuntimeException('Unable to open a temporary file for the estimates export.');
-        }
+        throw_if($buffer === false, RuntimeException::class, 'Unable to open a temporary file for the estimates export.');
 
         $writeEstimatesCsv->handle($buildEstimatesReport->handle($this->query, $this->group), $buffer);
         rewind($buffer);

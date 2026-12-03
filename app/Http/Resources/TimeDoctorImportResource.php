@@ -29,7 +29,7 @@ class TimeDoctorImportResource extends JsonResource
         $batch   = $connection->importBatch();
         $summary = $connection->import_summary;
 
-        if (!$batch instanceof Batch && $summary === null) {
+        if (!$batch instanceof Batch && is_null($summary)) {
             return null;
         }
 
@@ -48,9 +48,9 @@ class TimeDoctorImportResource extends JsonResource
         $batch         = $this->importBatch();
         $state         = self::stateFor($this->resource);
         $totalJobs     = $batch->totalJobs ?? 0;
-        $processedJobs = $batch === null ? 0 : $batch->processedJobs() + $batch->failedJobs;
+        $processedJobs = is_null($batch) ? 0 : $batch->processedJobs() + $batch->failedJobs;
         $report        = new TimeDoctorImportReport((string) $this->import_batch_id);
-        $summary       = $state === TimeDoctorImportState::Running || $this->import_summary === null ? $report->snapshot() : $this->import_summary;
+        $summary       = $state === TimeDoctorImportState::Running || is_null($this->import_summary) ? $report->snapshot() : $this->import_summary;
 
         return [
             'state'         => $state?->value,

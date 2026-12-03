@@ -54,7 +54,7 @@ class BuildDashboardExportRows
             ->when($includePerson, fn($entries) => $entries
                 ->with('user:id,name')
                 ->orderBy(User::query()->select('name')->whereColumn('users.id', 'time_entries.user_id')))
-            ->orderBy('started_at')
+            ->oldest('started_at')
             ->orderBy('id')
             ->lazy(500)
             ->map(fn(TimeEntry $entry) => $this->row($entry, $window->timezone, $includePerson));

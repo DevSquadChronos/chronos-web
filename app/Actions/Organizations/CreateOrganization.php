@@ -7,16 +7,18 @@ namespace App\Actions\Organizations;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CreateOrganization
 {
     /**
-     * @param  array<string, mixed>  $attributes
+     * @param array<string, mixed> $attributes
+     * @throws Throwable
      */
     public function handle(array $attributes, User $owner): Organization
     {
         return DB::transaction(function () use ($attributes, $owner): Organization {
-            $organization = Organization::create($attributes);
+            $organization = Organization::query()->create($attributes);
 
             $organization->addOwner($owner);
 

@@ -22,7 +22,7 @@ class TimeEntriesBuilder extends Builder
             ->where('user_id', $userId)
             ->where('started_at', '>=', $from->format($this->getModel()->getDateFormat()))
             ->where('started_at', '<', $to->format($this->getModel()->getDateFormat()))
-            ->orderBy('started_at')
+            ->oldest('started_at')
             ->orderBy('id');
     }
 
@@ -47,7 +47,7 @@ class TimeEntriesBuilder extends Builder
         return $this
             ->whereIn('user_id', $userIds)
             ->startedBetween($from, $to)
-            ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+            ->when(!is_null($projectIds), fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
     }
 
     /**
@@ -103,10 +103,10 @@ class TimeEntriesBuilder extends Builder
                 ->orWhere(fn(self $carried) => $carried
                     ->where('started_at', '<', $from->format($format))
                     ->where('ended_at', '>', $from->format($format))))
-            ->when($projectIds !== null, fn(self $query) => $query->where(fn(self $scoped) => $scoped
+            ->when(!is_null($projectIds), fn(self $query) => $query->where(fn(self $scoped) => $scoped
                 ->whereIn('project_id', $projectIds ?? [])
                 ->when($keepUnassigned, fn(self $unassigned) => $unassigned->orWhereNull('project_id'))))
-            ->orderBy('started_at')
+            ->oldest('started_at')
             ->orderBy('id');
     }
 

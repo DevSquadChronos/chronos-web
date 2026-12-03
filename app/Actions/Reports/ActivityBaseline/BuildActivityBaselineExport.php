@@ -28,7 +28,7 @@ class BuildActivityBaselineExport
             (string) $row->activity,
             (string) $row->usual->low(),
             (string) $row->usual->high(),
-            $row->usual->usual === null ? '' : (string) count($row->flaggedPeriods),
+            is_null($row->usual->usual) ? '' : (string) count($row->flaggedPeriods),
         ], $this->buildActivityBaselineReport->handle($viewer, $query));
 
         return $this->streamCsvDownload->handle(

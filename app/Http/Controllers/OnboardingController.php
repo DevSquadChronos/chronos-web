@@ -18,7 +18,7 @@ class OnboardingController
     {
         $organization = auth()->user()?->currentOrganization;
 
-        if ($organization !== null) {
+        if (!is_null($organization)) {
             return redirect($organization->dashboardUrl());
         }
 

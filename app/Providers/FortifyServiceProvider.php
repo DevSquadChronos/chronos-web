@@ -101,7 +101,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $token = $request->session()->get('pending_invitation_token');
 
-        if ($token === null) {
+        if (is_null($token)) {
             return null;
         }
 

@@ -37,7 +37,7 @@ class ResolveAlertAudiences
         $membersByProject = DB::table('project_user')
             ->where('organization_id', $organization->id)
             ->whereIn('project_id', $activeProjects->keys())
-            ->get(['project_id', 'user_id'])
+            ->select(['project_id', 'user_id'])->get()
             ->groupBy('project_id')
             ->map(fn(Collection $rows) => $rows->pluck('user_id')->map(fn(mixed $id) => (int) $id));
 

@@ -94,8 +94,8 @@ class UpsertTrackingSessionRequest extends FormRequest
         foreach ($sync->periods as $index => $period) {
             $error = $this->periodError($period, $index === $lastIndex, $previousEnd, $sessionStart, $sessionEnd);
 
-            if ($error !== null) {
-                $validator->errors()->add("periods.{$index}.{$error['field']}", $error['message']);
+            if (!is_null($error)) {
+                $validator->errors()->add("periods.$index.{$error['field']}", $error['message']);
 
                 continue;
             }

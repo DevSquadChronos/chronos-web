@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Creates the user's target for a month, reviving a soft-deleted one for that month in place,
@@ -22,7 +23,7 @@ class StoreTargetMonth
     /**
      * @param array<string, mixed> $data the validated form, with month as Y-m
      *
-     * @throws ValidationException
+     * @throws ValidationException|Throwable
      */
     public function handle(User $user, array $data): void
     {

@@ -121,7 +121,7 @@ class AdminDashboardWidgets
             'total'  => Project::query()
                 ->active()
                 ->when(
-                    $query->visibleProjectIds !== null,
+                    !is_null($query->visibleProjectIds),
                     fn(ProjectsBuilder $projects) => $projects->whereIn('id', $query->visibleProjectIds ?? [])
                 )
                 ->count(),
@@ -179,7 +179,7 @@ class AdminDashboardWidgets
 
         $userIds = TrackingSession::query()
             ->distinct()
-            ->when($query->visibleUserIds !== null, fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
+            ->when(!is_null($query->visibleUserIds), fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
             ->when($query->userId, fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId))
             ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->members->idsForRoles($roleSlugs)))
             ->pluck('user_id')
@@ -199,7 +199,7 @@ class AdminDashboardWidgets
             $today->subDays($query->range - 1),
             $today->addDay(),
             fn(QueryBuilder $slots) => $slots
-                ->whereRaw("{$inVisible} AND {$inSelected}", [...$visibleBindings, ...$selectedBindings])
+                ->whereRaw("$inVisible AND $inSelected", [...$visibleBindings, ...$selectedBindings])
                 ->selectRaw('user_id, SUM(zero_samples) as samples')
                 ->groupBy('user_id'),
             byHour: true,
@@ -222,14 +222,14 @@ class AdminDashboardWidgets
 
         $filteredUserIds = $this->members->filteredIds($query);
 
-        $count = $filteredUserIds !== null
+        $count = !is_null($filteredUserIds)
             ? count($filteredUserIds)
             : $organization->activeUsers()->count();
 
         $online = TimeEntry::query()
             ->toBase()
             ->when(
-                $filteredUserIds !== null,
+                !is_null($filteredUserIds),
                 fn(QueryBuilder $entries) => $entries->whereIn('user_id', $filteredUserIds ?? [])
             )
             ->where('ended_at', '>=', Carbon::now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
@@ -328,7 +328,7 @@ class AdminDashboardWidgets
         /** @var Collection<int, User> $members */
         $members = $organization->activeUsers()
             ->when(
-                $query->visibleUserIds !== null,
+                !is_null($query->visibleUserIds),
                 fn(Builder $users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
             )
             ->when(
@@ -339,7 +339,7 @@ class AdminDashboardWidgets
                 $query->userId,
                 fn(Builder $users, int $userId) => $users->where('users.id', $userId)
             )
-            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path']);
+            ->select(['users.id', 'users.name', 'users.avatar', 'users.avatar_path'])->get();
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()
@@ -406,10 +406,10 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => $row->project_id === null ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
+                'label'     => is_null($row->project_id) ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
                 'seconds'   => (int) $row->total_seconds,
             ])
-            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
+            ->sort(fn($firstRow, $secondRow) => $secondRow['seconds'] <=> $firstRow['seconds'] ?: $firstRow['label'] <=> $secondRow['label'])
             ->values();
     }
 
@@ -433,11 +433,11 @@ class AdminDashboardWidgets
         return TimeEntry::query()
             ->startedBetween($from, $to)
             ->when(
-                $query->visibleProjectIds !== null,
+                !is_null($query->visibleProjectIds),
                 fn(Builder $entries) => $entries->whereIn('project_id', $query->visibleProjectIds ?? [])
             )
             ->when(
-                $query->visibleUserIds !== null,
+                !is_null($query->visibleUserIds),
                 fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
             )
             ->when(

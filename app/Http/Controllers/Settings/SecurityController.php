@@ -31,9 +31,9 @@ class SecurityController
 
         $props = [
             'passwordRules'           => Password::defaults()->toPasswordRulesString(),
-            'hasPassword'             => $user->password !== null,
+            'hasPassword'             => !is_null($user->password),
             'twoFactorEnabled'        => $twoFactorEnabled,
-            'twoFactorPending'        => !$twoFactorEnabled && $user->two_factor_secret !== null,
+            'twoFactorPending'        => !$twoFactorEnabled && !is_null($user->two_factor_secret),
             'requiredByOrganizations' => $requiringOrganizations
                 ->map(fn(Organization $organization) => [
                     'name' => $organization->name,

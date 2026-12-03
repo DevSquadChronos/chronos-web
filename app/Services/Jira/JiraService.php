@@ -164,16 +164,14 @@ class JiraService
      */
     public function fetchIssues(string $cloudId, string $accessToken, string $projectId, array $fieldIds, CarbonInterface $completedSince): array
     {
-        if (!ctype_digit($projectId)) {
-            throw new InvalidArgumentException("Jira project id [{$projectId}] is not numeric.");
-        }
+        throw_unless(ctype_digit($projectId), InvalidArgumentException::class, "Jira project id [$projectId] is not numeric.");
 
         $issues        = [];
         $nextPageToken = null;
 
         do {
             $query = [
-                'jql'        => "project = {$projectId} AND (statusCategory != Done OR statusCategoryChangedDate >= \"{$completedSince->toDateString()}\")",
+                'jql'        => "project = $projectId AND (statusCategory != Done OR statusCategoryChangedDate >= \"{$completedSince->toDateString()}\")",
                 'fields'     => implode(',', ['summary', 'project', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
                 'maxResults' => self::ISSUES_PAGE_SIZE,
             ];
@@ -203,9 +201,7 @@ class JiraService
     public function fetchDoneIssueIds(string $cloudId, string $accessToken, array $issueIds): array
     {
         foreach ($issueIds as $issueId) {
-            if (!ctype_digit($issueId)) {
-                throw new InvalidArgumentException("Jira issue id [{$issueId}] is not numeric.");
-            }
+            throw_unless(ctype_digit($issueId), InvalidArgumentException::class, "Jira issue id [$issueId] is not numeric.");
         }
 
         $doneIds = [];

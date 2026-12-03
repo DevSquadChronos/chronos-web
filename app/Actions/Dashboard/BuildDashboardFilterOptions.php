@@ -21,13 +21,13 @@ class BuildDashboardFilterOptions
      */
     public function personVisibleIds(?array $visibleUserIds, ?array $selectedProjectIds): ?array
     {
-        if ($selectedProjectIds === null || $selectedProjectIds === []) {
+        if (is_null($selectedProjectIds) || $selectedProjectIds === []) {
             return $visibleUserIds;
         }
 
         $projectMemberIds = DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
-        if ($visibleUserIds === null) {
+        if (is_null($visibleUserIds)) {
             return $projectMemberIds;
         }
 
@@ -41,13 +41,13 @@ class BuildDashboardFilterOptions
      */
     public function roleVisibleIds(Organization $organization, ?array $visibleUserIds, ?array $selectedRoleSlugs): ?array
     {
-        if ($selectedRoleSlugs === null || $selectedRoleSlugs === []) {
+        if (is_null($selectedRoleSlugs) || $selectedRoleSlugs === []) {
             return $visibleUserIds;
         }
 
         $roleMemberIds = $organization->users()->wherePivotIn('role_id', $organization->roles()->whereIn('slug', $selectedRoleSlugs)->pluck('id'))->pluck('users.id')->all();
 
-        if ($visibleUserIds === null) {
+        if (is_null($visibleUserIds)) {
             return $roleMemberIds;
         }
 
@@ -117,7 +117,7 @@ class BuildDashboardFilterOptions
             ->all();
 
         $scoped = fn(BelongsToMany $members): BelongsToMany => $members
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds));
+            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('users.id', $visibleUserIds));
 
         return [
             'active'      => $toOptions($scoped($organization->activeUsers())->orderBy('name')->get()),

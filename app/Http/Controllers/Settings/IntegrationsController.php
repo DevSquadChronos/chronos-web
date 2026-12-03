@@ -30,7 +30,7 @@ class IntegrationsController
 
         return Inertia::render('organization-settings/integrations', [
             'jiraConnected'       => $canManageIntegrations && JiraConnection::query()->exists(),
-            'googleCalendar'      => $connection === null ? null : ['email' => $connection->google_email],
+            'googleCalendar'      => is_null($connection) ? null : ['email' => $connection->google_email],
             'externalApi'         => $canManageIntegrations ? $this->externalApi() : null,
             'timeDoctor'          => $canManageIntegrations ? $this->timeDoctor() : null,
             'timeDoctorCompanies' => $canManageIntegrations ? $resolvePending->handle($request->session(), $user)?->companyChoices() : null,

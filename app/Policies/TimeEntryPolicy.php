@@ -54,7 +54,7 @@ class TimeEntryPolicy
             return false;
         }
 
-        return $subject->projectIds === null
+        return is_null($subject->projectIds)
             || in_array($timeEntry->project_id, $subject->projectIds, true);
     }
 }

@@ -82,7 +82,7 @@ class ReportsController
             'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], ReportTab::cases()),
             'window'            => $query->window->toArray(),
             'timezone'          => $query->window->timezone,
-            'hasStoredTimezone' => $user->timezone !== null,
+            'hasStoredTimezone' => !is_null($user->timezone),
             'scope'             => $query->scope,
             'filters'           => [
                 'teams'    => $query->roleSlugs ?? [],
@@ -130,9 +130,7 @@ class ReportsController
             function () use ($writeEstimatesCsv, $report): void {
                 $output = fopen('php://output', 'w');
 
-                if ($output === false) {
-                    throw new RuntimeException('Unable to open the output stream for the estimates export.');
-                }
+                throw_if($output === false, RuntimeException::class, 'Unable to open the output stream for the estimates export.');
 
                 $writeEstimatesCsv->handle($report, $output);
 
@@ -184,7 +182,7 @@ class ReportsController
 
     public static function estimatesFilename(EstimateGroup $group): string
     {
-        return "estimates-vs-actuals-{$group->value}.csv";
+        return "estimates-vs-actuals-$group->value.csv";
     }
 
     /** @return array<string, DeferProp> */
@@ -217,7 +215,7 @@ class ReportsController
             $buildOverviewReport->handle($query),
             $request->sortColumn(),
             $request->sortDirection(),
-            "chronos-{$export->value}-{$query->window->startDate}-{$query->window->endDate}.csv",
+            "chronos-$export->value-{$query->window->startDate}-{$query->window->endDate}.csv",
         );
     }
 

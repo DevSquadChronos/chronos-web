@@ -27,7 +27,7 @@ class ProfileController
             'mustVerifyEmail'             => $user instanceof MustVerifyEmail,
             'status'                      => $request->session()->get('status'),
             'hasUploadedAvatar'           => !is_null($user?->avatar_path),
-            'canReceiveWeeklyTeamSummary' => $user !== null && $this->canReceiveWeeklyTeamSummary($user),
+            'canReceiveWeeklyTeamSummary' => !is_null($user) && $this->canReceiveWeeklyTeamSummary($user),
             'weeklyTeamSummaryEnabled'    => $user?->preferences->weekly_team_summary_enabled ?? true,
         ]);
     }
@@ -35,7 +35,7 @@ class ProfileController
     public function dangerZone(Request $request): Response
     {
         return Inertia::render('settings/danger-zone', [
-            'hasPassword' => $request->user()?->password !== null,
+            'hasPassword' => !is_null($request->user()?->password),
         ]);
     }
 

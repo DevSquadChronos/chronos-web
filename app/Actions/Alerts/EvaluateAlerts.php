@@ -105,7 +105,7 @@ class EvaluateAlerts
             $body = $this->fillMessage->handle($alert, [
                 'member'  => (string) $members->get($memberId)->name,
                 'task'    => $task->title,
-                'project' => (string) $task->project->name,
+                'project' => $task->project->name,
                 'hours'   => (int) round($current * $everySeconds),
             ]);
 
@@ -123,12 +123,12 @@ class EvaluateAlerts
 
     private function hourlyKey(Task $task, int $multiple, float $everySeconds): string
     {
-        return "t{$task->id}:sec:" . (int) round($multiple * $everySeconds);
+        return "t$task->id:sec:" . (int) round($multiple * $everySeconds);
     }
 
     private function estimateKey(Task $task, int $threshold): string
     {
-        return "t{$task->id}:th:{$threshold}";
+        return "t$task->id:th:$threshold";
     }
 
     /**
@@ -154,7 +154,7 @@ class EvaluateAlerts
         foreach ($totals as $row) {
             $task = $taskMap->get((int) $row->task_id);
 
-            if (!$task instanceof Task || $task->estimate_seconds === null || $task->estimate_seconds <= 0) {
+            if (!$task instanceof Task || is_null($task->estimate_seconds) || $task->estimate_seconds <= 0) {
                 continue;
             }
 
@@ -163,7 +163,7 @@ class EvaluateAlerts
             $reached = $thresholds->filter(fn(int $threshold): bool => $threshold <= $percent)->values();
             $latest  = $reached->last();
 
-            if ($latest === null) {
+            if (is_null($latest)) {
                 continue;
             }
 
@@ -181,7 +181,7 @@ class EvaluateAlerts
             $body = $this->fillMessage->handle($alert, [
                 'member'   => (string) $members->get($memberId)->name,
                 'task'     => $task->title,
-                'project'  => (string) $task->project->name,
+                'project'  => $task->project->name,
                 'percent'  => $latest,
                 'estimate' => (int) $task->estimate_seconds,
                 'tracked'  => (int) $row->total,
@@ -222,8 +222,8 @@ class EvaluateAlerts
             }
 
             $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
-            $tracked  = $measured[$memberId]['trackedSeconds'] ?? 0;
-            $idle     = $measured[$memberId]['idleSeconds'] ?? 0;
+            $tracked  = data_get($measured, "{$memberId}.trackedSeconds", 0);
+            $idle     = data_get($measured, "{$memberId}.idleSeconds", 0);
 
             if ($tracked <= 0 || $tracked < $afterSeconds) {
                 continue;
@@ -233,7 +233,7 @@ class EvaluateAlerts
                 continue;
             }
 
-            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:{$today}", null)) {
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:$today", null)) {
                 continue;
             }
 
@@ -247,7 +247,7 @@ class EvaluateAlerts
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::IdleTime,
-                crossingKey: "day:{$today}",
+                crossingKey: "day:$today",
                 title: $alert->name,
                 body: $body,
             ));
@@ -275,7 +275,7 @@ class EvaluateAlerts
             ->get();
 
         foreach ($persisted as $row) {
-            $totals["{$row->user_id}:{$row->task_id}"] = (int) $row->total;
+            $totals["$row->user_id:$row->task_id"] = (int) $row->total;
         }
 
         $live = DB::table('tracking_sessions')
@@ -289,8 +289,8 @@ class EvaluateAlerts
             ->get();
 
         foreach ($live as $row) {
-            $key          = "{$row->user_id}:{$row->task_id}";
-            $totals[$key] = ($totals[$key] ?? 0) + intdiv((int) $row->unsynced_ms, 1000);
+            $key          = "$row->user_id:$row->task_id";
+            $totals[$key] = data_get($totals, $key, 0) + intdiv((int) $row->unsynced_ms, 1000);
         }
 
         /** @var Collection<int, object{user_id: int, task_id: int, total: int}> */

@@ -56,7 +56,7 @@ class RequestPto
     {
         $context = ['organization_id' => $organization->id, 'user_id' => $member->id, 'dates' => $dates];
 
-        return Cache::lock("pto-request:{$organization->id}:{$member->id}", self::LOCK_SECONDS)
+        return Cache::lock("pto-request:$organization->id:$member->id", self::LOCK_SECONDS)
             ->block(self::LOCK_WAIT_SECONDS, function () use ($organization, $member, $dates, $hours, $context): Collection {
                 $days     = array_map(fn(string $date): CarbonImmutable => CarbonImmutable::parse($date, 'UTC'), $dates);
                 $expected = array_map(fn(CarbonImmutable $day): int => $this->resolveExpectedDaySeconds->handle($organization, $member, $day), $days);
@@ -77,7 +77,7 @@ class RequestPto
 
                 $errors = $this->errorsFor($organization, $member, $dates, $days, $expected);
 
-                if ($hours !== null && $errors === []) {
+                if (!is_null($hours) && $errors === []) {
                     $seconds = (int) round($hours * 3600);
 
                     if ($seconds > $expected[0]) {
@@ -149,8 +149,8 @@ class RequestPto
                 default                                         => null,
             };
 
-            if ($message !== null) {
-                $errors["dates.{$index}"] = $message;
+            if (!is_null($message)) {
+                $errors["dates.$index"] = $message;
             } elseif (in_array($dates[$index], $requested, true)) {
                 $alreadyRequested[] = $index;
             }
@@ -179,7 +179,7 @@ class RequestPto
         foreach ($indexes as $index) {
             $last = array_key_last($runs);
 
-            if ($last !== null && $runs[$last][1] === $index - 1) {
+            if (!is_null($last) && $runs[$last][1] === $index - 1) {
                 $runs[$last][1] = $index;
             } else {
                 $runs[] = [$index, $index];
