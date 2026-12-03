@@ -467,7 +467,7 @@ test('search treats percent and underscore as plain characters', function (): vo
     ]);
 
     expect(securityListedIds($owner, $organization, ['search' => 'usb_']))->toBe([$withUnderscore->id])
-        ->and(securityListedIds($owner, $organization, ['search' => '%']))->toBe([]);
+        ->and(securityListedIds($owner, $organization, ['search' => '%']))->toBeEmpty();
 });
 
 test('events sort by each column with the newest first on ties', function (string $sort, string $direction, array $expected): void {
