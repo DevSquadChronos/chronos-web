@@ -1,12 +1,15 @@
 import { Head } from '@inertiajs/react';
 import DeleteUser from '@/components/delete-user';
+import type { OwnershipTransfer } from '@/components/delete-user';
 import { Card, CardContent } from '@/components/ui/card';
 import { dangerZone } from '@/routes/profile';
 
 export default function DangerZone({
     hasPassword,
+    ownershipTransfers,
 }: {
     readonly hasPassword: boolean;
+    readonly ownershipTransfers: ReadonlyArray<OwnershipTransfer>;
 }) {
     return (
         <Card className="max-w-3xl border-danger-200 dark:border-danger-600">
@@ -18,7 +21,10 @@ export default function DangerZone({
                 </h2>
 
                 <div className="mt-4">
-                    <DeleteUser hasPassword={hasPassword} />
+                    <DeleteUser
+                        hasPassword={hasPassword}
+                        ownershipTransfers={ownershipTransfers}
+                    />
                 </div>
             </CardContent>
         </Card>
