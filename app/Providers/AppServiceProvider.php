@@ -144,8 +144,14 @@ class AppServiceProvider extends ServiceProvider
             ? Limit::perMinute(120)->by('mcp-oauth-register:' . $request->ip())
             : Limit::perMinute(300)->by('mcp-oauth-discovery:' . $request->ip()));
 
-        RateLimiter::for('mcp-oauth-token', fn(Request $request) => Limit::perMinute(60)
-            ->by('mcp-oauth-token:' . $request->string('client_id') . '|' . $request->ip()));
+        RateLimiter::for('mcp-oauth-token', function (Request $request) {
+            $clientId = $request->input('client_id');
+
+            return [
+                Limit::perMinute(60)->by('mcp-oauth-token:' . (is_string($clientId) ? $clientId : '') . '|' . $request->ip()),
+                Limit::perMinute(600)->by('mcp-oauth-token-ip:' . $request->ip()),
+            ];
+        });
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
