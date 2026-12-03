@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Override;
 use Stancl\Tenancy\Database\Concerns\HasDataColumn;
 use Stancl\Tenancy\Database\Concerns\HasInternalKeys;
 use Stancl\Tenancy\Database\Concerns\HasScopedValidationRules;
@@ -48,11 +49,11 @@ class Organization extends Tenant
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
-    #[\Override]
+    #[Override]
     protected $table = 'organizations';
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'pto_requests_enabled' => true,
     ];
@@ -139,6 +140,16 @@ class Organization extends Tenant
             ->using(OrganizationUser::class)
             ->withPivot('role_id', 'deactivated_at', 'expected_weekly_hours')
             ->withTimestamps();
+    }
+
+    /**
+     * Members whose membership in this organization has not been deactivated.
+     *
+     * @return BelongsToMany<User, $this, OrganizationUser, 'pivot'>
+     */
+    public function activeUsers(): BelongsToMany
+    {
+        return $this->users()->wherePivotNull('deactivated_at');
     }
 
     /** @return HasMany<OrganizationInvitation, $this> */

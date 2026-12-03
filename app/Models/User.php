@@ -85,6 +85,16 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withTimestamps();
     }
 
+    /**
+     * Organizations where this user's membership has not been deactivated.
+     *
+     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
+     */
+    public function activeOrganizations(): BelongsToMany
+    {
+        return $this->organizations()->wherePivotNull('deactivated_at');
+    }
+
     /** @return HasOne<SigningKey, $this> */
     public function signingKey(): HasOne
     {
@@ -116,8 +126,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isMemberOf(Organization $organization): bool
     {
-        return $this->organizations()
-            ->wherePivotNull('deactivated_at')
+        return $this->activeOrganizations()
             ->whereKey($organization)
             ->exists();
     }
@@ -133,8 +142,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function firstActiveOrganization(): ?Organization
     {
         /** @var Organization|null */
-        return $this->organizations()
-            ->wherePivotNull('deactivated_at')
+        return $this->activeOrganizations()
             ->orderBy('name')
             ->first();
     }

@@ -133,3 +133,23 @@ test('a manager\'s projects never pull in another organization\'s members', func
     expect(summariesSentTo($manager))->toHaveCount(1)
         ->and(array_keys(summaryRows(summariesSentTo($manager)[0])))->not->toContain('Olga Outsider');
 });
+
+test('a deactivated member of the manager\'s project is left out of the manager\'s rows', function (): void {
+    ['organization' => $organization, 'project' => $apollo] = summaryOrganization();
+
+    $manager = summaryMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $alice   = summaryMember($organization, 'Alice Apollo');
+    $gone    = summaryMember($organization, 'Gone Apollo');
+
+    foreach ([$manager, $alice, $gone] as $member) {
+        attachToProject($organization, $apollo, $member);
+    }
+
+    summaryWorkWeek($organization, $alice, $apollo);
+    summaryWorkWeek($organization, $gone, $apollo);
+    $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
+
+    summarySend();
+
+    expect(array_keys(summaryRows(summariesSentTo($manager)[0])))->toEqualCanonicalizing(['Pat Manager', 'Alice Apollo']);
+});

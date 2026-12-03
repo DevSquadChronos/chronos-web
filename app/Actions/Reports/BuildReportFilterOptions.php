@@ -74,7 +74,7 @@ class BuildReportFilterOptions
     {
         $counts = OrganizationUser::query()
             ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
+            ->active()
             ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->selectRaw('role_id, count(*) as total')
             ->groupBy('role_id')

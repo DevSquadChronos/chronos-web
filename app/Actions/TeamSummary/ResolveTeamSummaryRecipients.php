@@ -40,7 +40,7 @@ class ResolveTeamSummaryRecipients
 
         $activeMemberIds = array_values(OrganizationUser::query()
             ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
+            ->active()
             ->pluck('user_id')
             ->map(fn(mixed $id) => (int) $id)
             ->all());

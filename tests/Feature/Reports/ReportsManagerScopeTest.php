@@ -192,3 +192,16 @@ test('a product manager\'s exports leave out unmanaged projects and the flags th
         ->and($summary['Alice Peer'])->toBe(['Alice Peer', '40h 00m', '0', '0h 00m', '0', '0h 00m', '', '0h 00m', ''])
         ->and($heatmap['Alice Peer'])->toBe(['Alice Peer', '8.0', '8.0', '8.0', '8.0', '8.0', '0', '0']);
 });
+
+test('a deactivated project peer is not counted in a product manager\'s team counts', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared] = reportsManagerOrganization();
+
+    $gone = reportsMember($organization, 'Gone Peer');
+    attachToProject($organization, $shared, $gone);
+    $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
+
+    $teams = collect(reportsProps($manager)['teamOptions'])->keyBy('value');
+
+    expect($teams[DefaultOrganizationRoles::MEMBER]['count'])->toBe(1)
+        ->and($teams[DefaultOrganizationRoles::MANAGER]['count'])->toBe(1);
+});

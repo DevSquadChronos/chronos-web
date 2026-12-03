@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Override;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use Stancl\Tenancy\Database\TenantScope;
@@ -28,13 +29,13 @@ class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
 
-    public const DEFAULT_TARGET_MINUTES = 480;
+    public const int DEFAULT_TARGET_MINUTES = 480;
 
-    public const MIN_TARGET_MINUTES = 60;
+    public const int MIN_TARGET_MINUTES = 60;
 
-    public const MAX_TARGET_MINUTES = 720;
+    public const int MAX_TARGET_MINUTES = 720;
 
-    #[\Override]
+    #[Override]
     public $incrementing = true;
 
     protected static function booted(): void
@@ -149,13 +150,13 @@ class OrganizationUser extends Pivot implements AuditableContract
     #[Scope]
     protected function active(Builder $query): void
     {
-        $query->whereNull('deactivated_at');
+        $query->whereNull($query->qualifyColumn('deactivated_at'));
     }
 
     /** @param Builder<OrganizationUser> $query */
     #[Scope]
     protected function deactivated(Builder $query): void
     {
-        $query->whereNotNull('deactivated_at');
+        $query->whereNotNull($query->qualifyColumn('deactivated_at'));
     }
 }

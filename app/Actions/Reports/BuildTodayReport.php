@@ -64,8 +64,7 @@ readonly class BuildTodayReport
     /** @return Collection<int, User> */
     private function members(Organization $organization, TodayQueryDTO $query): Collection
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->when(
                 $query->visibleUserIds !== null,
                 fn($users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])

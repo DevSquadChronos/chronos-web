@@ -278,7 +278,7 @@ class AlertsController
             'roles' => Role::query()->orderBy('name')->get(['id', 'name'])
                 ->map(fn(Role $role) => ['value' => (string) $role->id, 'label' => $role->name])
                 ->all(),
-            'members' => $organization->users()->wherePivotNull('deactivated_at')->orderBy('name')->get(['users.id', 'users.name'])
+            'members' => $organization->activeUsers()->select(['users.id', 'users.name'])->orderBy('name')->get()
                 ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
                 ->all(),
             'recipients' => array_map(fn(AlertRecipient $recipient) => [

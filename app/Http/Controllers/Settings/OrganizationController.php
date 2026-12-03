@@ -44,8 +44,7 @@ class OrganizationController
 
         return Inertia::render('organization-settings/danger-zone', [
             'organization'       => new OrganizationResource($organization)->resolve(),
-            'transferCandidates' => $organization->users()
-                ->wherePivotNull('deactivated_at')
+            'transferCandidates' => $organization->activeUsers()
                 ->whereKeyNot($owner->id)
                 ->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email'])

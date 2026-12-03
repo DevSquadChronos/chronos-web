@@ -94,8 +94,7 @@ class ProjectsController
     /** @return array<int, array{value: string, label: string, avatar: ?string}> */
     private function memberOptions(Organization $organization): array
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->orderBy('name')
             ->get()
             ->map(fn(User $user) => [
@@ -132,8 +131,7 @@ class ProjectsController
     /** @return BelongsToMany<User, Organization, OrganizationUser, 'pivot'> */
     private function activeManagers(Organization $organization): BelongsToMany
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->wherePivotIn('role_id', Role::query()->select('id')->where('slug', DefaultOrganizationRoles::MANAGER));
     }
 

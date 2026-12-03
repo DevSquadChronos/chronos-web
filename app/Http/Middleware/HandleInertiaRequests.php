@@ -69,7 +69,7 @@ class HandleInertiaRequests extends Middleware
 
         /** @var Collection<int, Organization> $organizations */
         $organizations = $user instanceof User
-            ? $user->organizations()->wherePivotNull('deactivated_at')->orderBy('name')->get()
+            ? $user->activeOrganizations()->orderBy('name')->get()
             : new Collection();
 
         return $this->organizations = $organizations;
@@ -96,10 +96,8 @@ class HandleInertiaRequests extends Middleware
 
     private function currentOrganization(?User $user): ?Organization
     {
-        /** @var Organization|null $currentOrganization */
-        $currentOrganization = $this->organizations($user)->firstWhere('id', $user?->current_organization_id);
-
-        return $currentOrganization;
+        /** @var Organization|null */
+        return $this->organizations($user)->firstWhere('id', $user?->current_organization_id);
     }
 
     /**

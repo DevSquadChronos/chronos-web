@@ -24,8 +24,7 @@ class SecurityController
         $twoFactorEnabled = $user->hasEnabledTwoFactorAuthentication();
 
         /** @var Collection<int, Organization> $requiringOrganizations */
-        $requiringOrganizations = $user->organizations()
-            ->wherePivotNull('deactivated_at')
+        $requiringOrganizations = $user->activeOrganizations()
             ->whereNotNull('organizations.two_factor_required_at')
             ->orderBy('organizations.name')
             ->get();
