@@ -284,6 +284,24 @@ test('with the reporting line on, a product manager also sees the product manage
         ->and(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->sort()->values()->all())->toBe(['Alpha', 'Gamma']);
 });
 
+test('with the reporting line on, needs attention also lists people on the reporting product managers projects', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $reporting                                                                                                                                         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $reporting);
+    reportsTo($organization, $reporting, $manager);
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    foreach ([[$developer, $alpha], [$outsider, $gamma]] as [$member, $project]) {
+        manualTimeEntry($organization, $member, $project, 28 * 3600);
+        manualTimeAdded($organization, $member, $project, 12 * 3600);
+    }
+
+    $alert = companyDashboardSlot($manager, 'needsAttention', ['period' => 'range', 'start' => '2026-10-19', 'end' => '2026-10-25'])['highManualTime'];
+
+    expect($alert['total'])->toBe(2)
+        ->and(collect($alert['people'])->pluck('userId')->all())->toEqualCanonicalizing([$developer->id, $outsider->id]);
+});
+
 test('with the reporting line on, only direct reports are included, not their own reports', function (): void {
     ['organization' => $organization, 'manager' => $manager, 'outsider' => $outsider, 'gamma' => $gamma] = productManagerWorkspace();
     $middle                                                                                              = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
