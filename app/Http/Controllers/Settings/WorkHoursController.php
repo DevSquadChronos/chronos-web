@@ -30,8 +30,9 @@ class WorkHoursController
         return Inertia::render('organization-settings/work-hours', [
             'expectedWeeklyHours' => $organization->expectedWeeklyHours(),
             'members'             => $organization->activeUsers()
+                ->select(['users.id', 'users.name', 'users.avatar'])
                 ->orderBy('name')
-                ->get(['users.id', 'users.name', 'users.avatar'])
+                ->get()
                 ->map(function (User $member) use ($roles): array {
                     /** @var OrganizationUser $membership */
                     $membership = $member->pivot;

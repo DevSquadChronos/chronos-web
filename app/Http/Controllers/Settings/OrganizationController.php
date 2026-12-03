@@ -45,9 +45,10 @@ class OrganizationController
         return Inertia::render('organization-settings/danger-zone', [
             'organization'       => new OrganizationResource($organization)->resolve(),
             'transferCandidates' => $organization->activeUsers()
+                ->select(['users.id', 'users.name', 'users.email'])
                 ->whereKeyNot($owner->id)
                 ->orderBy('users.name')
-                ->get(['users.id', 'users.name', 'users.email'])
+                ->get()
                 ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])
                 ->values(),
             'hasPassword' => $owner->password !== null,
