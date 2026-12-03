@@ -1,4 +1,4 @@
-import { Building2, CalendarRange, Gauge, Timer } from 'lucide-react';
+import { Building2, CalendarRange, Gauge, PenLine, Timer } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type McpStepValue = {
@@ -187,6 +187,7 @@ export type McpToolArea = {
     readonly tools: readonly {
         readonly name: string;
         readonly description: string;
+        readonly type: 'read' | 'write';
     }[];
 };
 
@@ -230,16 +231,63 @@ export const mcpHowItWorks: readonly {
 
 export const mcpToolAreas: readonly McpToolArea[] = [
     {
-        name: 'Projects and people',
+        name: 'Timer',
+        tools: [
+            {
+                name: 'get-timer',
+                description:
+                    'Whether your timer is running or paused, on which task, and the time tracked so far.',
+                type: 'read',
+            },
+            {
+                name: 'start-timer',
+                description:
+                    'Starts your timer on a task in the desktop app. A task already running in this organization is paused first.',
+                type: 'write',
+            },
+            {
+                name: 'pause-timer',
+                description:
+                    'Pauses your running timer in the desktop app. The time so far is kept.',
+                type: 'write',
+            },
+        ],
+    },
+    {
+        name: 'Time entries',
+        tools: [
+            {
+                name: 'list-time-entries',
+                description: 'Lists your time entries for one day.',
+                type: 'read',
+            },
+            {
+                name: 'edit-time-entry',
+                description:
+                    'Changes the start, end or task of one of your entries, with a reason, under the same rules as Edit Time.',
+                type: 'write',
+            },
+        ],
+    },
+    {
+        name: 'Projects, tasks and people',
         tools: [
             {
                 name: 'list-projects',
                 description: 'Lists the projects you can see, with their ids.',
+                type: 'read',
+            },
+            {
+                name: 'list-my-tasks',
+                description:
+                    'Lists the tasks you can start a timer on, with their ids.',
+                type: 'read',
             },
             {
                 name: 'list-people',
                 description:
                     'Lists the members whose time you can see, with their roles.',
+                type: 'read',
             },
         ],
     },
@@ -250,15 +298,18 @@ export const mcpToolAreas: readonly McpToolArea[] = [
                 name: 'tracked-time-report',
                 description:
                     'Tracked time for a period, by person, project, task, day or week. Can include idle and meeting time.',
+                type: 'read',
             },
             {
                 name: 'records-needing-review',
                 description:
                     'Records that may need a review: high idle, days with no time, manual entries and long entries.',
+                type: 'read',
             },
             {
                 name: 'task-effort-vs-estimate',
                 description: 'Tracked effort vs estimate per task.',
+                type: 'read',
             },
         ],
     },
@@ -268,12 +319,17 @@ export const mcpLimits: readonly McpLimit[] = [
     {
         icon: Gauge,
         title: '120 calls per minute per person',
-        body: 'Past that, your assistant gets “Too many requests” for a minute.',
+        body: 'Past that, your assistant gets “Too many requests” for a minute. Changes are limited to 20 per minute.',
     },
     {
         icon: Timer,
         title: 'Tokens expire',
         body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last 30 days.',
+    },
+    {
+        icon: PenLine,
+        title: 'Write tools act as you',
+        body: 'Starting or pausing your timer and editing your entries show up in Chronos under your name. Starting and pausing need the desktop app open. Approvals stay in the app.',
     },
     {
         icon: Building2,
@@ -298,7 +354,7 @@ export const mcpTroubleshooting: readonly McpTroubleshootingEntry[] = [
     },
     {
         title: 'A tool I expected is missing',
-        body: 'Assistants can read projects, people, reports and records to review. Timers, time entries and approvals stay in Chronos.',
+        body: 'Assistants can work with your timer, time entries and tasks, and read projects, people, reports and records to review. Approvals are done in Chronos.',
     },
     {
         title: 'A tool returns an empty list',

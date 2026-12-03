@@ -1,4 +1,5 @@
-import { Check, ChevronDown, Eye } from 'lucide-react';
+import { Check, ChevronDown, Eye, Pencil } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,6 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     mcpHowItWorks,
     mcpLimits,
@@ -22,10 +24,21 @@ import {
     mcpTroubleshooting,
 } from '@/lib/mcp';
 
-const toolCount = mcpToolAreas.reduce(
-    (count, area) => count + area.tools.length,
-    0,
-);
+type ToolFilter = 'all' | 'read' | 'write';
+
+const allTools = mcpToolAreas.flatMap((area) => area.tools);
+
+const toolFilters: readonly { value: ToolFilter; label: string }[] = [
+    { value: 'all', label: `All · ${allTools.length}` },
+    {
+        value: 'read',
+        label: `Read only · ${allTools.filter((tool) => tool.type === 'read').length}`,
+    },
+    {
+        value: 'write',
+        label: `Makes changes · ${allTools.filter((tool) => tool.type === 'write').length}`,
+    },
+];
 
 function Section({
     title,
@@ -111,13 +124,39 @@ export function McpHowItWorks({
 }
 
 export function McpReference() {
+    const [filter, setFilter] = useState<ToolFilter>('all');
+    const areas = mcpToolAreas
+        .map((area) => ({
+            ...area,
+            tools: area.tools.filter(
+                (tool) => filter === 'all' || tool.type === filter,
+            ),
+        }))
+        .filter((area) => area.tools.length > 0);
+
     return (
         <>
             <Section
                 title="Your tools"
-                lead={`${toolCount} tools, by area. They only read, and return only what you already see in Chronos.`}
+                lead={`${allTools.length} tools, by area. Read tools return only what you already see in Chronos; write tools act on your own timer and entries.`}
             >
-                {mcpToolAreas.map((area) => (
+                <Tabs
+                    value={filter}
+                    onValueChange={(value) => setFilter(value as ToolFilter)}
+                >
+                    <TabsList variant="segment" aria-label="Tool type">
+                        {toolFilters.map((option) => (
+                            <TabsTrigger
+                                key={option.value}
+                                value={option.value}
+                            >
+                                {option.label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+
+                {areas.map((area) => (
                     <div key={area.name} className="flex flex-col gap-3">
                         <div className="flex items-center gap-2">
                             <h4 className="text-sm font-semibold">
@@ -143,10 +182,17 @@ export function McpReference() {
                                             {tool.description}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="neutral">
-                                                <Eye aria-hidden />
-                                                Read
-                                            </Badge>
+                                            {tool.type === 'read' ? (
+                                                <Badge variant="neutral">
+                                                    <Eye aria-hidden />
+                                                    Read
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="primary">
+                                                    <Pencil aria-hidden />
+                                                    Write
+                                                </Badge>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                 ))}

@@ -221,7 +221,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                     </h2>
                     <p className="text-sm text-pretty text-muted-foreground">
                         Ask Claude, ChatGPT, Cursor or another MCP client about
-                        your time in Chronos.
+                        your time in Chronos, or have it start your timer.
                     </p>
                 </div>
 
