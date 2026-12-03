@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
+require_once __DIR__ . '/../../Support/JiraSite.php';
+
 test("an owner of one organization cannot sync a project of another organization's jira", function (bool $useOwnSlug): void {
     Queue::fake();
 
