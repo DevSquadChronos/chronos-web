@@ -6,6 +6,7 @@ import {
     FolderKanban,
     LayoutDashboard,
     Settings2,
+    ShieldAlert,
     ShieldCheck,
     UserRound,
     Users,
@@ -25,6 +26,7 @@ const PERMISSION_ICONS: Record<string, LucideIcon> = {
     'view admin dashboard': LayoutDashboard,
     'view team dashboard': ChartColumn,
     'view user dashboard': UserRound,
+    'view security events': ShieldAlert,
 };
 
 export function getPermissionIcon(key: string): LucideIcon {

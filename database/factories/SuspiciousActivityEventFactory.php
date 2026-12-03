@@ -4,7 +4,10 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Enums\SecurityEventSeverity;
+use App\Enums\SecurityEventStatus;
 use App\Enums\SuspiciousActivityPattern;
+use App\Enums\SuspiciousCommandRule;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -28,7 +31,28 @@ class SuspiciousActivityEventFactory extends Factory
             'started_at'       => $startedAt,
             'last_occurred_at' => $startedAt,
             'occurrences'      => 1,
+            'severity'         => fn(array $attributes) => $this->severityFor($attributes),
         ];
+    }
+
+    public function command(SuspiciousCommandRule $rule): static
+    {
+        return $this->state(fn() => ['pattern' => SuspiciousActivityPattern::SuspiciousCommand, 'command_rule' => $rule]);
+    }
+
+    public function subject(string $subject): static
+    {
+        return $this->state(fn() => ['subject' => $subject]);
+    }
+
+    public function reviewed(User $by): static
+    {
+        return $this->statusChangedBy(SecurityEventStatus::Reviewed, $by);
+    }
+
+    public function dismissed(User $by): static
+    {
+        return $this->statusChangedBy(SecurityEventStatus::Dismissed, $by);
     }
 
     public function externalDevice(): static
@@ -62,5 +86,24 @@ class SuspiciousActivityEventFactory extends Factory
     public function by(User $user): static
     {
         return $this->state(fn() => ['user_id' => $user->id]);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function severityFor(array $attributes): SecurityEventSeverity
+    {
+        $pattern = $attributes['pattern'];
+        $rule    = $attributes['command_rule'] ?? null;
+
+        return ($pattern instanceof SuspiciousActivityPattern ? $pattern : SuspiciousActivityPattern::from($pattern))
+            ->severity(is_string($rule) ? SuspiciousCommandRule::tryFrom($rule) : $rule);
+    }
+
+    private function statusChangedBy(SecurityEventStatus $status, User $by): static
+    {
+        return $this->state(fn() => [
+            'status'            => $status,
+            'status_changed_by' => $by->id,
+            'status_changed_at' => now(),
+        ]);
     }
 }
