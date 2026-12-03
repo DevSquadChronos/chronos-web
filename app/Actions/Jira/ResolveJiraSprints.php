@@ -22,7 +22,7 @@ class ResolveJiraSprints
      *
      * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      * @param list<JiraIssue> $issues
-     * @param list<int> $jiraProjectIds local jira_projects ids
+     * @param array<int, int> $jiraProjectIds local jira_projects ids
      * @return array<string, JiraSprint> keyed by Jira sprint id
      *
      * @throws JiraConnectionFailed

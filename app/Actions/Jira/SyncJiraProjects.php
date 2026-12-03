@@ -64,7 +64,7 @@ class SyncJiraProjects
                 ...$this->jira->fetchDoneIssueIds($connection->cloud_id, $accessToken, $candidateIds),
             ];
 
-            $sprints = $this->resolveJiraSprints->handle($connection, $accessToken, $fieldIds, $issues, $connection->jiraProjects()->pluck('id')->all());
+            $sprints = $this->resolveJiraSprints->handle($connection, $accessToken, $fieldIds, $issues, $connection->jiraProjects()->pluck('id')->map(intval(...))->values()->all());
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira sync failed', [
                 'organization_id' => $connection->organization_id,
