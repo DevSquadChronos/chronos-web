@@ -33,14 +33,6 @@ function deactivatedMemberOf(Organization $organization): User
     return $member;
 }
 
-function ownersOf(Organization $organization): int
-{
-    return OrganizationUser::query()
-        ->where('organization_id', $organization->id)
-        ->where('role_id', $organization->roleIdFor(DefaultOrganizationRoles::OWNER))
-        ->count();
-}
-
 test('the danger zone lists each owned organization with other active members and its candidates', function (): void {
     $owner        = User::factory()->create();
     $organization = organizationOwnedBy($owner);
@@ -80,7 +72,7 @@ test('an owner hands their organization to an active member and their account is
     expect($owner->fresh())->toBeNull()
         ->and(OrganizationUser::roleSlugOf($organization, $newOwner))->toBe(DefaultOrganizationRoles::OWNER)
         ->and(OrganizationUser::roleSlugOf($organization, $bystander))->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and(ownersOf($organization))->toBe(1);
+        ->and(ownerCountOf($organization))->toBe(1);
 
     Notification::assertSentTo(
         $newOwner,
@@ -127,7 +119,7 @@ test('an owner cannot pick an ineligible new owner', function (string $candidate
         ->assertSessionHasErrors("new_owners.{$organization->id}");
 
     expect($owner->fresh())->not->toBeNull()
-        ->and(ownersOf($organization))->toBe(1)
+        ->and(ownerCountOf($organization))->toBe(1)
         ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
 
     Notification::assertNothingSent();
@@ -180,7 +172,7 @@ test('a new owner chosen for an organization the user does not own is ignored', 
 
     expect($user->fresh())->toBeNull()
         ->and(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and(ownersOf($organization))->toBe(1);
+        ->and(ownerCountOf($organization))->toBe(1);
 });
 
 test('the same person can receive several organizations and gets one email for each', function (): void {
@@ -199,8 +191,8 @@ test('the same person can receive several organizations and gets one email for e
 
     expect(OrganizationUser::roleSlugOf($first, $heir))->toBe(DefaultOrganizationRoles::OWNER)
         ->and(OrganizationUser::roleSlugOf($second, $heir))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(ownersOf($first))->toBe(1)
-        ->and(ownersOf($second))->toBe(1);
+        ->and(ownerCountOf($first))->toBe(1)
+        ->and(ownerCountOf($second))->toBe(1);
 
     Notification::assertSentToTimes($heir, OrganizationOwnershipTransferred::class, 2);
     Notification::assertCount(2);

@@ -21,14 +21,6 @@ function transferOwnershipUrl(Organization $organization): string
     return route('organization.ownership.update', ['organization' => $organization->slug]);
 }
 
-function ownerCountOf(Organization $organization): int
-{
-    return OrganizationUser::query()
-        ->where('organization_id', $organization->id)
-        ->where('role_id', $organization->roleIdFor(DefaultOrganizationRoles::OWNER))
-        ->count();
-}
-
 test('an owner transfers ownership to an active member and becomes an admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
