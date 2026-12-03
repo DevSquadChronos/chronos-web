@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Notifications\OrganizationOwnershipTransferred;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -21,9 +20,7 @@ class DeleteAccount
      */
     public function handle(User $user, array $newOwnerIds): void
     {
-        /** @var Collection<int, array{Organization, OrganizationUser, User}> $transfers */
-        $transfers = DB::transaction(function () use ($user, $newOwnerIds): Collection {
-            // ponytail: cursor() keeps the Organization type (get() returns an untyped TenantCollection)
+        DB::transaction(function () use ($user, $newOwnerIds): void {
             $organizations = $user->ownedOrganizationsRequiringTransfer()->cursor()->collect();
 
             $memberships = OrganizationUser::query()
@@ -38,7 +35,9 @@ class DeleteAccount
                 ->findMany(array_values($newOwnerIds))
                 ->keyBy('id');
 
-            $transfers = $organizations->map(function (Organization $organization) use ($user, $newOwnerIds, $memberships, $newOwners): array {
+            $transfers = [];
+
+            foreach ($organizations as $organization) {
                 $newOwnerId = $newOwnerIds[$organization->id] ?? null;
 
                 $ownerMembership     = $memberships->first(fn(OrganizationUser $membership): bool => $membership->organization_id === $organization->id && $membership->user_id === $user->id);
@@ -48,17 +47,18 @@ class DeleteAccount
                     throw new AuthorizationException();
                 }
 
-                if ($newOwnerId === $user->id || $candidateMembership === null || $candidateMembership->isDeactivated() || !$newOwners->has($newOwnerId)) {
+                if ($newOwnerId === $user->id || $candidateMembership === null || $candidateMembership->isDeactivated()) {
                     throw ValidationException::withMessages([
                         "new_owners.{$organization->id}" => __('Choose an active member to become the new owner of :organization.', ['organization' => $organization->name]),
                     ]);
                 }
 
-                return [$organization, $candidateMembership, $newOwners->get($newOwnerId)];
-            });
+                $transfers[] = [$organization, $candidateMembership, $newOwners->get($newOwnerId)];
+            }
 
             foreach ($transfers as [$organization, $candidateMembership, $newOwner]) {
                 $candidateMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+                $newOwner->refreshOrganizationPermissions($organization);
 
                 $newOwner->notify(new OrganizationOwnershipTransferred(
                     $organization,
@@ -70,12 +70,6 @@ class DeleteAccount
             }
 
             $user->delete();
-
-            return $transfers;
         });
-
-        foreach ($transfers as [$organization, , $newOwner]) {
-            $newOwner->refreshOrganizationPermissions($organization);
-        }
     }
 }
