@@ -113,7 +113,7 @@ export default function DeleteUser({ hasPassword, ownershipTransfers }: Props) {
                     </AlertDialogHeader>
 
                     {ownershipTransfers.length > 0 && (
-                        <div className="grid gap-3">
+                        <div className="grid gap-3 rounded-2xl border border-border bg-secondary p-4">
                             <p className="text-sm text-muted-foreground">
                                 You own organizations that still have other
                                 members. Choose a new owner for each one. The
