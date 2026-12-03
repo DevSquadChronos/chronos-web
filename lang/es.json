@@ -353,7 +353,7 @@
     "We couldn't reach Jira. Try syncing again in a few minutes.": "No pudimos conectar con Jira. Vuelve a sincronizar en unos minutos.",
     "Forgot your password?": "¿Olvidaste tu contraseña?",
     "Reset it here": "Restablécela aquí",
-    ":count screenshot(s) now fall outside this entry.": ":count captura(s) de pantalla ahora queda(n) fuera de esta entrada.",
+    ":count screenshot(s) now fall outside this entry.": ":count captura(s) de pantalla ahora queda(n) fuera de este registro.",
     "At :thresholds% of the estimate": "Al :thresholds% de la estimación",
     "No one": "Nadie",
     "All active projects": "Todos los proyectos activos",
