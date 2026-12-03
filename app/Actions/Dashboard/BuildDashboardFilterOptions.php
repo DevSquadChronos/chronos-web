@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -115,12 +116,12 @@ class BuildDashboardFilterOptions
             ])
             ->all();
 
-        $scoped = fn() => $organization->users()
+        $scoped = fn(BelongsToMany $members): BelongsToMany => $members
             ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds));
 
         return [
-            'active'      => $toOptions($scoped()->wherePivotNull('deactivated_at')->orderBy('name')->get()),
-            'deactivated' => $toOptions($scoped()->wherePivotNotNull('deactivated_at')->orderBy('name')->get()),
+            'active'      => $toOptions($scoped($organization->activeUsers())->orderBy('name')->get()),
+            'deactivated' => $toOptions($scoped($organization->users()->wherePivotNotNull('deactivated_at'))->orderBy('name')->get()),
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,11 +26,10 @@ class ResolveTeamSummaryRecipients
     {
         /** @var array<int, string> $roles */
         $roles = OrganizationUser::query()
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->inOrganization($organization)
+            ->active()
+            ->withRoleSlug([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER])
             ->leftJoin('member_preferences', 'member_preferences.user_id', '=', 'organization_user.user_id')
-            ->where('organization_user.organization_id', $organization->id)
-            ->whereNull('organization_user.deactivated_at')
-            ->whereIn('roles.slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER])
             ->whereRaw('COALESCE(member_preferences.weekly_team_summary_enabled, 1) = 1')
             ->pluck('roles.slug', 'organization_user.user_id')
             ->all();
@@ -39,7 +39,7 @@ class ResolveTeamSummaryRecipients
         }
 
         $activeMemberIds = array_values(OrganizationUser::query()
-            ->where('organization_id', $organization->id)
+            ->inOrganization($organization)
             ->active()
             ->pluck('user_id')
             ->map(fn(mixed $id) => (int) $id)
@@ -78,9 +78,7 @@ class ResolveTeamSummaryRecipients
             return [];
         }
 
-        $managed = [];
-
-        DB::table('project_user as managed')
+        return DB::table('project_user as managed')
             ->join('project_user as member', function ($join): void {
                 $join->on('member.project_id', '=', 'managed.project_id')
                     ->on('member.organization_id', '=', 'managed.organization_id');
@@ -89,14 +87,11 @@ class ResolveTeamSummaryRecipients
             ->whereIn('managed.user_id', $managerIds)
             ->distinct()
             ->get(['managed.user_id as manager_id', 'managed.project_id', 'member.user_id as member_id'])
-            ->each(function (object $row) use (&$managed): void {
-                $managed[(int) $row->manager_id]['memberIds'][]  = (int) $row->member_id;
-                $managed[(int) $row->manager_id]['projectIds'][] = (int) $row->project_id;
-            });
-
-        return array_map(fn(array $scope) => [
-            'memberIds'  => array_values(array_unique($scope['memberIds'])),
-            'projectIds' => array_values(array_unique($scope['projectIds'])),
-        ], $managed);
+            ->groupBy(fn(object $row) => (int) $row->manager_id)
+            ->map(fn(Collection $rows) => [
+                'memberIds'  => array_values($rows->map(fn(object $row) => (int) $row->member_id)->unique()->all()),
+                'projectIds' => array_values($rows->map(fn(object $row) => (int) $row->project_id)->unique()->all()),
+            ])
+            ->all();
     }
 }

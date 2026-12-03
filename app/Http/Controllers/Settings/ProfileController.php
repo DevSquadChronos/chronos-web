@@ -7,13 +7,13 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Users\RemoveUserAvatar;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -75,11 +75,10 @@ class ProfileController
      */
     private function canReceiveWeeklyTeamSummary(User $user): bool
     {
-        return DB::table('organization_user')
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+        return OrganizationUser::query()
             ->where('organization_user.user_id', $user->id)
-            ->whereNull('organization_user.deactivated_at')
-            ->whereIn('roles.slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER])
+            ->active()
+            ->withRoleSlug([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER])
             ->exists();
     }
 }

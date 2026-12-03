@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\Arr;
 use Override;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
@@ -144,6 +145,27 @@ class OrganizationUser extends Pivot implements AuditableContract
         $query
             ->where($query->qualifyColumn('organization_id'), $organization->id)
             ->where($query->qualifyColumn('user_id'), $user->id);
+    }
+
+    /** @param Builder<OrganizationUser> $query */
+    #[Scope]
+    protected function inOrganization(Builder $query, Organization $organization): void
+    {
+        $query->where($query->qualifyColumn('organization_id'), $organization->id);
+    }
+
+    /**
+     * Joins the member's role, which is per organization, and keeps the memberships whose role has one of the slugs.
+     *
+     * @param Builder<OrganizationUser> $query
+     * @param string|array<int, string> $slugs
+     */
+    #[Scope]
+    protected function withRoleSlug(Builder $query, string | array $slugs): void
+    {
+        $query
+            ->join('roles', 'roles.id', '=', $query->qualifyColumn('role_id'))
+            ->whereIn('roles.slug', Arr::wrap($slugs));
     }
 
     /** @param Builder<OrganizationUser> $query */

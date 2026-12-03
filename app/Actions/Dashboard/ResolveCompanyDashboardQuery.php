@@ -11,6 +11,7 @@ use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 class ResolveCompanyDashboardQuery
 {
@@ -21,11 +22,10 @@ class ResolveCompanyDashboardQuery
 
         /** @var list<int> $userIds */
         $userIds = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
-            ->when($roleSlug !== null, fn($query) => $query
-                ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-                ->where('roles.organization_id', $organization->id)
-                ->where('roles.slug', $roleSlug))
+            ->inOrganization($organization)
+            ->when($roleSlug !== null, fn(Builder $query) => $query
+                ->withRoleSlug($roleSlug)
+                ->where('roles.organization_id', $organization->id))
             ->orderBy('organization_user.user_id')
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id) => (int) $id)

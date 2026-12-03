@@ -7,6 +7,7 @@ namespace App\Actions\Alerts;
 use App\Enums\AlertAudience;
 use App\Models\Alert;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use Illuminate\Support\Collection;
@@ -41,9 +42,9 @@ class ResolveAlertAudiences
             ->map(fn(Collection $rows) => $rows->pluck('user_id')->map(fn(mixed $id) => (int) $id));
 
         /** @var Collection<int, int> $roleByMember */
-        $roleByMember = DB::table('organization_user')
-            ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
+        $roleByMember = OrganizationUser::query()
+            ->inOrganization($organization)
+            ->active()
             ->pluck('role_id', 'user_id')
             ->map(fn(mixed $id) => (int) $id);
 

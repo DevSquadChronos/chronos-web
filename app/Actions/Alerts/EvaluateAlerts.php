@@ -15,6 +15,7 @@ use App\Events\AlertNotification as AlertNotificationEvent;
 use App\Models\Alert;
 use App\Models\AlertNotification;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -292,14 +293,12 @@ class EvaluateAlerts
             $totals[$key] = ($totals[$key] ?? 0) + intdiv((int) $row->unsynced_ms, 1000);
         }
 
-        /** @var Collection<int, object{user_id: int, task_id: int, total: int}> $result */
-        $result = collect($totals)->map(function (int $total, string $key): object {
+        /** @var Collection<int, object{user_id: int, task_id: int, total: int}> */
+        return collect($totals)->map(function (int $total, string $key): object {
             [$userId, $taskId] = explode(':', $key);
 
             return (object) ['user_id' => (int) $userId, 'task_id' => (int) $taskId, 'total' => $total];
         })->values();
-
-        return $result;
     }
 
     /**
@@ -340,9 +339,9 @@ class EvaluateAlerts
             ->unique();
 
         /** @var Collection<int, int> $roleByMember */
-        $roleByMember = DB::table('organization_user')
-            ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
+        $roleByMember = OrganizationUser::query()
+            ->inOrganization($organization)
+            ->active()
             ->pluck('role_id', 'user_id')
             ->map(fn(mixed $id) => (int) $id);
 
@@ -422,9 +421,7 @@ class EvaluateAlerts
 
     private function organization(): Organization
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization;
+        /** @var Organization */
+        return tenant();
     }
 }

@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class ResolveDashboardFilters
 {
@@ -70,18 +71,18 @@ class ResolveDashboardFilters
      */
     public function people(array $requestedIds, ?array $offeredIds, Organization $organization): array
     {
-        $offered = fn() => $organization->users()
+        $offered = fn(BelongsToMany $members): BelongsToMany => $members
             ->when($offeredIds !== null, fn($query) => $query->whereIn('users.id', $offeredIds))
             ->orderBy('name');
 
         if ($requestedIds !== []) {
-            $requested = $offered()->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn($id) => (int) $id)->all();
+            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn($id) => (int) $id)->all();
 
             if ($requested !== []) {
                 return $requested;
             }
         }
 
-        return $offered()->wherePivotNull('deactivated_at')->pluck('users.id')->map(fn($id) => (int) $id)->all();
+        return $offered($organization->activeUsers())->pluck('users.id')->map(fn($id) => (int) $id)->all();
     }
 }

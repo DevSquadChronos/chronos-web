@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\InvitationStatus;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ class OrganizationInvitationsBuilder extends Builder
         Organization $organization,
         ?string $search,
         ?string $role,
-        ?string $status,
+        ?InvitationStatus $status,
         ?string $sortDirection,
     ): self {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
@@ -46,12 +47,12 @@ class OrganizationInvitationsBuilder extends Builder
             ))
             ->when($role, fn(self $query, string $role) => $query->where('role', $role))
             ->when(
-                $status === 'expired',
+                $status === InvitationStatus::Expired,
                 fn(self $query) => $query->where('expires_at', '<=', now()),
             )
             ->when(
-                $status === 'pending',
-                fn(self $query) => $query->where('expires_at', '>', now()),
+                $status === InvitationStatus::Pending,
+                fn(self $query) => $query->pending(),
             )
             ->when(
                 $sortDirection,

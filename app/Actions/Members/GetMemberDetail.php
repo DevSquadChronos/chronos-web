@@ -90,9 +90,8 @@ class GetMemberDetail
     private function managersIn(Organization $organization): Collection
     {
         $managerUserIds = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->where('roles.slug', DefaultOrganizationRoles::MANAGER)
+            ->inOrganization($organization)
+            ->withRoleSlug(DefaultOrganizationRoles::MANAGER)
             ->pluck('organization_user.user_id');
 
         return User::query()->whereIn('id', $managerUserIds)->orderBy('name')->get(['id', 'name']);
