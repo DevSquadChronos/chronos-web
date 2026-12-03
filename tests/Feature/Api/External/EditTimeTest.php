@@ -7,38 +7,60 @@ use App\Enums\TimeEntrySource;
 use App\Events\TimeEntryChanged;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-10T12:00:00Z'));
+
     $this->organization = Organization::factory()->create();
     $this->admin        = activeMemberOf($this->organization);
     $this->member       = activeMemberOf($this->organization);
     $this->key          = OrganizationApiKey::generateKey();
 
     $this->organization->run(fn() => OrganizationApiKey::factory()->withKey($this->key)->create(['connected_by_user_id' => $this->admin->id]));
+
+    [$this->project, $this->task] = $this->organization->run(function (): array {
+        $project = Project::factory()->create();
+        $task    = Task::factory()->create(['project_id' => $project->id]);
+
+        DB::table('project_user')->insert([
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $this->member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        return [$project, $task];
+    });
 });
 
 /** @param array<string, mixed> $overrides */
-function addPto(array $overrides = []): TestResponse
+function addTime(array $overrides = []): TestResponse
 {
     return test()->withHeaders(['Authorization' => 'Bearer ' . test()->key])
         ->postJson(route('api.external.activity.edit-time'), [
-            'user_id' => test()->member->id,
-            'start'   => '2026-11-04T06:00:00.000Z',
-            'end'     => '2026-11-04T14:00:00.000Z',
-            'reason'  => 'PTO - Christmas',
+            'user_id'    => test()->member->id,
+            'start'      => '2026-11-04T09:00:00.000Z',
+            'end'        => '2026-11-04T11:00:00.000Z',
+            'project_id' => test()->project->id,
+            'task_id'    => test()->task->id,
+            'reason'     => 'Forgot to track the call',
             ...$overrides,
         ]);
 }
 
-function ptoEntry(User $member, string $startedAt, ?string $endedAt): TimeEntry
+function trackedEntry(User $member, string $startedAt, ?string $endedAt, bool $pto = false): TimeEntry
 {
-    return test()->organization->run(function () use ($member, $startedAt, $endedAt): TimeEntry {
+    return test()->organization->run(function () use ($member, $startedAt, $endedAt, $pto): TimeEntry {
         $started = CarbonImmutable::parse($startedAt);
         $ended   = $endedAt === null ? null : CarbonImmutable::parse($endedAt);
         $seconds = $ended instanceof CarbonImmutable ? (int) $started->diffInSeconds($ended) : 0;
@@ -48,12 +70,13 @@ function ptoEntry(User $member, string $startedAt, ?string $endedAt): TimeEntry
             'ended_at'         => $ended,
             'captured_seconds' => $seconds,
             'tracked_seconds'  => $seconds,
+            ...($pto ? ['source' => TimeEntrySource::Pto, 'project_id' => null, 'task_id' => null] : []),
         ]);
     });
 }
 
 /** @return array<int, array{0: string, 1: ?string, 2: string}> */
-function memberIntervals(User $member): array
+function entryIntervals(User $member): array
 {
     return test()->organization->run(fn() => TimeEntry::query()
         ->where('user_id', $member->id)
@@ -67,155 +90,153 @@ function memberIntervals(User $member): array
         ->all());
 }
 
-test('a pto is created without a project and returned', function (): void {
-    $response = addPto()->assertCreated();
+test('a manual entry is created on the project and task and returned', function (): void {
+    $response = addTime()->assertCreated();
 
     $entry = $this->organization->run(fn() => TimeEntry::query()->sole());
 
     $response->assertExactJson(['data' => [
         'id'      => $entry->id,
         'user_id' => $this->member->id,
-        'start'   => '2026-11-04T06:00:00.000Z',
-        'end'     => '2026-11-04T14:00:00.000Z',
-        'seconds' => 8 * 3600,
-        'source'  => 'pto',
-        'project' => null,
-        'task'    => null,
-        'reason'  => 'PTO - Christmas',
+        'start'   => '2026-11-04T09:00:00.000Z',
+        'end'     => '2026-11-04T11:00:00.000Z',
+        'seconds' => 2 * 3600,
+        'source'  => 'manual',
+        'project' => ['id' => $this->project->id, 'name' => $this->project->name],
+        'task'    => ['id' => $this->task->id, 'name' => $this->task->title],
+        'reason'  => 'Forgot to track the call',
     ]]);
 
-    expect($entry->source)->toBe(TimeEntrySource::Pto)
-        ->and($entry->project_id)->toBeNull()
+    expect($entry->source)->toBe(TimeEntrySource::Manual)
         ->and($entry->manually_adjusted_at)->not->toBeNull();
 });
 
-test('the pto overwrites the finished time it overlaps and leaves the rest alone', function (): void {
-    ptoEntry($this->member, '2026-11-04T04:00:00Z', '2026-11-04T07:00:00Z');
-    ptoEntry($this->member, '2026-11-04T09:00:00Z', '2026-11-04T11:00:00Z');
-    ptoEntry($this->member, '2026-11-04T13:00:00Z', '2026-11-04T15:00:00Z');
-    ptoEntry($this->member, '2026-11-04T16:00:00Z', '2026-11-04T17:00:00Z');
+test('the task is optional', function (): void {
+    addTime(['task_id' => null])->assertCreated()->assertJsonPath('data.task', null);
+});
 
-    addPto()->assertCreated();
+test('the entry overwrites the finished time it overlaps and leaves the rest alone', function (): void {
+    trackedEntry($this->member, '2026-11-04T08:00:00Z', '2026-11-04T10:00:00Z');
+    trackedEntry($this->member, '2026-11-04T10:30:00Z', '2026-11-04T10:45:00Z');
+    trackedEntry($this->member, '2026-11-04T10:50:00Z', '2026-11-04T12:00:00Z');
+    trackedEntry($this->member, '2026-11-04T13:00:00Z', '2026-11-04T14:00:00Z');
 
-    expect(memberIntervals($this->member))->toBe([
-        ['2026-11-04T04:00:00Z', '2026-11-04T06:00:00Z', 'manual'],
-        ['2026-11-04T06:00:00Z', '2026-11-04T14:00:00Z', 'pto'],
-        ['2026-11-04T14:00:00Z', '2026-11-04T15:00:00Z', 'manual'],
-        ['2026-11-04T16:00:00Z', '2026-11-04T17:00:00Z', 'tracked'],
+    addTime()->assertCreated();
+
+    expect(entryIntervals($this->member))->toBe([
+        ['2026-11-04T08:00:00Z', '2026-11-04T09:00:00Z', 'manual'],
+        ['2026-11-04T09:00:00Z', '2026-11-04T11:00:00Z', 'manual'],
+        ['2026-11-04T11:00:00Z', '2026-11-04T12:00:00Z', 'manual'],
+        ['2026-11-04T13:00:00Z', '2026-11-04T14:00:00Z', 'tracked'],
     ]);
 });
 
-test('the pto splits an entry that spans it', function (): void {
-    ptoEntry($this->member, '2026-11-04T05:00:00Z', '2026-11-04T15:00:00Z');
+test('the entry splits an entry that spans it', function (): void {
+    trackedEntry($this->member, '2026-11-04T08:00:00Z', '2026-11-04T12:00:00Z');
 
-    addPto()->assertCreated();
+    addTime()->assertCreated();
 
-    expect(memberIntervals($this->member))->toBe([
-        ['2026-11-04T05:00:00Z', '2026-11-04T06:00:00Z', 'manual'],
-        ['2026-11-04T06:00:00Z', '2026-11-04T14:00:00Z', 'pto'],
-        ['2026-11-04T14:00:00Z', '2026-11-04T15:00:00Z', 'tracked'],
+    expect(entryIntervals($this->member))->toBe([
+        ['2026-11-04T08:00:00Z', '2026-11-04T09:00:00Z', 'manual'],
+        ['2026-11-04T09:00:00Z', '2026-11-04T11:00:00Z', 'manual'],
+        ['2026-11-04T11:00:00Z', '2026-11-04T12:00:00Z', 'tracked'],
     ]);
 });
 
-test('a pto overlapping a running entry is refused and stores nothing', function (): void {
-    $running = ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
+test('an entry overlapping a running timer is refused and stores nothing', function (): void {
+    $running = trackedEntry($this->member, '2026-11-04T10:00:00Z', null);
 
-    addPto()
+    addTime()
         ->assertConflict()
         ->assertExactJson([
-            'message' => "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the PTO.",
+            'message' => "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the time.",
             'code'    => 'running_entry_overlaps',
         ]);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1)
-        ->and($running->fresh()->ended_at)->toBeNull()
-        ->and($running->fresh()->started_at->toIso8601ZuluString())->toBe('2026-11-04T10:00:00Z'));
+        ->and($running->fresh()->ended_at)->toBeNull());
 });
 
-test('a running entry does not block a pto that starts later', function (): void {
-    $this->travelTo(CarbonImmutable::parse('2026-11-04T12:00:00Z'));
-    ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
+test('an entry overlapping a PTO is refused and leaves everything as it was', function (): void {
+    trackedEntry($this->member, '2026-11-04T10:00:00Z', '2026-11-04T18:00:00Z', pto: true);
+    trackedEntry($this->member, '2026-11-04T08:00:00Z', '2026-11-04T09:30:00Z');
 
-    addPto(['start' => '2026-12-24T11:00:00.000Z', 'end' => '2026-12-24T19:00:00.000Z'])->assertCreated();
-});
-
-test('a running entry that starts after the pto ends does not block it', function (): void {
-    ptoEntry($this->member, '2026-11-04T14:00:00Z', null);
-
-    addPto()->assertCreated();
-});
-
-test('a second pto on the same local day is refused and stores nothing', function (): void {
-    addPto()->assertCreated();
-
-    addPto(['start' => '2026-11-04T15:00:00.000Z', 'end' => '2026-11-04T16:00:00.000Z', 'reason' => 'Again'])
+    addTime()
         ->assertConflict()
-        ->assertExactJson([
-            'message' => "{$this->member->name} already has a PTO on 2026-11-04.",
-            'code'    => 'pto_already_exists',
-        ]);
+        ->assertJsonPath('code', 'overlaps_pto');
 
-    $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
+    expect(entryIntervals($this->member))->toBe([
+        ['2026-11-04T08:00:00Z', '2026-11-04T09:30:00Z', 'tracked'],
+        ['2026-11-04T10:00:00Z', '2026-11-04T18:00:00Z', 'pto'],
+    ]);
 });
 
-test('a pto on another day is accepted', function (): void {
-    addPto()->assertCreated();
+test('an entry next to a PTO is accepted', function (): void {
+    trackedEntry($this->member, '2026-11-04T11:00:00Z', '2026-11-04T19:00:00Z', pto: true);
 
-    addPto(['start' => '2026-11-05T06:00:00.000Z', 'end' => '2026-11-05T14:00:00.000Z'])->assertCreated();
-});
-
-test('the duplicate check uses the member local day', function (): void {
-    $this->member->update(['timezone' => 'America/Denver']);
-
-    addPto(['start' => '2026-11-04T07:00:00.000Z', 'end' => '2026-11-04T15:00:00.000Z'])->assertCreated();
-
-    addPto(['start' => '2026-11-04T08:00:00.000Z', 'end' => '2026-11-04T09:00:00.000Z'])->assertConflict();
-    addPto(['start' => '2026-11-04T06:00:00.000Z', 'end' => '2026-11-04T06:30:00.000Z'])->assertCreated();
-    addPto(['start' => '2026-11-04T05:00:00.000Z', 'end' => '2026-11-04T05:30:00.000Z'])
-        ->assertConflict()
-        ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-03.");
+    addTime()->assertCreated();
 });
 
 test('the adjustment records the connecting admin and the reason', function (): void {
-    addPto()->assertCreated();
+    addTime()->assertCreated();
 
     $adjustment = $this->organization->run(fn() => TimeEntryAdjustment::query()->sole());
 
     expect($adjustment->user_id)->toBe($this->admin->id)
         ->and($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created)
-        ->and($adjustment->reason)->toBe('PTO - Christmas');
+        ->and($adjustment->reason)->toBe('Forgot to track the call');
 });
 
 test('the member is told the entries changed', function (): void {
     Event::fake([TimeEntryChanged::class]);
 
-    addPto()->assertCreated();
+    addTime()->assertCreated();
 
     Event::assertDispatched(TimeEntryChanged::class, fn(TimeEntryChanged $event) => $event->userId === $this->member->id
         && $event->organizationSlug === $this->organization->slug
         && $event->action === TimeEntryAdjustmentAction::Created);
 });
 
-test('a deactivated member can get a pto', function (): void {
-    $this->organization->users()->updateExistingPivot($this->member->id, ['deactivated_at' => now()]);
-
-    addPto()->assertCreated();
-});
-
-test('an invalid pto is refused', function (array $overrides, string $field): void {
+test('an invalid entry is refused', function (array $overrides, string $field): void {
     $outsider = activeMemberOf(Organization::factory()->create());
 
     $overrides = array_map(fn($value) => $value === 'outsider' ? $outsider->id : $value, $overrides);
 
-    addPto($overrides)->assertUnprocessable()->assertJsonValidationErrors($field);
+    addTime($overrides)->assertUnprocessable()->assertJsonValidationErrors($field);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 })->with([
-    'end not after start'  => [['end' => '2026-11-04T06:00:00.000Z'], 'end'],
-    'longer than 24 hours' => [['end' => '2026-11-05T06:00:01.000Z'], 'end'],
+    'end not after start'  => [['end' => '2026-11-04T09:00:00.000Z'], 'end'],
+    'ends in the future'   => [['start' => '2026-11-10T11:00:00.000Z', 'end' => '2026-11-10T13:00:00.000Z'], 'end'],
+    'longer than 24 hours' => [['end' => '2026-11-05T09:00:01.000Z'], 'end'],
     'missing reason'       => [['reason' => null], 'reason'],
     'reason too long'      => [['reason' => str_repeat('a', 501)], 'reason'],
     'not an instant'       => [['start' => '2026-11-04'], 'start'],
+    'missing project'      => [['project_id' => null], 'project_id'],
     'another organization' => [['user_id' => 'outsider'], 'user_id'],
     'missing member'       => [['user_id' => null], 'user_id'],
 ]);
+
+test('a project the member is not assigned to is refused', function (): void {
+    $other = $this->organization->run(fn() => Project::factory()->create());
+
+    addTime(['project_id' => $other->id, 'task_id' => null])->assertUnprocessable()->assertJsonValidationErrors('project_id');
+});
+
+test('an archived project is refused', function (): void {
+    $this->organization->run(fn() => $this->project->forceFill(['archived_at' => now()])->save());
+
+    addTime()->assertUnprocessable()->assertJsonValidationErrors('project_id');
+});
+
+test('a task of another project is refused', function (): void {
+    $foreign = $this->organization->run(fn() => Task::factory()->create());
+
+    addTime(['task_id' => $foreign->id])->assertUnprocessable()->assertJsonValidationErrors('task_id');
+});
+
+test('a one-off task is refused', function (): void {
+    $adHoc = $this->organization->run(fn() => Task::factory()->adHoc()->create(['project_id' => $this->project->id]));
+
+    addTime(['task_id' => $adHoc->id])->assertUnprocessable()->assertJsonValidationErrors('task_id');
+});

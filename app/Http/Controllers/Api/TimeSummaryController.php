@@ -20,9 +20,8 @@ class TimeSummaryController
 
     public function __invoke(TimeSummaryRequest $request, Organization $organization, MeasureTrackedTime $measureTrackedTime): JsonResponse
     {
-        $user     = $request->user();
-        $userId   = $user->id;
-        $timezone = $user->resolvedTimezone();
+        $userId   = $request->user()->id;
+        $timezone = $organization->resolvedTimezone();
         $windows  = $request->windows();
 
         $summary  = [];

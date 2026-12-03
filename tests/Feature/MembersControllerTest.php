@@ -75,6 +75,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($members) => collect(collect($members)->firstWhere('role', 'Product Manager')['permissions'])->sort()->values()->all() === collect([
                         OrganizationPermission::ManageMembers->value,
                         OrganizationPermission::ManageTeamTime->value,
+                        OrganizationPermission::ApproveTimeOff->value,
                         OrganizationPermission::ViewTeamScreencasts->value,
                         OrganizationPermission::ViewTeamDashboard->value,
                         OrganizationPermission::ViewUserDashboard->value,

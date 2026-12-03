@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { edit as editFeatures } from '@/routes/features';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
@@ -18,6 +19,7 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageFeatures: boolean;
             viewCompanyInsights: boolean;
         };
     };
@@ -59,6 +61,11 @@ export default function OrganizationSettingsLayout({
             title: 'Integrations',
             href: integrationsIndex(args),
             visible: true,
+        },
+        {
+            title: 'Features',
+            href: editFeatures(args),
+            visible: can.organization.manageFeatures,
         },
         {
             title: 'Target hours',

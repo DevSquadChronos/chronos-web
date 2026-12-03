@@ -31,6 +31,7 @@ class StoreGitRemoteEventRequest extends FormRequest
             'url'             => ['required', 'string', 'max:2048'],
             'previous_url'    => ['nullable', 'string', 'max:2048', 'required_if:action,' . $changed, 'prohibited_unless:action,' . $changed, 'different:url'],
             'occurred_at'     => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'computer_name'   => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -45,6 +46,13 @@ class StoreGitRemoteEventRequest extends FormRequest
     public function clientEventId(): string
     {
         return $this->string('client_event_id')->toString();
+    }
+
+    public function computerName(): ?string
+    {
+        $computerName = $this->validated('computer_name');
+
+        return is_string($computerName) && $computerName !== '' ? $computerName : null;
     }
 
     public function occurredAt(): CarbonImmutable
