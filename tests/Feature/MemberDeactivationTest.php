@@ -475,7 +475,7 @@ test('a member deactivated in their current organization lands on one they still
 
     actingAs($member)
         ->get(route('home'))
-        ->assertRedirect($other->dashboardUrl());
+        ->assertRedirect(route('dashboard.index', ['organization' => $other->slug]));
 });
 
 test('a member deactivated in their only organization lands on onboarding', function (): void {

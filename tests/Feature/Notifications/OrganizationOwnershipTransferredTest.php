@@ -24,7 +24,7 @@ test('the new owner is told they now own the organization and who handed it over
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe("You're now the owner of Acme Studio")
-        ->and($mail->viewData['url'])->toBe(route('dashboard.index', ['organization' => 'acme-studio']))
+        ->and($mail->viewData['url'])->toBe(route('dashboard.landing', ['organization' => 'acme-studio']))
         ->and($html)
         ->toContain('Paula Previous')
         ->toContain('You are now the owner of Acme Studio');
