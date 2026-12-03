@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  */
 class ResolveExpectedDaySeconds
 {
-    private const int WORKDAYS_PER_WEEK = 5;
+    public const int WORKDAYS_PER_WEEK = 5;
 
     public function handle(Organization $organization, User $member, CarbonImmutable $date): int
     {

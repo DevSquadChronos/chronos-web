@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use Illuminate\Support\Str;
 
@@ -232,7 +233,7 @@ return [
             'nice'                => 0,
         ],
         'supervisor-long-timeout' => [
-            'connection'          => 'redis-long-timeout',
+            'connection'          => QueueConnection::LongTimeout->value,
             'queue'               => [QueuePriority::LongTimeout->value],
             'balance'             => 'auto',
             'minProcesses'        => 1,

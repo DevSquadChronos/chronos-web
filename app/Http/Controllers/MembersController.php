@@ -68,7 +68,7 @@ class MembersController
         return Inertia::render('members', [
             'members' => $members
                 ->through(fn(User $user) => new MemberResource($user, $roles, $actor, $organization)->resolve()),
-            'membersFilters'     => $membersFilters,
+            'membersFilters'     => [...$membersFilters, 'status' => $membersFilters['status']->value],
             'pendingInvitations' => OrganizationInvitation::query()
                 ->forPendingInvitationsListing(
                     $organization,
@@ -81,7 +81,7 @@ class MembersController
                 ->onEachSide(1)
                 ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
                 ->withQueryString(),
-            'pendingFilters' => $pendingFilters,
+            'pendingFilters' => [...$pendingFilters, 'status' => $pendingFilters['status']?->value],
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
             'invitableRoles' => $assignableRoles,
             'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
@@ -117,7 +117,7 @@ class MembersController
 
         return Inertia::render('members/show', [
             ...$getMemberDetail->handle($organization, $user, $membership, auth()->user()),
-            'tab'             => $request->tab(),
+            'tab'             => $request->tab()->value,
             'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
             'filesSearch'     => $request->filesSearch(),
             'usbVolumeFiles'  => $filesEvent === null

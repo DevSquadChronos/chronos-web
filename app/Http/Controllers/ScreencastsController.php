@@ -9,6 +9,7 @@ use App\Actions\Screencasts\RestoreScreencasts;
 use App\Actions\Screencasts\SummarizeCaptures;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Enums\OrganizationPermission;
+use App\Enums\ScreencastTab;
 use App\Http\Requests\DeleteScreencastsRequest;
 use App\Http\Requests\RestoreScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
@@ -60,11 +61,11 @@ class ScreencastsController
             ->capturedBy($subject->member->id, $subject->projectIds)
             ->capturedBetween($captureStart, $captureEnd)
             ->with('timeEntry:id,user_id,project_id,started_at,ended_at,tracked_seconds')
-            ->when($tab === 'low_activity', fn(Builder $query) => $query->lowActivity())
+            ->when($tab === ScreencastTab::LowActivity, fn(Builder $query) => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
             ->orderBy('id')
-            ->paginate(60, pageName: 'page', page: $request->integer('page', 1), total: $tab === 'low_activity' ? $summary['lowActivity'] : $summary['all'])
+            ->paginate(60, pageName: 'page', page: $request->integer('page', 1), total: $tab === ScreencastTab::LowActivity ? $summary['lowActivity'] : $summary['all'])
             ->withQueryString();
 
         return Inertia::render('screencasts/index', [
@@ -74,12 +75,12 @@ class ScreencastsController
             'viewerId'                 => $actor->id,
             'viewingSelf'              => $subject->isSelf,
             'canDeleteForViewedMember' => $subject->canWrite && $this->canDeleteCaptures($actor, $captures->first()),
-            'view'                     => $request->view(),
+            'view'                     => $request->view()->value,
             'rangeStart'               => $rangeStart->setTimezone($timezone)->toDateString(),
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
             'timeWindow'               => $request->timeWindow(),
             'maxRangeDays'             => 45,
-            'tab'                      => $tab,
+            'tab'                      => $tab->value,
             'filterCounts'             => [
                 'all'         => $summary['all'],
                 'lowActivity' => $summary['lowActivity'],

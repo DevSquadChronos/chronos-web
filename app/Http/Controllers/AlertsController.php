@@ -10,6 +10,7 @@ use App\Actions\Alerts\ResolveAlertAudiences;
 use App\Actions\Alerts\SummarizeAlert;
 use App\Actions\Alerts\UpdateAlert;
 use App\Enums\AlertRecipient;
+use App\Enums\AlertStatusFilter;
 use App\Enums\AlertType;
 use App\Http\Requests\Alerts\IndexRequest;
 use App\Http\Requests\Alerts\StoreRequest;
@@ -135,7 +136,7 @@ class AlertsController
 
         $props = [
             'alerts'  => fn() => $this->alertRows($filters, $resolveAlertAudiences),
-            'filters' => fn() => [...$filters, 'type' => $filters['type']?->value],
+            'filters' => fn() => [...$filters, 'status' => $filters['status']->value, 'type' => $filters['type']?->value],
             'counts'  => fn() => $this->statusCounts(),
             'editor'  => $editor,
         ];
@@ -150,17 +151,13 @@ class AlertsController
     /**
      * One page of the filtered alerts. A page past the end, such as after deleting the last alert of the last page, falls back to the last page.
      *
-     * @param array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} $filters
+     * @param array{status: AlertStatusFilter, type: ?AlertType, search: ?string} $filters
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
     private function alertRows(array $filters, ResolveAlertAudiences $resolveAlertAudiences): LengthAwarePaginator
     {
         $query = Alert::query()->forAlertsListing(
-            match ($filters['status']) {
-                'active' => true,
-                'paused' => false,
-                default  => null,
-            },
+            $filters['status']->isActive(),
             $filters['type'],
             $filters['search'],
         );

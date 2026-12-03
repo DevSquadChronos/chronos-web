@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Actions\ActivitySummary\BuildActivitySlotRows;
 use App\Actions\ActivitySummary\QueueNextSummaryWindow;
+use App\Enums\QueueConnection;
 use App\Jobs\SummarizeActivityWindow;
 use App\Models\Activity;
 use App\Models\ActivitySlot;
@@ -54,7 +55,7 @@ class BackfillActivitySummary extends Command
             $jobs[] = new SummarizeActivityWindow($organization->id, $month->toDateTimeString(), $month->addMonth()->min($until)->toDateTimeString(), backfill: true);
         }
 
-        Bus::chain($jobs)->onConnection('redis-long-timeout')->dispatch();
+        Bus::chain($jobs)->onConnection(QueueConnection::LongTimeout->value)->dispatch();
 
         $this->line("Organization {$organization->id}: queued " . count($jobs) . ' monthly summary job(s).');
 

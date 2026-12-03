@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\TimeOff\ResolveExpectedDaySeconds;
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 
 class MeasureTeamUtilization
@@ -13,8 +14,6 @@ class MeasureTeamUtilization
     private const int UNDER_CAPACITY_BELOW = 70;
 
     private const int OVER_CAPACITY_ABOVE = 90;
-
-    private const int WORKDAYS_PER_WEEK = 5;
 
     public function __construct(
         private readonly ResolveMemberRoles $resolveMemberRoles,
@@ -33,7 +32,7 @@ class MeasureTeamUtilization
             $team = $teams[$member['slug']] ?? ['slug' => $member['slug'], 'name' => $member['name'], 'trackedSeconds' => 0, 'expectedSeconds' => 0];
 
             $team['trackedSeconds'] += $measured[$userId]['trackedSeconds'] ?? 0;
-            $team['expectedSeconds'] += (int) round($member['expectedWeeklyHours'] / self::WORKDAYS_PER_WEEK * $workdays * 3600);
+            $team['expectedSeconds'] += (int) round($member['expectedWeeklyHours'] / ResolveExpectedDaySeconds::WORKDAYS_PER_WEEK * $workdays * 3600);
 
             $teams[$member['slug']] = $team;
         }

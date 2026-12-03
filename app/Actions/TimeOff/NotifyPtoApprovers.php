@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\User;
 use App\Notifications\PtoRequestSubmitted;
+use App\Support\DateFormat;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
@@ -28,7 +29,7 @@ class NotifyPtoApprovers
         /** @var non-empty-list<string> $days Safe: `$requests` is checked non-empty above. */
         $days = $requests
             ->sortBy(fn(PtoRequest $request): string => $request->date->toDateString())
-            ->map(fn(PtoRequest $request): string => $request->date->isoFormat('ddd, MMM D, YYYY'))
+            ->map(fn(PtoRequest $request): string => $request->date->isoFormat(DateFormat::DAY_LABEL))
             ->values()
             ->all();
 

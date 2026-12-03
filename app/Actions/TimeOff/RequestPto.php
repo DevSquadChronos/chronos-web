@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -82,7 +83,7 @@ class RequestPto
                     if ($seconds > $expected[0]) {
                         $errors['hours'] = __('You can take at most :hours hours off on :day.', [
                             'hours' => round($expected[0] / 3600, 2),
-                            'day'   => $days[0]->isoFormat('ddd, MMM D, YYYY'),
+                            'day'   => $days[0]->isoFormat(DateFormat::DAY_LABEL),
                         ]);
                     } else {
                         $expected[0] = $seconds;
@@ -138,7 +139,7 @@ class RequestPto
         $alreadyRequested = [];
 
         foreach ($days as $index => $day) {
-            $label = $day->isoFormat('ddd, MMM D, YYYY');
+            $label = $day->isoFormat(DateFormat::DAY_LABEL);
 
             $message = match (true) {
                 $day->toDateString() < $today->toDateString()   => __(':day is in the past.', ['day' => $label]),
@@ -189,7 +190,7 @@ class RequestPto
             [$first, $last] = $run;
 
             if ($first === $last) {
-                return $days[$first]->isoFormat('ddd, MMM D, YYYY');
+                return $days[$first]->isoFormat(DateFormat::DAY_LABEL);
             }
 
             return $days[$first]->isoFormat('MMM D, YYYY') . ' – ' . $days[$last]->isoFormat('MMM D, YYYY');

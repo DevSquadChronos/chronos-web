@@ -6,6 +6,7 @@ namespace App\Actions\Reports;
 
 use App\DTO\Reports\EstimateTaskDTO;
 use App\DTO\Reports\ReportQueryDTO;
+use App\Enums\EstimateAccuracy;
 use App\Enums\EstimateGroup;
 use Illuminate\Support\Collection;
 
@@ -102,11 +103,11 @@ class BuildEstimatesReport
             'trackedSeconds'    => $tracked,
             'differenceSeconds' => $tracked - $estimated,
             'deviation'         => $deviation,
-            'accuracy'          => match (true) {
-                abs($deviation) <= self::ON_PLAN_TOLERANCE => 'on_plan',
-                $deviation > 0                             => 'over',
-                default                                    => 'under',
-            },
+            'accuracy'          => (match (true) {
+                abs($deviation) <= self::ON_PLAN_TOLERANCE => EstimateAccuracy::OnPlan,
+                $deviation > 0                             => EstimateAccuracy::Over,
+                default                                    => EstimateAccuracy::Under,
+            })->value,
         ];
     }
 

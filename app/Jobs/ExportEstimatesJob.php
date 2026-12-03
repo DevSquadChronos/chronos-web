@@ -8,6 +8,7 @@ use App\Actions\Reports\BuildEstimatesReport;
 use App\Actions\Reports\WriteEstimatesCsv;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\EstimateGroup;
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use App\Models\Organization;
 use App\Models\User;
@@ -41,7 +42,7 @@ class ExportEstimatesJob implements ShouldQueue
         public readonly EstimateGroup $group,
         public readonly string $uuid,
     ) {
-        $this->onConnection('redis-long-timeout');
+        $this->onConnection(QueueConnection::LongTimeout->value);
         $this->onQueue(QueuePriority::LongTimeout->value);
     }
 

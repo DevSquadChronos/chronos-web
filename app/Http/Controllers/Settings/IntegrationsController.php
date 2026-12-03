@@ -67,7 +67,7 @@ class IntegrationsController
             'connectedAt'        => $connection->created_at?->toIso8601ZuluString('millisecond'),
             'connectedBy'        => $connection->connectedBy?->name,
             'credentialsStored'  => $connection->credentialsAreStored(),
-            'latestImportStatus' => TimeDoctorImportResource::stateFor($connection),
+            'latestImportStatus' => TimeDoctorImportResource::stateFor($connection)?->value,
         ];
     }
 }

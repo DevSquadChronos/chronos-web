@@ -51,6 +51,11 @@ return [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
             'sync' => (int) (env('DTT_APP_SYNC_RATE_LIMIT') ?: 300),
         ],
+        'desktop_token_rate_limit' => (int) (env('DTT_APP_DESKTOP_TOKEN_RATE_LIMIT') ?: 10),
+    ],
+
+    'api' => [
+        'rate_limit' => (int) (env('API_RATE_LIMIT') ?: 60),
     ],
 
     'external_api' => [
