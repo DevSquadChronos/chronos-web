@@ -4,12 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Actions\TargetHours;
 
-use App\Enums\TargetHourMode;
 use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
-use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 
 class ResolveDailyGoal
@@ -24,18 +22,15 @@ class ResolveDailyGoal
             ->active()
             ->firstOrFail();
         $target = MonthlyHourTarget::query()
-            ->where('user_id', $user->id)
-            ->whereDate('month', $today->startOfMonth()->toDateString())
+            ->forUserMonth($user, $today->startOfMonth()->toDateString())
             ->first();
 
         $numerator   = ($membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES) * CarbonImmutable::SECONDS_PER_MINUTE;
         $denominator = 1;
 
-        if ($target !== null) {
+        if (!is_null($target)) {
             $numerator   = $target->target_minutes * CarbonImmutable::SECONDS_PER_MINUTE;
-            $denominator = $target->mode === TargetHourMode::MonthTotal
-                ? WorkdaysInMonth::count($target->month)
-                : 1;
+            $denominator = $target->workdayDivisor();
         }
 
         return [
