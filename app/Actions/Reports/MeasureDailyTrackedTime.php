@@ -6,6 +6,7 @@ namespace App\Actions\Reports;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\TimeEntry;
+use Illuminate\Support\Collection;
 
 class MeasureDailyTrackedTime
 {
@@ -22,9 +23,7 @@ class MeasureDailyTrackedTime
 
         [$dayCase, $bindings] = DashboardWindowDTO::dayCase($window->daySpans(), 'started_at', new TimeEntry()->getDateFormat());
 
-        $measured = [];
-
-        TimeEntry::query()
+        return TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->withoutPto()
             ->toBase()
@@ -32,10 +31,8 @@ class MeasureDailyTrackedTime
             ->groupBy('user_id', 'day')
             ->orderBy('day')
             ->get()
-            ->each(function (object $row) use (&$measured): void {
-                $measured[(int) $row->user_id][(string) $row->day] = (int) $row->seconds;
-            });
-
-        return $measured;
+            ->groupBy(fn(object $row) => (int) $row->user_id)
+            ->map(fn(Collection $days) => $days->mapWithKeys(fn(object $row) => [(string) $row->day => (int) $row->seconds])->all())
+            ->all();
     }
 }

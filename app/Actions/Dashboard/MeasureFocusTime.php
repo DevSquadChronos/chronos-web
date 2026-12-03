@@ -85,17 +85,13 @@ class MeasureFocusTime
             ->select('user_id', 'started_at', 'seconds')
             ->unionAll($this->measureFocusRuns->handle($userIds, $split, $window->to));
 
-        $longest = [];
-
-        DB::query()
+        return DB::query()
             ->fromSub($runs, 'runs')
             ->selectRaw("user_id, {$day} as day, MAX(seconds) as longest", $dayBindings)
             ->groupBy('user_id', 'day')
             ->get()
-            ->each(function (object $row) use (&$longest): void {
-                $longest[(int) $row->user_id][] = (int) $row->longest;
-            });
-
-        return array_map(fn(array $days) => (int) round(array_sum($days) / count($days)), $longest);
+            ->groupBy(fn(object $row) => (int) $row->user_id)
+            ->map(fn(Collection $days) => (int) round($days->sum(fn(object $row) => (int) $row->longest) / $days->count()))
+            ->all();
     }
 }

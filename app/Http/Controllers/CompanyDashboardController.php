@@ -20,7 +20,7 @@ use Inertia\Response;
 
 class CompanyDashboardController
 {
-    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist, ListSecurityItems $listSecurityItems): Response
+    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist, ListSecurityItems $listSecurityItems, RankCompanyProjects $rankProjects): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -39,7 +39,7 @@ class CompanyDashboardController
             'roles'            => fn() => $this->rolesWithMembers($organization),
             'companyName'      => $organization->name,
             'getStarted'       => fn() => $checklist->handle($user, $organization),
-            'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
+            'timeByProjectAll' => Inertia::optional(fn() => $rankProjects->handle($query, null)),
             ...$this->deferredWidgets($query),
             'securityItems' => Inertia::scroll(fn() => $listSecurityItems->handle($query))
                 ->matchOn('data.id')
