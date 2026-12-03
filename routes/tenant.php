@@ -24,6 +24,7 @@ use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\SecurityEventsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\FeaturesController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
@@ -229,4 +230,10 @@ Route::prefix('alerts')->as('alerts.')->group(function (): void {
     Route::post('/{alert}/resume', [AlertsController::class, 'resume'])->name('resume');
     Route::post('/{alert}/duplicate', [AlertsController::class, 'duplicate'])->name('duplicate');
     Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('security')->as('security.')->group(function () {
+    Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
+    Route::get('/export', [SecurityEventsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::patch('/events/{event}', [SecurityEventsController::class, 'update'])->name('events.update');
 });

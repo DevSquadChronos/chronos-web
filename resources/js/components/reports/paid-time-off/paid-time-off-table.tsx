@@ -1,9 +1,9 @@
 import { CalendarOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ExpandButton from '@/components/expand-button';
 import {
     DetailRow,
-    ExpandButton,
     HeadRow,
     NestedRow,
     NestedTable,
