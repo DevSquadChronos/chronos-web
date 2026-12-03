@@ -22,7 +22,7 @@ test('the users endpoint keeps its legacy fields and adds active and deleted_at'
             'id'             => $owner->id,
             'name'           => $owner->name,
             'email'          => $owner->email,
-            'timezone'       => $owner->resolvedTimezone(),
+            'timezone'       => $organization->run(fn() => $owner->resolvedTimezone()),
             'deactivated_at' => null,
             'active'         => true,
             'deleted_at'     => null,

@@ -39,6 +39,11 @@ class OrganizationPolicy
         return $user->isOwnerOf($organization);
     }
 
+    public function transferOwnership(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function updateMonitoring(User $user, Organization $organization): bool
     {
         return $user->isOwnerOf($organization)

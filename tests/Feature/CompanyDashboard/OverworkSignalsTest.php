@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntrySource;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -43,6 +44,26 @@ test('counts people over 45 hours in one week of a month that ends in a partial 
     $payload = companyDashboardSlot($owner, 'overwork', ['period' => 'month']);
 
     expect($payload['over45h'])->toBe(1);
+});
+
+test('ignores PTO entries in every overwork signal', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $onLeave      = activeMemberOf($organization);
+
+    foreach (range(2, 6) as $day) {
+        userDashboardEntry($organization, $onLeave, CarbonImmutable::parse("2026-11-0{$day} 08:00", 'UTC'), 8 * 3600);
+    }
+
+    // A Saturday PTO, and a weekday PTO that would push the week to 48 hours.
+    userDashboardEntry($organization, $onLeave, CarbonImmutable::parse('2026-11-07 00:00', 'UTC'), 8 * 3600, ['source' => TimeEntrySource::Pto]);
+    userDashboardEntry($organization, $onLeave, CarbonImmutable::parse('2026-11-02 00:00', 'UTC'), 8 * 3600, ['source' => TimeEntrySource::Pto]);
+
+    $payload = companyDashboardSlot($owner, 'overwork', ['period' => 'week']);
+
+    expect($payload['over45h'])->toBe(0)
+        ->and($payload['weekends'])->toBe(0)
+        ->and($payload['lateNights'])->toBe(0);
 });
 
 test('counts people tracking on weekends in their own timezone', function (): void {

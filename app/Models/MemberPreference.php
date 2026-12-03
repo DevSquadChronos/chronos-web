@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A member's own desktop-app preferences. One row per member, never per organization.
+ * A member's own preferences, for the desktop app and for email. One row per member,
+ * never per organization.
  *
  * A member without a row has the defaults below; no row is written until a value
  * actually differs from them.
@@ -21,10 +22,11 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property bool $track_reminder_enabled
  * @property int $track_reminder_first_reminder_minutes
+ * @property bool $weekly_team_summary_enabled
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'track_reminder_enabled', 'track_reminder_first_reminder_minutes'])]
+#[Fillable(['user_id', 'track_reminder_enabled', 'track_reminder_first_reminder_minutes', 'weekly_team_summary_enabled'])]
 class MemberPreference extends Model
 {
     /** @use HasFactory<MemberPreferenceFactory> */
@@ -38,6 +40,7 @@ class MemberPreference extends Model
     protected $attributes = [
         'track_reminder_enabled'                => false,
         'track_reminder_first_reminder_minutes' => 2,
+        'weekly_team_summary_enabled'           => true,
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -52,6 +55,7 @@ class MemberPreference extends Model
         return [
             'track_reminder_enabled'                => 'boolean',
             'track_reminder_first_reminder_minutes' => 'integer',
+            'weekly_team_summary_enabled'           => 'boolean',
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -57,3 +58,28 @@ test('a product manager in one workspace does not open the company dashboard of 
     actingAs($manager)->get(companyDashboardUrl($other))
         ->assertRedirect(userDashboardUrl($other));
 });
+
+test('other roles asking for the security items are sent away without them', function (string $role, string $expectedRoute): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $viewer       = activeMemberOf($organization, $role);
+    $viewer->update(['current_organization_id' => $organization->id]);
+    $person = tap(activeMemberOf($organization))->update(['name' => 'Robert Grey']);
+
+    $organization->run(fn() => SuspiciousActivityEvent::factory()->by($person)->externalDevice()->at(now()->subHour())->create());
+
+    $version = actingAs($owner)->get(companyDashboardUrl($organization))->viewData('page')['version'];
+
+    actingAs($viewer)
+        ->get(companyDashboardUrl($organization), [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $version,
+            'X-Inertia-Partial-Component' => 'dashboard/company',
+            'X-Inertia-Partial-Data'      => 'securityItems',
+        ])
+        ->assertRedirect(route($expectedRoute, ['organization' => $organization->slug]))
+        ->assertDontSee('Robert Grey');
+})->with([
+    'admin'  => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+    'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
+]);

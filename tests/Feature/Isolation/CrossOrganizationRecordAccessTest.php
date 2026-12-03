@@ -8,6 +8,7 @@ use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\Timebox;
@@ -23,7 +24,7 @@ use function Pest\Laravel\actingAs;
 /**
  * Seeds an organization with one record of every kind a route can bind.
  *
- * @return array{organization: Organization, member: User, alert: Alert, project: Project, task: Task, role: Role, taskTemplate: TaskTemplate, timeEntry: TimeEntry, invitation: OrganizationInvitation, allowedDomain: OrganizationAllowedDomain}
+ * @return array{organization: Organization, member: User, alert: Alert, project: Project, task: Task, role: Role, taskTemplate: TaskTemplate, timeEntry: TimeEntry, invitation: OrganizationInvitation, allowedDomain: OrganizationAllowedDomain, securityEvent: SuspiciousActivityEvent}
  */
 function organizationWithRecords(): array
 {
@@ -46,6 +47,7 @@ function organizationWithRecords(): array
             'timeEntry'     => TimeEntry::factory()->forProject($project)->forUser($member->id)->create(),
             'invitation'    => OrganizationInvitation::factory()->create(['invited_by' => $owner->id]),
             'allowedDomain' => OrganizationAllowedDomain::factory()->create(),
+            'securityEvent' => SuspiciousActivityEvent::factory()->create(),
         ];
     });
 }
@@ -93,6 +95,7 @@ dataset('routes bound to another organization record', [
     'alerts.duplicate'                 => ['post', fn(array $b, Organization $a) => route('alerts.duplicate', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'alerts.destroy'                   => ['delete', fn(array $b, Organization $a) => route('alerts.destroy', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
+    'security.events.update'           => ['patch', fn(array $b, Organization $a) => route('security.events.update', ['organization' => $a->slug, 'event' => $b['securityEvent']->id]), ['status' => 'reviewed']],
 ]);
 
 test('an owner reaching another organization record through their own organization gets a 404', function (string $method, Closure $url, array $payload = []): void {

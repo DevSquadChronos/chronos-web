@@ -619,12 +619,13 @@ test('an all time timebox stays notified on the following days', function (): vo
     expect(storedTimeboxes()[0]['limit_sent_on'])->toBe('2026-10-20');
 });
 
-test('the day a notification is sent is the member local day', function (?string $timezone, string $expectedDay): void {
+test('the day a notification is sent is the organization local day, whatever the member timezone', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-26 23:30:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox();
 
-    $member->forceFill(['timezone' => $timezone])->save();
+    $organization->forceFill(['timezone' => $timezone])->save();
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
 
     $this->withHeaders(tokenHeaderFor($member))
         ->postJson(timeboxNotificationUrl($organization, $task->id), ['kind' => 'warning'])
@@ -634,7 +635,7 @@ test('the day a notification is sent is the member local day', function (?string
 })->with([
     'tokyo is already on the next day' => ['Asia/Tokyo', '2026-10-27'],
     'sao paulo is still on the day'    => ['America/Sao_Paulo', '2026-10-26'],
-    'no timezone falls back to utc'    => [null, '2026-10-26'],
+    'utc'                              => ['UTC', '2026-10-26'],
 ]);
 
 test('notifications cannot be recorded on a timebox the caller does not own', function (): void {

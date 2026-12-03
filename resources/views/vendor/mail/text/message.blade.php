@@ -1,3 +1,4 @@
+@props(['settingsUrl' => null])
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
@@ -25,6 +26,9 @@ Chronos
 {{ $reason }}
 
 @endisset
+@if ($settingsUrl)
+Manage email settings: {{ $settingsUrl }}
+@endif
 Open Chronos: {{ config('app.url') }}
 
 © {{ date('Y') }} DevSquad Time Tracker · Chronos

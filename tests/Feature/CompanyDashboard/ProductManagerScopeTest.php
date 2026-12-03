@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Features\ProductManagerReportingLine;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\Task;
 use App\Models\TrackingSession;
 use App\Models\UsbDeviceEvent;
@@ -246,6 +247,16 @@ test('needs attention only lists managed people with high manual time', function
 
     expect($alert['total'])->toBe(1)
         ->and(collect($alert['people'])->pluck('userId')->all())->toBe([$developer->id]);
+});
+
+test('security items only list managed people', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+
+    foreach ([$developer, $otherManager, $outsider] as $member) {
+        $organization->run(fn() => SuspiciousActivityEvent::factory()->by($member)->externalDevice()->at(now()->subHour())->create());
+    }
+
+    expect(collect(companyDashboardSlot($manager, 'securityItems')['data'])->pluck('userId')->all())->toBe([$developer->id]);
 });
 
 test('the monthly average per person only counts time on the product manager projects', function (): void {

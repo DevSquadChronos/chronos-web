@@ -34,13 +34,13 @@ class ListHighManualTime
     {
         $reportQuery = $query->scopeUserIds === null
             ? $this->resolveReportQuery->handle(
-                $query->organization,
-                $query->viewer,
-                $query->window,
-                ReportTab::ManualTime,
-                $query->roleSlug === null ? [] : [$query->roleSlug],
-                [],
-                [],
+                organization: $query->organization,
+                viewer: $query->viewer,
+                window: $query->window,
+                tab: ReportTab::ManualTime,
+                requestedTeamSlugs: $query->roleSlug === null ? [] : [$query->roleSlug],
+                requestedPersonIds: [],
+                requestedProjectIds: [],
             )
             : new ReportQueryDTO(
                 window: $query->window,
