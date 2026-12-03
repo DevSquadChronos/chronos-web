@@ -1761,3 +1761,41 @@ test('preloading only some members still resolves every member correctly', funct
             ->and($partial->sources($role, $outside))->toEqual($plain->sources($role, $outside));
     });
 });
+
+test('the screenshot deletion policy ignores a value stored on a role or member override', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $resolved = $organization->run(function () use ($role, $member): array {
+        MonitoringSetting::storeForOrganization([...monitoringPayload(), 'members_can_delete_screenshots' => false]);
+        MonitoringSetting::storeForRole($role, ['members_can_delete_screenshots' => true]);
+        MonitoringSetting::storeForUser($member, ['members_can_delete_screenshots' => true]);
+
+        return new ResolveMonitoringSettings()->handle($role, $member);
+    });
+
+    expect($resolved['membersCanDeleteScreenshots'])->toBeFalse();
+});
+
+test('a false override wins instead of falling back to the layer below', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $resolved = $organization->run(function () use ($role, $member): array {
+        MonitoringSetting::storeForOrganization(monitoringPayload([
+            'screenshot_capture'    => true,
+            'usb_monitoring'        => true,
+            'git_remote_monitoring' => true,
+        ]));
+        MonitoringSetting::storeForRole($role, roleOverridePayload(['git_remote_monitoring' => false, 'usb_monitoring' => true]));
+        MonitoringSetting::storeForUser($member, roleOverridePayload(['screenshot_capture' => false, 'usb_monitoring' => false]));
+
+        return new ResolveMonitoringSettings()->handle($role, $member);
+    });
+
+    expect($resolved['screenshotCapture'])->toBeFalse()
+        ->and($resolved['usbMonitoring'])->toBeFalse()
+        ->and($resolved['gitRemoteMonitoring'])->toBeFalse();
+});
