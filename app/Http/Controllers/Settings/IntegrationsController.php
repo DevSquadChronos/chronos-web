@@ -36,7 +36,7 @@ class IntegrationsController
             'externalApi'         => $canManageIntegrations ? $this->externalApi() : null,
             'timeDoctor'          => $canManageIntegrations ? $this->timeDoctor() : null,
             'timeDoctorCompanies' => $canManageIntegrations ? $resolvePending->handle($request->session(), $user)?->companyChoices() : null,
-            'mcpConnected'        => $mcp['token'] !== null || $mcp['connections'] !== [],
+            'mcpConnected'        => $mcp['connected'],
         ]);
     }
 

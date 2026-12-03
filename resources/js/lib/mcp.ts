@@ -24,6 +24,7 @@ const firstPrompt = 'What can you do in Chronos for me?';
 
 export function mcpAssistants(
     url: string,
+    organizationSlug: string,
     hasToken: boolean,
 ): readonly McpAssistant[] {
     const signIn: readonly McpStep[] = [
@@ -49,12 +50,13 @@ export function mcpAssistants(
                   text: 'In Personal token, on this page. You see it once, so copy it.',
               },
           ];
-    const command = `claude mcp add --transport http chronos ${url}`;
+    const serverName = `chronos-${organizationSlug}`;
+    const command = `claude mcp add --transport http ${serverName} ${url}`;
     const config = (headers: boolean) =>
         JSON.stringify(
             {
                 mcpServers: {
-                    chronos: headers
+                    [serverName]: headers
                         ? {
                               url,
                               headers: { Authorization: 'Bearer <token>' },
@@ -105,7 +107,7 @@ export function mcpAssistants(
                 },
                 {
                     label: 'Run /mcp',
-                    text: 'In Claude Code, pick chronos and choose Authenticate. Your browser opens.',
+                    text: `In Claude Code, pick ${serverName} and choose Authenticate. Your browser opens.`,
                 },
                 ...signIn,
                 ask,
@@ -291,8 +293,8 @@ export const mcpTroubleshooting: readonly McpTroubleshootingEntry[] = [
         body: 'Check that the URL ends with your organization, exactly as above, then sign in again. A new token loads the tool list.',
     },
     {
-        title: 'Sign-in stops at two-factor',
-        body: 'If your organization requires two-factor authentication, turn it on in your Chronos account first, then sign in again from the assistant.',
+        title: 'Calls are refused after signing in',
+        body: 'If your organization requires two-factor authentication, Chronos refuses your assistant’s calls until you turn it on in your Chronos account. Then just ask again; you don’t need to sign in again.',
     },
     {
         title: 'A tool I expected is missing',

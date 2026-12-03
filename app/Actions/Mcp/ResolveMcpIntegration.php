@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Mcp;
 
 use App\DTO\Mcp\McpOAuthConnectionDTO;
+use App\Models\McpOAuthConnection;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\McpToken;
@@ -14,14 +15,16 @@ use Laravel\Sanctum\PersonalAccessToken;
 /**
  * What a person sees about their MCP access in the organization.
  * An expired token is shown as no token: the client already gets a 401.
- * An OAuth connection is listed in the organization it works in.
+ * An OAuth connection is listed in the organization it works in, and also
+ * where it can still be disconnected, but it only counts as connected once it
+ * has reached this organization.
  */
 class ResolveMcpIntegration
 {
     public function __construct(private readonly ListMcpOAuthConnections $listMcpOAuthConnections) {}
 
     /**
-     * @return array{url: string, canManage: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null, connections: list<array{id: string, name: string, connectedAt: ?string, lastUsedAt: ?string}>}
+     * @return array{url: string, canManage: bool, connected: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null, connections: list<array{id: string, name: string, connectedAt: ?string, lastUsedAt: ?string}>}
      */
     public function handle(User $user, Organization $organization, bool $canManage): array
     {
@@ -37,15 +40,24 @@ class ResolveMcpIntegration
             $token = null;
         }
 
+        $connections = $this->listMcpOAuthConnections->handle($user, $organization);
+
+        $connectionWorksHere = $connections->isNotEmpty() && McpOAuthConnection::query()
+            ->whereBelongsTo($user)
+            ->where('organization_id', $organization->id)
+            ->whereIn('client_id', $connections->pluck('clientId'))
+            ->exists();
+
         return [
             'url'       => route('mcp.chronos', ['organization' => $organization->slug]),
             'canManage' => $canManage,
+            'connected' => $token !== null || $connectionWorksHere,
             'token'     => $token === null ? null : [
                 'createdAt'  => $token->created_at?->toIso8601ZuluString('millisecond'),
                 'lastUsedAt' => $token->last_used_at?->toIso8601ZuluString('millisecond'),
                 'expiresAt'  => $expiresAt?->toIso8601ZuluString('millisecond'),
             ],
-            'connections' => array_values($this->listMcpOAuthConnections->handle($user, $organization)
+            'connections' => array_values($connections
                 ->map(fn(McpOAuthConnectionDTO $connection): array => [
                     'id'          => $connection->clientId,
                     'name'        => $connection->name,

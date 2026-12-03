@@ -60,12 +60,14 @@ function StepList({ steps }: { readonly steps: readonly McpStep[] }) {
 
 export default function McpSetupSteps({
     url,
+    organizationSlug,
     hasToken,
 }: {
     readonly url: string;
+    readonly organizationSlug: string;
     readonly hasToken: boolean;
 }) {
-    const assistants = mcpAssistants(url, hasToken);
+    const assistants = mcpAssistants(url, organizationSlug, hasToken);
     const [selected, setSelected] = useState(assistants[0].key);
     const [showTokenSteps, setShowTokenSteps] = useState(false);
     const assistant =

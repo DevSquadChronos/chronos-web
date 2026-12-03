@@ -402,23 +402,38 @@ test('an impersonation session cannot disconnect an assistant', function (): voi
     mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertOk();
 });
 
-test('the integrations page only says whether ai assistants are connected', function (string $setup, bool $connected): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
+test('ai assistants count as connected only where they work', function (string $setup, bool $connected): void {
+    $owner             = User::factory()->withOrganization()->create();
+    $organization      = $owner->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
+    $client            = ClientFactory::new()->asPublic()->create(['name' => 'Claude']);
+
+    $otherOrganization->users()->attach($owner, ['role_id' => $otherOrganization->roleIdFor('member')]);
 
     match ($setup) {
         'token'      => mcpTokenFor($owner, $organization),
-        'connection' => oauthTokenFor($owner, ClientFactory::new()->asPublic()->create(['name' => 'Claude']), now()->addHour()),
-        'nothing'    => null,
+        'used here'  => McpOAuthConnection::factory()->create(['user_id' => $owner->id, 'client_id' => $client->getKey(), 'organization_id' => $organization->id]),
+        'used there' => McpOAuthConnection::factory()->create(['user_id' => $owner->id, 'client_id' => $client->getKey(), 'organization_id' => $otherOrganization->id]),
+        default      => null,
     };
+
+    if ($setup !== 'token' && $setup !== 'nothing') {
+        oauthTokenFor($owner, $client, now()->addHour());
+    }
 
     actingAs($owner)
         ->get(route('integrations.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('mcpConnected', $connected)
             ->missing('mcp'));
+
+    actingAs($owner)
+        ->get(mcpIntegrationRoute('show', $organization))
+        ->assertInertia(fn(Assert $page) => $page->where('mcp.connected', $connected));
 })->with([
-    'a token'      => ['token', true],
-    'a connection' => ['connection', true],
-    'nothing'      => ['nothing', false],
+    'a token for this organization'                      => ['token', true],
+    'a connection that already works here'               => ['used here', true],
+    'a connection that has not reached any organization' => ['not used yet', false],
+    'a connection that works in another organization'    => ['used there', false],
+    'nothing'                                            => ['nothing', false],
 ]);

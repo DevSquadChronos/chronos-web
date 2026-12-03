@@ -41,6 +41,7 @@ export type McpToken = {
 export type Mcp = {
     readonly url: string;
     readonly canManage: boolean;
+    readonly connected: boolean;
     readonly token: McpToken | null;
     readonly connections: readonly McpConnection[];
 };
@@ -261,7 +262,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                 </Card>
 
                 <McpHowItWorks
-                    connected={mcp.token !== null || mcp.connections.length > 0}
+                    connected={mcp.connected}
                     organizationName={currentOrganization.name}
                 />
 
@@ -282,6 +283,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                             <CardContent>
                                 <McpSetupSteps
                                     url={mcp.url}
+                                    organizationSlug={currentOrganization.slug}
                                     hasToken={mcp.token !== null}
                                 />
                             </CardContent>
