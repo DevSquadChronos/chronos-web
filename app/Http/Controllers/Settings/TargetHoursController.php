@@ -12,6 +12,7 @@ use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
+use App\Support\TargetHours\DefaultDailyTarget;
 use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,16 +36,23 @@ class TargetHoursController
         $organization = tenant();
 
         $membership = OrganizationUser::query()
+            ->select(['id', 'default_target_minutes', 'expected_weekly_hours'])
             ->forMember($organization, $request->user())
             ->active()
             ->firstOrFail();
+
+        $weeklyHours      = (float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours());
+        $workHoursMinutes = DefaultDailyTarget::fromWeeklyHours($weeklyHours);
 
         /** @var User $user */
         $user         = $request->user();
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();
 
         return Inertia::render('organization-settings/target-hours', [
-            'defaultTargetMinutes' => $membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES,
+            'defaultTargetMinutes' => $membership->default_target_minutes ?? $workHoursMinutes,
+            'hasPersonalDefault'   => $membership->default_target_minutes !== null,
+            'workHoursMinutes'     => $workHoursMinutes,
+            'weeklyHours'          => $weeklyHours,
             'accountTimezone'      => $user->resolvedTimezone(),
             'currentMonth'         => $currentMonth->format('Y-m'),
             'availableMonths'      => $this->monthOptions($currentMonth),
@@ -59,11 +67,14 @@ class TargetHoursController
 
         $minutes = (int) $request->validated('default_target_minutes');
 
-        OrganizationUser::query()
+        $membership = OrganizationUser::query()
             ->forMember($organization, $request->user())
             ->active()
-            ->firstOrFail()
-            ->update(['default_target_minutes' => $minutes === OrganizationUser::DEFAULT_TARGET_MINUTES ? null : $minutes]);
+            ->firstOrFail();
+
+        $workHoursMinutes = DefaultDailyTarget::fromWeeklyHours((float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours()));
+
+        $membership->update(['default_target_minutes' => $minutes === $workHoursMinutes ? null : $minutes]);
 
         return back();
     }

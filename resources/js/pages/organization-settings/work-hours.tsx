@@ -41,6 +41,7 @@ function HoursInput({
             required
             defaultValue={defaultValue}
             placeholder={placeholder}
+            size="sm"
             className="w-24"
         />
     );
@@ -81,11 +82,11 @@ function MemberRow({
                 key={member.expectedWeeklyHours ?? 'default'}
                 {...WorkHoursController.updateMember.form(args)}
                 options={{ preserveScroll: true }}
-                className="flex flex-wrap items-start gap-2"
+                className="flex flex-col gap-1"
             >
                 {({ errors, processing }) => (
                     <>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
                             <Label
                                 htmlFor={`hours-${member.userId}`}
                                 className="sr-only"
@@ -99,34 +100,29 @@ function MemberRow({
                                 }
                                 placeholder={String(workspaceDefault)}
                             />
-                            <InputError
-                                message={errors.expected_weekly_hours}
-                            />
-                        </div>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={processing}
-                        >
-                            Save
-                        </Button>
-                        {member.expectedWeeklyHours === null ? null : (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() =>
-                                    router.visit(
-                                        WorkHoursController.destroyMember(args),
-                                        {
-                                            preserveScroll: true,
-                                        },
-                                    )
-                                }
-                            >
-                                Use default
+                            <Button variant="outline" disabled={processing}>
+                                Save
                             </Button>
-                        )}
+                            {member.expectedWeeklyHours === null ? null : (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() =>
+                                        router.visit(
+                                            WorkHoursController.destroyMember(
+                                                args,
+                                            ),
+                                            {
+                                                preserveScroll: true,
+                                            },
+                                        )
+                                    }
+                                >
+                                    Use default
+                                </Button>
+                            )}
+                        </div>
+                        <InputError message={errors.expected_weekly_hours} />
                     </>
                 )}
             </Form>
@@ -163,21 +159,23 @@ export default function WorkHours() {
                                     title="Expected hours"
                                     description="Hours each member is expected to work a week, Monday to Friday. Used for utilization on the Company dashboard."
                                 />
-                                <div className="flex flex-wrap items-end gap-3">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="expected_weekly_hours">
-                                            Workspace default (hours a week)
-                                        </Label>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="expected_weekly_hours">
+                                        Workspace default (hours a week)
+                                    </Label>
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <HoursInput
                                             id="expected_weekly_hours"
                                             defaultValue={expectedWeeklyHours}
                                         />
+                                        <Button disabled={processing}>
+                                            Save
+                                        </Button>
                                     </div>
-                                    <Button disabled={processing}>Save</Button>
+                                    <InputError
+                                        message={errors.expected_weekly_hours}
+                                    />
                                 </div>
-                                <InputError
-                                    message={errors.expected_weekly_hours}
-                                />
                             </CardContent>
                         </Card>
                     )}

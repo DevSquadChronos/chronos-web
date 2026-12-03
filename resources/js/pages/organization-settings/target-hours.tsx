@@ -23,6 +23,9 @@ import type { Organization } from '@/types';
 
 type PageProps = {
     readonly defaultTargetMinutes: number;
+    readonly hasPersonalDefault: boolean;
+    readonly workHoursMinutes: number;
+    readonly weeklyHours: number;
     readonly accountTimezone: string;
     readonly currentMonth: string;
     readonly availableMonths: MonthOption[];
@@ -36,6 +39,9 @@ const options = Array.from({ length: 23 }, (_, index) => (index + 2) * 30);
 export default function TargetHours() {
     const {
         defaultTargetMinutes,
+        hasPersonalDefault,
+        workHoursMinutes,
+        weeklyHours,
         accountTimezone,
         availableMonths,
         targets,
@@ -194,7 +200,7 @@ export default function TargetHours() {
                         <Heading
                             variant="small"
                             title="Default target"
-                            description="Your goal for each workday when a month has no separate target. Standard is 8h a day."
+                            description="Your goal for each workday when a month has no separate target."
                         />
                         <div className="grid max-w-56 gap-2">
                             <Label htmlFor="default-target">
@@ -222,6 +228,11 @@ export default function TargetHours() {
                                 </SelectContent>
                             </Select>
                             <InputError message={error ?? undefined} />
+                            <p className="text-[13px]/[18px] text-muted-foreground">
+                                {hasPersonalDefault
+                                    ? `Set by you. Choose ${formatTargetDuration(workHoursMinutes)} to follow your Work hours again.`
+                                    : `Follows your Work hours: ${weeklyHours}h a week over 5 workdays, rounded up to 30 minutes.`}
+                            </p>
                         </div>
                     </CardContent>
                 </Card>

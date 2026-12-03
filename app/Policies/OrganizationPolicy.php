@@ -155,12 +155,14 @@ class OrganizationPolicy
 
     public function viewTeamDashboard(User $user, Organization $organization): bool
     {
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard);
+        return $user->isOwnerOf($organization)
+            || $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard);
     }
 
     public function viewUserDashboard(User $user, Organization $organization): bool
     {
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard);
+        return $user->isOwnerOf($organization)
+            || $user->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard);
     }
 
     public function viewReports(User $user, Organization $organization): bool

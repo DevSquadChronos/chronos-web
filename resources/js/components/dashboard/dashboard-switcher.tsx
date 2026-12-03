@@ -29,16 +29,16 @@ export default function DashboardSwitcher({
         href: string;
     }[] = [
         {
-            kind: 'company',
-            label: 'Company',
-            allowed: can.organization.viewCompanyInsights,
-            href: companyDashboard.url({ organization }),
-        },
-        {
             kind: 'admin',
             label: 'Admin',
             allowed: can.organization.viewAdminDashboard,
             href: adminDashboard.url({ organization }),
+        },
+        {
+            kind: 'company',
+            label: 'Company',
+            allowed: can.organization.viewCompanyInsights,
+            href: companyDashboard.url({ organization }),
         },
         {
             kind: 'user',

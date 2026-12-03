@@ -80,7 +80,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         $flagged     = count($flaggedRows);
 
         return new MailMessage()
-            ->subject($flagged === 0 ? $this->title() : "{$this->title()}: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
+            ->subject($this->subject($flagged))
             ->markdown('mail.weekly-team-summary', [
                 'organizationName' => $this->organizationName,
                 'weekLabel'        => $this->weekLabel,
@@ -169,6 +169,17 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     private function coversOwnProjects(): bool
     {
         return $this->role === DefaultOrganizationRoles::MANAGER;
+    }
+
+    private function subject(int $flagged): string
+    {
+        if ($flagged === 0) {
+            return $this->title();
+        }
+
+        $who = $flagged === 1 ? 'person needs' : 'people need';
+
+        return "{$this->title()}: {$flagged} {$who} attention";
     }
 
     private function title(): string

@@ -28,8 +28,6 @@ class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
 
-    public const DEFAULT_TARGET_MINUTES = 480;
-
     public const MIN_TARGET_MINUTES = 60;
 
     public const MAX_TARGET_MINUTES = 720;
