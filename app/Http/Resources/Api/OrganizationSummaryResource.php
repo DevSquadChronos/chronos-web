@@ -22,6 +22,7 @@ class OrganizationSummaryResource extends JsonResource
             'id'         => $this->id,
             'slug'       => $this->slug,
             'name'       => $this->name,
+            'timezone'   => $this->resolvedTimezone(),
             'role'       => $this->pivot->roleSlug(),
             'is_current' => $this->id === $request->user()?->current_organization_id,
         ];

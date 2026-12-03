@@ -11992,16 +11992,16 @@
         },
         {
             "name": "elitedevsquad/sidecar-laravel",
-            "version": "v3.6.1",
+            "version": "v3.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/elitedevsquad/sidecar-laravel.git",
-                "reference": "02de640c706b9350bb723aaf322ac26dfc93d5af"
+                "reference": "56b0166418849ac6faba4d86cf9de8e1e6560267"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/elitedevsquad/sidecar-laravel/zipball/02de640c706b9350bb723aaf322ac26dfc93d5af",
-                "reference": "02de640c706b9350bb723aaf322ac26dfc93d5af",
+                "url": "https://api.github.com/repos/elitedevsquad/sidecar-laravel/zipball/56b0166418849ac6faba4d86cf9de8e1e6560267",
+                "reference": "56b0166418849ac6faba4d86cf9de8e1e6560267",
                 "shasum": ""
             },
             "require": {
@@ -12035,9 +12035,10 @@
             ],
             "support": {
                 "issues": "https://github.com/elitedevsquad/sidecar-laravel/issues",
-                "source": "https://github.com/elitedevsquad/sidecar-laravel/tree/v3.6.1"
+                "source": "https://github.com/elitedevsquad/sidecar-laravel/tree/v3.7.0"
             },
-            "time": "2026-10-14T21:37:04+00:00"
+            "time": "2026-11-25T17:38:16+00:00",
+            "published-time": "2026-11-27T11:32:10+00:00"
         },
         {
             "name": "fidry/cpu-core-counter",

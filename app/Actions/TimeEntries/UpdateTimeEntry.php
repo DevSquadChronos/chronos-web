@@ -38,13 +38,12 @@ class UpdateTimeEntry
             $before   = $this->snapshot->handle($entry);
             $previous = $entry->task;
 
-            $seconds  = (int) $attributes['started_at']->diffInSeconds($attributes['ended_at']);
-            $staysPto = $entry->source === TimeEntrySource::Pto && $attributes['project_id'] === null;
+            $seconds = (int) $attributes['started_at']->diffInSeconds($attributes['ended_at']);
 
             $entry->fill([
                 'project_id'           => $attributes['project_id'],
                 'task_id'              => $this->resolveTask->handle($attributes['project_id'], $attributes['task_id'], $attributes['new_task_title']),
-                'source'               => $staysPto ? TimeEntrySource::Pto : TimeEntrySource::Manual,
+                'source'               => TimeEntrySource::Manual,
                 'started_at'           => $attributes['started_at'],
                 'ended_at'             => $attributes['ended_at'],
                 'captured_seconds'     => $seconds,

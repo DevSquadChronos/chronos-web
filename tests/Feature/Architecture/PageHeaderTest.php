@@ -12,7 +12,7 @@ declare(strict_types = 1);
 //
 function adminPagePaths(): array
 {
-    $excludedFolders = ['auth', 'onboarding', 'invitations', 'errors'];
+    $excludedFolders = ['auth', 'onboarding', 'invitations', 'errors', 'docs'];
     $pagesDirectory  = resource_path('js/pages');
 
     return collect(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($pagesDirectory, FilesystemIterator::SKIP_DOTS)))

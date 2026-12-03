@@ -52,6 +52,7 @@ export type TimelineBand = {
     startedAt: string;
     endedAt: string | null;
     isManuallyAdjusted: boolean;
+    isPto: boolean;
     label: string;
 };
 
@@ -60,6 +61,7 @@ export type CarriedOverRow = {
     startedAt: string;
     endedAt: string;
     label: string;
+    isPto: boolean;
     previousDate: string;
 };
 

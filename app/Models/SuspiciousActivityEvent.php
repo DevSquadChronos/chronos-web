@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
@@ -29,6 +30,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property CarbonImmutable $started_at
  * @property CarbonImmutable $last_occurred_at
  * @property int $occurrences
+ * @property CarbonImmutable|null $critical_notified_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -52,6 +54,16 @@ class SuspiciousActivityEvent extends Model
     }
 
     /**
+     * The earliest reported trigger, whose details describe the event.
+     *
+     * @return HasOne<SuspiciousActivityOccurrence, $this>
+     */
+    public function firstTrigger(): HasOne
+    {
+        return $this->hasOne(SuspiciousActivityOccurrence::class)->oldestOfMany('occurred_at');
+    }
+
+    /**
      * @param Builder<SuspiciousActivityEvent> $query
      * @param array<int, int> $userIds
      */
@@ -67,10 +79,11 @@ class SuspiciousActivityEvent extends Model
     protected function casts(): array
     {
         return [
-            'pattern'          => SuspiciousActivityPattern::class,
-            'started_at'       => 'immutable_datetime',
-            'last_occurred_at' => 'immutable_datetime',
-            'occurrences'      => 'integer',
+            'pattern'              => SuspiciousActivityPattern::class,
+            'started_at'           => 'immutable_datetime',
+            'last_occurred_at'     => 'immutable_datetime',
+            'occurrences'          => 'integer',
+            'critical_notified_at' => 'immutable_datetime',
         ];
     }
 }

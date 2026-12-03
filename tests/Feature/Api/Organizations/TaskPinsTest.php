@@ -269,20 +269,21 @@ test('a member cannot remove a colleague pin', function (): void {
     expect(array_column(storedTaskPins(), 'user_id'))->toBe([$member->id]);
 });
 
-test('the pin belongs to the local day of the member', function (?string $timezone, string $expectedDay): void {
+test('the pin belongs to the utc day, whatever the organization and member timezones', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-13 02:30:00', 'UTC'));
 
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => $timezone])->save();
+    $organization->forceFill(['timezone' => $timezone])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
     $task = pinnableTaskFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $task->id))->assertOk();
 
     expect(array_column(storedTaskPins(), 'pinned_on'))->toBe([$expectedDay]);
 })->with([
-    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
-    'no timezone falls back to utc'         => [null, '2026-10-13'],
+    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-13'],
+    'utc'                                   => ['UTC', '2026-10-13'],
     'invalid timezone falls back to utc'    => ['Mars/Olympus_Mons', '2026-10-13'],
 ]);
 

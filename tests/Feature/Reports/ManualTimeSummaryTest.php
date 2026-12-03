@@ -6,6 +6,7 @@ use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Project;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
@@ -239,4 +240,42 @@ test('the summary is deferred on the manual time tab and absent on other tabs', 
     expect($page('manual-time')['deferredProps']['manual-time'] ?? [])->toContain('manualTimeSummary')
         ->and($page('overview')['props'])->not->toHaveKey('manualTimeSummary')
         ->and($page('overview')['deferredProps'] ?? [])->not->toHaveKey('manual-time');
+});
+
+test('paid time off, approved or sent by the integration, is neither manual nor tracked time', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+
+    manualTimeEntry($organization, $alice, $project, 35 * 3600);
+    manualTimeAdded($organization, $alice, $project, 5 * 3600, '2026-10-22 09:00:00');
+
+    foreach (['2026-10-19 09:00:00', '2026-10-20 09:00:00'] as $day) {
+        manualTimeAdjustment($organization, reportsPto($organization, $alice, $day), TimeEntryAdjustmentAction::Created, [
+            'before' => [],
+            'after'  => manualTimeSnapshot($day, CarbonImmutable::parse($day, 'UTC')->addHours(8)->toDateTimeString(), $project->id),
+        ]);
+    }
+
+    $summary = manualTimeSummary($owner);
+
+    expect(manualTimeRow($summary, 'Alice Dev'))->toMatchArray([
+        'manualSeconds'  => 5 * 3600,
+        'trackedSeconds' => 40 * 3600,
+        'edits'          => 1,
+    ])->and($summary['totals']['manualSeconds'])->toBe(5 * 3600);
+});
+
+test('a person whose only manual-looking entries are paid time off is not listed', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+
+    manualTimeEntry($organization, $alice, $project, 8 * 3600);
+    manualTimeAdjustment($organization, reportsPto($organization, $alice, '2026-10-21 09:00:00'), TimeEntryAdjustmentAction::Created, [
+        'before' => [],
+        'after'  => manualTimeSnapshot('2026-10-21 09:00:00', '2026-10-21 17:00:00', $project->id),
+    ]);
+
+    expect(manualTimeSummary($owner)['rows'])->toBeEmpty();
 });

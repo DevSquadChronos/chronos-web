@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\Auth\DesktopAuthorizeController;
+use App\Http\Controllers\Docs\LlmsTxtController;
+use App\Http\Controllers\Docs\SitemapController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationAcceptController;
@@ -11,6 +13,8 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\SelfJoinController;
 use App\Http\Controllers\Settings\GoogleCalendarOAuthCallbackController;
 use App\Http\Controllers\Settings\JiraOAuthCallbackController;
+use App\Services\Docs\DocsRegistry;
+use App\Services\Docs\DocsRouteRegistrar;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -46,6 +50,11 @@ Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::c
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)
     ->middleware('signed')
     ->name('invitations.accept');
+
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('llms.txt', LlmsTxtController::class)->name('llms');
+
+DocsRouteRegistrar::register(app(DocsRegistry::class));
 
 require __DIR__ . '/settings.php';
 

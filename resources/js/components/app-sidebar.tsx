@@ -10,6 +10,7 @@ import {
     LayoutGrid,
     Lock,
     MonitorPlay,
+    Plane,
     Settings,
     Users,
 } from 'lucide-react';
@@ -43,6 +44,8 @@ import { index as rolesIndex } from '@/routes/roles';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
+import { index as timeOffIndex } from '@/routes/timeOff';
+import { index as timeOffApprovalsIndex } from '@/routes/timeOff/approvals';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -58,6 +61,8 @@ type PageProps = {
             deleteOrganization: boolean;
             manageIntegrations: boolean;
             viewReports: boolean;
+            requestTimeOff: boolean;
+            approveTimeOff: boolean;
         };
     };
 };
@@ -89,6 +94,19 @@ function buildNavItems(slug: string, permissions: Permissions): NavItem[] {
     ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
 
     const gatedItems: readonly (readonly [boolean, NavItem])[] = [
+        [
+            permissions.requestTimeOff || permissions.approveTimeOff,
+            {
+                ...item(
+                    'Time off',
+                    permissions.requestTimeOff
+                        ? timeOffIndex
+                        : timeOffApprovalsIndex,
+                    Plane,
+                ),
+                activeUrl: timeOffIndex({ organization: slug }).url,
+            },
+        ],
         [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
         [permissions.manageRoles, item('Roles', rolesIndex, Lock)],
         [permissions.manageMembers, item('Members', membersIndex, Users)],

@@ -38,6 +38,7 @@ class StoreUsbDeviceEventRequest extends FormRequest
             'file_snapshot_total'     => ['nullable', 'integer', 'between:0,' . UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES, $connectedOnly],
             'file_snapshot_truncated' => ['nullable', 'boolean', $connectedOnly],
             'occurred_at'             => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'computer_name'           => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -52,6 +53,13 @@ class StoreUsbDeviceEventRequest extends FormRequest
     public function clientEventId(): string
     {
         return $this->string('client_event_id')->toString();
+    }
+
+    public function computerName(): ?string
+    {
+        $computerName = $this->validated('computer_name');
+
+        return is_string($computerName) && $computerName !== '' ? $computerName : null;
     }
 
     public function occurredAt(): CarbonImmutable

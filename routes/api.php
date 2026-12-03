@@ -10,8 +10,11 @@ use App\Http\Controllers\Api\Auth\ShowPreferencesController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
+use App\Http\Controllers\Api\ClaimTimerCommandController;
+use App\Http\Controllers\Api\CompleteTimerCommandController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\Activity\EditTimeController as ExternalEditTimeController;
+use App\Http\Controllers\Api\External\Activity\PtoController as ExternalPtoController;
 use App\Http\Controllers\Api\External\Activity\WorklogController as ExternalWorklogController;
 use App\Http\Controllers\Api\External\OrganizationController as ExternalOrganizationController;
 use App\Http\Controllers\Api\External\Projects\Members\DestroyProjectMemberController as ExternalDestroyProjectMemberController;
@@ -25,9 +28,11 @@ use App\Http\Controllers\Api\External\TimeEntriesController as ExternalTimeEntri
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\PendingTimerCommandsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
+use App\Http\Controllers\Api\ShowMemberTimezoneController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreCalendarEventTaskController;
@@ -42,6 +47,7 @@ use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
+use App\Http\Controllers\Api\UpdateMemberTimezoneController;
 use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
@@ -102,12 +108,22 @@ Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
                         Route::get('tracking/sessions/active', ActiveTrackingSessionController::class)
                             ->name('tracking.sessions.active');
 
+                        Route::get('tracking/commands', PendingTimerCommandsController::class)
+                            ->name('tracking.commands.index');
+
                         Route::get('monitoring-settings', MonitoringSettingsController::class)
                             ->name('monitoring-settings.show');
+
+                        Route::get('timezone', ShowMemberTimezoneController::class)
+                            ->name('timezone.show');
 
                         Route::get('target-hours/daily-goal', TargetHoursDailyGoalController::class)
                             ->name('target-hours.daily-goal.show');
                     });
+
+                    Route::put('timezone', UpdateMemberTimezoneController::class)
+                        ->middleware('throttle:api')
+                        ->name('timezone.update');
 
                     Route::middleware('throttle:tracker-sync')->group(function (): void {
                         Route::post('tasks', StoreTaskController::class)
@@ -161,6 +177,14 @@ Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
                                     ->name('time.update');
                             });
 
+                        Route::post('tracking/commands/{commandId}/claim', ClaimTimerCommandController::class)
+                            ->whereNumber('commandId')
+                            ->name('tracking.commands.claim');
+
+                        Route::post('tracking/commands/{commandId}/complete', CompleteTimerCommandController::class)
+                            ->whereNumber('commandId')
+                            ->name('tracking.commands.complete');
+
                         Route::post('usb-device-events', StoreUsbDeviceEventController::class)
                             ->name('usb-device-events.store');
 
@@ -197,5 +221,6 @@ Route::prefix('external')
         Route::get('time-entries', ExternalTimeEntriesController::class)->name('time-entries.index');
         Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
         Route::post('activity/edit-time', ExternalEditTimeController::class)->name('activity.edit-time');
+        Route::post('activity/pto', ExternalPtoController::class)->name('activity.pto');
         Route::get('stats/total', ExternalStatsController::class)->name('stats.total');
     });

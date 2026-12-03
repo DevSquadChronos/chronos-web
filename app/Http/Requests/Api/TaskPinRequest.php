@@ -44,10 +44,10 @@ class TaskPinRequest extends FormRequest
     }
 
     /**
-     * The caller's current calendar day in their own timezone.
+     * The current calendar day in UTC.
      */
     public function today(): string
     {
-        return CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
+        return CarbonImmutable::now('UTC')->toDateString();
     }
 }

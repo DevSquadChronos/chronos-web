@@ -16,6 +16,7 @@ import { users as externalDeviceUsers } from '@/routes/dashboard/company/externa
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import NeedsAttentionCard from './needs-attention-card';
 import NotAvailableYet from './not-available-yet';
+import SecurityItemsCard from './security-items-card';
 
 type Props = {
     readonly organization: string;
@@ -129,6 +130,7 @@ export default function RiskSection({ organization, query }: Props) {
                 </RiskCard>
             </div>
 
+            <SecurityItemsCard />
             <NeedsAttentionCard organization={organization} />
         </div>
     );
