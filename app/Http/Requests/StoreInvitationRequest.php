@@ -77,33 +77,64 @@ class StoreInvitationRequest extends FormRequest
         Validator $validator,
         Organization $organization,
     ): void {
-        foreach ((array) $this->input('emails', []) as $index => $email) {
+        /** @var array<int|string, mixed> $emails */
+        $emails = (array) $this->input('emails', []);
+
+        $candidates = collect($emails)->filter(fn(mixed $email): bool => is_string($email))->values()->all();
+
+        if ($candidates === []) {
+            return;
+        }
+
+        $memberEmails = $this->lowercased(
+            $organization->users()->whereIn('users.email', $candidates)->pluck('users.email')->all()
+        );
+
+        $pendingEmails = $this->lowercased(
+            OrganizationInvitation::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('email', $candidates)
+                ->pending()
+                ->pluck('email')
+                ->all()
+        );
+
+        foreach ($emails as $index => $email) {
             if (!is_string($email)) {
                 continue;
             }
 
-            if ($organization->users()->where('users.email', $email)->exists()) {
+            $normalizedEmail = str($email)->lower()->toString();
+
+            if (isset($memberEmails[$normalizedEmail])) {
                 $validator->errors()->add(
-                    "emails.{$index}",
+                    "emails.$index",
                     'This person is already a member of the organization.'
                 );
 
                 continue;
             }
 
-            $hasPendingInvitation = OrganizationInvitation::query()
-                ->where('organization_id', $organization->id)
-                ->where('email', $email)
-                ->whereNull('accepted_at')
-                ->where('expires_at', '>', now())
-                ->exists();
-
-            if ($hasPendingInvitation) {
+            if (isset($pendingEmails[$normalizedEmail])) {
                 $validator->errors()->add(
-                    "emails.{$index}",
+                    "emails.$index",
                     'There is already a pending invitation for this address.'
                 );
             }
         }
+    }
+
+    /**
+     * Key the emails by their lowercase form, matching the database's case-insensitive comparison.
+     *
+     * @param  array<int, string>  $emails
+     * @return array<string, true>
+     */
+    private function lowercased(array $emails): array
+    {
+        return array_fill_keys(
+            collect($emails)->map(fn(string $email): string => str($email)->lower()->toString())->all(),
+            true,
+        );
     }
 }
