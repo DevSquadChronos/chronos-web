@@ -18,7 +18,6 @@ import TopProjectsSection from '@/components/dashboard/top-projects-section';
 import TopTasksSection from '@/components/dashboard/top-tasks-section';
 import UsageListSection from '@/components/dashboard/usage-list-section';
 import DashboardWidget from '@/components/dashboard-widget';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useTeamDashboardQuery } from '@/hooks/use-team-dashboard-query';
 import {
     UNAVAILABLE_METRICS,
@@ -47,7 +46,6 @@ export default function TeamDashboard() {
         period,
         window,
         timezone,
-        hasStoredTimezone,
         filters,
         projectOptions,
         roleOptions,
@@ -75,8 +73,6 @@ export default function TeamDashboard() {
     const quietBody = t(
         'This fills in once the selected people track time in the period.',
     );
-
-    useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const { query, filterQuery, setPeople, setProjects, setRoles, clear } =
         useTeamDashboardQuery(organization, { period, window, filters });

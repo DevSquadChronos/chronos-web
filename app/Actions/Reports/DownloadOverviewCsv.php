@@ -86,7 +86,7 @@ class DownloadOverviewCsv
     /**
      * A PTO day keeps the hours worked on it next to the PTO label, so the grid never hides tracked time.
      *
-     * @param array{seconds: int, state: OverviewDayState} $day
+     * @param array{seconds: int, ptoSeconds: int, state: OverviewDayState} $day
      */
     private function hoursByDayCell(array $day): string
     {
@@ -94,7 +94,7 @@ class DownloadOverviewCsv
             return $this->hours($day['seconds']);
         }
 
-        $ptoLabel = __('PTO (8h)');
+        $ptoLabel = __('PTO (:hours)', ['hours' => (float) number_format($day['ptoSeconds'] / 3600, 1, '.', '') . 'h']);
 
         return $day['seconds'] === 0 ? $ptoLabel : $ptoLabel . ' + ' . $this->hours($day['seconds']);
     }

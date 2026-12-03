@@ -28,4 +28,32 @@ enum SuspiciousCommandRule: string
             self::SystemLogTampering  => __('System logs deleted or erased'),
         };
     }
+
+    public function severity(): SecurityEventSeverity
+    {
+        return match ($this) {
+            self::ChronosTampering,
+            self::ReverseShell,
+            self::SecurityDisabled,
+            self::SystemLogTampering => SecurityEventSeverity::High,
+            self::PrivilegeEscalation,
+            self::DownloadAndExecute,
+            self::ObfuscatedExecution,
+            self::HistoryTampering => SecurityEventSeverity::Medium,
+        };
+    }
+
+    public function isCritical(): bool
+    {
+        return match ($this) {
+            self::ChronosTampering,
+            self::ReverseShell,
+            self::SecurityDisabled,
+            self::SystemLogTampering,
+            self::PrivilegeEscalation => true,
+            self::DownloadAndExecute,
+            self::HistoryTampering,
+            self::ObfuscatedExecution => false,
+        };
+    }
 }

@@ -5,7 +5,7 @@ import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabContent from '@/components/reports/report-tab-content';
 import ReportTabs from '@/components/reports/report-tabs';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
+import TimezoneSelect from '@/components/time/timezone-select';
 import { useReportQuery } from '@/hooks/use-report-query';
 import { REPORT_TAB_LABEL_KEYS, TODAY_TAB } from '@/lib/reports';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,6 @@ export default function Reports() {
         tabs,
         window,
         timezone,
-        hasStoredTimezone,
         filters,
         teamOptions,
         projectOptions,
@@ -48,8 +47,6 @@ export default function Reports() {
             ? t(activeTabKey)
             : (activeTab?.label ?? '');
     const showsDateRange = tab !== TODAY_TAB;
-
-    useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const {
         query,
@@ -100,6 +97,11 @@ export default function Reports() {
                     ) : null}
 
                     <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:w-full sm:flex sm:flex-wrap sm:items-center">
+                        <TimezoneSelect
+                            organization={organization}
+                            timezone={timezone}
+                            className="col-span-2 h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground sm:col-span-1 [&>span>svg]:hidden"
+                        />
                         <ReportFilters
                             filters={filters}
                             teamOptions={teamOptions}

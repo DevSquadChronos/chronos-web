@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 readonly class TodayRowDTO
 {
     /**
-     * @param  list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool}>  $bands
+     * @param  list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool, isManuallyAdjusted: bool}>  $bands
      */
     public function __construct(
         public int $userId,

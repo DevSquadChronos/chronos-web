@@ -25,8 +25,8 @@ class TimeEntryResource extends JsonResource
             'end'     => $this->ended_at?->toIso8601ZuluString('millisecond'),
             'seconds' => $this->tracked_seconds,
             'source'  => $this->source,
-            'project' => ProjectResource::make($this->whenLoaded('project', default: null)),
-            'task'    => TaskResource::make($this->whenLoaded('task', default: null)),
+            'project' => TimeEntryProjectResource::make($this->whenLoaded('project', default: null)),
+            'task'    => TimeEntryTaskResource::make($this->whenLoaded('task', default: null)),
             'reason'  => $this->getAttribute('latest_adjustment_reason'),
         ];
     }

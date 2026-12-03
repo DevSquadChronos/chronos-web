@@ -6,6 +6,7 @@ import AppsMeetingsTab from '@/components/reports/apps-meetings-tab';
 import EstimatesTab from '@/components/reports/estimates-tab';
 import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import OverviewTab from '@/components/reports/overview/overview-tab';
+import PaidTimeOffTab from '@/components/reports/paid-time-off/paid-time-off-tab';
 import SuspiciousActivityTab from '@/components/reports/suspicious-activity/suspicious-activity-tab';
 import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,8 @@ export default function ReportTabContent({
             );
         case 'manual-time':
             return <ManualTimeTab organization={organization} query={query} />;
+        case 'paid-time-off':
+            return <PaidTimeOffTab />;
         case 'estimates':
             return (
                 <EstimatesTab

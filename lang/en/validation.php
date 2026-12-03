@@ -229,6 +229,18 @@ return [
         'name_translations.es'    => 'Spanish name',
         'message_translations.pt' => 'Portuguese message',
         'message_translations.es' => 'Spanish message',
+        'month'                   => 'month',
+        'month_total_hours'       => 'hours for the month',
+        'per_workday_minutes'     => 'minutes per workday',
+        'default_target_minutes'  => 'daily target',
+        'note'                    => 'note',
+        'start_date'              => 'start date',
+        'dates'                   => 'dates',
+        'dates.*'                 => 'date',
+        'hours'                   => 'hours',
+        'user_id'                 => 'member',
+        'reports_to'              => 'manager',
+        'company_id'              => 'company',
     ],
 
 ];

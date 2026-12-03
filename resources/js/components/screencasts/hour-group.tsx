@@ -7,10 +7,24 @@ import DeleteCapturesDialog, {
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { useFormat } from '@/lib/format';
 import { ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
+
+function selectionState(
+    captureIds: number[],
+    selectedIds: ReadonlySet<number>,
+): boolean | 'indeterminate' {
+    const selectedCount = captureIds.filter((id) => selectedIds.has(id)).length;
+
+    if (selectedCount === 0) {
+        return false;
+    }
+
+    return selectedCount === captureIds.length ? true : 'indeterminate';
+}
 
 type Props = Readonly<{
     groups: CaptureGroup[];
@@ -38,7 +52,7 @@ export default function HourGroup({
     onOpen,
 }: Props) {
     const { t } = useTranslation();
-    const { date } = useFormat();
+    const { locale } = useFormat();
 
     if (groups.length === 0) {
         return null;
@@ -48,26 +62,20 @@ export default function HourGroup({
     const captureIds = groups.flatMap((group) =>
         group.captures.map((capture) => capture.id),
     );
-    const selectedCount = captureIds.filter((id) => selectedIds.has(id)).length;
-    const groupChecked: boolean | 'indeterminate' =
-        selectedCount === 0
-            ? false
-            : selectedCount === captureIds.length
-              ? true
-              : 'indeterminate';
-    const { capturedAt } = groups[0];
-    const hourLabel = date(capturedAt, {
+    const groupChecked = selectionState(captureIds, selectedIds);
+    const moment = new Date(groups[0].capturedAt);
+    const hourLabel = dateTimeFormat(locale, {
         hour: 'numeric',
         timeZone: timezone,
-    });
+    }).format(moment);
     const hourHeading = showDate
         ? t('{{date}} · {{hour}}', {
-              date: date(capturedAt, {
+              date: dateTimeFormat(locale, {
                   weekday: 'short',
                   day: 'numeric',
                   month: 'short',
                   timeZone: timezone,
-              }),
+              }).format(moment),
               hour: hourLabel,
           })
         : hourLabel;
@@ -129,10 +137,13 @@ export default function HourGroup({
                             timezone={timezone}
                             multiDisplaySpan={zoom.multiDisplaySpan}
                             peak={peakFor(group.capturedAt)}
-                            selectedIds={selectedIds}
+                            checked={selectionState(
+                                group.captures.map((capture) => capture.id),
+                                selectedIds,
+                            )}
                             selectable={selectable}
                             onSelectChange={onSelectChange}
-                            onOpen={() => onOpen(group.capturedAt)}
+                            onOpen={onOpen}
                         />
                     ))}
                 </div>

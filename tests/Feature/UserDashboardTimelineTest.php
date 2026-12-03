@@ -58,6 +58,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
             'startedAt'          => '2026-10-07T11:00:00.000Z',
             'endedAt'            => '2026-10-07T12:00:00.000Z',
             'isManuallyAdjusted' => false,
+            'isPto'              => false,
             'label'              => 'Chronos',
         ],
         [
@@ -65,6 +66,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
             'startedAt'          => '2026-10-07T13:00:00.000Z',
             'endedAt'            => '2026-10-07T13:30:00.000Z',
             'isManuallyAdjusted' => true,
+            'isPto'              => false,
             'label'              => 'Chronos',
         ],
     ])

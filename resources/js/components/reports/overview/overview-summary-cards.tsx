@@ -4,7 +4,7 @@ import { MetricCard } from '@/components/dashboard/summary-metrics';
 import DashboardWidget from '@/components/dashboard-widget';
 import { formatHoursMinutes } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
-import { formatPercentage } from '@/lib/reports';
+import { METRIC_HINTS, formatPercentage } from '@/lib/reports';
 import type { OverviewReport } from '@/types/reports';
 
 type Props = {
@@ -33,6 +33,10 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label={t('Activity')}
+                hint={{
+                    label: t(METRIC_HINTS.activity.label),
+                    text: t(METRIC_HINTS.activity.text),
+                }}
                 icon={Activity}
                 value={
                     totals?.activityPercent == null
@@ -52,6 +56,10 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label={t('Meeting time')}
+                hint={{
+                    label: t(METRIC_HINTS.meeting.label),
+                    text: t(METRIC_HINTS.meeting.text),
+                }}
                 icon={Video}
                 value={
                     totals
@@ -71,6 +79,10 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label={t('Manual time')}
+                hint={{
+                    label: t(METRIC_HINTS.manual.label),
+                    text: t(METRIC_HINTS.manual.text),
+                }}
                 icon={PenLine}
                 value={
                     totals
@@ -90,6 +102,10 @@ function Cards({ overview, caption }: Props) {
             />
             <MetricCard
                 label={t('Off expected hours')}
+                hint={{
+                    label: t(METRIC_HINTS.offExpected.label),
+                    text: t(METRIC_HINTS.offExpected.text),
+                }}
                 icon={TriangleAlert}
                 value={
                     totals ? number(totals.belowCount + totals.aboveCount) : '—'

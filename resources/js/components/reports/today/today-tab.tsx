@@ -2,6 +2,8 @@ import { usePage, usePoll } from '@inertiajs/react';
 import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TimelineLegend } from '@/components/dashboard/user/timeline-bar';
+import type { Kind } from '@/components/dashboard/user/timeline-bar';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
 import {
@@ -15,6 +17,8 @@ import TodayRow from './today-row';
 import TodaySkeleton from './today-skeleton';
 
 const POLL_INTERVAL_MS = 30_000;
+
+const TODAY_LEGEND_KINDS: readonly Kind[] = ['worked', 'adjusted', 'pto'];
 
 type Props = {
     readonly timezone: string;
@@ -116,6 +120,8 @@ export default function TodayTab({ timezone }: Props) {
                     </Popover>
                 </p>
             </div>
+
+            <TimelineLegend kinds={TODAY_LEGEND_KINDS} />
 
             <DashboardWidget
                 slot="today"

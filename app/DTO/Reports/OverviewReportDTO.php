@@ -28,6 +28,7 @@ class OverviewReportDTO
     public function toArray(): array
     {
         $trackedSeconds = $this->sum(fn(OverviewPersonDTO $person) => $person->trackedSeconds);
+        $workedSeconds  = $this->sum(fn(OverviewPersonDTO $person) => $person->workedSeconds);
         $idleSeconds    = $this->sum(fn(OverviewPersonDTO $person) => $person->idleSeconds);
         $meetingSeconds = $this->sum(fn(OverviewPersonDTO $person) => $person->meetingSeconds);
         $manualSeconds  = $this->sum(fn(OverviewPersonDTO $person) => $person->manualSeconds);
@@ -40,9 +41,9 @@ class OverviewReportDTO
                 'idleSeconds'     => $idleSeconds,
                 'meetingSeconds'  => $meetingSeconds,
                 'manualSeconds'   => $manualSeconds,
-                'idlePercent'     => $trackedSeconds > 0 ? (int) round($idleSeconds / $trackedSeconds * 100) : 0,
-                'meetingPercent'  => $trackedSeconds > 0 ? (int) round($meetingSeconds / $trackedSeconds * 100) : 0,
-                'manualPercent'   => $trackedSeconds > 0 ? (int) round($manualSeconds / $trackedSeconds * 100) : 0,
+                'idlePercent'     => $workedSeconds > 0 ? (int) round($idleSeconds / $workedSeconds * 100) : 0,
+                'meetingPercent'  => $workedSeconds > 0 ? (int) round($meetingSeconds / $workedSeconds * 100) : 0,
+                'manualPercent'   => $workedSeconds > 0 ? (int) round($manualSeconds / $workedSeconds * 100) : 0,
                 'activityPercent' => $this->activityPercent,
                 'belowCount'      => $this->sum(fn(OverviewPersonDTO $person) => (int) in_array(ReportFlag::BelowExpected, $person->flags, true)),
                 'aboveCount'      => $this->sum(fn(OverviewPersonDTO $person) => (int) in_array(ReportFlag::AboveExpected, $person->flags, true)),

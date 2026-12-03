@@ -1,13 +1,16 @@
-import { Form, Head, useForm } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import TimezoneCombobox from '@/components/time/timezone-combobox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { update as updatePtoRequests } from '@/routes/organization/ptoRequests';
+import { update as updateTimezone } from '@/routes/organization/timezone';
 import { update as updateTwoFactor } from '@/routes/organization/twoFactor';
 
 type Props = {
@@ -15,13 +18,25 @@ type Props = {
         name: string;
         slug: string;
         requireTwoFactor: boolean;
+        timezone: string;
+        allowPtoRequests: boolean;
     };
 };
 
 export default function General({ organization }: Props) {
     const { t } = useTranslation();
+    const { can } = usePage().props;
+    const canUpdateTimezone = can.organization.manageOrganization;
+
     const twoFactorForm = useForm({
         require_two_factor: organization.requireTwoFactor,
+    });
+    const timezoneForm = useForm({
+        timezone: organization.timezone,
+    });
+
+    const ptoRequestsForm = useForm({
+        pto_requests_enabled: organization.allowPtoRequests,
     });
 
     return (
@@ -138,6 +153,145 @@ export default function General({ organization }: Props) {
                         data-test="update-two-factor-requirement-button"
                     >
                         {t('Save')}{' '}
+                    </Button>
+                </div>
+            </form>
+
+            <form
+                className="mt-4 max-w-3xl space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+
+                    if (!canUpdateTimezone) {
+                        return;
+                    }
+
+                    timezoneForm.put(
+                        updateTimezone.url({
+                            organization: organization.slug,
+                        }),
+                        { preserveScroll: true },
+                    );
+                }}
+            >
+                <Card>
+                    <CardContent>
+                        <div className="space-y-6">
+                            <Heading
+                                variant="small"
+                                title={t('Time zone')}
+                                description={t(
+                                    'Hours and days across the organization are shown in this time zone',
+                                )}
+                            />
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">
+                                    {t('Time zone')}
+                                </Label>
+                                <TimezoneCombobox
+                                    id="timezone"
+                                    value={timezoneForm.data.timezone}
+                                    organizationTimezone={organization.timezone}
+                                    onValueChange={(value) =>
+                                        timezoneForm.setData('timezone', value)
+                                    }
+                                    disabled={!canUpdateTimezone}
+                                />
+                                {!canUpdateTimezone && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(
+                                            'You do not have permission to change the time zone.',
+                                        )}
+                                    </p>
+                                )}
+                                <InputError
+                                    message={timezoneForm.errors.timezone}
+                                />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {canUpdateTimezone && (
+                    <div className="flex justify-end">
+                        <Button
+                            disabled={timezoneForm.processing}
+                            data-test="update-timezone-button"
+                        >
+                            {t('Save')}
+                        </Button>
+                    </div>
+                )}
+            </form>
+
+            <form
+                className="mt-4 max-w-3xl space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+
+                    ptoRequestsForm.put(
+                        updatePtoRequests.url({
+                            organization: organization.slug,
+                        }),
+                        { preserveScroll: true },
+                    );
+                }}
+            >
+                <Card>
+                    <CardContent>
+                        <div className="space-y-6">
+                            <Heading
+                                variant="small"
+                                title={t('Time off')}
+                                description={t(
+                                    'Control how members request paid time off',
+                                )}
+                            />
+
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="pto_requests_enabled">
+                                        {t(
+                                            'Allow members to request paid time off',
+                                        )}
+                                    </Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(
+                                            'Members can request paid time off for a day and someone who can approve time off approves or declines it. Turning this off hides the paid time off flow in the web app.',
+                                        )}
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="pto_requests_enabled"
+                                    checked={
+                                        ptoRequestsForm.data
+                                            .pto_requests_enabled
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        ptoRequestsForm.setData(
+                                            'pto_requests_enabled',
+                                            checked,
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            <InputError
+                                message={
+                                    ptoRequestsForm.errors.pto_requests_enabled
+                                }
+                            />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <div className="flex justify-end">
+                    <Button
+                        disabled={ptoRequestsForm.processing}
+                        data-test="update-pto-requests-button"
+                    >
+                        {t('Save')}
                     </Button>
                 </div>
             </form>

@@ -2,12 +2,11 @@ import { useTranslation } from 'react-i18next';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import UserAvatar from '@/components/user-avatar';
 import { useFormat } from '@/lib/format';
-import { formatTime } from '@/lib/time-entries';
+import { formatTime, timeFormatFor } from '@/lib/time-entries';
+import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { TodayRow as TodayRowData } from '@/types/reports';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
-
-const WINDOW = { from: 7 * 3600, to: 20 * 3600 } as const;
 
 type Props = {
     readonly row: Readonly<TodayRowData>;
@@ -21,6 +20,7 @@ type SummaryItem = {
 function summaryOf(
     row: Readonly<TodayRowData>,
     duration: (seconds: number) => string,
+    timeFormat: TimeFormat,
 ): SummaryItem[] {
     if (row.status === 'not_started' || row.status === 'time_off') {
         return [];
@@ -33,11 +33,11 @@ function summaryOf(
         },
         {
             labelKey: 'Started',
-            value: formatTime(row.startedAt, row.timezone, '24h'),
+            value: formatTime(row.startedAt, row.timezone, timeFormat),
         },
         {
             labelKey: 'Expected end',
-            value: formatTime(row.expectedEndAt, row.timezone, '24h'),
+            value: formatTime(row.expectedEndAt, row.timezone, timeFormat),
         },
         {
             labelKey: 'Left today',
@@ -50,18 +50,17 @@ function dayOf(
     row: Readonly<TodayRowData>,
     ptoLabel: string,
 ): UserDashboardTimelineDay {
-    const bands = row.status === 'time_off' ? [] : row.bands;
-
     return {
         date: row.date,
         startedAt: row.startedAt,
         finishedAt: null,
         trackedSeconds: row.workedSeconds,
-        bands: bands.map((band, index) => ({
+        bands: row.bands.map((band, index) => ({
             id: index,
             startedAt: band.startedAt,
             endedAt: band.endedAt,
-            isManuallyAdjusted: band.isPto,
+            isManuallyAdjusted: band.isManuallyAdjusted,
+            isPto: band.isPto,
             label: band.isPto ? ptoLabel : band.label,
         })),
     };
@@ -69,7 +68,8 @@ function dayOf(
 
 export default function TodayRow({ row }: Props) {
     const { t } = useTranslation();
-    const { duration } = useFormat();
+    const { duration, locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const isLive = row.status === 'working' || row.status === 'paused';
 
     const stateLabel = (): string => {
@@ -78,7 +78,7 @@ export default function TodayRow({ row }: Props) {
                 return t('Working now');
             case 'paused':
                 return t('On a pause since {{time}}', {
-                    time: formatTime(row.pausedSince, row.timezone, '24h'),
+                    time: formatTime(row.pausedSince, row.timezone, timeFormat),
                 });
             case 'not_started':
                 return t('Not started');
@@ -88,7 +88,7 @@ export default function TodayRow({ row }: Props) {
     };
 
     const ptoLabel = t('PTO', { context: 'short' });
-    const summary = summaryOf(row, duration).map((item) => ({
+    const summary = summaryOf(row, duration, timeFormat).map((item) => ({
         label: t(item.labelKey),
         value: item.value,
     }));
@@ -126,7 +126,9 @@ export default function TodayRow({ row }: Props) {
             <TimelineBar
                 day={dayOf(row, ptoLabel)}
                 timezone={row.timezone}
-                range={WINDOW}
+                timeFormat={timeFormat}
+                fullDay
+                tickEveryHours={4}
                 summary={summary}
                 showLegend={false}
                 compact

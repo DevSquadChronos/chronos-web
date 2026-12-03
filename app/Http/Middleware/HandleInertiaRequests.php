@@ -8,6 +8,8 @@ use App\Enums\Can;
 use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PtoRequest;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -52,6 +54,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'impersonating'         => $request->session()->has('impersonate'),
             'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,
+            'securityOpenEvents'    => fn(): ?int => $this->securityOpenEvents($user),
             'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'organizations'         => fn(): array => $this->organizationsPayload($user),
             'currentOrganizationId' => fn(): ?int => $user?->current_organization_id,
@@ -87,21 +90,43 @@ class HandleInertiaRequests extends Middleware
 
         return $this->organizations($user)
             ->map(fn(Organization $organization) => [
-                'id'   => $organization->id,
-                'name' => $organization->name,
-                'slug' => $organization->slug,
-                'role' => $user->organizationRoleName($organization, $organization->pivot->role_id),
+                'id'       => $organization->id,
+                'name'     => $organization->name,
+                'slug'     => $organization->slug,
+                'timezone' => $organization->resolvedTimezone(),
+                'role'     => $user->organizationRoleName($organization, $organization->pivot->role_id),
             ])
             ->values()
             ->all();
     }
 
+    private function currentOrganization(?User $user): ?Organization
+    {
+        /** @var Organization|null $currentOrganization */
+        $currentOrganization = $this->organizations($user)->firstWhere('id', $user?->current_organization_id);
+
+        return $currentOrganization;
+    }
+
+    /**
+     * Filters the organization explicitly because this middleware also runs on pages outside the organization, where
+     * the tenant scope is off.
+     */
+    private function securityOpenEvents(?User $user): ?int
+    {
+        $currentOrganization = $this->currentOrganization($user);
+
+        if (!$currentOrganization instanceof Organization || !$user instanceof User || !$user->hasOrganizationPermission($currentOrganization, OrganizationPermission::ViewSecurityEvents)) {
+            return null;
+        }
+
+        return SuspiciousActivityEvent::query()->where('organization_id', $currentOrganization->id)->open()->count();
+    }
+
     /** @return array<string, bool> */
     private function organizationPermissions(?User $user): array
     {
-        /** @var Organization|null $currentOrganization */
-        $currentOrganization = $this->organizations($user)
-            ->firstWhere('id', $user?->current_organization_id);
+        $currentOrganization = $this->currentOrganization($user);
 
         return [
             ...collect(OrganizationPermission::cases())
@@ -111,12 +136,18 @@ class HandleInertiaRequests extends Middleware
                         : $user->hasOrganizationPermission($currentOrganization, $permission),
                 ])
                 ->all(),
+            'approveTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('viewApprovals', [PtoRequest::class, $currentOrganization]),
             'updateMonitoring' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('updateMonitoring', $currentOrganization),
             'manageIntegrations' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('manageIntegrations', $currentOrganization),
+            'manageFeatures' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('manageFeatures', $currentOrganization),
             'deleteOrganization' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('delete', $currentOrganization),
@@ -126,6 +157,9 @@ class HandleInertiaRequests extends Middleware
             'viewReports' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('viewReports', $currentOrganization),
+            'requestTimeOff' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('create', [PtoRequest::class, $currentOrganization]),
         ];
     }
 }

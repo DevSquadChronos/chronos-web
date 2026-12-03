@@ -62,15 +62,17 @@ test('a successful upload persists the file and creates a screenshot for the ope
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($clientId, $period): void {
+    $organization->run(function () use ($clientId, $period, $member): void {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->tracking_session_period_id)->toBe($period->id)
             ->and($screenshot->time_entry_id)->toBe($period->time_entry_id)
+            ->and($screenshot->user_id)->toBe($member->id)
             ->and($screenshot->disk)->toBe(config('filesystems.default'))
-            ->and($screenshot->display_index)->toBe(0);
+            ->and($screenshot->display_index)->toBe(0)
+            ->and($screenshot->thumbnail_path)->toEndWith('.webp');
 
-        Storage::disk(config('filesystems.default'))->assertExists($screenshot->path);
+        Storage::disk(config('filesystems.default'))->assertExists([$screenshot->path, $screenshot->thumbnail_path]);
     });
 });
 

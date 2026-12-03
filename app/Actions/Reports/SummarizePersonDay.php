@@ -15,15 +15,12 @@ class SummarizePersonDay
 {
     public const int STANDARD_DAY_SECONDS = 8 * 3600;
 
-    private const int WINDOW_START_HOUR = 7;
-
-    private const int WINDOW_END_HOUR = 20;
-
     /**
      * @param  Collection<int, TimeEntry>  $entries  entries that start on the person's local day, plus finished ones carried over from the day before
      * @param  array<int, int>  $unsyncedSeconds  unsynced seconds by running entry id
+     * @param  int  $expectedSeconds  hours the person is expected to work today, what PTO has to cover to be a full day off
      */
-    public function handle(User $member, Collection $entries, array $unsyncedSeconds, CarbonImmutable $now): TodayRowDTO
+    public function handle(User $member, Collection $entries, array $unsyncedSeconds, CarbonImmutable $now, int $expectedSeconds): TodayRowDTO
     {
         $timezone = $member->resolvedTimezone();
         $dayStart = $now->setTimezone($timezone)->startOfDay();
@@ -38,7 +35,7 @@ class SummarizePersonDay
 
         $workedSeconds = (int) $counted->sum(fn(TimeEntry $entry): int => $entry->tracked_seconds + ($unsyncedSeconds[$entry->id] ?? 0));
 
-        $status = $this->statusOf($tracked, $entries);
+        $status = $this->statusOf($tracked, $entries, $expectedSeconds);
 
         $first = $tracked->first();
 
@@ -61,10 +58,12 @@ class SummarizePersonDay
     }
 
     /**
+     * Time off only when PTO covers the whole expected day: a few hours of PTO is still a working day.
+     *
      * @param  Collection<int, TimeEntry>  $tracked
      * @param  Collection<int, TimeEntry>  $all
      */
-    private function statusOf(Collection $tracked, Collection $all): TodayStatus
+    private function statusOf(Collection $tracked, Collection $all, int $expectedSeconds): TodayStatus
     {
         if ($tracked->contains(fn(TimeEntry $entry): bool => $entry->isRunning())) {
             return TodayStatus::Working;
@@ -74,7 +73,9 @@ class SummarizePersonDay
             return TodayStatus::Paused;
         }
 
-        if ($all->contains(fn(TimeEntry $entry): bool => $entry->isPto())) {
+        $ptoSeconds = (int) $all->filter(fn(TimeEntry $entry): bool => $entry->isPto())->sum('tracked_seconds');
+
+        if ($all->contains(fn(TimeEntry $entry): bool => $entry->isPto()) && $ptoSeconds >= $expectedSeconds) {
             return TodayStatus::TimeOff;
         }
 
@@ -125,12 +126,12 @@ class SummarizePersonDay
 
     /**
      * @param  Collection<int, TimeEntry>  $entries
-     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool}>
+     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool, isManuallyAdjusted: bool}>
      */
     private function bands(Collection $entries, CarbonImmutable $dayStart, CarbonImmutable $now): array
     {
-        $windowStart = $dayStart->setTime(self::WINDOW_START_HOUR, 0);
-        $windowEnd   = $dayStart->setTime(self::WINDOW_END_HOUR, 0);
+        $windowStart = $dayStart;
+        $windowEnd   = $dayStart->addDay();
         $bands       = [];
 
         foreach ($entries as $entry) {
@@ -142,10 +143,11 @@ class SummarizePersonDay
             }
 
             $bands[] = [
-                'startedAt' => $startedAt,
-                'endedAt'   => $endedAt,
-                'label'     => $entry->project->name ?? __('PTO'),
-                'isPto'     => $entry->project === null,
+                'startedAt'          => $startedAt,
+                'endedAt'            => $endedAt,
+                'label'              => $entry->project->name ?? __('PTO'),
+                'isPto'              => $entry->isPto(),
+                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
             ];
         }
 

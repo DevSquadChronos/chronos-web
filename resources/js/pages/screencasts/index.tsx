@@ -1,9 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import InfoTip from '@/components/info-tip';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
@@ -22,15 +23,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateRange } from '@/lib/calendar';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { useFormat } from '@/lib/format';
+import { METRIC_HINTS } from '@/lib/reports';
 import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
-import { resolveBrowserTimezone } from '@/lib/timezones';
 import { cn } from '@/lib/utils';
 import {
     index as screencastsIndex,
     restore as screencastsRestore,
 } from '@/routes/screencasts';
-import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type {
     CaptureGroup,
@@ -85,7 +86,7 @@ function shiftMonth(date: string, months: number): string {
 }
 
 function localDateOf(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-CA', {
+    return dateTimeFormat('en-CA', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -115,7 +116,7 @@ function groupByCaptureMoment(captures: CaptureResource[]): CaptureGroup[] {
 }
 
 function localHourOf(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-CA', {
+    return dateTimeFormat('en-CA', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -166,7 +167,6 @@ export default function ScreencastsIndex({
     activityPeaks,
     captures,
     timezone,
-    hasStoredTimezone,
 }: Readonly<ScreencastsPageProps>) {
     const { t } = useTranslation();
     const { locale, duration } = useFormat();
@@ -181,20 +181,6 @@ export default function ScreencastsIndex({
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
     );
-
-    const browserTimezone = resolveBrowserTimezone();
-
-    useEffect(() => {
-        if (organization === undefined || hasStoredTimezone || !viewingSelf) {
-            return;
-        }
-
-        router.put(
-            timezoneRoute.update.url({ organization: organization.slug }),
-            { timezone: browserTimezone },
-            { preserveScroll: true },
-        );
-    }, [browserTimezone, hasStoredTimezone, organization, viewingSelf]);
 
     const captureGroups = useMemo(
         () => groupByCaptureMoment(captures.data),
@@ -452,6 +438,11 @@ export default function ScreencastsIndex({
 
             <PageHeader
                 title={t('Screencasts')}
+                badges={
+                    <InfoTip label={t(METRIC_HINTS.screencasts.label)}>
+                        {t(METRIC_HINTS.screencasts.text)}
+                    </InfoTip>
+                }
                 description={t(
                     '{{member}} · {{period}} · {{tracked}} tracked',
                     {

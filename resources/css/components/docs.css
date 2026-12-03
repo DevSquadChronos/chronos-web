@@ -1,0 +1,132 @@
+@layer components {
+    .docs-prose {
+        @apply text-base/7 text-foreground;
+    }
+
+    .docs-prose > :first-child {
+        @apply mt-0;
+    }
+
+    .docs-prose h2 {
+        @apply mt-12 mb-4 scroll-mt-20 border-b border-border pb-2 text-2xl font-semibold tracking-tight;
+    }
+
+    .docs-prose h3 {
+        @apply mt-8 mb-3 scroll-mt-20 text-lg font-semibold tracking-tight;
+    }
+
+    .docs-prose p,
+    .docs-prose ul,
+    .docs-prose ol,
+    .docs-prose table,
+    .docs-prose .docs-code,
+    .docs-prose blockquote {
+        @apply my-5;
+    }
+
+    .docs-prose ul {
+        @apply list-disc pl-6;
+    }
+
+    .docs-prose ol {
+        @apply list-decimal pl-6;
+    }
+
+    .docs-prose li {
+        @apply my-1.5;
+    }
+
+    .docs-prose a {
+        @apply font-medium text-brand underline underline-offset-4;
+    }
+
+    .docs-prose .docs-anchor {
+        @apply ml-2 text-muted-foreground no-underline opacity-0 transition-opacity;
+    }
+
+    .docs-prose :is(h2, h3):hover .docs-anchor,
+    .docs-prose .docs-anchor:focus-visible {
+        @apply opacity-100;
+    }
+
+    .docs-prose hr {
+        @apply my-10 border-border;
+    }
+
+    .docs-prose table {
+        @apply block w-full overflow-x-auto text-sm;
+    }
+
+    .docs-prose th {
+        @apply border-b border-border px-3 py-2 text-left font-semibold whitespace-nowrap;
+    }
+
+    .docs-prose td {
+        @apply border-b border-border px-3 py-2 align-top;
+    }
+
+    .docs-prose :not(pre) > code {
+        @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.875em] text-foreground;
+    }
+
+    .docs-prose .docs-code {
+        @apply overflow-hidden rounded-lg border border-border bg-slate-50 dark:bg-slate-900;
+    }
+
+    .docs-prose .docs-code-header {
+        @apply flex items-center justify-between border-b border-border px-4 py-1.5 text-xs text-muted-foreground;
+    }
+
+    .docs-prose .docs-code-language {
+        @apply font-mono tracking-wide uppercase;
+    }
+
+    .docs-prose .docs-copy-button {
+        @apply cursor-pointer rounded px-2 py-0.5 text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none;
+    }
+
+    .docs-prose pre {
+        @apply overflow-x-auto p-4 font-mono text-sm/6;
+    }
+
+    .docs-prose pre code {
+        @apply bg-transparent p-0;
+    }
+
+    .docs-prose img {
+        @apply my-6 block h-auto max-w-full rounded-lg border border-border;
+    }
+
+    .docs-prose img.docs-image-light {
+        @apply dark:hidden;
+    }
+
+    .docs-prose img.docs-image-dark {
+        @apply hidden dark:block;
+    }
+
+    .docs-prose blockquote {
+        @apply rounded-r-lg border-l-4 border-border bg-muted px-4 py-3 text-muted-foreground;
+    }
+
+    .docs-prose blockquote > :first-child {
+        @apply mt-0;
+    }
+
+    .docs-prose blockquote > :last-child {
+        @apply mb-0;
+    }
+
+    .docs-prose blockquote[data-callout='note'],
+    .docs-prose blockquote[data-callout='tip'] {
+        @apply border-sky-500 bg-sky-50 text-sky-900 dark:border-sky-400 dark:bg-sky-950 dark:text-sky-100;
+    }
+
+    .docs-prose blockquote[data-callout='warning'] {
+        @apply border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100;
+    }
+
+    .docs-prose blockquote[data-callout] :not(pre) > code {
+        @apply bg-black/5 dark:bg-white/10;
+    }
+}

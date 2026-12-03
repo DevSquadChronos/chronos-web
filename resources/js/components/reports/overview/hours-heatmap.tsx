@@ -12,7 +12,7 @@ import {
     STATUS_TONE_CLASSES,
     formatHoursShort,
 } from '@/lib/dashboard';
-import { formatDate, useFormat } from '@/lib/format';
+import { formatDate, formatNumber, useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { exportMethod as reportsExport } from '@/routes/reports';
 import type {
@@ -35,10 +35,12 @@ const ROWS_PER_PAGE = 10;
 
 const WORKDAY_SECONDS = 28_800;
 
+const SHORT_DAY_SECONDS = 21_600;
+
 const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
 
 const PTO_HATCH_SWATCH_CLASSES =
-    'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_3px,var(--color-card)_3px_6px)]';
+    'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-timeline-pto)_45%,transparent)_0_3px,var(--color-card)_3px_6px)]';
 
 const IN_PROGRESS_CLASSES =
     'border border-dashed border-muted-foreground/40 bg-transparent';
@@ -55,7 +57,7 @@ const LEGEND: readonly { labelKey: string; swatch: string }[] = [
     },
     { labelKey: 'Missing workday (0h)', swatch: 'bg-muted' },
     {
-        labelKey: 'PTO (counts as 8h)',
+        labelKey: 'PTO (paid time off)',
         swatch: PTO_HATCH_SWATCH_CLASSES,
     },
     { labelKey: 'Weekend, not worked', swatch: 'bg-card' },
@@ -71,9 +73,11 @@ const STATE_MEANING_KEYS: Record<OverviewDayState, string> = {
     short: 'short day (under 6h)',
     missing: 'missing workday',
     'weekend-off': 'not worked',
-    pto: 'counts as 8h',
+    pto: 'paid time off',
     'in-progress': 'today, still in progress',
 };
+
+type WorkedTone = Extract<OverviewDayState, 'expected' | 'over' | 'short'>;
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
     expected:
@@ -82,9 +86,28 @@ const STATE_CLASSES: Record<OverviewDayState, string> = {
     short: STATUS_TONE_CLASSES.warning,
     missing: 'bg-muted text-muted-foreground',
     'weekend-off': cn('bg-transparent', DISABLED_TEXT_CLASSES),
-    pto: 'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,var(--color-card)_6px_12px)] text-muted-foreground',
+    pto: 'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--color-timeline-pto)_35%,transparent)_0_6px,var(--color-card)_6px_12px)] text-foreground',
     'in-progress': cn(IN_PROGRESS_CLASSES, 'text-muted-foreground'),
 };
+
+const WORKED_BORDER_CLASSES: Record<WorkedTone, string> = {
+    expected:
+        'border-2 border-[color-mix(in_oklab,var(--color-series-1)_var(--heat-light),var(--color-card))] dark:border-[color-mix(in_oklab,var(--color-series-1)_var(--heat-dark),transparent)]',
+    over: 'border-2 border-series-1',
+    short: 'border-2 border-[#fbf1dc] dark:border-warning/14',
+};
+
+function workedTone(cell: Readonly<OverviewPersonDay>): WorkedTone | null {
+    if (cell.state !== 'pto' || cell.seconds === 0) {
+        return null;
+    }
+
+    if (cell.seconds < SHORT_DAY_SECONDS) {
+        return 'short';
+    }
+
+    return cell.seconds <= WORKDAY_SECONDS ? 'expected' : 'over';
+}
 
 function dateOf(day: string): Date {
     return new Date(`${day}T00:00:00Z`);
@@ -94,10 +117,17 @@ function hoursLabel(seconds: number, locale: string): string {
     return formatHoursShort(Math.round(seconds / 360) / 10, locale);
 }
 
+function workedHours(seconds: number, locale: string): string {
+    return formatNumber(seconds / 3600, locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    });
+}
+
 function cellStyle(
     cell: Readonly<OverviewPersonDay>,
 ): CSSProperties | undefined {
-    if (cell.state !== 'expected') {
+    if (cell.state !== 'expected' && workedTone(cell) !== 'expected') {
         return undefined;
     }
 
@@ -135,10 +165,6 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
             return '–';
         }
 
-        if (cell.state === 'pto') {
-            return t('PTO', { context: 'short' });
-        }
-
         return hoursLabel(cell.seconds, locale);
     };
 
@@ -168,12 +194,12 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                     : '';
 
             return t(
-                '{{name}}, {{date}}: {{pto}} · {{meaning}}{{tracked}}{{weekend}}',
+                '{{name}}, {{date}}: {{pto}} · {{hours}} paid{{tracked}}{{weekend}}',
                 {
                     name,
                     date,
                     pto: t('PTO', { context: 'short' }),
-                    meaning: t(STATE_MEANING_KEYS.pto),
+                    hours: hoursLabel(cell.ptoSeconds, locale),
                     tracked,
                     weekend,
                 },
@@ -260,6 +286,8 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                     cell,
                                 );
 
+                                const tone = workedTone(cell);
+
                                 return (
                                     <div
                                         key={day.date}
@@ -270,9 +298,25 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                         className={cn(
                                             'flex h-[42px] items-center justify-center rounded-lg font-mono text-xs/4 font-medium tabular-nums',
                                             STATE_CLASSES[cell.state],
+                                            tone === null
+                                                ? null
+                                                : WORKED_BORDER_CLASSES[tone],
                                         )}
                                     >
-                                        {cellText(cell)}
+                                        {cell.state === 'pto' ? (
+                                            <span className="flex flex-col items-center text-center leading-tight">
+                                                <span>
+                                                    {`${t('PTO', { context: 'short' })} (${hoursLabel(cell.ptoSeconds, locale)})`}
+                                                </span>
+                                                {cell.seconds > 0 ? (
+                                                    <span className="text-foreground">
+                                                        {`+ ${workedHours(cell.seconds, locale)}`}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                        ) : (
+                                            cellText(cell)
+                                        )}
                                     </div>
                                 );
                             })}
@@ -323,7 +367,7 @@ export default function HoursHeatmap({
         <OverviewSection
             title={t('Hours by person and day')}
             subtitle={t(
-                'Hours tracked per day · {{range}}. PTO is hatched and counts as 8h toward expected hours.',
+                'Hours tracked per day · {{range}}. PTO is hatched and its paid hours count toward expected hours.',
                 { range },
             )}
             action={

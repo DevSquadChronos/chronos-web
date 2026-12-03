@@ -4,6 +4,7 @@ import {
     KeyRound,
     MessageSquare,
     SquareKanban,
+    Timer,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -12,7 +13,8 @@ export type IntegrationId =
     | 'google-calendar'
     | 'slack'
     | 'github'
-    | 'external-api';
+    | 'external-api'
+    | 'time-doctor';
 
 export type Integration = {
     id: IntegrationId;
@@ -40,9 +42,19 @@ export const externalApi: Integration = {
     comingSoon: false,
 };
 
+export const timeDoctor: Integration = {
+    id: 'time-doctor',
+    nameKey: 'Time Doctor',
+    descriptionKey:
+        'Import users, projects, tasks and time entries from your Time Doctor company.',
+    icon: Timer,
+    comingSoon: false,
+};
+
 export const integrations: readonly Integration[] = [
     jira,
     externalApi,
+    timeDoctor,
     {
         id: 'google-calendar',
         nameKey: 'Google Calendar',

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Reports;
 
 use App\Actions\TimeEntries\ResolveUnsyncedSeconds;
+use App\Actions\TimeOff\ResolveExpectedDaySeconds;
 use App\DTO\Reports\TodayQueryDTO;
 use App\DTO\Reports\TodayRowDTO;
 use App\Models\Organization;
@@ -18,6 +19,7 @@ readonly class BuildTodayReport
     public function __construct(
         private SummarizePersonDay     $summarizePersonDay,
         private ResolveUnsyncedSeconds $resolveUnsyncedSeconds,
+        private ResolveExpectedDaySeconds $resolveExpectedDaySeconds,
     ) {}
 
     /** @return list<TodayRowDTO> */
@@ -44,7 +46,13 @@ readonly class BuildTodayReport
             $byPerson = $entries->groupBy('user_id');
 
             foreach ($group as $member) {
-                $rows[] = $this->summarizePersonDay->handle($member, $byPerson->get($member->id, new Collection()), $unsynced, $now);
+                $rows[] = $this->summarizePersonDay->handle(
+                    $member,
+                    $byPerson->get($member->id, new Collection()),
+                    $unsynced,
+                    $now,
+                    $this->resolveExpectedDaySeconds->handle($organization, $member, $dayStart),
+                );
             }
         }
 

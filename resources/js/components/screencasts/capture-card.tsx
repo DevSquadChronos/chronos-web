@@ -2,6 +2,7 @@ import { ImageOffIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import { Checkbox } from '@/components/ui/checkbox';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
@@ -11,10 +12,10 @@ type Props = Readonly<{
     timezone: string;
     multiDisplaySpan: string;
     peak: ActivityPeak | undefined;
-    selectedIds: ReadonlySet<number>;
+    checked: boolean | 'indeterminate';
     selectable: boolean;
     onSelectChange: (captureIds: number[], selected: boolean) => void;
-    onOpen: () => void;
+    onOpen: (capturedAt: string) => void;
 }>;
 
 export default function CaptureCard({
@@ -22,29 +23,23 @@ export default function CaptureCard({
     timezone,
     multiDisplaySpan,
     peak,
-    selectedIds,
+    checked,
     selectable,
     onSelectChange,
     onOpen,
 }: Props) {
     const { t } = useTranslation();
-    const { date } = useFormat();
+    const { locale } = useFormat();
     const { captures } = group;
     const multiDisplay = captures.length > 1;
     const captureIds = captures.map((capture) => capture.id);
-    const selectedCount = captureIds.filter((id) => selectedIds.has(id)).length;
-    const checked: boolean | 'indeterminate' =
-        selectedCount === 0
-            ? false
-            : selectedCount === captureIds.length
-              ? true
-              : 'indeterminate';
-    const time = date(group.capturedAt, {
+    const time = dateTimeFormat(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: timezone,
-    });
+    }).format(new Date(group.capturedAt));
     const [primary] = captures;
+    const open = () => onOpen(group.capturedAt);
 
     return (
         <div
@@ -86,7 +81,7 @@ export default function CaptureCard({
                         <button
                             key={capture.id}
                             type="button"
-                            onClick={onOpen}
+                            onClick={open}
                             aria-label={
                                 multiDisplay
                                     ? t(
@@ -107,13 +102,14 @@ export default function CaptureCard({
                                 alt=""
                                 className="absolute inset-0 size-full object-cover"
                                 loading="lazy"
+                                decoding="async"
                             />
                         </button>
                     ) : (
                         <button
                             key={capture.id}
                             type="button"
-                            onClick={onOpen}
+                            onClick={open}
                             aria-label={t('Preview capture from {{time}}', {
                                 time,
                             })}

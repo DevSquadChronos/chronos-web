@@ -182,3 +182,46 @@ test('an unknown organization slug is refused', function (): void {
     $this->withHeaders(tokenHeaderFor($member))->postJson(suspiciousActivityEventsUrl('not-a-real-slug'), suspiciousActivityEventPayload())
         ->assertNotFound();
 });
+
+test('the computer an occurrence was reported from is kept', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        suspiciousActivityEventsUrl($organization),
+        suspiciousActivityEventPayload(['computer_name' => 'AUDREY-MBP-14']),
+    )->assertAccepted();
+
+    $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->sole()->computer_name)->toBe('AUDREY-MBP-14'));
+});
+
+test('artificial activity keeps its input type and duration', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        suspiciousActivityEventsUrl($organization),
+        suspiciousActivityEventPayload(['pattern' => 'artificial_activity', 'details' => ['input_type' => 'mouse', 'duration_seconds' => '540']]),
+    )->assertAccepted();
+
+    $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->sole()->details)->toBe(['input_type' => 'mouse', 'duration_seconds' => '540']));
+});
+
+test('an invalid computer name or artificial activity detail is rejected', function (array $overrides, string $field): void {
+    Queue::fake([RecordSuspiciousActivity::class]);
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        suspiciousActivityEventsUrl($organization),
+        suspiciousActivityEventPayload($overrides),
+    )->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    Queue::assertNotPushed(RecordSuspiciousActivity::class);
+})->with([
+    'computer name too long'     => [['computer_name' => str_repeat('a', 256)], 'computer_name'],
+    'unknown input type'         => [['pattern' => 'artificial_activity', 'details' => ['input_type' => 'touch']], 'details.input_type'],
+    'duration with a unit'       => [['pattern' => 'artificial_activity', 'details' => ['duration_seconds' => '9m']], 'details.duration_seconds'],
+    'duration over seven digits' => [['pattern' => 'artificial_activity', 'details' => ['duration_seconds' => '1234567']], 'details.duration_seconds'],
+]);

@@ -196,6 +196,18 @@ return [
         'name_translations.es'    => 'nombre en español',
         'message_translations.pt' => 'mensaje en portugués',
         'message_translations.es' => 'mensaje en español',
+        'month'                   => 'mes',
+        'month_total_hours'       => 'horas del mes',
+        'per_workday_minutes'     => 'minutos por día laborable',
+        'default_target_minutes'  => 'meta diaria',
+        'note'                    => 'nota',
+        'start_date'              => 'fecha de inicio',
+        'dates'                   => 'fechas',
+        'dates.*'                 => 'fecha',
+        'hours'                   => 'horas',
+        'user_id'                 => 'miembro',
+        'reports_to'              => 'responsable',
+        'company_id'              => 'empresa',
     ],
 
 ];
