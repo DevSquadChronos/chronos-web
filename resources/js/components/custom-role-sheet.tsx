@@ -35,6 +35,7 @@ type Props = {
     readonly onSave: (permissionKeys: string[], name?: string) => void;
     readonly errors?: Partial<Record<string, string>>;
     readonly processing?: boolean;
+    readonly onCloseAutoFocus?: (event: Event) => void;
 };
 
 export default function CustomRoleSheet({
@@ -47,6 +48,7 @@ export default function CustomRoleSheet({
     onSave,
     errors,
     processing = false,
+    onCloseAutoFocus,
 }: Props) {
     const isNamedRole = name !== undefined;
     const [draftName, setDraftName] = useState(name ?? '');
@@ -98,7 +100,10 @@ export default function CustomRoleSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+            <SheetContent
+                className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
+                onCloseAutoFocus={onCloseAutoFocus}
+            >
                 <SheetHeader className="p-6">
                     <SheetTitle>
                         {isNamedRole
