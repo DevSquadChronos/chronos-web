@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TaskPinRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private ?Task $task = null;
 
     public function authorize(): bool
@@ -22,14 +24,6 @@ class TaskPinRequest extends FormRequest
     public function rules(): array
     {
         return [];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /**

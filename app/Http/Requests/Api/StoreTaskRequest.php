@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +12,8 @@ use Illuminate\Validation\Validator;
 
 class StoreTaskRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public const string PROJECT_UNAVAILABLE_MESSAGE = 'The selected project is not available.';
 
     private ?Project $project = null;
@@ -44,14 +46,6 @@ class StoreTaskRequest extends FormRequest
                 $validator->errors()->add('project_id', self::PROJECT_UNAVAILABLE_MESSAGE);
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /**

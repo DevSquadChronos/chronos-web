@@ -7,6 +7,7 @@ namespace App\Http\Requests\Dashboard;
 use App\Http\Requests\Dashboard\Concerns\RedirectsToPermittedDashboard;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 
 class AdminDashboardRequest extends FormRequest
 {
@@ -25,19 +26,9 @@ class AdminDashboardRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'project' => $this->normalizeToArray($this->input('project')),
-            'role'    => $this->normalizeToArray($this->input('role')),
+            'project' => Arr::wrap($this->input('project')),
+            'role'    => Arr::wrap($this->input('role')),
         ]);
-    }
-
-    /** @return array<int, mixed> */
-    private function normalizeToArray(mixed $value): array
-    {
-        if ($value === null) {
-            return [];
-        }
-
-        return is_array($value) ? $value : [$value];
     }
 
     /** @return array<string, array<int, mixed>> */

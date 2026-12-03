@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Rules\Iso8601Instant;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class ListTasksRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_WINDOW_SECONDS = 172800;
 
     public function authorize(): bool
@@ -58,14 +60,6 @@ class ListTasksRequest extends FormRequest
             'to.required_with'   => 'The window must report when it ends.',
             'to.after'           => 'The window must end after it starts.',
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /** @return ?array{from: CarbonInterface, to: CarbonInterface} */

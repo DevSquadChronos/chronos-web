@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Rules\Iso8601Instant;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class TimeSummaryRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_WINDOW_SECONDS = 3888000;
 
     /** @var array<int, string> */
@@ -69,14 +71,6 @@ class TimeSummaryRequest extends FormRequest
                 }
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /** @return array<int, array{key: string, from: CarbonImmutable, to: CarbonImmutable}> */

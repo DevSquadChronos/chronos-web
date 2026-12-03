@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -31,9 +32,9 @@ class ReportsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'team'    => $this->normalizeToArray($this->input('team')),
-            'person'  => $this->normalizeToArray($this->input('person')),
-            'project' => $this->normalizeToArray($this->input('project')),
+            'team'    => Arr::wrap($this->input('team')),
+            'person'  => Arr::wrap($this->input('person')),
+            'project' => Arr::wrap($this->input('project')),
         ]);
     }
 
@@ -126,16 +127,6 @@ class ReportsRequest extends FormRequest
     public function projectIds(): array
     {
         return $this->integerList('project');
-    }
-
-    /** @return array<int, mixed> */
-    private function normalizeToArray(mixed $value): array
-    {
-        if ($value === null) {
-            return [];
-        }
-
-        return is_array($value) ? $value : [$value];
     }
 
     /** @return array<int, int> */
