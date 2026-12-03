@@ -19,8 +19,6 @@ class DownloadOverviewCsv
 {
     public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags'];
 
-    private const string PTO_LABEL = 'PTO (8h)';
-
     public function handle(OverviewExport $export, OverviewReportDTO $report, OverviewSortColumn $sort, SortDirection $direction, string $filename): StreamedResponse
     {
         $rows = match ($export) {
@@ -84,7 +82,7 @@ class DownloadOverviewCsv
     /**
      * A PTO day keeps the hours worked on it next to the PTO label, so the grid never hides tracked time.
      *
-     * @param array{seconds: int, state: OverviewDayState} $day
+     * @param array{seconds: int, ptoSeconds: int, state: OverviewDayState} $day
      */
     private function hoursByDayCell(array $day): string
     {
@@ -92,7 +90,9 @@ class DownloadOverviewCsv
             return $this->hours($day['seconds']);
         }
 
-        return $day['seconds'] === 0 ? self::PTO_LABEL : self::PTO_LABEL . ' + ' . $this->hours($day['seconds']);
+        $label = 'PTO (' . (float) number_format($day['ptoSeconds'] / 3600, 1, '.', '') . 'h)';
+
+        return $day['seconds'] === 0 ? $label : $label . ' + ' . $this->hours($day['seconds']);
     }
 
     /**

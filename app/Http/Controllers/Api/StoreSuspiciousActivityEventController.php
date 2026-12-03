@@ -19,6 +19,7 @@ class StoreSuspiciousActivityEventController
             $request->clientEventId(),
             $request->occurredAt(),
             $request->details(),
+            computerName: $request->computerName(),
         );
 
         return response()->noContent(Response::HTTP_ACCEPTED);
