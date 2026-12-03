@@ -114,7 +114,7 @@ export function Combobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={t('Search {{label}}...', {
+                        placeholder={t('Search {{label}}…', {
                             label: label.toLowerCase(),
                         })}
                     />
@@ -284,7 +284,7 @@ export function MultiCombobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={t('Search {{label}}...', {
+                        placeholder={t('Search {{label}}…', {
                             label: label.toLowerCase(),
                         })}
                     />
