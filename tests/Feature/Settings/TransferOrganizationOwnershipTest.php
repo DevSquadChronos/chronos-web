@@ -203,7 +203,7 @@ test('the danger zone lists active members other than the owner as transfer cand
             ->component('organization-settings/danger-zone')
             ->where('hasPassword', true)
             ->has('transferCandidates', 2)
-            ->where('transferCandidates.0', ['id' => $amy->id, 'name' => 'Amy Active', 'email' => $amy->email])
+            ->where('transferCandidates.0', ['id' => $amy->id, 'name' => 'Amy Active', 'email' => $amy->email, 'role' => 'Workspace Admin'])
             ->where('transferCandidates.1.id', $zed->id));
 });
 

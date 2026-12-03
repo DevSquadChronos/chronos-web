@@ -24,6 +24,7 @@ export type TransferCandidate = {
     id: number;
     name: string;
     email: string;
+    role: string;
 };
 
 type Props = {
@@ -117,7 +118,7 @@ export default function TransferOwnership({
                                             (candidate) => ({
                                                 value: String(candidate.id),
                                                 label: candidate.name,
-                                                description: candidate.email,
+                                                description: `${candidate.role} · ${candidate.email}`,
                                             }),
                                         ),
                                     },
