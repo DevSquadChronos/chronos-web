@@ -71,107 +71,88 @@ export default function TargetHours() {
 
     const args = { organization: organization.slug };
 
-    const save = (next: number, previous: number, isUndo = false) => {
-        if (saving || (!isUndo && next === previous)) {
+    const personalMinutes = hasPersonalDefault ? defaultTargetMinutes : null;
+
+    const save = ({
+        to,
+        from,
+        isUndo = false,
+    }: {
+        readonly to: number | null;
+        readonly from: number | null;
+        readonly isUndo?: boolean;
+    }) => {
+        if (saving || (!isUndo && to === from)) {
             return;
         }
 
-        setSaving(true);
-        setError(null);
-        setPendingMinutes(next);
-        router.put(
-            updateDefault(args).url,
-            { default_target_minutes: next },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    const version = ++defaultUndoVersion.current;
+        const describeChange = (): string => {
+            if (to === null) {
+                return `Default target follows your Work hours again (${formatTargetDuration(workHoursMinutes)} a day)`;
+            }
 
-                    if (undoToast.current !== null) {
-                        toast.dismiss(undoToast.current);
-                    }
+            const verb = isUndo ? 'restored to' : 'set to';
 
-                    if (isUndo) {
-                        toast.success(
-                            `Default target restored to ${formatTargetDuration(next)} a day`,
-                        );
-                        undoToast.current = null;
+            return `Default target ${verb} ${formatTargetDuration(to)} a day`;
+        };
 
-                        return;
-                    }
-
-                    undoToast.current = toast.success(
-                        `Default target set to ${formatTargetDuration(next)} a day`,
-                        {
-                            duration: 5000,
-                            action: {
-                                label: 'Undo',
-                                onClick: () => {
-                                    if (
-                                        defaultUndoVersion.current === version
-                                    ) {
-                                        save(previous, next, true);
-                                    }
-                                },
-                            },
-                        },
-                    );
-                },
-                onError: (errors) => {
-                    setError(
-                        errors.default_target_minutes ??
-                            'Could not save your target.',
-                    );
-                },
-                onHttpException: () => setError('Could not save your target.'),
-                onNetworkError: () => setError('Could not save your target.'),
-                onFinish: () => {
-                    setPendingMinutes(null);
-                    setSaving(false);
-                },
-            },
-        );
-    };
-
-    const followWorkHours = () => {
-        if (saving || !hasPersonalDefault) {
-            return;
-        }
-
-        const previous = defaultTargetMinutes;
-        const failed = () => setError('Could not follow your Work hours.');
-
-        setSaving(true);
-        setError(null);
-        router.delete(clearDefault(args).url, {
+        const failureMessage = 'Could not save your target.';
+        const failed = () => setError(failureMessage);
+        const options = {
             preserveScroll: true,
             onSuccess: () => {
                 const version = ++defaultUndoVersion.current;
+                const label = describeChange();
 
                 if (undoToast.current !== null) {
                     toast.dismiss(undoToast.current);
                 }
 
-                undoToast.current = toast.success(
-                    `Default target follows your Work hours again (${formatTargetDuration(workHoursMinutes)} a day)`,
-                    {
-                        duration: 5000,
-                        action: {
-                            label: 'Undo',
-                            onClick: () => {
-                                if (defaultUndoVersion.current === version) {
-                                    save(previous, workHoursMinutes, true);
-                                }
-                            },
+                if (isUndo) {
+                    toast.success(label);
+                    undoToast.current = null;
+
+                    return;
+                }
+
+                undoToast.current = toast.success(label, {
+                    duration: 5000,
+                    action: {
+                        label: 'Undo',
+                        onClick: () => {
+                            if (defaultUndoVersion.current === version) {
+                                save({ to: from, from: to, isUndo: true });
+                            }
                         },
                     },
-                );
+                });
             },
-            onError: failed,
+            onError: (errors: Record<string, string>) => {
+                setError(errors.default_target_minutes ?? failureMessage);
+            },
             onHttpException: failed,
             onNetworkError: failed,
-            onFinish: () => setSaving(false),
-        });
+            onFinish: () => {
+                setPendingMinutes(null);
+                setSaving(false);
+            },
+        };
+
+        setSaving(true);
+        setError(null);
+        setPendingMinutes(to ?? workHoursMinutes);
+
+        if (to === null) {
+            router.delete(clearDefault(args).url, options);
+
+            return;
+        }
+
+        router.put(
+            updateDefault(args).url,
+            { default_target_minutes: to },
+            options,
+        );
     };
 
     const dismissResetUndo = (month: string) => {
@@ -235,65 +216,153 @@ export default function TargetHours() {
         });
     };
 
+    const renderMonthTargets = () => {
+        if (targets === undefined) {
+            return (
+                <div aria-label="Loading month targets" className="space-y-3">
+                    <Skeleton className="h-16 w-full" />
+                    <Skeleton className="h-16 w-full" />
+                </div>
+            );
+        }
+
+        if (targets.length === 0) {
+            return (
+                <p className="text-sm text-muted-foreground">
+                    Every upcoming month uses the default of{' '}
+                    {formatTargetDuration(defaultTargetMinutes, true)} a day.
+                </p>
+            );
+        }
+
+        return (
+            <ul className="divide-y divide-divider">
+                {targets.map((target) => {
+                    const option = availableMonths.find(
+                        (candidate) => candidate.month === target.month,
+                    );
+
+                    return (
+                        <li
+                            key={target.month}
+                            className="flex flex-col gap-3 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between"
+                        >
+                            <div className="min-w-0">
+                                <p className="font-semibold">
+                                    {option?.label ?? target.month}
+                                </p>
+                                <p className="text-sm break-words text-muted-foreground">
+                                    {target.mode === 'month_total'
+                                        ? 'Month total'
+                                        : 'Per workday'}{' '}
+                                    · {target.workdays} workdays
+                                    {target.note ? ` · ${target.note}` : ''}
+                                </p>
+                                <p className="text-sm">
+                                    {formatTargetDuration(
+                                        target.monthTotalMinutes,
+                                    )}{' '}
+                                    total · {dailyTargetLabel(target)}
+                                </p>
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline-neutral"
+                                    onClick={() => {
+                                        setEditing(target);
+                                        setSheetOpen(true);
+                                    }}
+                                >
+                                    Edit
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={resettingMonth === target.month}
+                                    onClick={() =>
+                                        resetMonth(
+                                            target,
+                                            option?.label ?? target.month,
+                                        )
+                                    }
+                                >
+                                    Use default
+                                </Button>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        );
+    };
+
     return (
         <>
             <Head title="Target hours" />
             <div className="flex max-w-3xl flex-col gap-4">
                 <Card>
                     <CardContent className="space-y-6">
-                        <Heading
-                            variant="small"
-                            title="Default target"
-                            description="Your goal for each workday when a month has no separate target."
-                        />
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <Heading
+                                variant="small"
+                                title="Default target"
+                                description="Your goal for each workday when a month has no separate target."
+                            />
+                            {hasPersonalDefault && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={saving}
+                                    onClick={() =>
+                                        save({
+                                            to: null,
+                                            from: personalMinutes,
+                                        })
+                                    }
+                                >
+                                    Follow Work Hours Recommendation
+                                </Button>
+                            )}
+                        </div>
                         <div className="grid gap-2">
                             <Label htmlFor="default-target">
                                 Hours per workday
                             </Label>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Select
-                                    value={String(selectedMinutes)}
-                                    disabled={saving}
-                                    onValueChange={(value) =>
-                                        save(
-                                            Number(value),
-                                            defaultTargetMinutes,
-                                        )
-                                    }
+                            <Select
+                                value={String(selectedMinutes)}
+                                disabled={saving}
+                                onValueChange={(value) =>
+                                    save({
+                                        to: Number(value),
+                                        from: personalMinutes,
+                                    })
+                                }
+                            >
+                                <SelectTrigger
+                                    id="default-target"
+                                    className="w-56"
                                 >
-                                    <SelectTrigger
-                                        id="default-target"
-                                        className="w-56"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {options.map((minutes) => (
-                                            <SelectItem
-                                                key={minutes}
-                                                value={String(minutes)}
-                                            >
-                                                {formatTargetDuration(minutes)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {hasPersonalDefault && (
-                                    <Button
-                                        type="button"
-                                        size="lg"
-                                        disabled={saving}
-                                        onClick={followWorkHours}
-                                    >
-                                        Follow Work Hours Recommendation
-                                    </Button>
-                                )}
-                            </div>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {options.map((minutes) => (
+                                        <SelectItem
+                                            key={minutes}
+                                            value={String(minutes)}
+                                        >
+                                            {formatTargetDuration(minutes)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             <InputError message={error ?? undefined} />
                             <p className="text-[13px]/[18px] text-muted-foreground">
                                 {hasPersonalDefault
                                     ? `Set by you, so it stays when your Work hours change. Work hours recommend ${formatTargetDuration(workHoursMinutes)} a day.`
-                                    : `Follows your Work hours: ${weeklyHours}h a week over 5 workdays, rounded up to 30 minutes.`}
+                                    : `Follows your Work hours: ${weeklyHours}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.`}
                             </p>
                         </div>
                     </CardContent>
@@ -327,95 +396,7 @@ export default function TargetHours() {
                                 Add month
                             </Button>
                         </div>
-                        {targets === undefined ? (
-                            <div
-                                aria-label="Loading month targets"
-                                className="space-y-3"
-                            >
-                                <Skeleton className="h-16 w-full" />
-                                <Skeleton className="h-16 w-full" />
-                            </div>
-                        ) : targets.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                Every upcoming month uses the default of{' '}
-                                {formatTargetDuration(
-                                    defaultTargetMinutes,
-                                    true,
-                                )}{' '}
-                                a day.
-                            </p>
-                        ) : (
-                            <ul className="divide-y divide-divider">
-                                {targets.map((target) => {
-                                    const option = availableMonths.find(
-                                        (candidate) =>
-                                            candidate.month === target.month,
-                                    );
-
-                                    return (
-                                        <li
-                                            key={target.month}
-                                            className="flex flex-col gap-3 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="font-semibold">
-                                                    {option?.label ??
-                                                        target.month}
-                                                </p>
-                                                <p className="text-sm break-words text-muted-foreground">
-                                                    {target.mode ===
-                                                    'month_total'
-                                                        ? 'Month total'
-                                                        : 'Per workday'}{' '}
-                                                    · {target.workdays} workdays
-                                                    {target.note
-                                                        ? ` · ${target.note}`
-                                                        : ''}
-                                                </p>
-                                                <p className="text-sm">
-                                                    {formatTargetDuration(
-                                                        target.monthTotalMinutes,
-                                                    )}{' '}
-                                                    total ·{' '}
-                                                    {dailyTargetLabel(target)}
-                                                </p>
-                                            </div>
-                                            <div className="flex shrink-0 gap-2">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline-neutral"
-                                                    onClick={() => {
-                                                        setEditing(target);
-                                                        setSheetOpen(true);
-                                                    }}
-                                                >
-                                                    Edit
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    disabled={
-                                                        resettingMonth ===
-                                                        target.month
-                                                    }
-                                                    onClick={() =>
-                                                        resetMonth(
-                                                            target,
-                                                            option?.label ??
-                                                                target.month,
-                                                        )
-                                                    }
-                                                >
-                                                    Use default
-                                                </Button>
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
+                        {renderMonthTargets()}
                     </CardContent>
                 </Card>
             </div>
