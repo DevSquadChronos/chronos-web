@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+$desktopScheme = env('DTT_APP_SCHEME', 'chronos');
+
 return [
 
     /*
@@ -44,8 +46,9 @@ return [
     ],
 
     'dtt_app' => [
-        'callback_uri' => env('DTT_APP_CALLBACK_URI', 'chronos://auth/callback'),
-        'launch_uri'   => env('DTT_APP_LAUNCH_URI', 'chronos://open'),
+        'scheme'       => $desktopScheme,
+        'callback_uri' => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
+        'launch_uri'   => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
         'download_url' => env('DTT_APP_DOWNLOAD_URL'),
         'rate_limits'  => [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
