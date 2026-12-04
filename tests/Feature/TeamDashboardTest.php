@@ -216,3 +216,12 @@ test('the team dashboard does not rewrite asset urls to the tenant asset route',
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
 });
+
+test('an owner of another organization cannot open this organization team dashboard', function (): void {
+    $owner    = User::factory()->withOrganization()->create();
+    $stranger = User::factory()->withOrganization()->create();
+
+    actingAs($stranger)
+        ->get(teamDashboardUrl($owner->currentOrganization))
+        ->assertNotFound();
+});

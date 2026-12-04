@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
 import UserAvatar from '@/components/user-avatar';
-import { cn } from '@/lib/utils';
 import type { PersonOptionGroups } from '@/types/dashboard';
 import type { PersonOption } from '@/types/members';
 
@@ -10,7 +9,6 @@ type Props = {
     readonly value: readonly string[];
     readonly personOptions: Readonly<PersonOptionGroups>;
     readonly onChange: (people: string[]) => void;
-    readonly className?: string;
 };
 
 function toComboboxOption(person: PersonOption): ComboboxOption {
@@ -34,7 +32,6 @@ export default function PeoplePicker({
     value,
     personOptions,
     onChange,
-    className,
 }: Props) {
     const groups: ComboboxGroup[] = useMemo(
         () =>
@@ -60,10 +57,7 @@ export default function PeoplePicker({
             onChange={onChange}
             selectedLabel={selectedLabel}
             size="sm"
-            className={cn(
-                'h-10 gap-0 @min-[640px]:w-48 @min-[640px]:shrink-0',
-                className,
-            )}
+            className="h-10 gap-0 @min-[640px]:w-48 @min-[640px]:shrink-0"
         />
     );
 }

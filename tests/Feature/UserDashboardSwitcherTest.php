@@ -21,8 +21,8 @@ test('managers can switch to the team dashboard, members cannot', function (stri
     'member'  => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
-test('workspace admins get neither the user nor the team dashboard to switch between', function (): void {
-    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create();
+test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role): void {
+    $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
         ->get(adminDashboardUrl($user->currentOrganization))
@@ -30,7 +30,10 @@ test('workspace admins get neither the user nor the team dashboard to switch bet
             ->where('can.organization.viewAdminDashboard', true)
             ->where('can.organization.viewUserDashboard', false)
             ->where('can.organization.viewTeamDashboard', false));
-});
+})->with([
+    DefaultOrganizationRoles::OWNER,
+    DefaultOrganizationRoles::ADMIN,
+]);
 
 test('the switcher follows the team dashboard permission rather than the role', function (): void {
     $member = User::factory()

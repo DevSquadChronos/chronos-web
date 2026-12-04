@@ -15,13 +15,6 @@ type Props = {
     readonly query?: Readonly<Record<string, string>>;
 };
 
-type Option = {
-    readonly kind: DashboardKind;
-    readonly label: string;
-    readonly allowed: boolean;
-    readonly href: string;
-};
-
 export default function DashboardSwitcher({
     current,
     organization,
@@ -29,7 +22,12 @@ export default function DashboardSwitcher({
 }: Props) {
     const { can } = usePage().props;
 
-    const options: readonly Option[] = [
+    const options: readonly {
+        kind: DashboardKind;
+        label: string;
+        allowed: boolean;
+        href: string;
+    }[] = [
         {
             kind: 'company',
             label: 'Company',
