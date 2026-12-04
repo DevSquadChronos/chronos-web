@@ -67,14 +67,25 @@ class TargetHoursController
 
         $minutes = (int) $request->validated('default_target_minutes');
 
-        $membership = OrganizationUser::query()
+        OrganizationUser::query()
             ->forMember($organization, $request->user())
             ->active()
-            ->firstOrFail();
+            ->firstOrFail()
+            ->update(['default_target_minutes' => $minutes]);
 
-        $workHoursMinutes = DefaultDailyTarget::fromWeeklyHours((float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours()));
+        return back();
+    }
 
-        $membership->update(['default_target_minutes' => $minutes === $workHoursMinutes ? null : $minutes]);
+    public function destroyDefault(Request $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        OrganizationUser::query()
+            ->forMember($organization, $request->user())
+            ->active()
+            ->firstOrFail()
+            ->update(['default_target_minutes' => null]);
 
         return back();
     }

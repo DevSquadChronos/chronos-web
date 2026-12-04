@@ -17,7 +17,10 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { dailyTargetLabel, formatTargetDuration } from '@/lib/target-hours';
 import type { MonthOption, MonthTarget } from '@/lib/target-hours';
-import { update as updateDefault } from '@/routes/targetHours/default';
+import {
+    destroy as clearDefault,
+    update as updateDefault,
+} from '@/routes/targetHours/default';
 import { destroy, restore } from '@/routes/targetHours/months';
 import type { Organization } from '@/types';
 
@@ -69,7 +72,7 @@ export default function TargetHours() {
     const args = { organization: organization.slug };
 
     const save = (next: number, previous: number, isUndo = false) => {
-        if (saving || next === previous) {
+        if (saving || (!isUndo && next === previous)) {
             return;
         }
 
@@ -128,6 +131,47 @@ export default function TargetHours() {
                 },
             },
         );
+    };
+
+    const followWorkHours = () => {
+        if (saving || !hasPersonalDefault) {
+            return;
+        }
+
+        const previous = defaultTargetMinutes;
+        const failed = () => setError('Could not follow your Work hours.');
+
+        setSaving(true);
+        setError(null);
+        router.delete(clearDefault(args).url, {
+            preserveScroll: true,
+            onSuccess: () => {
+                const version = ++defaultUndoVersion.current;
+
+                if (undoToast.current !== null) {
+                    toast.dismiss(undoToast.current);
+                }
+
+                undoToast.current = toast.success(
+                    `Default target follows your Work hours again (${formatTargetDuration(workHoursMinutes)} a day)`,
+                    {
+                        duration: 5000,
+                        action: {
+                            label: 'Undo',
+                            onClick: () => {
+                                if (defaultUndoVersion.current === version) {
+                                    save(previous, workHoursMinutes, true);
+                                }
+                            },
+                        },
+                    },
+                );
+            },
+            onError: failed,
+            onHttpException: failed,
+            onNetworkError: failed,
+            onFinish: () => setSaving(false),
+        });
     };
 
     const dismissResetUndo = (month: string) => {
@@ -202,35 +246,53 @@ export default function TargetHours() {
                             title="Default target"
                             description="Your goal for each workday when a month has no separate target."
                         />
-                        <div className="grid max-w-56 gap-2">
+                        <div className="grid gap-2">
                             <Label htmlFor="default-target">
                                 Hours per workday
                             </Label>
-                            <Select
-                                value={String(selectedMinutes)}
-                                disabled={saving}
-                                onValueChange={(value) =>
-                                    save(Number(value), defaultTargetMinutes)
-                                }
-                            >
-                                <SelectTrigger id="default-target">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {options.map((minutes) => (
-                                        <SelectItem
-                                            key={minutes}
-                                            value={String(minutes)}
-                                        >
-                                            {formatTargetDuration(minutes)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Select
+                                    value={String(selectedMinutes)}
+                                    disabled={saving}
+                                    onValueChange={(value) =>
+                                        save(
+                                            Number(value),
+                                            defaultTargetMinutes,
+                                        )
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id="default-target"
+                                        className="w-56"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {options.map((minutes) => (
+                                            <SelectItem
+                                                key={minutes}
+                                                value={String(minutes)}
+                                            >
+                                                {formatTargetDuration(minutes)}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {hasPersonalDefault && (
+                                    <Button
+                                        type="button"
+                                        size="lg"
+                                        disabled={saving}
+                                        onClick={followWorkHours}
+                                    >
+                                        Follow Work Hours Recommendation
+                                    </Button>
+                                )}
+                            </div>
                             <InputError message={error ?? undefined} />
                             <p className="text-[13px]/[18px] text-muted-foreground">
                                 {hasPersonalDefault
-                                    ? `Set by you. Choose ${formatTargetDuration(workHoursMinutes)} to follow your Work hours again.`
+                                    ? `Set by you, so it stays when your Work hours change. Work hours recommend ${formatTargetDuration(workHoursMinutes)} a day.`
                                     : `Follows your Work hours: ${weeklyHours}h a week over 5 workdays, rounded up to 30 minutes.`}
                             </p>
                         </div>

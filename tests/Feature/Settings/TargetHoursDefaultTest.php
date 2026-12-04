@@ -22,7 +22,7 @@ test('every active member sees their own standard default', function (): void {
             ->missing('members'));
 });
 
-test('a member saves and restores a personal default without changing company work hours', function (): void {
+test('a member saves and clears a personal default without changing company work hours', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -33,7 +33,7 @@ test('a member saves and restores a personal default without changing company wo
     expect(OrganizationUser::query()->forMember($organization, $member)->firstOrFail()->default_target_minutes)->toBe(450)
         ->and($organization->fresh()->expectedWeeklyHours())->toBe(40.0);
 
-    actingAs($member)->put($url, ['default_target_minutes' => 480])->assertSessionHasNoErrors();
+    actingAs($member)->delete($url)->assertSessionHasNoErrors();
 
     expect(OrganizationUser::query()->forMember($organization, $member)->firstOrFail()->default_target_minutes)->toBeNull();
 });
@@ -83,20 +83,37 @@ test('a personal target stays when work hours change', function (): void {
             ->where('workHoursMinutes', 240));
 });
 
-test('choosing the work hours value follows work hours again', function (): void {
+test('a personal target equal to the work hours default still stays when work hours change', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
     $organization->update(['expected_weekly_hours' => 42]);
-    $url = route('targetHours.default.update', ['organization' => $organization->slug]);
 
-    actingAs($member)->put($url, ['default_target_minutes' => 420])->assertSessionHasNoErrors();
-    actingAs($member)->put($url, ['default_target_minutes' => 510])->assertSessionHasNoErrors();
+    actingAs($member)->put(route('targetHours.default.update', ['organization' => $organization->slug]), ['default_target_minutes' => 510])->assertSessionHasNoErrors();
+    actingAs($owner)->put(route('workHours.update', ['organization' => $organization->slug]), ['expected_weekly_hours' => 45])->assertSessionHasNoErrors();
+
+    actingAs($member)->get(route('targetHours.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('defaultTargetMinutes', 510)
+            ->where('hasPersonalDefault', true)
+            ->where('workHoursMinutes', 540));
+});
+
+test('following work hours clears the personal target and the default follows work hours again', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+    $organization->update(['expected_weekly_hours' => 42]);
+
+    actingAs($member)->put(route('targetHours.default.update', ['organization' => $organization->slug]), ['default_target_minutes' => 420])->assertSessionHasNoErrors();
+    actingAs($member)->delete(route('targetHours.default.destroy', ['organization' => $organization->slug]))->assertSessionHasNoErrors();
 
     expect(OrganizationUser::query()->forMember($organization, $member)->firstOrFail()->default_target_minutes)->toBeNull();
 
     actingAs($owner)->put(route('workHours.update', ['organization' => $organization->slug]), ['expected_weekly_hours' => 45])->assertSessionHasNoErrors();
 
     actingAs($member)->get(route('targetHours.edit', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('defaultTargetMinutes', 540));
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('defaultTargetMinutes', 540)
+            ->where('hasPersonalDefault', false));
 });
