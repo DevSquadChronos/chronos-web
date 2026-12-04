@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Invitations\GenerateInvitationToken;
 use App\Actions\Invitations\SendOrganizationInvitation;
 use App\Http\Requests\StoreInvitationRequest;
 use App\Models\Organization;
@@ -16,7 +17,7 @@ class InvitationController
 {
     use AuthorizesRequests;
 
-    public function store(StoreInvitationRequest $request, SendOrganizationInvitation $sendInvitation): RedirectResponse
+    public function store(StoreInvitationRequest $request, SendOrganizationInvitation $sendInvitation, GenerateInvitationToken $generateInvitationToken): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -27,7 +28,7 @@ class InvitationController
                 'email'           => $email,
                 'role'            => $request->validated('role'),
                 'invited_by'      => $request->user()->id,
-                ...$sendInvitation->freshTokenAttributes(),
+                ...$generateInvitationToken->handle(),
             ]);
 
             $sendInvitation->handle($organization, $invitation);
@@ -42,7 +43,7 @@ class InvitationController
         return back();
     }
 
-    public function resend(OrganizationInvitation $invitation, SendOrganizationInvitation $sendInvitation): RedirectResponse
+    public function resend(OrganizationInvitation $invitation, SendOrganizationInvitation $sendInvitation, GenerateInvitationToken $generateInvitationToken): RedirectResponse
     {
         $this->authorize('resend', $invitation);
 
@@ -62,7 +63,7 @@ class InvitationController
         $organization = tenant();
 
         $invitation->update([
-            ...$sendInvitation->freshTokenAttributes(),
+            ...$generateInvitationToken->handle(),
             'last_sent_at' => now(),
         ]);
 

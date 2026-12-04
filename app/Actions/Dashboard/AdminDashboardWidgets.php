@@ -33,7 +33,10 @@ class AdminDashboardWidgets
 
     public function __construct(
         private readonly ReadActivitySlots $readActivitySlots,
-        private readonly AdminDashboardMembers $members,
+        private readonly ResolveFilteredMemberIds $resolveFilteredMemberIds,
+        private readonly ResolveRoleMemberIds $resolveRoleMemberIds,
+        private readonly ResolveRoleNames $resolveRoleNames,
+        private readonly ResolveRoleSlugByUserId $resolveRoleSlugByUserId,
     ) {}
 
     /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
@@ -181,7 +184,7 @@ class AdminDashboardWidgets
             ->distinct()
             ->when(!is_null($query->visibleUserIds), fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
             ->when($query->userId, fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId))
-            ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->members->idsForRoles($roleSlugs)))
+            ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->resolveRoleMemberIds->handle($roleSlugs)))
             ->pluck('user_id')
             ->map(fn(mixed $id) => (int) $id)
             ->all();
@@ -220,7 +223,7 @@ class AdminDashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $filteredUserIds = $this->members->filteredIds($query);
+        $filteredUserIds = $this->resolveFilteredMemberIds->handle($query);
 
         $count = !is_null($filteredUserIds)
             ? count($filteredUserIds)
@@ -322,8 +325,8 @@ class AdminDashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $roles          = $this->members->roleNames($query->roleSlugs);
-        $roleSlugByUser = $this->members->roleSlugByUserId();
+        $roles          = $this->resolveRoleNames->handle($query->roleSlugs);
+        $roleSlugByUser = $this->resolveRoleSlugByUserId->handle();
 
         /** @var Collection<int, User> $members */
         $members = $organization->activeUsers()
@@ -333,7 +336,7 @@ class AdminDashboardWidgets
             )
             ->when(
                 $query->roleSlugs,
-                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->members->idsForRoles($roleSlugs))
+                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->resolveRoleMemberIds->handle($roleSlugs))
             )
             ->when(
                 $query->userId,
@@ -409,7 +412,7 @@ class AdminDashboardWidgets
                 'label'     => is_null($row->project_id) ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
                 'seconds'   => (int) $row->total_seconds,
             ])
-            ->sort(fn($firstRow, $secondRow) => $secondRow['seconds'] <=> $firstRow['seconds'] ?: $firstRow['label'] <=> $secondRow['label'])
+            ->sort(fn(array $firstRow, array $secondRow) => $secondRow['seconds'] <=> $firstRow['seconds'] ?: $firstRow['label'] <=> $secondRow['label'])
             ->values();
     }
 
@@ -450,7 +453,7 @@ class AdminDashboardWidgets
             )
             ->when(
                 $query->roleSlugs,
-                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->members->idsForRoles($roleSlugs))
+                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->resolveRoleMemberIds->handle($roleSlugs))
             );
     }
 }

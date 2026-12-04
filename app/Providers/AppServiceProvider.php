@@ -181,7 +181,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         if ($this->app->environment('sandbox')) {
-            LogViewer::auth(function ($request) {
+            LogViewer::auth(function (Request $request) {
                 $user = $request->user();
 
                 return $user && str_contains($user->email, '@example.com');

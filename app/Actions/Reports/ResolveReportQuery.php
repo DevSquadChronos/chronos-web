@@ -14,6 +14,8 @@ use App\Http\Requests\Reports\ReportsRequest;
 use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 class ResolveReportQuery
@@ -124,7 +126,7 @@ class ResolveReportQuery
         return TimeEntry::query()
             ->startedBetween($window->from, $window->to)
             ->whereIn('project_id', $projectIds)
-            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)
@@ -147,7 +149,7 @@ class ResolveReportQuery
 
         return DB::table('project_user')
             ->whereIn('project_id', $projectIds)
-            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(QueryBuilder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)

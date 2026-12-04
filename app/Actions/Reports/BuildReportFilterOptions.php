@@ -9,6 +9,7 @@ use App\DTO\Reports\ReportQueryDTO;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 
 class BuildReportFilterOptions
 {
@@ -75,7 +76,7 @@ class BuildReportFilterOptions
         $counts = OrganizationUser::query()
             ->where('organization_id', $organization->id)
             ->active()
-            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->selectRaw('role_id, count(*) as total')
             ->groupBy('role_id')
             ->pluck('total', 'role_id');

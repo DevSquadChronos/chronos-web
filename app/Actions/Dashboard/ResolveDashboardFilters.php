@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class ResolveDashboardFilters
@@ -58,7 +59,7 @@ class ResolveDashboardFilters
 
         $exists = $organization->users()
             ->wherePivot('user_id', $requestedPersonId)
-            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('users.id', $visibleUserIds))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('users.id', $visibleUserIds))
             ->exists();
 
         return $exists ? $requestedPersonId : null;
@@ -72,17 +73,17 @@ class ResolveDashboardFilters
     public function people(array $requestedIds, ?array $offeredIds, Organization $organization): array
     {
         $offered = fn(BelongsToMany $members): BelongsToMany => $members
-            ->when(!is_null($offeredIds), fn($query) => $query->whereIn('users.id', $offeredIds))
+            ->when(!is_null($offeredIds), fn(Builder $query) => $query->whereIn('users.id', $offeredIds))
             ->orderBy('name');
 
         if ($requestedIds !== []) {
-            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn($id) => (int) $id)->all();
+            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
 
             if ($requested !== []) {
                 return $requested;
             }
         }
 
-        return $offered($organization->activeUsers())->pluck('users.id')->map(fn($id) => (int) $id)->all();
+        return $offered($organization->activeUsers())->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
     }
 }

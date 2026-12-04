@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +118,7 @@ class BuildDashboardFilterOptions
             ->all();
 
         $scoped = fn(BelongsToMany $members): BelongsToMany => $members
-            ->when(!is_null($visibleUserIds), fn($query) => $query->whereIn('users.id', $visibleUserIds));
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('users.id', $visibleUserIds));
 
         return [
             'active'      => $toOptions($scoped($organization->activeUsers())->orderBy('name')->get()),
