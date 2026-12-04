@@ -68,13 +68,21 @@ test('guests are redirected from the admin dashboard to the login page', functio
 });
 
 test('the admin dashboard exposes the tracker launch url from config', function (): void {
-    config(['services.dtt_app.launch_uri' => 'dtt-app-test://open']);
+    config(['services.dtt_app.launch_uri' => 'custom-test://open']);
 
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'dtt-app-test://open'));
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'custom-test://open'));
+});
+
+test('the admin dashboard launch url defaults to the chronos deep link', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos://open'));
 });
 
 test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl): void {

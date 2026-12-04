@@ -79,7 +79,7 @@ test('an authenticated verified member is handed a code and the callback deep li
             ->component('auth/desktop-authorized')
             ->where('email', 'member@example.com')
             ->where('error', null)
-            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'dtt-app://auth/callback?code=')),
+            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'chronos://auth/callback?code=')),
     );
 });
 
@@ -389,9 +389,10 @@ test('a redirect uri that is not the configured callback is refused', function (
 
     Cache::shouldNotHaveReceived('put');
 })->with([
-    'same scheme, other host'  => 'dtt-app://evil/callback',
-    'same scheme, other path'  => 'dtt-app://auth/callback-evil',
-    'configured uri as prefix' => 'dtt-app://auth/callback.evil.test',
+    'same scheme, other host'  => 'chronos://evil/callback',
+    'same scheme, other path'  => 'chronos://auth/callback-evil',
+    'configured uri as prefix' => 'chronos://auth/callback.evil.test',
     'http attacker origin'     => 'https://evil.test/callback',
+    'retired legacy scheme'    => 'dtt-app://auth/callback',
     'other scheme'             => 'evil-app://auth/callback',
 ]);

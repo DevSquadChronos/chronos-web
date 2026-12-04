@@ -143,16 +143,24 @@ test('a user on no project has no viewer projects', function (): void {
 });
 
 test('the page sends the tracker launch link', function (): void {
-    config(['services.dtt_app.launch_uri' => 'dtt-app://launch-test']);
+    config(['services.dtt_app.launch_uri' => 'custom://launch-test']);
 
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page->where('tracker', [
-            'launchUrl'                 => 'dtt-app://launch-test',
+            'launchUrl'                 => 'custom://launch-test',
             'screencastIntervalMinutes' => 10,
         ]));
+});
+
+test('the tracker launch link defaults to the chronos deep link', function (): void {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos://open'));
 });
 
 test('the screencast interval is the one that applies to the user', function (): void {
