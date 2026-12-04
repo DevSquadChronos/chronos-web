@@ -12,8 +12,8 @@ class ResolvePermittedDashboard
 {
     /** @var array<string, string> */
     private const array DASHBOARDS = [
-        'dashboard.company' => 'viewCompanyInsights',
         'dashboard.admin'   => 'viewAdminDashboard',
+        'dashboard.company' => 'viewCompanyInsights',
         'dashboard.index'   => 'viewUserDashboard',
         'dashboard.team'    => 'viewTeamDashboard',
     ];

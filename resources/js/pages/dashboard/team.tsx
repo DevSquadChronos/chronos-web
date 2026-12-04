@@ -18,6 +18,7 @@ import TopProjectsSection from '@/components/dashboard/top-projects-section';
 import TopTasksSection from '@/components/dashboard/top-tasks-section';
 import UsageListSection from '@/components/dashboard/usage-list-section';
 import DashboardWidget from '@/components/dashboard-widget';
+import { Button } from '@/components/ui/button';
 import { useTeamDashboardQuery } from '@/hooks/use-team-dashboard-query';
 import {
     UNAVAILABLE_METRICS,
@@ -60,6 +61,11 @@ export default function TeamDashboard() {
             ? 'All people'
             : `${filters.people.length} of ${personOptions.active.length} people`;
 
+    const hasFilters =
+        filters.people.length > 0 ||
+        filters.projects.length > 0 ||
+        filters.roles.length > 0;
+
     const { query, filterQuery, setPeople, setProjects, setRoles, clear } =
         useTeamDashboardQuery(organization, { period, window, filters });
 
@@ -84,6 +90,18 @@ export default function TeamDashboard() {
                     period={period}
                     window={window}
                     timezone={timezone}
+                    contextAction={
+                        hasFilters ? (
+                            <Button
+                                variant="ghost"
+                                size="xs"
+                                className="-my-1"
+                                onClick={clear}
+                            >
+                                Clear filters
+                            </Button>
+                        ) : null
+                    }
                 >
                     <TeamFilters
                         filters={filters}
@@ -93,7 +111,6 @@ export default function TeamDashboard() {
                         onPeopleChange={setPeople}
                         onProjectsChange={setProjects}
                         onRolesChange={setRoles}
-                        onClear={clear}
                     />
                 </DashboardHeader>
 

@@ -137,7 +137,10 @@ function buildNavItems(
     ];
 
     return [
-        item('Dashboard', dashboard.index, LayoutGrid),
+        {
+            ...item('Dashboard', dashboard.landing, LayoutGrid),
+            activeUrl: dashboard.index({ organization: slug }).url,
+        },
         item('Screencasts', screencastsIndex, MonitorPlay),
         item('Edit time', editTime, Clock),
         ...gatedItems

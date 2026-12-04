@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon, GlobeIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import TruncatedText from '@/components/truncated-text';
 import {
     Command,
     CommandEmpty,
@@ -129,7 +130,7 @@ export default function TimezoneCombobox({
         >
             <span className="flex min-w-0 items-center gap-2">
                 <GlobeIcon className="size-4 shrink-0 text-slate-400" />
-                <span className="truncate">{describeTimezone(value)}</span>
+                <TruncatedText text={describeTimezone(value)} />
             </span>
             <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
         </button>

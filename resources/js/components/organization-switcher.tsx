@@ -124,7 +124,7 @@ export function OrganizationSwitcher({
                                     >
                                         <Link
                                             href={
-                                                dashboard.index({
+                                                dashboard.landing({
                                                     organization:
                                                         organization.slug,
                                                 }).url

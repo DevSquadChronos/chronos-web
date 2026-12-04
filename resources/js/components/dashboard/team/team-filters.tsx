@@ -1,5 +1,4 @@
 import PeoplePicker from '@/components/dashboard/team/people-picker';
-import { Button } from '@/components/ui/button';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
 import type {
     PersonOptionGroups,
@@ -16,10 +15,10 @@ type Props = {
     readonly onPeopleChange: (people: string[]) => void;
     readonly onProjectsChange: (projects: string[]) => void;
     readonly onRolesChange: (roles: string[]) => void;
-    readonly onClear: () => void;
 };
 
-const PICKER_CLASSES = 'h-9 w-auto max-w-56 gap-0 sm:w-auto';
+const PICKER_CLASSES =
+    'h-10 w-full gap-0 @min-[640px]:w-36 @min-[640px]:shrink-0';
 
 export default function TeamFilters({
     filters,
@@ -29,13 +28,7 @@ export default function TeamFilters({
     onPeopleChange,
     onProjectsChange,
     onRolesChange,
-    onClear,
 }: Props) {
-    const hasFilters =
-        filters.people.length > 0 ||
-        filters.projects.length > 0 ||
-        filters.roles.length > 0;
-
     return (
         <>
             <PeoplePicker
@@ -61,11 +54,6 @@ export default function TeamFilters({
                 size="sm"
                 className={PICKER_CLASSES}
             />
-            {hasFilters ? (
-                <Button variant="ghost" size="sm" onClick={onClear}>
-                    Clear filters
-                </Button>
-            ) : null}
         </>
     );
 }

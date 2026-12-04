@@ -85,13 +85,13 @@ test('a developer signing in lands on the user dashboard', function (): void {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
 });
 
-test('an owner signing in lands on the company dashboard', function (): void {
+test('an owner signing in lands on the admin dashboard', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->followingRedirects()
         ->get(route('home'))
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/company'));
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
 });
 
 test('the page sends the period, the window in the user timezone and the viewer', function (): void {

@@ -83,7 +83,7 @@ test('each default role lands on its own dashboard after signing in', function (
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
+    'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
     'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],

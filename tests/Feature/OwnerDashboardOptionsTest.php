@@ -49,7 +49,7 @@ test('the dashboard landing page sends every default role to the dashboard it op
         ->get(route('dashboard.landing', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with([
-    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
+    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
     'admin'     => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
     'manager'   => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
     'developer' => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],

@@ -39,8 +39,8 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none"
       >
-        <CheckIcon className="size-3 group-data-[state=indeterminate]/checkbox:hidden" />
-        <MinusIcon className="hidden size-3 group-data-[state=indeterminate]/checkbox:block" />
+        <CheckIcon className="size-3 text-current group-data-[state=indeterminate]/checkbox:hidden" />
+        <MinusIcon className="hidden size-3 text-current group-data-[state=indeterminate]/checkbox:block" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )
