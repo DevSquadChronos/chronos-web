@@ -123,7 +123,14 @@ export function McpHowItWorks({
     );
 }
 
-export function McpReference() {
+export function McpReference({
+    tokenLifetimeDays,
+}: {
+    readonly tokenLifetimeDays: number;
+}) {
+    const withTokenDays = (text: string) =>
+        text.replace('{tokenDays}', String(tokenLifetimeDays));
+
     const [filter, setFilter] = useState<ToolFilter>('all');
     const areas = mcpToolAreas
         .map((area) => ({
@@ -144,7 +151,11 @@ export function McpReference() {
                     value={filter}
                     onValueChange={(value) => setFilter(value as ToolFilter)}
                 >
-                    <TabsList variant="segment" aria-label="Tool type">
+                    <TabsList
+                        variant="segment"
+                        aria-label="Tool type"
+                        className="max-w-full overflow-x-auto"
+                    >
                         {toolFilters.map((option) => (
                             <TabsTrigger
                                 key={option.value}
@@ -221,7 +232,7 @@ export function McpReference() {
                                         {limit.title}
                                     </p>
                                     <p className="text-sm text-pretty text-muted-foreground">
-                                        {limit.body}
+                                        {withTokenDays(limit.body)}
                                     </p>
                                 </div>
                             </CardContent>
@@ -246,7 +257,7 @@ export function McpReference() {
                                     />
                                 </CollapsibleTrigger>
                                 <CollapsibleContent className="pb-3 text-sm text-pretty text-muted-foreground">
-                                    {entry.body}
+                                    {withTokenDays(entry.body)}
                                 </CollapsibleContent>
                             </Collapsible>
                         ))}

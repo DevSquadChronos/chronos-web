@@ -402,7 +402,7 @@ test('an impersonation session cannot disconnect an assistant', function (): voi
     mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertOk();
 });
 
-test('ai assistants count as connected only where they work', function (string $setup, bool $connected): void {
+test('ai assistants count as connected only where they work', function (string $setup, bool $connected, bool $connectedBySignIn): void {
     $owner             = User::factory()->withOrganization()->create();
     $organization      = $owner->currentOrganization;
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -429,11 +429,28 @@ test('ai assistants count as connected only where they work', function (string $
 
     actingAs($owner)
         ->get(mcpIntegrationRoute('show', $organization))
-        ->assertInertia(fn(Assert $page) => $page->where('mcp.connected', $connected));
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('mcp.connected', $connected)
+            ->where('mcp.connectedBySignIn', $connectedBySignIn));
 })->with([
-    'a token for this organization'                      => ['token', true],
-    'a connection that already works here'               => ['used here', true],
-    'a connection that has not reached any organization' => ['not used yet', false],
-    'a connection that works in another organization'    => ['used there', false],
-    'nothing'                                            => ['nothing', false],
+    'a token for this organization'                      => ['token', true, false],
+    'a connection that already works here'               => ['used here', true, true],
+    'a connection that has not reached any organization' => ['not used yet', false, false],
+    'a connection that works in another organization'    => ['used there', false, false],
+    'nothing'                                            => ['nothing', false, false],
+]);
+
+test('the page tells how many days a personal token lasts', function (int | string | null $sanctumMinutes, int $days): void {
+    config(['sanctum.expiration' => $sanctumMinutes]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(mcpIntegrationRoute('show', $organization))
+        ->assertInertia(fn(Assert $page) => $page->where('mcp.tokenLifetimeDays', $days));
+})->with([
+    'no sanctum limit'          => [null, McpToken::LIFETIME_DAYS],
+    'sanctum allows longer'     => [60 * 24 * 90, McpToken::LIFETIME_DAYS],
+    'sanctum cuts it to a week' => [60 * 24 * 7, 7],
 ]);

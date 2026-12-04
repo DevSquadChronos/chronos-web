@@ -42,6 +42,8 @@ export type Mcp = {
     readonly url: string;
     readonly canManage: boolean;
     readonly connected: boolean;
+    readonly connectedBySignIn: boolean;
+    readonly tokenLifetimeDays: number;
     readonly token: McpToken | null;
     readonly connections: readonly McpConnection[];
 };
@@ -101,7 +103,7 @@ function PersonalTokenCard({
                     <h4 className="font-semibold">Personal token</h4>
                     <p className="text-sm text-pretty text-muted-foreground">
                         For tools that can’t sign in. Only for you, only for{' '}
-                        {organization.name}, for 30 days.
+                        {organization.name}, for {mcp.tokenLifetimeDays} days.
                     </p>
                 </div>
 
@@ -262,7 +264,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                 </Card>
 
                 <McpHowItWorks
-                    connected={mcp.connected}
+                    connected={mcp.connectedBySignIn}
                     organizationName={currentOrganization.name}
                 />
 
@@ -303,7 +305,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                     </div>
                 </section>
 
-                <McpReference />
+                <McpReference tokenLifetimeDays={mcp.tokenLifetimeDays} />
             </div>
 
             <DisconnectMcpConnectionDialog

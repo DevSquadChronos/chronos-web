@@ -24,9 +24,9 @@ class ResolveMcpIntegration
     public function __construct(private readonly ListMcpOAuthConnections $listMcpOAuthConnections) {}
 
     /**
-     * @return array{url: string, canManage: bool, connected: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null, connections: list<array{id: string, name: string, connectedAt: ?string, lastUsedAt: ?string}>}
+     * @return array{url: string, connected: bool, connectedBySignIn: bool, tokenLifetimeDays: int, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null, connections: list<array{id: string, name: string, connectedAt: ?string, lastUsedAt: ?string}>}
      */
-    public function handle(User $user, Organization $organization, bool $canManage): array
+    public function handle(User $user, Organization $organization): array
     {
         $token = $user->tokens()
             ->where('name', McpToken::NAME)
@@ -49,10 +49,11 @@ class ResolveMcpIntegration
             ->exists();
 
         return [
-            'url'       => route('mcp.chronos', ['organization' => $organization->slug]),
-            'canManage' => $canManage,
-            'connected' => $token !== null || $connectionWorksHere,
-            'token'     => $token === null ? null : [
+            'url'               => route('mcp.chronos', ['organization' => $organization->slug]),
+            'connected'         => $token !== null || $connectionWorksHere,
+            'connectedBySignIn' => $connectionWorksHere,
+            'tokenLifetimeDays' => $this->tokenLifetimeDays(),
+            'token'             => $token === null ? null : [
                 'createdAt'  => $token->created_at?->toIso8601ZuluString('millisecond'),
                 'lastUsedAt' => $token->last_used_at?->toIso8601ZuluString('millisecond'),
                 'expiresAt'  => $expiresAt?->toIso8601ZuluString('millisecond'),
@@ -66,6 +67,18 @@ class ResolveMcpIntegration
                 ])
                 ->all()),
         ];
+    }
+
+    /**
+     * A new token lasts its own lifetime, unless Sanctum's expiration is shorter.
+     */
+    private function tokenLifetimeDays(): int
+    {
+        $lifetime = config('sanctum.expiration');
+
+        return is_numeric($lifetime) && (int) $lifetime > 0
+            ? min(McpToken::LIFETIME_DAYS, intdiv((int) $lifetime, 60 * 24))
+            : McpToken::LIFETIME_DAYS;
     }
 
     /**

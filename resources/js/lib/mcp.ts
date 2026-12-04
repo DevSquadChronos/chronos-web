@@ -324,7 +324,7 @@ export const mcpLimits: readonly McpLimit[] = [
     {
         icon: Timer,
         title: 'Tokens expire',
-        body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last 30 days.',
+        body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last {tokenDays} days.',
     },
     {
         icon: PenLine,
@@ -362,7 +362,7 @@ export const mcpTroubleshooting: readonly McpTroubleshootingEntry[] = [
     },
     {
         title: 'My token stopped working',
-        body: 'Personal tokens last 30 days, and a new token replaces the old one. Create a token and paste it into every assistant that used the old one.',
+        body: 'Personal tokens last {tokenDays} days, and a new token replaces the old one. Create a token and paste it into every assistant that used the old one.',
     },
     {
         title: '“Too many requests”',

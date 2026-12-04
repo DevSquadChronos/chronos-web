@@ -29,7 +29,10 @@ class McpIntegrationController
         $user = $request->user();
 
         return Inertia::render('organization-settings/mcp-integration', [
-            'mcp' => $resolveMcpIntegration->handle($user, $organization, !$request->session()->has('impersonate')),
+            'mcp' => [
+                ...$resolveMcpIntegration->handle($user, $organization),
+                'canManage' => !$request->session()->has('impersonate'),
+            ],
         ]);
     }
 

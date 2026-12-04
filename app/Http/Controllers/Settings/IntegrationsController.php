@@ -28,7 +28,7 @@ class IntegrationsController
         $connection = $user->googleCalendarConnection;
 
         $canManageIntegrations = $user->can('manageIntegrations', $organization);
-        $mcp                   = $resolveMcpIntegration->handle($user, $organization, false);
+        $mcp                   = $resolveMcpIntegration->handle($user, $organization);
 
         return Inertia::render('organization-settings/integrations', [
             'jiraConnected'       => $canManageIntegrations && JiraConnection::query()->exists(),
