@@ -44,7 +44,7 @@ class DesktopAuthorizeRequest extends FormRequest
             'state'                 => ['required', 'string', 'max:128', 'regex:/^[A-Za-z0-9\-._~]+$/'],
             'code_challenge'        => ['required', 'string', 'size:43', 'regex:/^[A-Za-z0-9\-_]+$/'],
             'code_challenge_method' => ['required', 'in:S256'],
-            'redirect_uri'          => ['required', 'string', 'in:' . config('services.dtt_app.callback_uri')],
+            'redirect_uri'          => ['required', 'string', 'in:' . config('services.chronos.callback_uri')],
         ];
     }
 

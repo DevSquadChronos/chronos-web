@@ -27,7 +27,7 @@ function seedDesktopCode(User $user, ?string $redirectUri = null): array
         [
             'user_id'        => $user->id,
             'code_challenge' => $challenge,
-            'redirect_uri'   => $redirectUri ?? config('services.dtt_app.callback_uri'),
+            'redirect_uri'   => $redirectUri ?? config('services.chronos.callback_uri'),
         ],
         now()->addMinutes(2),
     );
