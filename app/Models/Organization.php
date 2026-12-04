@@ -129,7 +129,7 @@ class Organization extends Tenant
 
     public function dashboardUrl(): string
     {
-        return route('dashboard.landing', ['organization' => $this->slug]);
+        return route('dashboard.index', ['organization' => $this->slug]);
     }
 
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */

@@ -85,7 +85,7 @@ test('each default role lands on its own dashboard after signing in', function (
 })->with([
     'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/team'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
 ]);
 

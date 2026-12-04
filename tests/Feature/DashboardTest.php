@@ -98,7 +98,7 @@ test('a new owner lands on the company dashboard and sees the get started checkl
 
     actingAs($owner)
         ->followingRedirects()
-        ->get(route('dashboard.landing', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('dashboard/company')

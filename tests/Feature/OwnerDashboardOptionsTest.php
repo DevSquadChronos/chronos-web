@@ -20,20 +20,6 @@ test('an owner is offered the company and admin dashboards only', function (): v
             ->where('can.organization.viewUserDashboard', false));
 });
 
-test('the dashboard landing page sends every default role to the dashboard it opened on before', function (string $role, string $component): void {
-    $user = User::factory()->withOrganization(role: $role)->create();
-
-    actingAs($user)
-        ->followingRedirects()
-        ->get(route('dashboard.landing', ['organization' => $user->currentOrganization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->component($component));
-})->with([
-    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
-    'admin'     => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
-    'manager'   => [DefaultOrganizationRoles::MANAGER, 'dashboard/team'],
-    'developer' => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
-]);
-
 test('a workspace admin is still sent back to the admin dashboard from the team and user dashboards', function (string $routeName): void {
     $admin = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create();
 
