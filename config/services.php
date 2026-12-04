@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-$desktopScheme = env('CHRONOS_SCHEME', 'chronos');
+$desktopScheme = env('CHRONOS_APP_SCHEME', 'chronos');
 
 return [
 
@@ -45,14 +45,14 @@ return [
         'redirect'      => env('ATLASSIAN_REDIRECT_URI'),
     ],
 
-    'chronos' => [
+    'chronos_app' => [
         'scheme'       => $desktopScheme,
-        'callback_uri' => env('CHRONOS_CALLBACK_URI', $desktopScheme . '://auth/callback'),
-        'launch_uri'   => env('CHRONOS_LAUNCH_URI', $desktopScheme . '://open'),
-        'download_url' => env('CHRONOS_DOWNLOAD_URL'),
+        'callback_uri' => env('CHRONOS_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
+        'launch_uri'   => env('CHRONOS_APP_LAUNCH_URI', $desktopScheme . '://open'),
+        'download_url' => env('CHRONOS_APP_DOWNLOAD_URL'),
         'rate_limits'  => [
-            'read' => (int) (env('CHRONOS_READ_RATE_LIMIT') ?: 120),
-            'sync' => (int) (env('CHRONOS_SYNC_RATE_LIMIT') ?: 300),
+            'read' => (int) (env('CHRONOS_APP_READ_RATE_LIMIT') ?: 120),
+            'sync' => (int) (env('CHRONOS_APP_SYNC_RATE_LIMIT') ?: 300),
         ],
     ],
 

@@ -143,7 +143,7 @@ test('a user on no project has no viewer projects', function (): void {
 });
 
 test('the page sends the tracker launch link', function (): void {
-    config(['services.chronos.launch_uri' => 'custom://launch-test']);
+    config(['services.chronos_app.launch_uri' => 'custom://launch-test']);
 
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 

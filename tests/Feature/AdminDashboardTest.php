@@ -68,7 +68,7 @@ test('guests are redirected from the admin dashboard to the login page', functio
 });
 
 test('the admin dashboard exposes the tracker launch url from config', function (): void {
-    config(['services.chronos.launch_uri' => 'custom-test://open']);
+    config(['services.chronos_app.launch_uri' => 'custom-test://open']);
 
     $user = User::factory()->withOrganization()->create();
 
@@ -86,7 +86,7 @@ test('the admin dashboard launch url defaults to the chronos deep link', functio
 });
 
 test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl): void {
-    config(['services.chronos.download_url' => $downloadUrl]);
+    config(['services.chronos_app.download_url' => $downloadUrl]);
 
     $user = User::factory()->withOrganization()->create();
 
@@ -99,7 +99,7 @@ test('the admin dashboard tracker download url is null when not configured', fun
 ]);
 
 test('the admin dashboard exposes the configured tracker download url', function (): void {
-    config(['services.chronos.download_url' => 'https://example.com/chronos']);
+    config(['services.chronos_app.download_url' => 'https://example.com/chronos']);
 
     $user = User::factory()->withOrganization()->create();
 

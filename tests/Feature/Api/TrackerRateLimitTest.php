@@ -8,8 +8,8 @@ use App\Support\DefaultOrganizationRoles;
 
 beforeEach(function (): void {
     config([
-        'services.chronos.rate_limits.read' => 3,
-        'services.chronos.rate_limits.sync' => 2,
+        'services.chronos_app.rate_limits.read' => 3,
+        'services.chronos_app.rate_limits.sync' => 2,
     ]);
 
     $this->organization = Organization::factory()->create();
@@ -96,9 +96,9 @@ test('each member has their own tracker limit', function (): void {
 });
 
 test('the default tracker limits allow 120 reads and 300 sync writes per minute', function (): void {
-    expect(config('services.chronos.rate_limits'))->toBe(['read' => 3, 'sync' => 2]);
+    expect(config('services.chronos_app.rate_limits'))->toBe(['read' => 3, 'sync' => 2]);
 
     $defaults = require config_path('services.php');
 
-    expect($defaults['chronos']['rate_limits'])->toBe(['read' => 120, 'sync' => 300]);
+    expect($defaults['chronos_app']['rate_limits'])->toBe(['read' => 120, 'sync' => 300]);
 });

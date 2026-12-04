@@ -69,8 +69,8 @@ class AdminDashboardController
             'canFilterByRole'   => $visibility->canFilterByRole,
             'getStarted'        => $checklist->handle($user, $organization),
             'tracker'           => [
-                'launchUrl'   => config()->string('services.chronos.launch_uri'),
-                'downloadUrl' => config('services.chronos.download_url') ?: null,
+                'launchUrl'   => config()->string('services.chronos_app.launch_uri'),
+                'downloadUrl' => config('services.chronos_app.download_url') ?: null,
             ],
             ...$this->deferredWidgets($query),
             ...$this->widgets->onDemand($query),

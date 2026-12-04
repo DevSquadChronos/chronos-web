@@ -53,7 +53,7 @@ class UserDashboardController
                     ->all(),
             ],
             'tracker' => [
-                'launchUrl'                 => config()->string('services.chronos.launch_uri'),
+                'launchUrl'                 => config()->string('services.chronos_app.launch_uri'),
                 'screencastIntervalMinutes' => $monitoring['screenshotCapture'] ? $monitoring['screenshotInterval']->value : null,
             ],
             ...$this->deferredWidgets($widgets, $user, $window),
