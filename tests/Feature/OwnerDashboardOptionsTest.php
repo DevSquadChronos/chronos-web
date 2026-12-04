@@ -2,34 +2,13 @@
 
 declare(strict_types = 1);
 
-use App\Enums\DashboardScope;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('an owner opens the team dashboard with organization scope', function (): void {
-    $owner = User::factory()->withOrganization()->create();
-
-    actingAs($owner)
-        ->get(teamDashboardUrl($owner->currentOrganization))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page
-            ->component('dashboard/team')
-            ->where('scope', DashboardScope::Organization->value));
-});
-
-test('an owner opens the user dashboard', function (): void {
-    $owner = User::factory()->withOrganization()->create();
-
-    actingAs($owner)
-        ->get(userDashboardUrl($owner->currentOrganization))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
-});
-
-test('an owner is offered all four dashboards', function (): void {
+test('an owner is offered the company and admin dashboards only', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -37,8 +16,8 @@ test('an owner is offered all four dashboards', function (): void {
         ->assertInertia(fn(Assert $page) => $page
             ->where('can.organization.viewCompanyInsights', true)
             ->where('can.organization.viewAdminDashboard', true)
-            ->where('can.organization.viewTeamDashboard', true)
-            ->where('can.organization.viewUserDashboard', true));
+            ->where('can.organization.viewTeamDashboard', false)
+            ->where('can.organization.viewUserDashboard', false));
 });
 
 test('the dashboard landing page sends every default role to the dashboard it opened on before', function (string $role, string $component): void {
@@ -49,9 +28,9 @@ test('the dashboard landing page sends every default role to the dashboard it op
         ->get(route('dashboard.landing', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with([
-    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
+    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
     'admin'     => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
-    'manager'   => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
+    'manager'   => [DefaultOrganizationRoles::MANAGER, 'dashboard/team'],
     'developer' => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
 ]);
 

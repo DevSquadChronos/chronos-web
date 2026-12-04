@@ -232,7 +232,7 @@ test('securityOpenEvents on a page outside the organization counts only the curr
         ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', 2));
 });
 
-test('can.organization offers the team and user dashboards to an owner and leaves every other role as before', function (string $role, bool $viewTeam, bool $viewUser): void {
+test('can.organization offers the team and user dashboards only to roles that hold those permissions', function (string $role, bool $viewTeam, bool $viewUser): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -242,7 +242,7 @@ test('can.organization offers the team and user dashboards to an owner and leave
             ->where('can.organization.viewTeamDashboard', $viewTeam)
             ->where('can.organization.viewUserDashboard', $viewUser));
 })->with([
-    'owner'     => [DefaultOrganizationRoles::OWNER, true, true],
+    'owner'     => [DefaultOrganizationRoles::OWNER, false, false],
     'admin'     => [DefaultOrganizationRoles::ADMIN, false, false],
     'manager'   => [DefaultOrganizationRoles::MANAGER, true, true],
     'developer' => [DefaultOrganizationRoles::MEMBER, false, true],

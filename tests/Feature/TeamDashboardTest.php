@@ -23,9 +23,9 @@ test('managers open the team dashboard', function (): void {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
 
-test('workspace admins are sent from the team dashboard to the admin dashboard', function (): void {
-    $user     = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create();
-    $expected = route('dashboard.admin', ['organization' => $user->currentOrganization->slug]);
+test('owners are sent from the team dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination): void {
+    $user     = User::factory()->withOrganization(role: $role)->create();
+    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
@@ -34,20 +34,10 @@ test('workspace admins are sent from the team dashboard to the admin dashboard',
     actingAs($user)
         ->get(teamDashboardExportUrl($user->currentOrganization))
         ->assertRedirect($expected);
-});
-
-test('owners open the team dashboard and its export', function (): void {
-    $user = User::factory()->withOrganization()->create();
-
-    actingAs($user)
-        ->get(teamDashboardUrl($user->currentOrganization))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
-
-    actingAs($user)
-        ->get(teamDashboardExportUrl($user->currentOrganization))
-        ->assertOk();
-});
+})->with([
+    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
+    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+]);
 
 test('a member is sent to their user dashboard and receives none of the team data', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);

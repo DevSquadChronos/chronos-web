@@ -33,7 +33,7 @@ test('other roles are sent to the dashboard they may open, without company data'
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewCompanyInsights', false));
 })->with([
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.index'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.team'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
 
@@ -69,6 +69,6 @@ test('other roles asking for the security items are sent away without them', fun
         ->assertDontSee('Robert Grey');
 })->with([
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.index'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.team'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);

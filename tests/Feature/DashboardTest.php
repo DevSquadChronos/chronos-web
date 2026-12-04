@@ -93,7 +93,7 @@ test('the get started checklist ignores the google calendar project and its even
             ->where('getStarted.taskAdded', false));
 });
 
-test('a new owner lands on the admin dashboard and sees the get started checklist there', function (): void {
+test('a new owner lands on the company dashboard and sees the get started checklist there', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -101,7 +101,7 @@ test('a new owner lands on the admin dashboard and sees the get started checklis
         ->get(route('dashboard.landing', ['organization' => $owner->currentOrganization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->component('dashboard/admin')
+            ->component('dashboard/company')
             ->where('getStarted.projectCreated', false)
             ->where('getStarted.taskAdded', false)
             ->where('getStarted.teamInvited', false));

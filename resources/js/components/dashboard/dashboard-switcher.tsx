@@ -15,6 +15,13 @@ type Props = {
     readonly query?: Readonly<Record<string, string>>;
 };
 
+type Option = {
+    readonly kind: DashboardKind;
+    readonly label: string;
+    readonly allowed: boolean;
+    readonly href: string;
+};
+
 export default function DashboardSwitcher({
     current,
     organization,
@@ -22,18 +29,7 @@ export default function DashboardSwitcher({
 }: Props) {
     const { can } = usePage().props;
 
-    const options: readonly {
-        kind: DashboardKind;
-        label: string;
-        allowed: boolean;
-        href: string;
-    }[] = [
-        {
-            kind: 'admin',
-            label: 'Admin',
-            allowed: can.organization.viewAdminDashboard,
-            href: adminDashboard.url({ organization }),
-        },
+    const options: readonly Option[] = [
         {
             kind: 'company',
             label: 'Company',
@@ -41,16 +37,22 @@ export default function DashboardSwitcher({
             href: companyDashboard.url({ organization }),
         },
         {
-            kind: 'user',
-            label: 'User',
-            allowed: can.organization.viewUserDashboard,
-            href: userDashboard.url({ organization }, { query }),
+            kind: 'admin',
+            label: 'Admin',
+            allowed: can.organization.viewAdminDashboard,
+            href: adminDashboard.url({ organization }),
         },
         {
             kind: 'team',
             label: 'Team',
             allowed: can.organization.viewTeamDashboard,
             href: teamDashboard.url({ organization }, { query }),
+        },
+        {
+            kind: 'user',
+            label: 'User',
+            allowed: can.organization.viewUserDashboard,
+            href: userDashboard.url({ organization }, { query }),
         },
     ];
 

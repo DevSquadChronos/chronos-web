@@ -12,10 +12,10 @@ class ResolvePermittedDashboard
 {
     /** @var array<string, string> */
     private const array DASHBOARDS = [
-        'dashboard.admin'   => 'viewAdminDashboard',
         'dashboard.company' => 'viewCompanyInsights',
-        'dashboard.index'   => 'viewUserDashboard',
+        'dashboard.admin'   => 'viewAdminDashboard',
         'dashboard.team'    => 'viewTeamDashboard',
+        'dashboard.index'   => 'viewUserDashboard',
     ];
 
     public function handle(Organization $organization, User $user): string

@@ -29,9 +29,9 @@ test('managers, developers and custom roles open the user dashboard', function (
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('workspace admins are sent from the user dashboard to the admin dashboard', function (): void {
-    $user     = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create();
-    $expected = route('dashboard.admin', ['organization' => $user->currentOrganization->slug]);
+test('owners are sent from the user dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination): void {
+    $user     = User::factory()->withOrganization(role: $role)->create();
+    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
@@ -40,20 +40,10 @@ test('workspace admins are sent from the user dashboard to the admin dashboard',
     actingAs($user)
         ->get(userDashboardExportUrl($user->currentOrganization))
         ->assertRedirect($expected);
-});
-
-test('owners open the user dashboard and its export', function (): void {
-    $user = User::factory()->withOrganization()->create();
-
-    actingAs($user)
-        ->get(userDashboardUrl($user->currentOrganization))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
-
-    actingAs($user)
-        ->get(userDashboardExportUrl($user->currentOrganization))
-        ->assertOk();
-});
+})->with([
+    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
+    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+]);
 
 test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function (): void {
     $owner        = User::factory()->withOrganization()->create();
@@ -85,13 +75,13 @@ test('a developer signing in lands on the user dashboard', function (): void {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
 });
 
-test('an owner signing in lands on the admin dashboard', function (): void {
+test('an owner signing in lands on the company dashboard', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->followingRedirects()
         ->get(route('home'))
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/company'));
 });
 
 test('the page sends the period, the window in the user timezone and the viewer', function (): void {
