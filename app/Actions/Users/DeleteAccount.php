@@ -16,11 +16,14 @@ use Illuminate\Validation\ValidationException;
 class DeleteAccount
 {
     /**
+     * Permission caches are cleared after the commit, so a request arriving
+     * in between cannot cache the new owner's old role.
+     *
      * @param  array<int, int>  $newOwnerIds  new owner's user id, keyed by organization id
      */
     public function handle(User $user, array $newOwnerIds): void
     {
-        DB::transaction(function () use ($user, $newOwnerIds): void {
+        $transfers = DB::transaction(function () use ($user, $newOwnerIds): array {
             $organizations = $user->ownedOrganizationsRequiringTransfer()->cursor()->collect();
 
             $memberships = OrganizationUser::query()
@@ -58,7 +61,6 @@ class DeleteAccount
 
             foreach ($transfers as [$organization, $candidateMembership, $newOwner]) {
                 $candidateMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
-                $newOwner->refreshOrganizationPermissions($organization);
 
                 $newOwner->notify(new OrganizationOwnershipTransferred(
                     $organization,
@@ -70,6 +72,12 @@ class DeleteAccount
             }
 
             $user->delete();
+
+            return $transfers;
         });
+
+        foreach ($transfers as [$organization, , $newOwner]) {
+            $newOwner->refreshOrganizationPermissions($organization);
+        }
     }
 }
