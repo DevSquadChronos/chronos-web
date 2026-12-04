@@ -61,4 +61,5 @@ test('the allowed horizon emails are read from a comma separated environment val
     'not set'                        => [null, ['dev@devsquad.com']],
     'several emails with whitespace' => [' ops@example.com , dev@example.com ', ['ops@example.com', 'dev@example.com']],
     'empty entries'                  => ['ops@example.com,, ,', ['ops@example.com']],
+    'empty value'                    => ['', ['dev@devsquad.com']],
 ]);

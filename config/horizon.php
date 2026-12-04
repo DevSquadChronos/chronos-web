@@ -46,7 +46,7 @@ return [
 
     'allowed_emails' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('HORIZON_ALLOWED_EMAILS', 'dev@devsquad.com')),
+        explode(',', (string) (env('HORIZON_ALLOWED_EMAILS') ?: 'dev@devsquad.com')),
     ))),
 
     /*

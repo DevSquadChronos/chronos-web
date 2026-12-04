@@ -52,3 +52,25 @@ test('ptoOnLocalDay ignores the PTO of another member on the same day', function
 
     expect($exists)->toBeFalse();
 });
+
+test('startedBetween includes an entry starting at from and excludes one starting at to', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = User::factory()->create();
+    $from         = CarbonImmutable::parse('2026-09-15 00:00:00', 'America/Sao_Paulo');
+    $to           = $from->addDay();
+
+    [$startingAtFrom] = $organization->run(fn() => [
+        TimeEntry::factory()->forUser($member->id)->create([
+            'started_at' => $from,
+            'ended_at'   => $from->addHour(),
+        ]),
+        TimeEntry::factory()->forUser($member->id)->create([
+            'started_at' => $to,
+            'ended_at'   => $to->addHour(),
+        ]),
+    ]);
+
+    $found = $organization->run(fn() => TimeEntry::query()->startedBetween($from, $to)->pluck('id')->all());
+
+    expect($found)->toBe([$startingAtFrom->id]);
+});
