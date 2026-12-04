@@ -316,7 +316,7 @@ test('deleting with missing ids is rejected', function (): void {
     $member = App\Models\User::factory()->withOrganization()->create();
 
     actingAs($member)
-        ->delete(screencastsDestroyUrl($member->currentOrganization), [])
+        ->delete(screencastsDestroyUrl($member->currentOrganization))
         ->assertSessionHasErrors('ids');
 });
 
@@ -332,8 +332,8 @@ test('members prop is null for an actor without the view-others permission', fun
 test('requesting another member without the permission is refused with a forbidden response', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
 
     actingAs($member)
         ->get(screencastsUrl($organization, ['member' => $colleague->id]))
@@ -343,7 +343,7 @@ test('requesting another member without the permission is refused with a forbidd
 test('an owner gets a non-null members list and can view a teammate captures', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $theirs = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -362,8 +362,8 @@ test('an owner gets a non-null members list and can view a teammate captures', f
 test('deleting a teammate captures is forbidden without permission and allowed with it', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -382,8 +382,8 @@ test('deleting a teammate captures is forbidden without permission and allowed w
 test('a mixed authorized and unauthorized delete request leaves the authorized capture untouched', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $own    = screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z');
@@ -443,8 +443,8 @@ test('a capture with a thumbnail shows it in the grid and keeps the original for
             ->where('captures.data.0.imageUrl', fn(string $url) => str_contains($url, 'screenshots/example.png?expiration=')));
 });
 
-test('the preview urls stay the same across visits so the browser can reuse the cached images', function (): void {
-    Storage::fake('local');
+test('the preview URLs stay the same across visits so the browser can reuse the cached images', function (): void {
+    Illuminate\Support\Facades\Storage::fake('local');
     $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
 
     $member       = App\Models\User::factory()->withOrganization()->create();
@@ -467,8 +467,8 @@ test('the preview urls stay the same across visits so the browser can reuse the 
 test('a member cannot delete another member capture without permission', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -483,8 +483,8 @@ test('a member cannot delete another member capture without permission', functio
 test('deleting captures that belong to another member than the managed one is forbidden', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $theirs = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -512,7 +512,7 @@ test('an admin with view team screencasts sees the teammate list and can delete 
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -536,7 +536,7 @@ test('without view team screencasts the teammate list is hidden and a teammate p
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
 
     screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
@@ -556,7 +556,7 @@ test('without view team screencasts a teammate captures cannot be deleted even w
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -598,7 +598,7 @@ test('view team screencasts alone shows the teammate list and their captures but
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -630,7 +630,7 @@ test('manage team time alone does not reveal the teammate list', function (): vo
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
 
     screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
@@ -658,7 +658,7 @@ function screencastsMembersCanDelete(Organization $organization, bool $allowed):
 test('a member cannot delete their own captures unless the organization allows it', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $own = screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z');
@@ -691,8 +691,8 @@ test('a member cannot delete their own captures unless the organization allows i
 test('the members can delete setting never lets a member delete a teammate capture', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $theirs = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
@@ -727,7 +727,7 @@ test('a manager only sees the teammate captures of projects they are assigned to
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
-    $developer    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $developer    = activeMemberOf($organization);
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
     $projectA = editTimeProjectFor($organization, $manager);
@@ -778,7 +778,7 @@ function screencastsTrackedEntry(Organization $organization, App\Models\User $me
 test('trackedSeconds sums the viewed member tracked time inside the selected day', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization);
 
     screencastsTrackedEntry($organization, $member, '2026-09-16 09:00:00', 1800);
     screencastsTrackedEntry($organization, $member, '2026-09-16 14:00:00', 2400);
@@ -814,7 +814,7 @@ test('trackedSeconds for a manager ignores projects they are not assigned to', f
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
-    $developer    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $developer    = activeMemberOf($organization);
 
     $organization->run(fn() => App\Models\User::query()->whereKey([$manager->id, $developer->id])->update(['timezone' => 'UTC']));
 
