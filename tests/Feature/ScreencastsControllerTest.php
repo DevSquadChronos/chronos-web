@@ -444,7 +444,8 @@ test('a capture with a thumbnail shows it in the grid and keeps the original for
 });
 
 test('the preview urls stay the same across visits so the browser can reuse the cached images', function (): void {
-    Illuminate\Support\Facades\Storage::fake('local');
+    Storage::fake('local');
+    $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
 
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
