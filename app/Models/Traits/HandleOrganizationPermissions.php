@@ -108,18 +108,15 @@ trait HandleOrganizationPermissions
      */
     public function outranksRole(Organization $organization, ?Role $role): bool
     {
-        if ($role?->slug === DefaultOrganizationRoles::OWNER) {
+        if (!$role instanceof Role || !$this->canAssignRole($organization, $role)) {
             return false;
         }
 
-        if ($this->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles)) {
-            return true;
-        }
-
-        $held   = self::comparablePermissions($this->organizationRole($organization)?->permissionKeys() ?? []);
-        $target = self::comparablePermissions($role?->permissionKeys() ?? []);
-
-        return array_diff($target, $held) === [] && array_diff($held, $target) !== [];
+        return $this->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles)
+            || array_diff(
+                self::comparablePermissions($this->organizationRole($organization)?->permissionKeys() ?? []),
+                self::comparablePermissions($role->permissionKeys()),
+            ) !== [];
     }
 
     /**
