@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineExport;
 use App\Actions\Reports\ActivityBaseline\BuildFlaggedPeriodsExport;
-use App\Actions\Reports\ResolveReportQuery;
+use App\Actions\Reports\ResolveReportQueryFromRequest;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportsActivityBaselineExportController
 {
     public function __construct(
-        private readonly ResolveReportQuery $resolveReportQuery,
+        private readonly ResolveReportQueryFromRequest $resolveReportQuery,
         private readonly BuildActivityBaselineExport $buildActivityBaselineExport,
         private readonly BuildFlaggedPeriodsExport $buildFlaggedPeriodsExport,
     ) {}
@@ -38,6 +38,6 @@ class ReportsActivityBaselineExportController
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->resolveReportQuery->forRequest($organization, $request, ReportTab::ActivityBaseline);
+        return $this->resolveReportQuery->handle($organization, $request, ReportTab::ActivityBaseline);
     }
 }
