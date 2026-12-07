@@ -6,11 +6,13 @@ namespace App\Models;
 
 use App\Actions\Users\GenerateAvatarUrl;
 use App\Builders\UsersBuilder;
+use App\Enums\Language;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -39,6 +41,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $avatar_path
  * @property Carbon|null $email_verified_at
  * @property string|null $timezone
+ * @property Language $language
  * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -48,9 +51,9 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone', 'language'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'avatar_path'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use HandleOrganizationPermissions;
     use HandlePermissions;
@@ -59,6 +62,12 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory;
     use Notifiable;
     use TwoFactorAuthenticatable;
+
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = [
+        'language' => 'en',
+    ];
 
     /**
      * The user's own timezone, or the organization's when none is stored.
@@ -179,6 +188,25 @@ class User extends Authenticatable implements MustVerifyEmail
                 ? app(GenerateAvatarUrl::class)->handle($attributes['avatar_path'])
                 : $googleUrl
         );
+    }
+
+    /**
+     * The saved language, reading a value outside the supported languages as the default one
+     * so a stale stored value never breaks a page.
+     *
+     * @return Attribute<Language, Language|string>
+     */
+    protected function language(): Attribute
+    {
+        return Attribute::make(
+            get: fn(?string $value): Language => Language::tryFrom((string) $value) ?? Language::default(),
+            set: fn(Language | string $value): string => $value instanceof Language ? $value->value : $value,
+        );
+    }
+
+    public function preferredLocale(): string
+    {
+        return $this->language->value;
     }
 
     protected function casts(): array

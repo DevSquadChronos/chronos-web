@@ -33,9 +33,11 @@ class EstimatesExportReady extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return new MailMessage()
-            ->subject('Your estimates export is ready')
-            ->line('The estimates vs. actuals export you requested is ready.')
-            ->action('Download CSV', $this->downloadUrl)
-            ->line("This link expires on {$this->expiresAt->toFormattedDayDateString()}.");
+            ->subject(__('Your estimates export is ready'))
+            ->line(__('The estimates vs. actuals export you requested is ready.'))
+            ->action(__('Download CSV'), $this->downloadUrl)
+            ->line(__('This link expires on :date.', [
+                'date' => $this->expiresAt->copy()->locale(app()->getLocale())->isoFormat('ll'),
+            ]));
     }
 }

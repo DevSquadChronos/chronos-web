@@ -11,14 +11,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildFlaggedPeriodsExport
 {
-    public const array HEADER = ['Person', 'Day', 'Start', 'End', 'Activity %'];
-
     private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     public function __construct(
         private readonly BuildActivityBaselineReport $buildActivityBaselineReport,
         private readonly StreamCsvDownload $streamCsvDownload,
     ) {}
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Person'), __('Day'), __('Start'), __('End'), __('Activity %')];
+    }
 
     public function handle(User $viewer, ReportQueryDTO $query): StreamedResponse
     {
@@ -32,7 +36,7 @@ class BuildFlaggedPeriodsExport
 
         return $this->streamCsvDownload->handle(
             "chronos-flagged-periods-{$query->window->startDate}-{$query->window->endDate}.csv",
-            self::HEADER,
+            self::header(),
             $rows,
         );
     }

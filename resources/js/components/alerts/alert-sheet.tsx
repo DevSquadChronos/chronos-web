@@ -1,17 +1,16 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertAppliesToFields from '@/components/alerts/alert-applies-to-fields';
+import AlertContentTabs, {
+    tabWithError,
+} from '@/components/alerts/alert-content-tabs';
 import AlertFormSection from '@/components/alerts/alert-form-section';
-import AlertMessageField from '@/components/alerts/alert-message-field';
-import AlertNotificationPreview from '@/components/alerts/alert-notification-preview';
 import AlertNotifyFields from '@/components/alerts/alert-notify-fields';
 import AlertTriggerFields from '@/components/alerts/alert-trigger-fields';
 import AlertTypeField from '@/components/alerts/alert-type-field';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Sheet,
     SheetBody,
@@ -61,6 +60,11 @@ function withoutRemovedChoices(
 const ERRORS_CLEARED_BY: Partial<Record<keyof AlertDraft, string[]>> = {
     type: ['thresholds', 'every_hours', 'idle_percent', 'idle_after_hours'],
     audience: ['role_ids', 'member_ids'],
+    name_translations: ['name_translations.pt', 'name_translations.es'],
+    message_translations: [
+        'message_translations.pt',
+        'message_translations.es',
+    ],
 };
 
 function withoutFixedErrors(
@@ -98,12 +102,14 @@ export default function AlertSheet({
     listQuery,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
     const isEditing = editor.mode === 'edit';
     const [draft, setDraft] = useState<AlertDraft>(() =>
         withoutRemovedChoices(editor.alert, formOptions),
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [contentTab, setContentTab] = useState('en');
     const summary = useAlertSummary(organization, draft, editor.summary);
 
     const type =
@@ -120,15 +126,31 @@ export default function AlertSheet({
             (option) => option.value === next,
         );
 
+        if (!nextType) {
+            update({ type: next });
+
+            return;
+        }
+
         update({
             type: next,
-            message: nextType
-                ? messageAfterTypeChange(
-                      draft.message,
-                      type.defaultMessage,
-                      nextType.defaultMessage,
-                  )
-                : draft.message,
+            message: messageAfterTypeChange(
+                draft.message,
+                type.defaultMessage,
+                nextType.defaultMessage,
+            ),
+            message_translations: {
+                pt: messageAfterTypeChange(
+                    draft.message_translations.pt,
+                    type.defaultMessages.pt,
+                    nextType.defaultMessages.pt,
+                ),
+                es: messageAfterTypeChange(
+                    draft.message_translations.es,
+                    type.defaultMessages.es,
+                    nextType.defaultMessages.es,
+                ),
+            },
         });
     };
 
@@ -138,13 +160,17 @@ export default function AlertSheet({
         }
     };
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         setProcessing(true);
 
         const options = {
-            onError: (formErrors: Record<string, string>) =>
-                setErrors(fieldErrors(formErrors)),
+            onError: (formErrors: Record<string, string>) => {
+                const shown = fieldErrors(formErrors);
+
+                setErrors(shown);
+                setContentTab((current) => tabWithError(shown) ?? current);
+            },
             onFinish: () => setProcessing(false),
         };
 
@@ -174,12 +200,14 @@ export default function AlertSheet({
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-120">
                 <SheetHeader className="p-6">
                     <SheetTitle>
-                        {isEditing ? 'Edit alert' : 'New alert'}
+                        {isEditing ? t('Edit alert') : t('New alert')}
                     </SheetTitle>
                     <SheetDescription>
                         {isEditing
-                            ? 'Changes apply to the next notification sent.'
-                            : 'Remind people with a message of your own when something on their time needs attention.'}
+                            ? t('Changes apply to the next notification sent.')
+                            : t(
+                                  'Remind people with a message of your own when something on their time needs attention.',
+                              )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -189,23 +217,7 @@ export default function AlertSheet({
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     <SheetBody className="gap-8">
-                        <AlertFormSection title="Alert">
-                            <div className="grid gap-2">
-                                <Label htmlFor="alert-name">Alert name</Label>
-                                <Input
-                                    id="alert-name"
-                                    type="text"
-                                    required
-                                    maxLength={120}
-                                    value={draft.name}
-                                    onChange={(event) =>
-                                        update({ name: event.target.value })
-                                    }
-                                    placeholder="e.g. Hourly check-in"
-                                    aria-invalid={Boolean(errors.name)}
-                                />
-                                <InputError message={errors.name} />
-                            </div>
+                        <AlertFormSection title={t('Alert')}>
                             <AlertTypeField
                                 value={draft.type}
                                 options={formOptions.types}
@@ -214,7 +226,7 @@ export default function AlertSheet({
                         </AlertFormSection>
 
                         <AlertFormSection
-                            title="Trigger"
+                            title={t('Trigger')}
                             description={type.description}
                         >
                             <AlertTriggerFields
@@ -225,7 +237,7 @@ export default function AlertSheet({
                             />
                         </AlertFormSection>
 
-                        <AlertFormSection title="Applies to">
+                        <AlertFormSection title={t('Applies to')}>
                             <AlertAppliesToFields
                                 draft={draft}
                                 options={formOptions}
@@ -236,26 +248,23 @@ export default function AlertSheet({
                         </AlertFormSection>
 
                         <AlertFormSection
-                            title="Message"
-                            description="Starts from a default for the type. Variables fill in when it is sent."
+                            title={t('Message')}
+                            description={t(
+                                'Starts from a default for the type. Variables fill in when it is sent. Português and Español are optional: anyone using a language left empty gets the English text.',
+                            )}
                         >
-                            <AlertMessageField
-                                value={draft.message}
-                                variables={type.variables}
-                                error={errors.message}
-                                onChange={(message) => update({ message })}
-                                onReset={() =>
-                                    update({ message: type.defaultMessage })
-                                }
-                            />
-                            <AlertNotificationPreview
-                                title={draft.name.trim() || type.label}
-                                message={draft.message}
+                            <AlertContentTabs
+                                draft={draft}
+                                type={type}
                                 summary={summary}
+                                errors={errors}
+                                tab={contentTab}
+                                onTabChange={setContentTab}
+                                onChange={update}
                             />
                         </AlertFormSection>
 
-                        <AlertFormSection title="Notify">
+                        <AlertFormSection title={t('Notify')}>
                             <AlertNotifyFields
                                 value={draft.recipients}
                                 options={formOptions.recipients}
@@ -272,18 +281,20 @@ export default function AlertSheet({
                             aria-live="polite"
                             className="me-auto text-[13px]/[18px] font-medium text-muted-foreground"
                         >
-                            {`Reaches ${summary.reachLabel}`}
+                            {t('Reaches {{count}} people', {
+                                count: summary.reach,
+                            })}
                         </p>
                         <Button
                             type="button"
                             variant="outline-neutral"
                             onClick={() => handleOpenChange(false)}
                         >
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
-                            {isEditing ? 'Save changes' : 'Create alert'}
+                            {isEditing ? t('Save changes') : t('Create alert')}
                         </Button>
                     </SheetFooter>
                 </form>

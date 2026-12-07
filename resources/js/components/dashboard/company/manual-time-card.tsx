@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
 import {
@@ -8,7 +9,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatHoursMinutes } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { users as manualTimeUsers } from '@/routes/dashboard/company/manual-time';
 import { index as reports } from '@/routes/reports';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
@@ -20,6 +21,8 @@ type Props = {
 };
 
 function ManualTime({ organization, query, reportsQuery }: Props) {
+    const { t } = useTranslation();
+    const { duration, number } = useFormat();
     const { manualTime } = usePage<CompanyDashboardPageProps>().props;
     const [open, setOpen] = useState(false);
 
@@ -41,30 +44,37 @@ function ManualTime({ organization, query, reportsQuery }: Props) {
                             aria-hidden="true"
                         />
                         <p className="text-2xl font-extrabold text-foreground tabular-nums">
-                            {manualTime.people}
+                            {number(manualTime.people)}
                         </p>
                         <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                            people with manually adjusted time
+                            {t('people with manually adjusted time', {
+                                count: manualTime.people,
+                            })}
                         </p>
                         {manualTime.totalSeconds > 0 && (
                             <p className="mt-1 text-[11px]/4 font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                                {formatHoursMinutes(manualTime.totalSeconds)}{' '}
-                                total
+                                {t('{{duration}} total', {
+                                    duration: duration(
+                                        manualTime.totalSeconds,
+                                        'full',
+                                    ),
+                                })}
                             </p>
                         )}
                     </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
-                    People who manually added or adjusted tracked time in this
-                    period. Click to see who.
+                    {t(
+                        'People who manually added or adjusted tracked time in this period. Click to see who.',
+                    )}
                 </TooltipContent>
             </Tooltip>
 
             {open && (
                 <ItemUsersSheet
                     fetchUrl={manualTimeUsers.url({ organization }, { query })}
-                    title="People to check"
-                    subtitle="manually adjusted time"
+                    title={t('People to check')}
+                    subtitle={t('manually adjusted time')}
                     linkFor={(id) =>
                         reports.url(
                             { organization },
@@ -89,10 +99,14 @@ export default function ManualTimeCard({
     query,
     reportsQuery,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <SectionCard
-            title="Manual time"
-            subtitle="Time added or adjusted by hand in the selected period"
+            title={t('Manual time')}
+            subtitle={t(
+                'Time added or adjusted by hand in the selected period',
+            )}
             slot="manualTime"
             fallback={<TextSkeleton />}
         >

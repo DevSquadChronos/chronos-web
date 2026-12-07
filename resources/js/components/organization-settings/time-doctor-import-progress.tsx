@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { entityLabels } from '@/lib/time-doctor';
@@ -9,11 +10,14 @@ type Props = {
 };
 
 export default function TimeDoctorImportProgress({ timeDoctorImport }: Props) {
+    const { t } = useTranslation();
     const { phase, progress, processedJobs, totalJobs } = timeDoctorImport;
     const label =
         phase === null
-            ? 'Waiting to start…'
-            : `Importing ${entityLabels[phase].toLowerCase()}…`;
+            ? t('Waiting to start…')
+            : t('Importing {{entity}}…', {
+                  entity: t(entityLabels[phase]).toLocaleLowerCase(),
+              });
 
     return (
         <Card>
@@ -24,14 +28,17 @@ export default function TimeDoctorImportProgress({ timeDoctorImport }: Props) {
                         {label}
                     </h2>
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {processedJobs} of {totalJobs} steps
+                        {t('{{processed}} of {{total}} steps', {
+                            processed: processedJobs,
+                            total: totalJobs,
+                        })}
                     </span>
                 </div>
 
                 <progress
                     value={progress}
                     max={100}
-                    aria-label="Import progress"
+                    aria-label={t('Import progress')}
                     className="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
                 >
                     {progress}%

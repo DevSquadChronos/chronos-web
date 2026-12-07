@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import AddProjectMembersSheet from '@/components/projects/add-project-members-sheet';
 import AddTaskSheet from '@/components/projects/add-task-sheet';
@@ -40,6 +41,7 @@ export default function ProjectShow({
     canAddMembers,
     canManageTasks,
 }: Props) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -68,7 +70,7 @@ export default function ProjectShow({
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    Back to projects
+                    {t('Back to projects')}
                 </Link>
             )}
 
@@ -77,18 +79,18 @@ export default function ProjectShow({
                 titleClassName="min-w-0 text-2xl font-bold tracking-normal"
                 description={
                     <TruncatedText
-                        text={project.description ?? 'No description.'}
+                        text={project.description ?? t('No description.')}
                         className="line-clamp-2 wrap-anywhere"
                     />
                 }
                 badges={
                     project.isArchived ? (
                         <Badge className="text-sm" variant="neutral">
-                            Archived
+                            {t('Archived', { context: 'status' })}
                         </Badge>
                     ) : (
                         <Badge className="text-sm" variant="green">
-                            Active
+                            {t('Active', { context: 'status' })}
                         </Badge>
                     )
                 }
@@ -97,7 +99,7 @@ export default function ProjectShow({
             <div className="grid grid-cols-1 items-start gap-6 @min-[1024px]:grid-cols-8">
                 <Card className="max-h-[32rem] gap-4 @min-[1024px]:col-span-5">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
-                        <CardTitle className="text-lg">Tasks</CardTitle>
+                        <CardTitle className="text-lg">{t('Tasks')}</CardTitle>
 
                         {canManageTasks && (
                             <Button
@@ -107,7 +109,7 @@ export default function ProjectShow({
                                 onClick={() => setAddTaskOpen(true)}
                             >
                                 <Plus />
-                                Add task
+                                {t('Add task')}
                             </Button>
                         )}
                     </CardHeader>
@@ -124,7 +126,9 @@ export default function ProjectShow({
 
                 <Card className="gap-4 @min-[1024px]:col-span-3">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
-                        <CardTitle className="text-lg">Members</CardTitle>
+                        <CardTitle className="text-lg">
+                            {t('Members')}
+                        </CardTitle>
 
                         {canAddMembers && (
                             <Button
@@ -134,7 +138,7 @@ export default function ProjectShow({
                                 onClick={() => setAddMembersOpen(true)}
                             >
                                 <Plus />
-                                Add members
+                                {t('Add members')}
                             </Button>
                         )}
                     </CardHeader>

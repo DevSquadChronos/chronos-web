@@ -1,7 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import UserAvatar from '@/components/user-avatar';
-import { formatDashboardDuration } from '@/lib/dashboard';
-import { EDIT_TIME_FORMAT, formatTime } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { formatTime, timeFormatFor } from '@/lib/time-entries';
+import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { TodayRow as TodayRowData } from '@/types/reports';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
@@ -10,48 +12,44 @@ type Props = {
     readonly row: Readonly<TodayRowData>;
 };
 
-type TodayRowStatus = TodayRowData['status'];
-
-const STATUS_LABELS: Record<
-    TodayRowStatus,
-    (row: Readonly<TodayRowData>) => string
-> = {
-    working: () => 'Working now',
-    paused: (row) =>
-        `On a pause since ${formatTime(row.pausedSince, row.timezone, EDIT_TIME_FORMAT)}`,
-    not_started: () => 'Not started',
-    time_off: () => 'Time off today',
+type SummaryItem = {
+    readonly labelKey: string;
+    readonly value: string;
 };
 
-const stateLabel = (row: Readonly<TodayRowData>): string =>
-    STATUS_LABELS[row.status](row);
-function summaryOf(row: Readonly<TodayRowData>) {
+function summaryOf(
+    row: Readonly<TodayRowData>,
+    duration: (seconds: number) => string,
+    timeFormat: TimeFormat,
+): SummaryItem[] {
     if (row.status === 'not_started' || row.status === 'time_off') {
         return [];
     }
 
     return [
-        { label: 'Worked', value: formatDashboardDuration(row.workedSeconds) },
         {
-            label: 'Started',
-            value: formatTime(row.startedAt, row.timezone, EDIT_TIME_FORMAT),
+            labelKey: 'Worked',
+            value: duration(row.workedSeconds),
         },
         {
-            label: 'Expected end',
-            value: formatTime(
-                row.expectedEndAt,
-                row.timezone,
-                EDIT_TIME_FORMAT,
-            ),
+            labelKey: 'Started',
+            value: formatTime(row.startedAt, row.timezone, timeFormat),
         },
         {
-            label: 'Left today',
-            value: formatDashboardDuration(row.leftSeconds),
+            labelKey: 'Expected end',
+            value: formatTime(row.expectedEndAt, row.timezone, timeFormat),
+        },
+        {
+            labelKey: 'Left today',
+            value: duration(row.leftSeconds),
         },
     ];
 }
 
-function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
+function dayOf(
+    row: Readonly<TodayRowData>,
+    ptoLabel: string,
+): UserDashboardTimelineDay {
     return {
         date: row.date,
         startedAt: row.startedAt,
@@ -63,13 +61,37 @@ function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
             endedAt: band.endedAt,
             isManuallyAdjusted: band.isManuallyAdjusted,
             isPto: band.isPto,
-            label: band.label,
+            label: band.isPto ? ptoLabel : band.label,
         })),
     };
 }
 
 export default function TodayRow({ row }: Props) {
+    const { t } = useTranslation();
+    const { duration, locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const isLive = row.status === 'working' || row.status === 'paused';
+
+    const stateLabel = (): string => {
+        switch (row.status) {
+            case 'working':
+                return t('Working now');
+            case 'paused':
+                return t('On a pause since {{time}}', {
+                    time: formatTime(row.pausedSince, row.timezone, timeFormat),
+                });
+            case 'not_started':
+                return t('Not started');
+            case 'time_off':
+                return t('Time off today');
+        }
+    };
+
+    const ptoLabel = t('PTO', { context: 'short' });
+    const summary = summaryOf(row, duration, timeFormat).map((item) => ({
+        label: t(item.labelKey),
+        value: item.value,
+    }));
 
     return (
         <li className="grid grid-cols-1 gap-3 border-t border-border py-4 first:border-t-0 @min-[640px]:grid-cols-[13.75rem_minmax(0,1fr)] @min-[640px]:items-center @min-[640px]:gap-6">
@@ -96,18 +118,18 @@ export default function TodayRow({ row }: Props) {
                         {row.name}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                        {stateLabel(row)}
+                        {stateLabel()}
                     </span>
                 </div>
             </div>
 
             <TimelineBar
-                day={dayOf(row)}
+                day={dayOf(row, ptoLabel)}
                 timezone={row.timezone}
-                timeFormat={EDIT_TIME_FORMAT}
+                timeFormat={timeFormat}
                 fullDay
                 tickEveryHours={4}
-                summary={summaryOf(row)}
+                summary={summary}
                 showLegend={false}
                 compact
             />

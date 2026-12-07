@@ -33,7 +33,7 @@ class BuildManualEditLogEntry
         return new ManualEditLogEntryDTO(
             id: $adjustment->id,
             day: CarbonImmutable::parse($current['startedAt'])->setTimezone($timezone)->toDateString(),
-            person: $names[$ownerId] ?? self::DELETED_USER,
+            person: $names[$ownerId] ?? __(self::DELETED_USER),
             changedAt: CarbonImmutable::instance($adjustment->created_at ?? CarbonImmutable::now())->utc()->toIso8601ZuluString('millisecond'),
             type: match ($adjustment->action) {
                 TimeEntryAdjustmentAction::Created => 'added',
@@ -43,7 +43,7 @@ class BuildManualEditLogEntry
             before: $before,
             after: $after,
             differenceSeconds: $this->seconds($after) - $this->seconds($before),
-            changedBy: $names[$adjustment->user_id] ?? self::DELETED_USER,
+            changedBy: $names[$adjustment->user_id] ?? __(self::DELETED_USER),
             reason: $adjustment->reason,
         );
     }

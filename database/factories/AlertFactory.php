@@ -74,6 +74,17 @@ class AlertFactory extends Factory
         ]);
     }
 
+    public function translated(): static
+    {
+        return $this->state(fn() => [
+            'name_translations'    => ['pt' => 'Verificação de horas', 'es' => 'Revisión de horas'],
+            'message_translations' => [
+                'pt' => 'Você registrou {hours} em {task}. Confira se a descrição ainda está correta.',
+                'es' => 'Has registrado {hours} en {task}. Comprueba que la descripción sigue siendo correcta.',
+            ],
+        ]);
+    }
+
     public function paused(): static
     {
         return $this->state(fn() => ['active' => false]);

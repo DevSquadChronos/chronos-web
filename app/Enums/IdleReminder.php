@@ -14,10 +14,10 @@ enum IdleReminder: int
     public function label(): string
     {
         return match ($this) {
-            self::ThreeMinutes   => 'After 3 minutes',
-            self::FiveMinutes    => 'After 5 minutes',
-            self::TenMinutes     => 'After 10 minutes',
-            self::FifteenMinutes => 'After 15 minutes',
+            self::ThreeMinutes   => __('After 3 minutes'),
+            self::FiveMinutes    => __('After 5 minutes'),
+            self::TenMinutes     => __('After 10 minutes'),
+            self::FifteenMinutes => __('After 15 minutes'),
         };
     }
 }

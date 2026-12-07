@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import type { ComboboxGroup } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
@@ -14,10 +15,13 @@ import type {
     AlertFormOptions,
 } from '@/types/alerts';
 
-const AUDIENCES: { value: AlertAudienceValue; label: string }[] = [
-    { value: 'everyone', label: 'Everyone' },
-    { value: 'teams', label: 'Teams' },
-    { value: 'people', label: 'People' },
+const AUDIENCES: {
+    value: AlertAudienceValue;
+    labelKey: string;
+}[] = [
+    { value: 'everyone', labelKey: 'Everyone' },
+    { value: 'teams', labelKey: 'Teams' },
+    { value: 'people', labelKey: 'People' },
 ];
 
 type Props = {
@@ -66,15 +70,21 @@ export default function AlertAppliesToFields({
     errors,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
     const projectGroups: ComboboxGroup[] = [
-        { heading: 'Active projects', options: options.projects },
+        {
+            heading: t('Active projects'),
+            options: options.projects,
+        },
         ...(archivedProjects.length > 0
             ? [
                   {
-                      heading: 'Archived projects',
+                      heading: t('Archived projects'),
                       options: archivedProjects.map((project) => ({
                           ...project,
-                          label: `${project.label} (archived)`,
+                          label: t('{{name}} (archived)', {
+                              name: project.label,
+                          }),
                       })),
                   },
               ]
@@ -84,15 +94,15 @@ export default function AlertAppliesToFields({
     return (
         <div className="grid gap-4">
             <IdsSelect
-                label="Projects"
-                placeholder="All active projects"
+                label={t('Projects')}
+                placeholder={t('All active projects')}
                 groups={projectGroups}
                 ids={draft.project_ids}
                 onChange={(project_ids) => onChange({ project_ids })}
             />
 
             <div className="grid gap-2">
-                <Label id="alert-audience-label">People</Label>
+                <Label id="alert-audience-label">{t('People')}</Label>
                 <Tabs
                     value={draft.audience}
                     onValueChange={(value) =>
@@ -109,7 +119,7 @@ export default function AlertAppliesToFields({
                                 value={audience.value}
                                 className={SEGMENTED_TRIGGER_CLASSES}
                             >
-                                {audience.label}
+                                {t(audience.labelKey)}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -118,9 +128,14 @@ export default function AlertAppliesToFields({
 
             {draft.audience === 'teams' && (
                 <IdsSelect
-                    label="Teams"
-                    placeholder="Choose teams"
-                    groups={[{ heading: 'Teams', options: options.roles }]}
+                    label={t('Teams')}
+                    placeholder={t('Choose teams')}
+                    groups={[
+                        {
+                            heading: t('Teams'),
+                            options: options.roles,
+                        },
+                    ]}
                     ids={draft.role_ids}
                     error={errors.role_ids}
                     onChange={(role_ids) => onChange({ role_ids })}
@@ -129,9 +144,14 @@ export default function AlertAppliesToFields({
 
             {draft.audience === 'people' && (
                 <IdsSelect
-                    label="Members"
-                    placeholder="Choose members"
-                    groups={[{ heading: 'Members', options: options.members }]}
+                    label={t('Members')}
+                    placeholder={t('Choose members')}
+                    groups={[
+                        {
+                            heading: t('Members'),
+                            options: options.members,
+                        },
+                    ]}
                     ids={draft.member_ids}
                     error={errors.member_ids}
                     onChange={(member_ids) => onChange({ member_ids })}

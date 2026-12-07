@@ -1,24 +1,3 @@
-import { formatDateRange } from '@/lib/calendar';
-import { formatDayLabel } from '@/lib/time-entries';
-
-type Period = {
-    readonly date: string;
-    readonly endDate: string;
-    readonly dayCount: number;
-};
-
-export const formatPeriodLabel = (period: Period, timezone: string): string =>
-    period.date === period.endDate
-        ? formatDayLabel(period.date, timezone)
-        : formatDateRange(period.date, period.endDate);
-
-export const formatDayCount = (dayCount: number): string =>
-    `${dayCount} ${dayCount === 1 ? 'day' : 'days'}`;
-
-/** Hours as the server words them in messages: 6h, 16h, 7.5h. */
-export const formatBalanceHours = (seconds: number): string =>
-    `${Math.round((seconds / 3600) * 100) / 100}h`;
-
 export type BalanceShortfall = {
     readonly year: string;
     readonly available: number;
@@ -67,19 +46,4 @@ export const findBalanceShortfall = (
     }
 
     return null;
-};
-
-export const describeBalanceShortfall = (
-    shortfall: BalanceShortfall,
-    partOfDay: boolean,
-): string => {
-    if (shortfall.available === 0) {
-        return `You've used all your time off for ${shortfall.year}. It resets on 1 Jan.`;
-    }
-
-    const advice = partOfDay
-        ? 'Pick fewer hours.'
-        : 'Pick fewer days, or switch to Part of day.';
-
-    return `You have ${formatBalanceHours(shortfall.available)} available and this asks for ${formatBalanceHours(shortfall.requested)}. ${advice}`;
 };

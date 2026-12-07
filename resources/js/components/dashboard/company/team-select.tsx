@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { Combobox } from '@/components/ui/combobox';
 import type { CompanyRole } from '@/types/company-dashboard';
 
@@ -10,6 +11,8 @@ type Props = {
 };
 
 export default function TeamSelect({ href, query, roles, value }: Props) {
+    const { t } = useTranslation();
+
     const select = (slug: string | null) => {
         const rest = Object.fromEntries(
             Object.entries(query).filter(([key]) => key !== 'role'),
@@ -23,12 +26,12 @@ export default function TeamSelect({ href, query, roles, value }: Props) {
 
     return (
         <Combobox
-            label="Team"
-            allLabel="All teams"
+            label={t('Team')}
+            allLabel={t('All teams')}
             value={value}
             groups={[
                 {
-                    heading: 'Teams',
+                    heading: t('Teams'),
                     options: roles.map((role) => ({
                         value: role.slug,
                         label: role.name,

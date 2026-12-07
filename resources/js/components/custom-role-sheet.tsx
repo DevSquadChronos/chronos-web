@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,6 +17,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import {
     getPermissionGroup,
+    PERMISSION_GROUP_LABEL_KEYS,
     PERMISSION_GROUP_ORDER,
 } from '@/lib/role-permission-groups';
 
@@ -48,6 +50,7 @@ export default function CustomRoleSheet({
     errors,
     processing = false,
 }: Props) {
+    const { t } = useTranslation();
     const isNamedRole = name !== undefined;
     const [draftName, setDraftName] = useState(name ?? '');
     const [draftPermissionKeys, setDraftPermissionKeys] =
@@ -102,14 +105,18 @@ export default function CustomRoleSheet({
                 <SheetHeader className="p-6">
                     <SheetTitle>
                         {isNamedRole
-                            ? 'Create custom role'
-                            : 'Custom permissions'}
+                            ? t('Create custom role')
+                            : t('Custom permissions')}
                     </SheetTitle>
                     <SheetDescription>
                         {description ??
                             (isNamedRole
-                                ? "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
-                                : "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.")}
+                                ? t(
+                                      "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization.",
+                                  )
+                                : t(
+                                      "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.",
+                                  ))}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -120,12 +127,12 @@ export default function CustomRoleSheet({
                                 htmlFor="custom_role_name"
                                 className="text-slate-700 dark:text-slate-200"
                             >
-                                Role name
+                                {t('Role name')}
                             </Label>
                             <Input
                                 id="custom_role_name"
                                 maxLength={255}
-                                placeholder="e.g. Manager, Team lead"
+                                placeholder={t('e.g. Manager, Team lead')}
                                 value={draftName}
                                 onChange={(event) => {
                                     setDraftName(event.target.value);
@@ -136,7 +143,7 @@ export default function CustomRoleSheet({
                                 }}
                                 onBlur={() => {
                                     if (isNamedRole && !draftName.trim()) {
-                                        setNameError('Name is required.');
+                                        setNameError(t('Name is required.'));
                                     }
                                 }}
                                 aria-invalid={Boolean(
@@ -177,7 +184,11 @@ export default function CustomRoleSheet({
                                                     : 'text-slate-400'
                                             }`}
                                         >
-                                            {group}
+                                            {t(
+                                                PERMISSION_GROUP_LABEL_KEYS[
+                                                    group
+                                                ],
+                                            )}{' '}
                                         </p>
                                         {groupKeys.length > 1 && (
                                             <Button
@@ -192,7 +203,7 @@ export default function CustomRoleSheet({
                                                     )
                                                 }
                                             >
-                                                Select all
+                                                {t('Select all')}
                                             </Button>
                                         )}
                                     </div>
@@ -238,8 +249,9 @@ export default function CustomRoleSheet({
 
                 <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                        {draftPermissionKeys.length} permission
-                        {draftPermissionKeys.length === 1 ? '' : 's'} selected
+                        {t('{{count}} permissions selected', {
+                            count: draftPermissionKeys.length,
+                        })}
                     </p>
                     <div className="flex gap-3">
                         <Button
@@ -247,7 +259,7 @@ export default function CustomRoleSheet({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            Cancel
+                            {t('Cancel')}{' '}
                         </Button>
                         <Button
                             type="button"
@@ -257,7 +269,7 @@ export default function CustomRoleSheet({
                             }
                         >
                             {processing && <Spinner />}
-                            {isNamedRole ? 'Create role' : 'Save'}
+                            {isNamedRole ? t('Create role') : t('Save')}
                         </Button>
                     </div>
                 </SheetFooter>

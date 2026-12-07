@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     SectionCardHeader,
     TableSkeleton,
@@ -14,6 +15,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { useFormat } from '@/lib/format';
 import type {
     CompanyDashboardPageProps,
     CompanyTimeByProject,
@@ -41,10 +43,13 @@ function ProjectsTable({
 }: {
     readonly rows: CompanyTimeByProject['rows'];
 }) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
+
     if (rows.length === 0) {
         return (
             <p className="rounded-2xl border border-border bg-card py-8 text-center text-sm font-medium text-muted-foreground">
-                No time tracked in this period.
+                {t('No time tracked in this period.')}
             </p>
         );
     }
@@ -53,29 +58,31 @@ function ProjectsTable({
         <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                    <caption className="sr-only">Time by project</caption>
+                    <caption className="sr-only">
+                        {t('Time by project')}
+                    </caption>
                     <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
                         <tr className="h-11">
                             <th scope="col" className={HEAD_CLASSES}>
-                                Project
+                                {t('Project')}
                             </th>
                             <th
                                 scope="col"
                                 className={`${HEAD_CLASSES} text-right`}
                             >
-                                Hours
+                                {t('Hours')}
                             </th>
                             <th scope="col" className={HEAD_CLASSES}>
-                                Share
+                                {t('Share')}
                             </th>
                             <th scope="col" className={HEAD_CLASSES}>
-                                Change
+                                {t('Change')}
                             </th>
                             <th
                                 scope="col"
                                 className={`${HEAD_CLASSES} text-right`}
                             >
-                                People
+                                {t('People')}
                             </th>
                         </tr>
                     </thead>
@@ -98,7 +105,7 @@ function ProjectsTable({
                                 <td
                                     className={`${CELL_CLASSES} text-right font-semibold whitespace-nowrap tabular-nums`}
                                 >
-                                    {formatHours(row.trackedSeconds)}
+                                    {formatHours(row.trackedSeconds, locale)}
                                 </td>
                                 <td className={CELL_CLASSES}>
                                     <div className="flex items-center gap-3">
@@ -126,7 +133,7 @@ function ProjectsTable({
                                 <td
                                     className={`${CELL_CLASSES} text-right tabular-nums`}
                                 >
-                                    {row.people}
+                                    {number(row.people)}
                                 </td>
                             </tr>
                         ))}
@@ -138,6 +145,7 @@ function ProjectsTable({
 }
 
 function ViewAllDialog() {
+    const { t } = useTranslation();
     const [loading, setLoading] = useState(false);
     const { timeByProject, timeByProjectAll } =
         usePage<CompanyDashboardPageProps>().props;
@@ -159,16 +167,19 @@ function ViewAllDialog() {
     return (
         <Dialog onOpenChange={handleOpenChange}>
             <DialogTrigger className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-1.5 text-[13px]/[18px] font-semibold text-brand transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                View all {timeByProject.totalProjects} projects
+                {t('View all {{count}} projects', {
+                    count: timeByProject.totalProjects,
+                })}
                 <ArrowRight className="size-4" aria-hidden="true" />
             </DialogTrigger>
 
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle>All projects</DialogTitle>
+                    <DialogTitle>{t('All projects')}</DialogTitle>
                     <DialogDescription>
-                        Every project with time tracked in this period and team,
-                        sorted by hours.
+                        {t(
+                            'Every project with time tracked in this period and team, sorted by hours.',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -185,16 +196,22 @@ function ViewAllDialog() {
 }
 
 export default function TimeByProjectTable() {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const { timeByProject } = usePage<CompanyDashboardPageProps>().props;
     const subtitle =
         timeByProject === undefined
-            ? 'Top projects, sorted by hours'
-            : `Top ${Math.min(TOP, timeByProject.totalProjects)} of ${timeByProject.totalProjects} projects, sorted by hours`;
+            ? t('Top projects, sorted by hours')
+            : t('Top {{shown}} of {{total}} projects, sorted by hours', {
+                  shown: number(Math.min(TOP, timeByProject.totalProjects)),
+                  total: number(timeByProject.totalProjects),
+                  count: timeByProject.totalProjects,
+              });
 
     return (
         <div className="flex min-w-0 flex-col">
             <SectionCardHeader
-                title="Time by project"
+                title={t('Time by project')}
                 subtitle={subtitle}
                 action={<ViewAllDialog />}
             />

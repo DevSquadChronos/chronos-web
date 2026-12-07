@@ -1,4 +1,5 @@
 import { KeyRound } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,11 +20,12 @@ type Props = {
 };
 
 export default function McpTokenDialog({ token, onClose }: Props) {
+    const { t } = useTranslation();
     const [, copy] = useClipboard();
 
     async function copyToken() {
         if (token !== null && (await copy(token))) {
-            toast.success('Token copied');
+            toast.success(t('Token copied'));
             onClose();
         }
     }
@@ -39,15 +41,16 @@ export default function McpTokenDialog({ token, onClose }: Props) {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Copy your token now</DialogTitle>
+                    <DialogTitle>{t('Copy your token now')}</DialogTitle>
                     <DialogDescription>
-                        You won’t see it again. Paste it in place of
-                        &lt;token&gt; in the steps.
+                        {t(
+                            'You won’t see it again. Paste it in place of <token> in the steps.',
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="mcp-token">Token</Label>
+                    <Label htmlFor="mcp-token">{t('Token')}</Label>
                     <Input
                         id="mcp-token"
                         readOnly
@@ -63,11 +66,11 @@ export default function McpTokenDialog({ token, onClose }: Props) {
                         variant="outline-neutral"
                         onClick={onClose}
                     >
-                        Done
+                        {t('Done')}
                     </Button>
                     <Button type="button" onClick={copyToken}>
                         <KeyRound />
-                        Copy token
+                        {t('Copy token')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

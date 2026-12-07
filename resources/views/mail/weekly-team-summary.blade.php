@@ -3,10 +3,10 @@
 {{ $organizationName }}, {{ $weekLabel }}
 </x-slot:preheader>
 <x-slot:reason>
-You get this email every Monday because you're {{ $reasonRole }} of {{ $organizationName }} on Chronos.
+{{ $reasonText }}
 </x-slot:reason>
 
-<p class="label">Weekly team summary</p>
+<p class="label">{{ __('Weekly team summary') }}</p>
 <h1>{{ $title }}</h1>
 
 <p class="summary-sub">@if ($coversOwnProjects) {{ $organizationName }} · @endif {{ $weekLabel }}</p>
@@ -14,24 +14,24 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 <table class="tiles" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td class="tile" width="33%">
-<p class="tile-label">People</p>
+<p class="tile-label">{{ __('People') }}</p>
 <p class="tile-value">{{ $overview['people'] }}</p>
-<p class="tile-detail">{{ $overview['onTrack'] }} on track · {{ $flaggedCount }} need attention</p>
+<p class="tile-detail">{{ __(':onTrack on track · :flagged need attention', ['onTrack' => $overview['onTrack'], 'flagged' => $flaggedCount]) }}</p>
 </td>
 <td class="tile" width="33%">
-<p class="tile-label">Vs previous week</p>
+<p class="tile-label">{{ __('Vs previous week') }}</p>
 <p class="tile-value">@if ($overview['change'] === null) — @elseif ($overview['change'] === 0) 0% @elseif ($overview['change'] > 0) <span class="change-up">&#9650;&#65038; {{ $overview['change'] }}%</span> @else <span class="change-down">&#9660;&#65038; {{ abs($overview['change']) }}%</span> @endif</p>
-<p class="tile-detail">{{ $overview['tracked'] }} · {{ $overview['previous'] }} the week before</p>
+<p class="tile-detail">{{ __(':tracked · :previous the week before', ['tracked' => $overview['tracked'], 'previous' => $overview['previous']]) }}</p>
 </td>
 <td class="tile" width="33%">
-<p class="tile-label">Manual time</p>
+<p class="tile-label">{{ __('Manual time') }}</p>
 <p class="tile-value">{{ $overview['manualPercent'] }}%</p>
-<p class="tile-detail">{{ $overview['manual'] }} added by hand</p>
+<p class="tile-detail">{{ __(':hours added by hand', ['hours' => $overview['manual']]) }}</p>
 </td>
 </tr>
 </table>
 
-<p class="section-title">Where time went</p>
+<p class="section-title">{{ __('Where time went') }}</p>
 
 <table class="bars" width="100%" cellpadding="0" cellspacing="0" role="presentation">
 @foreach ($overview['split'] as $part)
@@ -39,17 +39,17 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 @endforeach
 </table>
 
-<p class="summary-note">Out of {{ $overview['tracked'] }} tracked.</p>
+<p class="summary-note">{{ __('Out of :hours tracked.', ['hours' => $overview['tracked']]) }}</p>
 
-<p class="section-title">Needs attention ({{ $flaggedCount }})</p>
+<p class="section-title">{{ __('Needs attention (:count)', ['count' => $flaggedCount]) }}</p>
 
 @if ($flaggedCount === 0)
-<p>Everyone is on track: no missing workdays, nobody under 92% of their target and no high manual time.</p>
+<p>{{ __('Everyone is on track: no missing workdays, nobody under 92% of their target and no high manual time.') }}</p>
 @else
 <p class="summary-counts">{{ $flagCounts }}</p>
 
 <x-mail::table>
-| Person | Hours | Target | Flags |
+| {{ __('Person') }} | {{ __('Hours') }} | {{ __('Target') }} | {{ __('Flags') }} |
 | :--- | :--- | :--- | :--- |
 @foreach ($rows as $row)
 | {!! str_replace('|', '&#124;', e($row['name'])) !!} | {{ $row['hours'] }} | {{ $row['target'] }} | @foreach ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@endforeach |
@@ -58,15 +58,15 @@ You get this email every Monday because you're {{ $reasonRole }} of {{ $organiza
 @endif
 
 @if ($moreCount > 0)
-<p>+{{ $moreCount }} more {{ $moreCount === 1 ? 'person needs' : 'people need' }} attention. See everyone in Reports.</p>
+<p>{{ trans_choice('{1} +:count more person needs attention. See everyone in Reports.|[2,*] +:count more people need attention. See everyone in Reports.', $moreCount, ['count' => $moreCount]) }}</p>
 @endif
 
 <x-mail::button :url="$reportsUrl">
-Open Reports
+{{ __('Open Reports') }}
 </x-mail::button>
 
 <x-slot:subcopy>
-Button not working? Paste this link into your browser:
+{{ __('Button not working? Paste this link into your browser:') }}
 <span class="break-all">[{{ $reportsUrl }}]({{ $reportsUrl }})</span>
 </x-slot:subcopy>
 </x-mail::message>

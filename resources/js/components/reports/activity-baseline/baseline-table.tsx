@@ -1,8 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import UserAvatar from '@/components/user-avatar';
 import {
     AVATAR_INITIALS_CLASSES,
     TABLE_HEAD_BAND_CLASSES,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { BaselineRow } from '@/types/reports';
 
@@ -19,6 +22,9 @@ type Props = {
 };
 
 function VsUsualBadge({ vsUsual }: { readonly vsUsual: number | null }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     if (vsUsual === null) {
         return <span className="text-muted-foreground">–</span>;
     }
@@ -26,23 +32,29 @@ function VsUsualBadge({ vsUsual }: { readonly vsUsual: number | null }) {
     if (Math.abs(vsUsual) <= IN_RANGE_POINTS) {
         return (
             <span className="inline-flex h-6 items-center rounded-md bg-secondary px-2 text-xs font-bold text-muted-foreground">
-                In range
+                {t('In range')}
             </span>
         );
     }
 
     return vsUsual < 0 ? (
         <span className="inline-flex h-6 items-center rounded-md bg-danger-50 px-2 text-xs font-bold text-danger-700 dark:bg-danger-950 dark:text-danger-300">
-            {-vsUsual}% below usual
+            {t('{{percent}} below usual', {
+                percent: formatPercentage(-vsUsual, locale),
+            })}
         </span>
     ) : (
         <span className="inline-flex h-6 items-center rounded-md bg-sky-50 px-2 text-xs font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-            {vsUsual}% above usual
+            {t('{{percent}} above usual', {
+                percent: formatPercentage(vsUsual, locale),
+            })}
         </span>
     );
 }
 
 function ActivityCell({ activity }: { readonly activity: number | null }) {
+    const { locale } = useFormat();
+
     if (activity === null) {
         return <span className="text-muted-foreground">–</span>;
     }
@@ -58,7 +70,9 @@ function ActivityCell({ activity }: { readonly activity: number | null }) {
                     style={{ width: `${Math.min(activity, 100)}%` }}
                 />
             </span>
-            <span className="font-mono text-[13px]">{activity}%</span>
+            <span className="font-mono text-[13px]">
+                {formatPercentage(activity, locale)}
+            </span>
         </span>
     );
 }
@@ -69,12 +83,15 @@ export default function BaselineTable({
     selectedId,
     onSelect,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
+
     return (
         <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
             <div
                 className="max-h-[420px] overflow-auto"
                 role="table"
-                aria-label="Activity vs. personal baseline"
+                aria-label={t('Activity vs. personal baseline')}
             >
                 <div role="rowgroup" className="sticky top-0 z-10">
                     <div
@@ -85,14 +102,14 @@ export default function BaselineTable({
                             'py-3 text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase',
                         )}
                     >
-                        <span role="columnheader">Person</span>
-                        <span role="columnheader">Activity</span>
+                        <span role="columnheader">{t('Person')}</span>
+                        <span role="columnheader">{t('Activity')}</span>
                         <span role="columnheader" className="text-right">
-                            Normal
+                            {t('Normal')}
                         </span>
-                        <span role="columnheader">Vs. usual</span>
+                        <span role="columnheader">{t('Vs. usual')}</span>
                         <span role="columnheader" className="text-right">
-                            Flags
+                            {t('Flags')}
                         </span>
                     </div>
                 </div>
@@ -147,8 +164,8 @@ export default function BaselineTable({
                                     className="text-right font-mono text-[13px] whitespace-nowrap"
                                 >
                                     {row.low === null || row.high === null
-                                        ? 'No baseline'
-                                        : `${row.low}–${row.high}%`}
+                                        ? t('No baseline')
+                                        : `${number(row.low)}–${formatPercentage(row.high, locale)}`}
                                 </span>
                                 <span role="cell">
                                     <VsUsualBadge vsUsual={row.vsUsual} />

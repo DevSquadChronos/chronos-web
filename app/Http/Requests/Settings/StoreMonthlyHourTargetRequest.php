@@ -41,12 +41,12 @@ class StoreMonthlyHourTargetRequest extends FormRequest
         $workdays = $this->workdays();
 
         return [
-            'month.required'                => 'Pick a month.',
-            'month_total_hours.required_if' => 'Enter the hours for the month.',
-            'month_total_hours.min'         => 'Enter the hours for the month.',
-            'month_total_hours.integer'     => 'Use whole hours.',
-            'month_total_hours.max'         => sprintf('More than %dh won’t fit in %d workdays.', $workdays * 24, $workdays),
-            'note.max'                      => 'Use 80 characters or fewer.',
+            'month.required'                => __('Pick a month.'),
+            'month_total_hours.required_if' => __('Enter the hours for the month.'),
+            'month_total_hours.min'         => __('Enter the hours for the month.'),
+            'month_total_hours.integer'     => __('Use whole hours.'),
+            'month_total_hours.max'         => __('More than :hours won’t fit in :workdays workdays.', ['hours' => ($workdays * 24) . 'h', 'workdays' => $workdays]),
+            'note.max'                      => __('Use 80 characters or fewer.'),
         ];
     }
 
