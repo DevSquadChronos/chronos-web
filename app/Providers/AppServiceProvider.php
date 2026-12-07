@@ -78,7 +78,7 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configurePassport(): void
     {
-        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'Read the time data you can see in Chronos']);
+        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'Read the time data you can see in Chronos, start and pause your timer, and edit your own time']);
         Passport::defaultScopes([Registrar::OAUTH_SCOPE]);
         Passport::tokensExpireIn(CarbonInterval::hour());
         Passport::refreshTokensExpireIn(CarbonInterval::days(30));

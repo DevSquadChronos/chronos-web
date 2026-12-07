@@ -120,8 +120,9 @@ export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
                     <DialogTitle>Connect an AI assistant</DialogTitle>
                     <DialogDescription>
                         Copy this token now. You won't be able to see it again.
-                        The assistant only sees the time you can see in Chronos,
-                        and it can't change anything.
+                        The assistant only sees the time you can see in Chronos.
+                        It can start and pause your timer in the desktop app and
+                        edit your own time, never anyone else's.
                     </DialogDescription>
                 </DialogHeader>
 

@@ -79,17 +79,18 @@ export default function OAuthAuthorize({
                         <span className="font-medium text-foreground">
                             {clientName ?? 'An AI assistant'}
                         </span>{' '}
-                        wants to read the time you can see in Chronos, signed in
-                        as{' '}
+                        wants to use Chronos for you, signed in as{' '}
                         <span className="font-medium text-foreground">
                             {email}
                         </span>
                         .
                     </p>
                     <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                        <li>It can read the time you can see in Chronos.</li>
                         <li>
-                            It can only read. It cannot change anything in
-                            Chronos.
+                            It can start and pause your timer in the desktop app
+                            and edit your own time entries, with a reason. It
+                            cannot change anyone else&apos;s time.
                         </li>
                         <li>
                             It works in one organization only: the one in the
@@ -169,5 +170,5 @@ export default function OAuthAuthorize({
 
 OAuthAuthorize.layout = {
     title: 'Connect an AI assistant',
-    description: 'Let an AI assistant read your Chronos time data.',
+    description: 'Let an AI assistant read and track your Chronos time.',
 };
