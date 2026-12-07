@@ -15,14 +15,13 @@ use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 
-class ResolveReportQuery
+readonly class ResolveReportQuery
 {
     public function __construct(
-        private readonly ResolveDashboardVisibility $resolveDashboardVisibility,
-        private readonly ResolveDashboardFilters $resolveDashboardFilters,
-        private readonly BuildDashboardFilterOptions $buildDashboardFilterOptions,
+        private ResolveDashboardVisibility  $resolveDashboardVisibility,
+        private ResolveDashboardFilters     $resolveDashboardFilters,
+        private BuildDashboardFilterOptions $buildDashboardFilterOptions,
     ) {}
 
     /**
@@ -130,7 +129,7 @@ class ResolveReportQuery
 
         return ProjectUser::query()
             ->whereIn('project_id', $projectIds)
-            ->when(!is_null($visibleUserIds), fn(QueryBuilder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)
