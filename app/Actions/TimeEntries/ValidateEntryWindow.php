@@ -6,11 +6,11 @@ namespace App\Actions\TimeEntries;
 
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The rules every added or edited entry follows, on Edit Time and through MCP:
@@ -88,7 +88,7 @@ class ValidateEntryWindow
         $belongsToMember = Project::query()
             ->whereKey($projectId)
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $subject->member->id)->select('project_id'))
+            ->whereIn('id', ProjectUser::query()->where('user_id', $subject->member->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn(Builder $query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->exists();
 

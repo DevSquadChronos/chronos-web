@@ -9,9 +9,9 @@ use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Role;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ResolveAlertAudiences
 {
@@ -34,12 +34,14 @@ class ResolveAlertAudiences
         $activeProjects = Project::query()->active()->orderBy('name')->pluck('name', 'id');
 
         /** @var Collection<int, Collection<int, int>> $membersByProject */
-        $membersByProject = DB::table('project_user')
+        $membersByProject = ProjectUser::query()
+            ->select(['project_id', 'user_id'])
             ->where('organization_id', $organization->id)
             ->whereIn('project_id', $activeProjects->keys())
-            ->select(['project_id', 'user_id'])->get()
+            ->toBase()
+            ->get()
             ->groupBy('project_id')
-            ->map(fn(Collection $rows) => $rows->pluck('user_id')->map(fn(mixed $id) => (int) $id));
+            ->map(fn(Collection $rows): Collection => $rows->pluck('user_id')->map(fn(mixed $id): int => (int) $id));
 
         /** @var Collection<int, int> $roleByMember */
         $roleByMember = OrganizationUser::query()

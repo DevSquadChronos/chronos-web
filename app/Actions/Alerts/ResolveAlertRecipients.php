@@ -8,9 +8,9 @@ use App\Enums\AlertRecipient;
 use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\ProjectUser;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ResolveAlertRecipients
 {
@@ -40,7 +40,7 @@ class ResolveAlertRecipients
     /** @return Collection<int, int> */
     private function managers(Alert $alert, Organization $organization, int $memberId): Collection
     {
-        $memberProjectIds = DB::table('project_user')
+        $memberProjectIds = ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $memberId)
             ->pluck('project_id');
