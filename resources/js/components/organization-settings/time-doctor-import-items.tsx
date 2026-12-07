@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     BAND_CELL,
     BAND_HEAD,
@@ -6,6 +7,8 @@ import {
     BAND_TBODY,
     BAND_THEAD,
 } from '@/lib/band-table';
+import { dateTimeFormat } from '@/lib/date-time-format';
+import { useFormat } from '@/lib/format';
 import { entityLabels } from '@/lib/time-doctor';
 import { cn } from '@/lib/utils';
 import type {
@@ -18,12 +21,7 @@ type Props = {
     readonly list: TimeDoctorImportRecordList;
 };
 
-const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-});
-
-function recordLabel(item: TimeDoctorImportRecord): string {
+function recordLabel(item: TimeDoctorImportRecord, locale: string): string {
     const parts: string[] = [];
 
     if (item.name !== undefined) {
@@ -37,7 +35,12 @@ function recordLabel(item: TimeDoctorImportRecord): string {
     }
 
     if (item.startedAt !== undefined) {
-        parts.push(dateTimeFormat.format(new Date(item.startedAt)));
+        parts.push(
+            dateTimeFormat(locale, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+            }).format(new Date(item.startedAt)),
+        );
     }
 
     if (item.projectName != null) {
@@ -56,6 +59,9 @@ function recordLabel(item: TimeDoctorImportRecord): string {
 }
 
 export default function TimeDoctorImportItems({ title, list }: Props) {
+    const { t } = useTranslation();
+    const { number, locale } = useFormat();
+
     if (list.total === 0) {
         return null;
     }
@@ -65,23 +71,25 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
     return (
         <details className="group">
             <summary className="cursor-pointer py-2 text-sm font-medium">
-                {title} ({list.total.toLocaleString()})
+                {title} ({number(list.total)})
             </summary>
 
             <div className={cn(BAND_TABLE_CARD, 'mt-2')}>
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px]">
-                        <caption className="sr-only">{title} records</caption>
+                        <caption className="sr-only">
+                            {t('{{title}} records', { title })}
+                        </caption>
                         <thead className={BAND_THEAD}>
                             <tr className="h-11">
                                 <th scope="col" className={BAND_HEAD}>
-                                    Entity
+                                    {t('Entity')}
                                 </th>
                                 <th scope="col" className={BAND_HEAD}>
-                                    Time Doctor record
+                                    {t('Time Doctor record')}
                                 </th>
                                 <th scope="col" className={BAND_HEAD}>
-                                    Reason
+                                    {t('Reason')}
                                 </th>
                             </tr>
                         </thead>
@@ -92,7 +100,7 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
                                     className={BAND_ROW}
                                 >
                                     <td className={BAND_CELL}>
-                                        {entityLabels[item.entity]}
+                                        {t(entityLabels[item.entity])}
                                     </td>
                                     <td
                                         className={cn(
@@ -101,7 +109,7 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
                                         )}
                                     >
                                         <div className="break-words">
-                                            {recordLabel(item) || '—'}
+                                            {recordLabel(item, locale) || '—'}
                                         </div>
                                         {item.externalId !== '' && (
                                             <div className="text-xs break-all text-muted-foreground">
@@ -126,8 +134,10 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
 
             {hidden > 0 && (
                 <p className="pt-4 text-sm text-muted-foreground">
-                    Showing {list.items.length.toLocaleString()} of{' '}
-                    {list.total.toLocaleString()}
+                    {t('Showing {{shown}} of {{total}}', {
+                        shown: number(list.items.length),
+                        total: number(list.total),
+                    })}
                 </p>
             )}
         </details>

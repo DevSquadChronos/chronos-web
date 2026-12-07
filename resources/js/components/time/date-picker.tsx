@@ -1,5 +1,6 @@
 import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Popover,
     PopoverContent,
@@ -11,8 +12,9 @@ import {
     monthLabel,
     monthOf,
     shiftMonth,
-    WEEKDAYS,
+    weekdayLabels,
 } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { formatDayLabel, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +28,8 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
     const [open, setOpen] = useState(false);
     const [month, setMonth] = useState(monthOf(date));
     const portalContainer = usePortalContainer();
+    const { locale } = useFormat();
+    const { t } = useTranslation();
 
     const today = todayIn(timezone);
 
@@ -50,12 +54,12 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
             <PopoverTrigger asChild>
                 <button
                     type="button"
-                    aria-label="Change the day"
+                    aria-label={t('Change the day')}
                     className="flex h-10 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-body focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-32 text-center">
-                        {formatDayLabel(date, timezone)}
+                        {formatDayLabel(date, timezone, locale)}
                     </span>
                 </button>
             </PopoverTrigger>
@@ -68,7 +72,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <div className="flex items-center justify-between pb-2">
                     <button
                         type="button"
-                        aria-label="Previous month"
+                        aria-label={t('Previous month')}
                         onClick={() => setMonth(shiftMonth(month, -1))}
                         className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent"
                     >
@@ -76,12 +80,12 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                     </button>
 
                     <span className="text-sm font-semibold text-foreground">
-                        {monthLabel(month)}
+                        {monthLabel(month, locale)}
                     </span>
 
                     <button
                         type="button"
-                        aria-label="Next month"
+                        aria-label={t('Next month')}
                         onClick={() => setMonth(shiftMonth(month, 1))}
                         disabled={month >= monthOf(today)}
                         className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
@@ -91,15 +95,15 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 </div>
 
                 <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-                    {WEEKDAYS.map((weekday) => (
-                        <span key={weekday}>{weekday}</span>
+                    {weekdayLabels(locale).map(({ day, label }) => (
+                        <span key={day}>{label}</span>
                     ))}
                 </div>
 
                 <div className="grid grid-cols-7 gap-1 pt-1">
                     {daysOf(month).map((day, cell) =>
                         day === null ? (
-                            <span key={`empty-${cell}`} />
+                            <span key={`blank-${cell % 7}`} />
                         ) : (
                             <button
                                 key={day}
@@ -127,7 +131,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                     onClick={() => select(today)}
                     className="mt-2 w-full rounded-md py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
-                    Today
+                    {t('Today')}
                 </button>
             </PopoverContent>
         </Popover>

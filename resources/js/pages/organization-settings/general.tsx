@@ -1,4 +1,5 @@
 import { Form, Head, useForm, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export default function General({ organization }: Props) {
+    const { t } = useTranslation();
     const { can } = usePage().props;
     const canUpdateTimezone = can.organization.manageOrganization;
 
@@ -39,7 +41,7 @@ export default function General({ organization }: Props) {
 
     return (
         <>
-            <Head title="Organization settings" />
+            <Head title={t('Organization settings')} />
 
             <Form
                 {...OrganizationController.update.form({
@@ -55,12 +57,16 @@ export default function General({ organization }: Props) {
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title="Organization"
-                                        description="Update your organization's name"
+                                        title={t('Organization')}
+                                        description={t(
+                                            "Update your organization's name",
+                                        )}
                                     />
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="name">Name</Label>
+                                        <Label htmlFor="name">
+                                            {t('Name')}
+                                        </Label>
                                         <Input
                                             id="name"
                                             type="text"
@@ -77,7 +83,7 @@ export default function General({ organization }: Props) {
                         </Card>
 
                         <div className="flex justify-end">
-                            <Button disabled={processing}>Save</Button>
+                            <Button disabled={processing}>{t('Save')}</Button>
                         </div>
                     </>
                 )}
@@ -101,22 +107,21 @@ export default function General({ organization }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title="Security"
-                                description="Control how members sign in to this organization"
+                                title={t('Security')}
+                                description={t(
+                                    'Control how members sign in to this organization',
+                                )}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="require_two_factor">
-                                        Require two-factor authentication
+                                        {t('Require two-factor authentication')}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        Members without two-factor
-                                        authentication are asked to set it up at
-                                        their next login before they can access
-                                        the organization. Turning this off does
-                                        not remove two-factor authentication
-                                        from accounts that already use it.
+                                        {t(
+                                            'Members without two-factor authentication are asked to set it up at their next login before they can access the organization. Turning this off does not remove two-factor authentication from accounts that already use it.',
+                                        )}
                                     </p>
                                 </div>
                                 <Switch
@@ -147,7 +152,7 @@ export default function General({ organization }: Props) {
                         disabled={twoFactorForm.processing}
                         data-test="update-two-factor-requirement-button"
                     >
-                        Save
+                        {t('Save')}{' '}
                     </Button>
                 </div>
             </form>
@@ -174,12 +179,16 @@ export default function General({ organization }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title="Time zone"
-                                description="Hours and days across the organization are shown in this time zone"
+                                title={t('Time zone')}
+                                description={t(
+                                    'Hours and days across the organization are shown in this time zone',
+                                )}
                             />
 
                             <div className="grid gap-2">
-                                <Label htmlFor="timezone">Time zone</Label>
+                                <Label htmlFor="timezone">
+                                    {t('Time zone')}
+                                </Label>
                                 <TimezoneCombobox
                                     id="timezone"
                                     value={timezoneForm.data.timezone}
@@ -191,8 +200,9 @@ export default function General({ organization }: Props) {
                                 />
                                 {!canUpdateTimezone && (
                                     <p className="text-sm text-muted-foreground">
-                                        You do not have permission to change the
-                                        time zone.
+                                        {t(
+                                            'You do not have permission to change the time zone.',
+                                        )}
                                     </p>
                                 )}
                                 <InputError
@@ -209,7 +219,7 @@ export default function General({ organization }: Props) {
                             disabled={timezoneForm.processing}
                             data-test="update-timezone-button"
                         >
-                            Save
+                            {t('Save')}
                         </Button>
                     </div>
                 )}
@@ -233,21 +243,23 @@ export default function General({ organization }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title="Time off"
-                                description="Control how members request paid time off"
+                                title={t('Time off')}
+                                description={t(
+                                    'Control how members request paid time off',
+                                )}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="pto_requests_enabled">
-                                        Allow members to request paid time off
+                                        {t(
+                                            'Allow members to request paid time off',
+                                        )}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        Members can request paid time off for a
-                                        day and someone who can approve time off
-                                        approves or declines it. Turning this
-                                        off hides the paid time off flow in the
-                                        web app.
+                                        {t(
+                                            'Members can request paid time off for a day and someone who can approve time off approves or declines it. Turning this off hides the paid time off flow in the web app.',
+                                        )}
                                     </p>
                                 </div>
                                 <Switch
@@ -279,7 +291,7 @@ export default function General({ organization }: Props) {
                         disabled={ptoRequestsForm.processing}
                         data-test="update-pto-requests-button"
                     >
-                        Save
+                        {t('Save')}
                     </Button>
                 </div>
             </form>

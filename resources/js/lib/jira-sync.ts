@@ -2,22 +2,24 @@ const MINUTE_SECONDS = 60;
 const HOUR_SECONDS = 3600;
 const DAY_SECONDS = 86400;
 
-const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-
 /**
- * "12 minutes ago" style label for the last Jira sync. Anything under a minute reads "just now".
+ * "12 minutes ago" style label for the last Jira sync in the given locale, or null when it was under a minute ago.
  */
 export function formatJiraSyncedAgo(
     lastSyncedAt: string,
+    locale: string,
     now: Date = new Date(),
-): string {
+): string | null {
+    const relativeTime = new Intl.RelativeTimeFormat(locale, {
+        numeric: 'auto',
+    });
     const elapsedSeconds = Math.max(
         0,
         Math.round((now.getTime() - new Date(lastSyncedAt).getTime()) / 1000),
     );
 
     if (elapsedSeconds < MINUTE_SECONDS) {
-        return 'just now';
+        return null;
     }
 
     if (elapsedSeconds < HOUR_SECONDS) {

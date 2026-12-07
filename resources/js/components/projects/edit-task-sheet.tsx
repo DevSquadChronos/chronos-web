@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,7 @@ export default function EditTaskSheet({
     project,
     task,
 }: Props) {
+    const { t } = useTranslation();
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description ?? '');
     const [processing, setProcessing] = useState(false);
@@ -86,12 +88,12 @@ export default function EditTaskSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Edit task</SheetTitle>
+                    <SheetTitle>{t('Edit task')}</SheetTitle>
                 </SheetHeader>
 
                 <SheetBody>
                     <div className="grid gap-2">
-                        <Label htmlFor="edit-task-title">Title</Label>
+                        <Label htmlFor="edit-task-title">{t('Title')}</Label>
                         <Input
                             id="edit-task-title"
                             maxLength={255}
@@ -107,9 +109,9 @@ export default function EditTaskSheet({
 
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-description">
-                            Description
+                            {t('Description')}
                             <span className="font-normal text-muted-foreground">
-                                Optional
+                                {t('Optional')}
                             </span>
                         </Label>
                         <Textarea
@@ -134,7 +136,7 @@ export default function EditTaskSheet({
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -142,7 +144,7 @@ export default function EditTaskSheet({
                         disabled={!canSubmit}
                     >
                         {processing && <Spinner />}
-                        Save changes
+                        {t('Save changes')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

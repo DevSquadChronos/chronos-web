@@ -1,32 +1,38 @@
+import { DEFAULT_LOCALE_TAG, formatDuration, formatNumber } from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,
     DashboardWindow,
 } from '@/types/dashboard';
 
-export function formatDashboardDuration(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
-
-    if (safe === 0) {
-        return '0m';
-    }
-
-    if (safe < 60) {
-        return '<1m';
-    }
-
-    const hours = Math.floor(safe / 3600);
-    const minutes = Math.floor((safe % 3600) / 60);
-
-    return hours === 0
-        ? `${minutes}m`
-        : `${hours}h ${String(minutes).padStart(2, '0')}m`;
+export function formatDashboardDuration(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'dashboard');
 }
 
-export function formatHoursMinutes(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
+export function formatHoursMinutes(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'full');
+}
 
-    return `${Math.floor(safe / 3600)}h ${String(Math.floor((safe % 3600) / 60)).padStart(2, '0')}m`;
+/** Hours with one fixed decimal in the active language, e.g. "5.0h" or "3,5h". */
+export function formatHoursDecimal(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}h`;
+}
+
+/** Whole hours, or one decimal when needed, in the active language. */
+export function formatHoursShort(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { maximumFractionDigits: 1 })}h`;
 }
 
 export function formatPercent(part: number, total: number): string {
@@ -39,26 +45,25 @@ export function formatPercent(part: number, total: number): string {
     return percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-export const PERIOD_OPTIONS: readonly {
-    value: DashboardPeriod;
-    label: string;
-}[] = [
-    { value: 'today', label: 'Today' },
-    { value: 'yesterday', label: 'Yesterday' },
-    { value: '7d', label: 'Past 7 days' },
-    { value: '30d', label: 'Past 30 days' },
-    { value: 'range', label: 'Date range' },
+export type PeriodOption = {
+    readonly value: DashboardPeriod;
+    readonly labelKey: string;
+};
+
+export const PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'Today' },
+    { value: 'yesterday', labelKey: 'Yesterday' },
+    { value: '7d', labelKey: 'Past 7 days' },
+    { value: '30d', labelKey: 'Past 30 days' },
+    { value: 'range', labelKey: 'Date range' },
 ];
 
-export const COMPANY_PERIOD_OPTIONS: readonly {
-    value: DashboardPeriod;
-    label: string;
-}[] = [
-    { value: 'today', label: 'Today' },
-    { value: 'week', label: 'This week' },
-    { value: 'month', label: 'This month' },
-    { value: '30d', label: 'Last 30 days' },
-    { value: 'range', label: 'Custom range' },
+export const COMPANY_PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'Today' },
+    { value: 'week', labelKey: 'This week' },
+    { value: 'month', labelKey: 'This month' },
+    { value: '30d', labelKey: 'Last 30 days' },
+    { value: 'range', labelKey: 'Custom range' },
 ];
 
 export function dashboardPeriodQuery(
@@ -70,39 +75,50 @@ export function dashboardPeriodQuery(
         : { period };
 }
 
-const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-});
-
-function monthDayParts(date: string): { month: string; day: string } {
-    const parts = MONTH_DAY.formatToParts(new Date(`${date}T00:00:00Z`));
-
-    return {
-        month: parts.find((part) => part.type === 'month')?.value ?? '',
-        day: parts.find((part) => part.type === 'day')?.value ?? '',
-    };
+function utcDay(date: string): Date {
+    return new Date(`${date}T00:00:00Z`);
 }
 
 export function formatPeriodLabel(
     period: DashboardPeriod,
     window: Readonly<DashboardWindow>,
+    labels: Readonly<{ today: string; yesterday: string }>,
+    locale: string = DEFAULT_LOCALE_TAG,
 ): string {
-    const start = monthDayParts(window.startDate);
-    const end = monthDayParts(window.endDate);
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
 
     if (period === 'today' || period === 'yesterday') {
-        return `${period === 'today' ? 'Today' : 'Yesterday'} · ${end.month} ${end.day}`;
+        return `${period === 'today' ? labels.today : labels.yesterday} · ${monthDay.format(utcDay(window.endDate))}`;
     }
 
     if (window.isSingleDay) {
-        return `${end.month} ${end.day}`;
+        return monthDay.format(utcDay(window.endDate));
     }
 
-    return start.month === end.month
-        ? `${start.month} ${start.day} – ${end.day}`
-        : `${start.month} ${start.day} – ${end.month} ${end.day}`;
+    return monthDay.formatRange(
+        utcDay(window.startDate),
+        utcDay(window.endDate),
+    );
+}
+
+/** Short "Jan 5 – 11" style span for local-midnight dates in the active language. */
+export function formatDateSpan(
+    start: Date,
+    end: Date,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+    });
+
+    return start.getTime() === end.getTime()
+        ? monthDay.format(start)
+        : monthDay.formatRange(start, end);
 }
 
 export function screencastsPeriodQuery(

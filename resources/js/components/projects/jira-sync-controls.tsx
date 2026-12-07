@@ -1,16 +1,16 @@
 import { router, usePoll } from '@inertiajs/react';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useFormat } from '@/lib/format';
 import { formatJiraSyncedAgo } from '@/lib/jira-sync';
 import { sync } from '@/routes/projects/jira';
 import type { JiraSyncStatus } from '@/types/jira';
 import type { ProjectJiraSync } from '@/types/tasks';
 
 const POLL_INTERVAL_MS = 2000;
-const SYNC_FAILED_MESSAGE =
-    'Jira sync failed. Ask an administrator to check the Jira integration.';
 
 type SyncButtonProps = {
     readonly organization: { readonly slug: string };
@@ -23,6 +23,7 @@ export function JiraSyncButton({
     project,
     syncStatus,
 }: SyncButtonProps) {
+    const { t } = useTranslation();
     const [posting, setPosting] = useState(false);
     const previousStatus = useRef(syncStatus);
     const isRunning = syncStatus === 'running';
@@ -51,7 +52,7 @@ export function JiraSyncButton({
         }
 
         if (syncStatus === 'completed') {
-            toast.success('Jira tasks synced.');
+            toast.success(t('Jira tasks synced.'));
             router.reload({
                 only: ['jira', 'jiraTasks'],
                 reset: ['jiraTasks'],
@@ -59,9 +60,13 @@ export function JiraSyncButton({
         }
 
         if (syncStatus === 'failed') {
-            toast.error(SYNC_FAILED_MESSAGE);
+            toast.error(
+                t(
+                    'Jira sync failed. Ask an administrator to check the Jira integration.',
+                ),
+            );
         }
-    }, [syncStatus]);
+    }, [syncStatus, t]);
 
     function syncNow() {
         router.post(
@@ -86,7 +91,7 @@ export function JiraSyncButton({
             onClick={syncNow}
         >
             <RefreshCw className={syncing ? 'animate-spin' : undefined} />
-            {syncing ? 'Syncing…' : 'Sync Jira tasks'}
+            {syncing ? t('Syncing…') : t('Sync Jira tasks')}
         </Button>
     );
 }
@@ -96,12 +101,19 @@ type SyncLineProps = {
 };
 
 export function JiraSyncLine({ jiraSync }: SyncLineProps) {
-    let label = 'Jira not synced yet';
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    let label = t('Jira not synced yet');
 
     if (jiraSync.syncStatus === 'running') {
-        label = 'Syncing Jira…';
+        label = t('Syncing Jira…');
     } else if (jiraSync.lastSyncedAt !== null) {
-        label = `Jira synced ${formatJiraSyncedAgo(jiraSync.lastSyncedAt)}`;
+        const ago = formatJiraSyncedAgo(jiraSync.lastSyncedAt, locale);
+
+        label =
+            ago === null
+                ? t('Jira synced just now')
+                : t('Jira synced {{ago}}', { ago });
     }
 
     return <p className="px-4 text-xs text-muted-foreground">{label}</p>;

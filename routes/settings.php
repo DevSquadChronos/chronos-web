@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\EmailNotificationsController;
+use App\Http\Controllers\Settings\LanguageController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
@@ -40,4 +41,9 @@ Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfile
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::inertia('settings/language', 'settings/language')->name('language.edit');
+    Route::patch('settings/language', [LanguageController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('language.update');
 });

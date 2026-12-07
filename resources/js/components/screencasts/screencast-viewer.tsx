@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ImageOffIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -10,19 +11,8 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { dateTimeFormat } from '@/lib/date-time-format';
+import { useFormat } from '@/lib/format';
 import type { CaptureGroup } from '@/types/screencasts';
-
-function formatInZone(
-    capturedAt: string,
-    timezone: string,
-    options: Intl.DateTimeFormatOptions,
-    locale = 'en-GB',
-): string {
-    return dateTimeFormat(locale, {
-        ...options,
-        timeZone: timezone,
-    }).format(new Date(capturedAt));
-}
 
 /** Warms the browser cache with the previous and next screencasts so arrowing through them is instant. */
 function preloadNeighbours(groups: CaptureGroup[], index: number): void {
@@ -52,6 +42,8 @@ export default function ScreencastViewer({
     actions,
     activity,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const openerRef = useRef<HTMLElement | null>(null);
     const group = openIndex === null ? undefined : groups[openIndex];
     const lastIndex = groups.length - 1;
@@ -89,23 +81,22 @@ export default function ScreencastViewer({
         return null;
     }
 
-    const time = formatInZone(
-        group.capturedAt,
-        timezone,
-        { hour: 'numeric', minute: '2-digit', hour12: true },
-        'en-US',
-    );
-    const hour = formatInZone(
-        group.capturedAt,
-        timezone,
-        { hour: 'numeric', hour12: true },
-        'en-US',
-    ).toUpperCase();
-    const date = formatInZone(group.capturedAt, timezone, {
+    const moment = new Date(group.capturedAt);
+    const time = dateTimeFormat(locale, {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: timezone,
+    }).format(moment);
+    const hour = dateTimeFormat(locale, {
+        hour: 'numeric',
+        timeZone: timezone,
+    }).format(moment);
+    const day = dateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
-    });
+        timeZone: timezone,
+    }).format(moment);
 
     return (
         <Dialog
@@ -139,7 +130,15 @@ export default function ScreencastViewer({
                             {time}
                         </DialogTitle>
                         <DialogDescription>
-                            {hour} · {date} · {openIndex + 1} of {groups.length}
+                            {t(
+                                '{{hour}} · {{date}} · {{current}} of {{total}}',
+                                {
+                                    hour,
+                                    date: day,
+                                    current: openIndex + 1,
+                                    total: groups.length,
+                                },
+                            )}
                         </DialogDescription>
                     </div>
 
@@ -147,7 +146,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label="Previous screencast"
+                            aria-label={t('Previous screencast')}
                             disabled={openIndex === 0}
                             onClick={() => goTo(openIndex - 1)}
                         >
@@ -156,7 +155,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label="Next screencast"
+                            aria-label={t('Next screencast')}
                             disabled={openIndex === lastIndex}
                             onClick={() => goTo(openIndex + 1)}
                         >
@@ -165,7 +164,7 @@ export default function ScreencastViewer({
                         {actions}
                         <DialogClose asChild>
                             <Button variant="outline-neutral" size="sm">
-                                Close
+                                {t('Close')}
                             </Button>
                         </DialogClose>
                     </div>
@@ -179,15 +178,23 @@ export default function ScreencastViewer({
                                 src={capture.imageUrl}
                                 alt={
                                     group.captures.length > 1
-                                        ? `Screen ${position + 1} of the screencast from ${time}`
-                                        : `Screencast from ${time}`
+                                        ? t(
+                                              'Screen {{position}} of the screencast from {{time}}',
+                                              {
+                                                  position: position + 1,
+                                                  time,
+                                              },
+                                          )
+                                        : t('Screencast from {{time}}', {
+                                              time,
+                                          })
                                 }
                                 className="max-h-[68vh] min-w-0 flex-1 object-contain"
                             />
                         ) : (
                             <ImageOffIcon
                                 key={capture.id}
-                                aria-label="Screencast image unavailable"
+                                aria-label={t('Screencast image unavailable')}
                                 className="m-12 size-10 text-muted-foreground"
                             />
                         ),

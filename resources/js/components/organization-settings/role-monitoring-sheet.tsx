@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -49,10 +50,6 @@ function toNumber(value: string): number | null {
     return value === INHERIT ? null : Number(value);
 }
 
-function onOff(value: boolean): string {
-    return value ? 'On' : 'Off';
-}
-
 export default function RoleMonitoringSheet({
     organizationSlug,
     organizationSettings,
@@ -60,6 +57,8 @@ export default function RoleMonitoringSheet({
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
+    const { t } = useTranslation();
+    const onOffLabel = (value: boolean): string => (value ? t('On') : t('Off'));
     const [open, setOpen] = useState(false);
 
     const { data, setData, transform, put, processing, errors, reset } =
@@ -111,19 +110,21 @@ export default function RoleMonitoringSheet({
                 onClick={() => setOpen(true)}
             >
                 <SlidersHorizontal />
-                Customize
+                {t('Customize')}
             </Button>
 
             <Sheet open={open} onOpenChange={handleOpenChange}>
                 <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                     <SheetHeader className="p-6">
                         <SheetTitle className="wrap-anywhere">
-                            Monitoring for {role.name}
+                            {t('Monitoring for {{name}}', {
+                                name: role.name,
+                            })}
                         </SheetTitle>
                         <SheetDescription>
-                            Each setting either takes a value for this role or
-                            inherits the organization default. Inherited
-                            settings follow the organization when it changes.
+                            {t(
+                                'Each setting either takes a value for this role or inherits the organization default. Inherited settings follow the organization when it changes.',
+                            )}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -166,7 +167,7 @@ export default function RoleMonitoringSheet({
                         <SheetBody>
                             <div className="grid gap-2">
                                 <Label htmlFor={`capture-${role.id}`}>
-                                    Screenshot capture
+                                    {t('Screenshot capture')}
                                 </Label>
                                 <Select
                                     value={data.screenshot_capture}
@@ -185,15 +186,20 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {onOff(
-                                                organizationSettings.screenshotCapture,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: onOffLabel(
+                                                        organizationSettings.screenshotCapture,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
-                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="true">
+                                            {t('On')}
+                                        </SelectItem>
                                         <SelectItem value="false">
-                                            Off
+                                            {t('Off')}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -201,7 +207,7 @@ export default function RoleMonitoringSheet({
 
                             <div className="grid gap-2">
                                 <Label htmlFor={`blur-${role.id}`}>
-                                    Blur screenshots
+                                    {t('Blur screenshots')}
                                 </Label>
                                 <Select
                                     value={data.blur_screenshots}
@@ -218,15 +224,20 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {onOff(
-                                                organizationSettings.blurScreenshots,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: onOffLabel(
+                                                        organizationSettings.blurScreenshots,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
-                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="true">
+                                            {t('On')}
+                                        </SelectItem>
                                         <SelectItem value="false">
-                                            Off
+                                            {t('Off')}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -234,7 +245,7 @@ export default function RoleMonitoringSheet({
 
                             <div className="grid gap-2">
                                 <Label htmlFor={`interval-${role.id}`}>
-                                    Screenshot interval
+                                    {t('Screenshot interval')}
                                 </Label>
                                 <Select
                                     value={data.screenshot_interval_minutes}
@@ -256,12 +267,17 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {inheritedLabel(
-                                                [...screenshotIntervalOptions],
-                                                organizationSettings.screenshotInterval,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: inheritedLabel(
+                                                        [
+                                                            ...screenshotIntervalOptions,
+                                                        ],
+                                                        organizationSettings.screenshotInterval,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
                                         {screenshotIntervalOptions.map(
                                             (option) => (
@@ -279,7 +295,7 @@ export default function RoleMonitoringSheet({
 
                             <div className="grid gap-2">
                                 <Label htmlFor={`idle-${role.id}`}>
-                                    Idle reminder after
+                                    {t('Idle reminder after')}
                                 </Label>
                                 <Select
                                     value={data.idle_reminder_minutes}
@@ -298,12 +314,17 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {inheritedLabel(
-                                                [...idleReminderOptions],
-                                                organizationSettings.idleReminder,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: inheritedLabel(
+                                                        [
+                                                            ...idleReminderOptions,
+                                                        ],
+                                                        organizationSettings.idleReminder,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
                                         {idleReminderOptions.map((option) => (
                                             <SelectItem
@@ -319,7 +340,7 @@ export default function RoleMonitoringSheet({
 
                             <div className="grid gap-2">
                                 <Label htmlFor={`usb-${role.id}`}>
-                                    USB device monitoring
+                                    {t('USB device monitoring')}
                                 </Label>
                                 <Select
                                     value={data.usb_monitoring}
@@ -336,15 +357,20 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {onOff(
-                                                organizationSettings.usbMonitoring,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: onOffLabel(
+                                                        organizationSettings.usbMonitoring,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
-                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="true">
+                                            {t('On')}
+                                        </SelectItem>
                                         <SelectItem value="false">
-                                            Off
+                                            {t('Off')}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -352,7 +378,7 @@ export default function RoleMonitoringSheet({
 
                             <div className="grid gap-2">
                                 <Label htmlFor={`git-${role.id}`}>
-                                    Git remote monitoring
+                                    {t('Git remote monitoring')}
                                 </Label>
                                 <Select
                                     value={data.git_remote_monitoring}
@@ -371,15 +397,20 @@ export default function RoleMonitoringSheet({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value={INHERIT}>
-                                            Inherit from organization (
-                                            {onOff(
-                                                organizationSettings.gitRemoteMonitoring,
+                                            {t(
+                                                'Inherit from organization ({{value}})',
+                                                {
+                                                    value: onOffLabel(
+                                                        organizationSettings.gitRemoteMonitoring,
+                                                    ),
+                                                },
                                             )}
-                                            )
                                         </SelectItem>
-                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="true">
+                                            {t('On')}
+                                        </SelectItem>
                                         <SelectItem value="false">
-                                            Off
+                                            {t('Off')}
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -392,11 +423,11 @@ export default function RoleMonitoringSheet({
                                 variant="outline-neutral"
                                 onClick={() => setOpen(false)}
                             >
-                                Cancel
+                                {t('Cancel')}{' '}
                             </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                Save
+                                {t('Save')}{' '}
                             </Button>
                         </SheetFooter>
                     </form>

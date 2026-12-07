@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -15,16 +16,20 @@ import {
 import { cn } from '@/lib/utils';
 import type { AlertStatusFilter, AlertTypeValue } from '@/types/alerts';
 
-const STATUS_OPTIONS: { value: AlertStatusFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'active', label: 'Active' },
-    { value: 'paused', label: 'Paused' },
+const STATUS_OPTIONS: {
+    value: AlertStatusFilter;
+    labelKey: string;
+    labelContext?: string;
+}[] = [
+    { value: 'all', labelKey: 'All' },
+    { value: 'active', labelKey: 'Active', labelContext: 'alertFilter' },
+    { value: 'paused', labelKey: 'Paused' },
 ];
 
-const TYPE_OPTIONS: { value: AlertTypeValue; label: string }[] = [
-    { value: 'hourly', label: 'Hours on a task' },
-    { value: 'estimate', label: 'Task estimate' },
-    { value: 'idle', label: 'Idle time' },
+const TYPE_OPTIONS: { value: AlertTypeValue; labelKey: string }[] = [
+    { value: 'hourly', labelKey: 'Hours on a task' },
+    { value: 'estimate', labelKey: 'Task estimate' },
+    { value: 'idle', labelKey: 'Idle time' },
 ];
 
 const ANY_TYPE = 'all';
@@ -46,10 +51,12 @@ export default function AlertsToolbar({
     search,
     onSearchChange,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <div
             role="toolbar"
-            aria-label="Alert filters"
+            aria-label={t('Alert filters')}
             className="flex flex-wrap items-center gap-3"
         >
             <Tabs
@@ -60,7 +67,7 @@ export default function AlertsToolbar({
                 className="w-full max-w-full sm:w-auto"
             >
                 <TabsList
-                    aria-label="Alert status"
+                    aria-label={t('Alert status')}
                     className={cn(SEGMENTED_LIST_CLASSES, 'w-full sm:w-fit')}
                 >
                     {STATUS_OPTIONS.map((option) => (
@@ -72,7 +79,9 @@ export default function AlertsToolbar({
                                 'flex-1 sm:flex-none',
                             )}
                         >
-                            {option.label}
+                            {t(option.labelKey, {
+                                context: option.labelContext,
+                            })}
                         </TabsTrigger>
                     ))}
                 </TabsList>
@@ -91,19 +100,21 @@ export default function AlertsToolbar({
                 >
                     <SelectTrigger
                         size="sm"
-                        aria-label="Alert type"
+                        aria-label={t('Alert type')}
                         className={cn(
                             'h-[42px] w-full shrink-0 sm:w-[168px]',
                             type === null && 'text-muted-foreground',
                         )}
                     >
-                        <SelectValue placeholder="Type" />
+                        <SelectValue placeholder={t('Type')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ANY_TYPE}>Any type</SelectItem>
+                        <SelectItem value={ANY_TYPE}>
+                            {t('Any type')}
+                        </SelectItem>
                         {TYPE_OPTIONS.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
-                                {option.label}
+                                {t(option.labelKey)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -112,8 +123,8 @@ export default function AlertsToolbar({
                 <Input
                     size="sm"
                     icon={<Search />}
-                    placeholder="Search alerts"
-                    aria-label="Search alerts"
+                    placeholder={t('Search alerts')}
+                    aria-label={t('Search alerts')}
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
                     className="w-full max-w-full shrink-0 sm:w-[260px] [&>input]:h-[42px]"

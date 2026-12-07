@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import TrackedTime from '@/components/projects/tracked-time';
 import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,8 @@ export default function ProjectTasksList({
     onEdit,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
+
     if (tasks.length === 0) {
         return (
             <p className="px-2 py-2.5 text-sm text-muted-foreground">
@@ -46,7 +49,7 @@ export default function ProjectTasksList({
                             <TruncatedText text={task.title} />
                         </p>
                         <TruncatedText
-                            text={task.description ?? 'No description.'}
+                            text={task.description ?? t('No description.')}
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>
@@ -64,14 +67,16 @@ export default function ProjectTasksList({
                                 >
                                     <MoreHorizontal />
                                     <span className="sr-only">
-                                        {`Open actions for ${task.title}`}
+                                        {t('Open actions for {{name}}', {
+                                            name: task.title,
+                                        })}
                                     </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => onEdit(task)}>
                                     <Pencil />
-                                    Edit task
+                                    {t('Edit task')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
@@ -79,7 +84,7 @@ export default function ProjectTasksList({
                                     onClick={() => onDelete(task)}
                                 >
                                     <Trash2 />
-                                    Delete task
+                                    {t('Delete task')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

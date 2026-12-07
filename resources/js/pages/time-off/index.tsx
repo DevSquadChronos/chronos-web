@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
@@ -20,10 +21,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { eachDay } from '@/lib/calendar';
+import { eachDay, formatDateRange } from '@/lib/calendar';
 import { formatHoursMinutes, SECTION_CARD_CLASSES } from '@/lib/dashboard';
-import { todayIn } from '@/lib/time-entries';
-import { formatDayCount, formatPeriodLabel } from '@/lib/time-off';
+import { useFormat } from '@/lib/format';
+import { formatDayLabel, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import { cancel as cancelRoute, store as storeRoute } from '@/routes/timeOff';
 import type { Organization } from '@/types';
@@ -40,11 +41,19 @@ type PageProps = {
 
 const STATUS_BADGES: Record<
     PtoRequestStatus,
-    { label: string; variant: 'amber' | 'green' | 'red' }
+    {
+        labelKey: string;
+        labelContext?: string;
+        variant: 'amber' | 'green' | 'red';
+    }
 > = {
-    pending: { label: 'Pending approval', variant: 'amber' },
-    approved: { label: 'Approved', variant: 'green' },
-    declined: { label: 'Declined', variant: 'red' },
+    pending: { labelKey: 'Pending approval', variant: 'amber' },
+    approved: {
+        labelKey: 'Approved',
+        labelContext: 'status',
+        variant: 'green',
+    },
+    declined: { labelKey: 'Declined', labelContext: 'status', variant: 'red' },
 };
 
 export default function TimeOff({
@@ -52,6 +61,8 @@ export default function TimeOff({
     expectedDaySeconds,
     requests,
 }: TimeOffPageProps) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
@@ -80,6 +91,11 @@ export default function TimeOff({
     const dateErrors = Object.entries(errors)
         .filter(([key]) => key === 'dates' || key.startsWith('dates.'))
         .map(([key, message]) => ({ key, message }));
+
+    const periodLabel = (period: Pick<PtoRequestRow, 'date' | 'endDate'>) =>
+        period.date === period.endDate
+            ? formatDayLabel(period.date, timezone, locale)
+            : formatDateRange(period.date, period.endDate, true, locale);
 
     const changeRange = (next: DateRange) => {
         const dates =
@@ -120,7 +136,8 @@ export default function TimeOff({
                 onStart: () => setCancelProcessing(true),
                 onError: (errors) =>
                     toast.error(
-                        errors.request ?? 'The request could not be cancelled.',
+                        errors.request ??
+                            t('The request could not be cancelled.'),
                     ),
                 onFinish: () => {
                     setCancelProcessing(false);
@@ -132,11 +149,13 @@ export default function TimeOff({
 
     return (
         <>
-            <Head title="Time off" />
+            <Head title={t('Time off')} />
 
             <PageHeader
-                title="Time off"
-                description="Pick the first and last day you want off. Each day is sent for approval."
+                title={t('Time off')}
+                description={t(
+                    'Pick the first and last day you want off. Each day is sent for approval.',
+                )}
                 badges={
                     <TimeOffTabs
                         current="requests"
@@ -149,7 +168,7 @@ export default function TimeOff({
                 <div className="grid gap-6 @min-[1024px]:grid-cols-[minmax(0,22rem)_1fr]">
                     <Card className={cn(SECTION_CARD_CLASSES, 'gap-6')}>
                         <h2 className="text-base font-semibold text-foreground">
-                            Request time off
+                            {t('Request time off')}
                         </h2>
 
                         <DateRangePicker
@@ -181,21 +200,26 @@ export default function TimeOff({
                             disabled={processing || dayCount === 0}
                         >
                             {dayCount === 0
-                                ? 'Request time off'
+                                ? t('Request time off')
                                 : partialHours !== null
-                                  ? `Request ${partialHours} ${partialHours === 1 ? 'hour' : 'hours'}`
-                                  : `Request ${dayCount} ${dayCount === 1 ? 'day' : 'days'}`}
+                                  ? t('Request {{hours}} hours', {
+                                        count: partialHours,
+                                        hours: number(partialHours),
+                                    })
+                                  : t('Request {{count}} days', {
+                                        count: dayCount,
+                                    })}
                         </Button>
                     </Card>
 
                     <Card className={SECTION_CARD_CLASSES}>
                         <h2 className="text-base font-semibold text-foreground">
-                            My requests
+                            {t('My requests')}
                         </h2>
 
                         {requests.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
-                                You have not requested any time off yet.
+                                {t('You have not requested any time off yet.')}
                             </p>
                         ) : (
                             <ul className="divide-y divide-border">
@@ -206,16 +230,14 @@ export default function TimeOff({
                                     >
                                         <div>
                                             <p className="text-sm font-medium text-foreground">
-                                                {formatPeriodLabel(
-                                                    request,
-                                                    timezone,
-                                                )}
+                                                {periodLabel(request)}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {request.dayCount > 1 &&
-                                                    `${formatDayCount(request.dayCount)} · `}
+                                                    `${t('{{count}} days', { count: request.dayCount })} · `}
                                                 {formatHoursMinutes(
                                                     request.expectedSeconds,
+                                                    locale,
                                                 )}
                                             </p>
                                         </div>
@@ -228,11 +250,17 @@ export default function TimeOff({
                                                     ].variant
                                                 }
                                             >
-                                                {
+                                                {t(
                                                     STATUS_BADGES[
                                                         request.status
-                                                    ].label
-                                                }
+                                                    ].labelKey,
+                                                    {
+                                                        context:
+                                                            STATUS_BADGES[
+                                                                request.status
+                                                            ].labelContext,
+                                                    },
+                                                )}
                                             </Badge>
 
                                             {request.canCancel && (
@@ -244,7 +272,7 @@ export default function TimeOff({
                                                         setCancelling(request)
                                                     }
                                                 >
-                                                    Cancel
+                                                    {t('Cancel')}
                                                 </Button>
                                             )}
                                         </div>
@@ -267,16 +295,21 @@ export default function TimeOff({
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Cancel this request?
+                            {t('Cancel this request?')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {cancelling
-                                ? `Your request for ${formatPeriodLabel(cancelling, timezone)} will be withdrawn.`
+                                ? t(
+                                      'Your request for {{period}} will be withdrawn.',
+                                      { period: periodLabel(cancelling) },
+                                  )
                                 : ''}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Keep request</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t('Keep request')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             disabled={cancelProcessing}
@@ -285,7 +318,7 @@ export default function TimeOff({
                                 confirmCancel();
                             }}
                         >
-                            Cancel request
+                            {t('Cancel request')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -40,13 +40,13 @@ class TimeEntriesRequest extends FormRequest
             $window = $this->window();
 
             if ($window['to']->lessThanOrEqualTo($window['from'])) {
-                $validator->errors()->add('to', 'The window must end after it starts.');
+                $validator->errors()->add('to', __('The window must end after it starts.'));
 
                 return;
             }
 
             if ($window['from']->diffInSeconds($window['to']) > self::MAX_WINDOW_SECONDS) {
-                $validator->errors()->add('to', 'The window cannot span more than 45 days.');
+                $validator->errors()->add('to', __('The window cannot span more than :days days.', ['days' => intdiv(self::MAX_WINDOW_SECONDS, 86400)]));
             }
         });
     }

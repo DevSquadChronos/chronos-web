@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -23,6 +24,7 @@ export default function DisconnectGoogleCalendarDialog({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function disconnect() {
@@ -37,15 +39,16 @@ export default function DisconnectGoogleCalendarDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Disconnect Google Calendar?
+                        {t('Disconnect Google Calendar?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Your calendar events will no longer appear in the time
-                        tracker. Time you already tracked stays.
+                        {t(
+                            'Your calendar events will no longer appear in the time tracker. Time you already tracked stays.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -55,7 +58,7 @@ export default function DisconnectGoogleCalendarDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Disconnect
+                        {t('Disconnect')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

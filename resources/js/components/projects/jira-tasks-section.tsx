@@ -1,5 +1,7 @@
 import { InfiniteScroll } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import JiraTaskRow from '@/components/projects/jira-task-row';
 import ProjectTasksSection from '@/components/projects/project-tasks-section';
 import { Badge } from '@/components/ui/badge';
@@ -14,6 +16,7 @@ import { cn } from '@/lib/utils';
 import type { Paginator } from '@/types/pagination';
 import type {
     JiraSprintGroup,
+    JiraSprintState,
     JiraTaskRow as JiraTaskRowData,
     ProjectJira,
 } from '@/types/tasks';
@@ -31,14 +34,6 @@ const PAGE_SIZE = 50;
 // The next page loads once the user is within this many rows of the end of what is loaded: half a page ahead.
 const PREFETCH_ROWS = PAGE_SIZE / 2;
 
-const STATE_LABELS = {
-    active: 'Active',
-    future: 'Future',
-    closed: 'Closed',
-    backlog: 'Not in any sprint',
-    epics: 'Jira epics',
-} as const;
-
 export default function JiraTasksSection({
     jira,
     jiraTasks,
@@ -46,6 +41,7 @@ export default function JiraTasksSection({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
     const { sprints } = jira;
     const [pendingId, setPendingId] = useState<string | null>(null);
     const activeId = pendingId ?? jira.selectedSprintId;
@@ -71,14 +67,15 @@ export default function JiraTasksSection({
 
     if (!jira.isLinked) {
         return (
-            <ProjectTasksSection title="Jira tasks" count={0}>
+            <ProjectTasksSection title={t('Jira tasks')} count={0}>
                 <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
                     <p className="font-semibold text-foreground">
-                        This project is not linked to a Jira project yet.
+                        {t('This project is not linked to a Jira project yet.')}
                     </p>
                     <p>
-                        Link it in Settings → Integrations → Jira to see its
-                        sprints and tasks here.
+                        {t(
+                            'Link it in Settings → Integrations → Jira to see its sprints and tasks here.',
+                        )}
                     </p>
                 </div>
             </ProjectTasksSection>
@@ -87,7 +84,7 @@ export default function JiraTasksSection({
 
     return (
         <ProjectTasksSection
-            title="Jira tasks"
+            title={t('Jira tasks')}
             count={countListedJiraTasks(sprints)}
         >
             <Tabs
@@ -114,7 +111,7 @@ export default function JiraTasksSection({
                                 </Badge>
                             </span>
                             <span className="text-xs font-normal">
-                                {STATE_LABELS[sprint.state]}
+                                {sprintStateLabel(sprint.state, t)}
                             </span>
                         </TabsTrigger>
                     ))}
@@ -145,12 +142,29 @@ type SprintPanelProps = {
     readonly search: string;
 };
 
-function emptyMessageFor(sprint: JiraSprintGroup): string {
+function sprintStateLabel(state: JiraSprintState, t: TFunction): string {
+    switch (state) {
+        case 'active':
+            return t('Active', { context: 'sprint' });
+        case 'future':
+            return t('Future');
+        case 'closed':
+            return t('Closed');
+        case 'backlog':
+            return t('Not in any sprint');
+        case 'epics':
+            return t('Jira epics');
+    }
+}
+
+function emptyMessageFor(sprint: JiraSprintGroup, t: TFunction): string {
     if (sprint.state === 'backlog') {
-        return 'No tasks in the backlog.';
+        return t('No tasks in the backlog.');
     }
 
-    return sprint.state === 'epics' ? 'No epics.' : 'No tasks in this sprint.';
+    return sprint.state === 'epics'
+        ? t('No epics.')
+        : t('No tasks in this sprint.');
 }
 
 function SprintPanel({
@@ -160,13 +174,14 @@ function SprintPanel({
     isLoading,
     search,
 }: SprintPanelProps) {
+    const { t } = useTranslation();
     const isSearching = normalizeSearchQuery(search) !== '';
 
     return tasks.length === 0 ? (
         <p className="px-2 py-2.5 text-sm text-muted-foreground">
             {isSearching
-                ? 'No Jira tasks match your search in this sprint.'
-                : emptyMessageFor(sprint)}
+                ? t('No Jira tasks match your search in this sprint.')
+                : emptyMessageFor(sprint, t)}
         </p>
     ) : (
         <div

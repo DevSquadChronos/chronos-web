@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import TrackedTime from '@/components/projects/tracked-time';
 import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,8 @@ type Props = {
 };
 
 export default function JiraTaskRow({ task, siteUrl, isMuted = false }: Props) {
+    const { t } = useTranslation();
+
     return (
         <li className="flex items-center gap-2 px-2 py-2.5">
             <a
@@ -19,10 +22,10 @@ export default function JiraTaskRow({ task, siteUrl, isMuted = false }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                title={`Open ${task.key} in Jira`}
+                title={t('Open {{key}} in Jira', { key: task.key })}
             >
                 <ExternalLink aria-hidden="true" className="size-4" />
-                <span className="sr-only">{`Open ${task.key} in Jira`}</span>
+                <span className="sr-only">{t('Open {{key}} in Jira', { key: task.key })}</span>
             </a>
 
             <Badge variant="primary" className="shrink-0 font-mono">
@@ -42,7 +45,7 @@ export default function JiraTaskRow({ task, siteUrl, isMuted = false }: Props) {
                 <Badge
                     variant="tint"
                     className="max-w-40 shrink-0 @max-[640px]:hidden"
-                    title={`Epic: ${task.epicName}`}
+                    title={t('Epic: {{name}}', { name: task.epicName })}
                 >
                     <span className="truncate">{task.epicName}</span>
                 </Badge>
@@ -53,9 +56,11 @@ export default function JiraTaskRow({ task, siteUrl, isMuted = false }: Props) {
             <Badge
                 variant="neutral"
                 className="shrink-0"
-                title="Story points (from Jira)"
+                title={t('Story points (from Jira)')}
             >
-                {task.storyPoints === null ? '—' : `${task.storyPoints} pts`}
+                {task.storyPoints === null
+                    ? '—'
+                    : t('{{points}} pts', { points: task.storyPoints })}
             </Badge>
         </li>
     );

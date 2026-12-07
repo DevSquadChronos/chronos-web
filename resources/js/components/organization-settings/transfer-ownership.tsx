@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { UserRoundCog } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import {
@@ -40,6 +41,7 @@ export default function TransferOwnership({
     candidates,
     hasPassword,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, put, processing, errors, reset, clearErrors } =
@@ -69,11 +71,15 @@ export default function TransferOwnership({
     return (
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-                <p className="text-sm font-medium">Transfer ownership</p>
+                <p className="text-sm font-medium">{t('Transfer ownership')}</p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
                     {candidates.length > 0
-                        ? 'Make another active member the owner of this organization. You will become an Admin.'
-                        : 'Invite or reactivate a member to transfer ownership.'}
+                        ? t(
+                              'Make another active member the owner of this organization. You will become an Admin.',
+                          )
+                        : t(
+                              'Invite or reactivate a member to transfer ownership.',
+                          )}
                 </p>
             </div>
 
@@ -86,33 +92,35 @@ export default function TransferOwnership({
                             data-test="transfer-ownership-button"
                         >
                             <UserRoundCog />
-                            Transfer ownership
+                            {t('Transfer ownership')}
                         </Button>
                     </AlertDialogTrigger>
 
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle className="wrap-anywhere">
-                                Transfer ownership of {organization.name}?
+                                {t('Transfer ownership of {{name}}?', {
+                                    name: organization.name,
+                                })}
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                                The selected member becomes the owner right away
-                                and you become an Admin. Only the new owner can
-                                transfer it back.
+                                {t(
+                                    'The selected member becomes the owner right away and you become an Admin. Only the new owner can transfer it back.',
+                                )}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="user_id">New owner</Label>
+                            <Label htmlFor="user_id">{t('New owner')}</Label>
                             <Combobox
                                 id="user_id"
-                                label="New owner"
-                                placeholder="Select a member…"
-                                emptyText="No members found."
+                                label={t('New owner')}
+                                placeholder={t('Select a member…')}
+                                emptyText={t('No members found.')}
                                 value={data.user_id || null}
                                 groups={[
                                     {
-                                        heading: 'Active members',
+                                        heading: t('Active members'),
                                         options: candidates.map(
                                             (candidate) => ({
                                                 value: String(candidate.id),
@@ -136,7 +144,7 @@ export default function TransferOwnership({
                         {hasPassword && (
                             <div className="grid gap-2">
                                 <Label htmlFor="transfer-password">
-                                    Your password
+                                    {t('Your password')}
                                 </Label>
                                 <PasswordInput
                                     id="transfer-password"
@@ -159,7 +167,7 @@ export default function TransferOwnership({
                         )}
 
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                             <AlertDialogAction
                                 variant="danger"
                                 data-test="confirm-transfer-ownership-button"
@@ -169,7 +177,7 @@ export default function TransferOwnership({
                                 }}
                             >
                                 {processing && <Spinner />}
-                                Transfer ownership
+                                {t('Transfer ownership')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>

@@ -20,11 +20,11 @@ enum ReportPeriod: string
     public function label(): string
     {
         return match ($this) {
-            self::Yesterday => 'Yesterday',
-            self::ThisWeek  => 'This week',
-            self::LastWeek  => 'Last week',
-            self::ThisMonth => 'This month',
-            self::Range     => 'Date range',
+            self::Yesterday => __('Yesterday'),
+            self::ThisWeek  => __('This week'),
+            self::LastWeek  => __('Last week'),
+            self::ThisMonth => __('This month'),
+            self::Range     => __('Date range'),
         };
     }
 }

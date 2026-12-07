@@ -1,4 +1,5 @@
 import { CloudDownload } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
     readonly href: string;
@@ -6,6 +7,8 @@ type Props = {
 };
 
 export default function ExportLink({ href, label }: Props) {
+    const { t } = useTranslation();
+
     return (
         <a
             href={href}
@@ -14,7 +17,7 @@ export default function ExportLink({ href, label }: Props) {
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-input px-3 text-[13px]/[18px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
             <CloudDownload className="size-4" aria-hidden="true" />
-            Export CSV
+            {t('Export CSV')}
         </a>
     );
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     PAGINATION_STEP_CLASSES,
     Pagination,
@@ -6,6 +7,7 @@ import {
     PaginationItem,
     paginationLinkClassName,
 } from '@/components/ui/pagination';
+import { useFormat } from '@/lib/format';
 
 type Props = {
     readonly page: number;
@@ -41,6 +43,8 @@ export default function ClientPaginationFooter({
     total,
     onPageChange,
 }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const pageCount = Math.ceil(total / perPage);
 
     if (total === 0) {
@@ -53,28 +57,35 @@ export default function ClientPaginationFooter({
     return (
         <div className="flex flex-col gap-3 border-t border-border p-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
             <p className="hidden text-[13px]/[18px] font-medium text-muted-foreground @min-[640px]:block">
-                {from}–{to} of {total} entries
+                {t('{{from}}–{{to}} of {{total}} entries', {
+                    count: total,
+                    from: number(from),
+                    to: number(to),
+                    total: number(total),
+                })}
             </p>
             <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
                 <PaginationContent className="gap-2">
                     <PaginationItem>
                         <button
                             type="button"
-                            aria-label="Go to previous page"
+                            aria-label={t('Go to previous page')}
                             disabled={page === 1}
                             onClick={() => onPageChange(page - 1)}
                             className={PAGINATION_STEP_CLASSES}
                         >
-                            Previous
+                            {t('Previous')}
                         </button>
                     </PaginationItem>
 
                     <PaginationItem>
                         <PaginationContent>
                             {visiblePages(page, pageCount).map(
-                                (candidate, index) =>
+                                (candidate, index, items) =>
                                     candidate === 'gap' ? (
-                                        <PaginationItem key={`gap-${index}`}>
+                                        <PaginationItem
+                                            key={`gap-before-${items[index + 1]}`}
+                                        >
                                             <PaginationEllipsis />
                                         </PaginationItem>
                                     ) : (
@@ -95,7 +106,7 @@ export default function ClientPaginationFooter({
                                                     candidate === page,
                                                 )}
                                             >
-                                                {candidate}
+                                                {number(candidate)}
                                             </button>
                                         </PaginationItem>
                                     ),
@@ -106,12 +117,12 @@ export default function ClientPaginationFooter({
                     <PaginationItem>
                         <button
                             type="button"
-                            aria-label="Go to next page"
+                            aria-label={t('Go to next page')}
                             disabled={page === pageCount}
                             onClick={() => onPageChange(page + 1)}
                             className={PAGINATION_STEP_CLASSES}
                         >
-                            Next
+                            {t('Next')}
                         </button>
                     </PaginationItem>
                 </PaginationContent>

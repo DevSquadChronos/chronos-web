@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import ManualTaskTab from '@/components/projects/manual-task-tab';
 import TemplateTaskTab from '@/components/projects/template-task-tab';
 import {
@@ -21,19 +22,23 @@ export default function AddTaskSheet({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Add task</SheetTitle>
+                    <SheetTitle>{t('Add task')}</SheetTitle>
                 </SheetHeader>
 
                 <Tabs defaultValue="manual" className="flex-1 overflow-hidden">
                     <div className="px-6 pt-6">
                         <TabsList className="w-full">
-                            <TabsTrigger value="manual">Manual</TabsTrigger>
+                            <TabsTrigger value="manual">
+                                {t('Manual')}
+                            </TabsTrigger>
                             <TabsTrigger value="template">
-                                From template
+                                {t('From template')}
                             </TabsTrigger>
                         </TabsList>
                     </div>

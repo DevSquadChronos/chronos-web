@@ -27,8 +27,6 @@ class ListSecurityItems
 
     private const string PAGE_NAME = 'securityItemsPage';
 
-    private const string USB_DEVICE_TYPE = 'USB storage';
-
     /**
      * @return LengthAwarePaginator<int, SecurityItem>
      */
@@ -135,7 +133,7 @@ class ListSecurityItems
     {
         return [
             'deviceName' => $device === null ? null : ($device->volume_name ?? $device->model ?? $device->vendor ?? $device->device_identifier),
-            'deviceType' => self::USB_DEVICE_TYPE,
+            'deviceType' => __('USB storage'),
         ];
     }
 

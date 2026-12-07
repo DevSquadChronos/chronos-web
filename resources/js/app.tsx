@@ -11,6 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import OrganizationSettingsLayout from '@/layouts/organization-settings/layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import i18n, { applyLocale } from '@/lib/i18n';
 import type { FlashToast } from '@/types/ui';
 
 const appName = import.meta.env.VITE_APP_NAME || 'DevSquad Time Tracker';
@@ -37,6 +38,21 @@ router.on('flash', (event) => {
     toast[data.type](data.message);
 });
 
+// `navigate` is skipped when a visit replaces the current history entry (a redirect back to
+// the same URL, which is what saving the language does), so `success` covers those visits.
+const syncLocale = (
+    event: CustomEvent<{ page: { props: { locale?: unknown } } }>,
+) => {
+    const locale = event.detail.page.props.locale;
+
+    if (typeof locale === 'string') {
+        applyLocale(locale);
+    }
+};
+
+router.on('navigate', syncLocale);
+router.on('success', syncLocale);
+
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
@@ -57,14 +73,18 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        applyLocale(page.props.locale);
+
         return (
             <Sentry.ErrorBoundary
-                fallback={
+                fallback={() => (
                     <div className="flex min-h-screen items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                        Something went wrong. Please reload the page.
+                        {i18n.t(
+                            'Something went wrong. Please reload the page.',
+                        )}
                     </div>
-                }
+                )}
             >
                 <TooltipProvider delayDuration={0}>
                     {app}

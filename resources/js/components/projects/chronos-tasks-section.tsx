@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import ProjectTasksSection from '@/components/projects/project-tasks-section';
 import {
@@ -22,6 +23,7 @@ export default function ChronosTasksSection({
     onEdit,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
     const visibleTasks = useMemo(
         () => filterChronosTasks(tasks, search),
         [tasks, search],
@@ -29,14 +31,14 @@ export default function ChronosTasksSection({
     const isSearching = normalizeSearchQuery(search) !== '';
 
     return (
-        <ProjectTasksSection title="Chronos tasks" count={visibleTasks.length}>
+        <ProjectTasksSection title={t('Chronos tasks')} count={visibleTasks.length}>
             <div className="max-h-72 min-w-0 overflow-x-hidden overflow-y-auto rounded-lg border border-dashed border-border bg-muted/40 p-1">
                 <ProjectTasksList
                     tasks={visibleTasks}
                     emptyMessage={
                         isSearching
-                            ? 'No Chronos tasks match your search.'
-                            : 'No tasks yet.'
+                            ? t('No Chronos tasks match your search.')
+                            : t('No tasks yet.')
                     }
                     canManageTasks={canManageTasks}
                     onEdit={onEdit}

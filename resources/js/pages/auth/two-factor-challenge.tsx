@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
 import { store } from '@/routes/two-factor/login';
 
 export default function TwoFactorChallenge() {
+    const { t } = useTranslation();
     const [useRecoveryCode, setUseRecoveryCode] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -16,7 +18,7 @@ export default function TwoFactorChallenge() {
 
     return (
         <>
-            <Head title="Two-factor authentication" />
+            <Head title={t('Two-factor authentication')} />
 
             <Form
                 {...store.form()}
@@ -30,8 +32,8 @@ export default function TwoFactorChallenge() {
                         <div className="flex flex-col gap-2">
                             <Label htmlFor={field} className="font-semibold">
                                 {useRecoveryCode
-                                    ? 'Recovery code'
-                                    : 'Authentication code'}
+                                    ? t('Recovery code')
+                                    : t('Authentication code')}
                             </Label>
                             <Input
                                 ref={inputRef}
@@ -69,7 +71,7 @@ export default function TwoFactorChallenge() {
                             data-test="two-factor-login-button"
                         >
                             {processing && <Spinner />}
-                            {processing ? 'Verifying…' : 'Continue'}
+                            {processing ? t('Verifying…') : t('Continue')}
                         </Button>
 
                         <button
@@ -81,17 +83,17 @@ export default function TwoFactorChallenge() {
                             }
                         >
                             {useRecoveryCode
-                                ? 'Use an authentication code instead'
-                                : 'Use a recovery code instead'}
+                                ? t('Use an authentication code instead')
+                                : t('Use a recovery code instead')}
                         </button>
 
                         <p
                             className="mt-4 text-center text-[13px] text-muted-foreground"
                             data-test="two-factor-lost-access-help"
                         >
-                            If you no longer have access to your authenticator
-                            app or your recovery codes, please contact our
-                            support team and they will assist you.
+                            {t(
+                                'If you no longer have access to your authenticator app or your recovery codes, please contact our support team and they will assist you.',
+                            )}
                         </p>
                     </>
                 )}
@@ -103,9 +105,9 @@ export default function TwoFactorChallenge() {
 TwoFactorChallenge.layout = {
     component: AuthSplitLayout,
     props: {
-        eyebrow: 'Two-factor authentication',
-        title: 'Confirm it is you',
-        description:
+        eyebrowKey: 'Two-factor authentication',
+        titleKey: 'Confirm it is you',
+        descriptionKey:
             'Enter the code from your authenticator app, or one of your recovery codes.',
     },
 };

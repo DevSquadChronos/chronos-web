@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
 import TimeOffTabs from '@/components/time-off/time-off-tabs';
@@ -15,9 +16,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { formatDateRange } from '@/lib/calendar';
 import { formatHoursMinutes, SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { formatDayLabel } from '@/lib/time-entries';
-import { formatDayCount, formatPeriodLabel } from '@/lib/time-off';
 import {
     approve as approveRoute,
     decline as declineRoute,
@@ -33,6 +35,15 @@ type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
 };
+
+const formatPeriodLabel = (
+    period: Pick<PtoApprovalRow, 'date' | 'endDate'>,
+    timezone: string,
+    locale: string,
+): string =>
+    period.date === period.endDate
+        ? formatDayLabel(period.date, timezone, locale)
+        : formatDateRange(period.date, period.endDate, true, locale);
 
 type SectionProps = {
     readonly title: string;
@@ -53,6 +64,9 @@ function Section({
     onApprove,
     onDecline,
 }: SectionProps) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     return (
         <Card className={SECTION_CARD_CLASSES}>
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
@@ -71,10 +85,13 @@ function Section({
                                     {row.requester.name}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                    {formatPeriodLabel(row, timezone)} ·{' '}
+                                    {formatPeriodLabel(row, timezone, locale)} ·{' '}
                                     {row.dayCount > 1 &&
-                                        `${formatDayCount(row.dayCount)} · `}
-                                    {formatHoursMinutes(row.expectedSeconds)}
+                                        `${t('{{count}} days', { count: row.dayCount })} · `}
+                                    {formatHoursMinutes(
+                                        row.expectedSeconds,
+                                        locale,
+                                    )}
                                 </p>
                             </div>
 
@@ -87,7 +104,7 @@ function Section({
                                         disabled={processing}
                                         onClick={() => onDecline(row)}
                                     >
-                                        Decline
+                                        {t('Decline')}
                                     </Button>
                                 )}
                                 {row.canApprove && (
@@ -97,7 +114,7 @@ function Section({
                                         disabled={processing}
                                         onClick={() => onApprove(row)}
                                     >
-                                        Approve
+                                        {t('Approve')}
                                     </Button>
                                 )}
                             </div>
@@ -115,15 +132,18 @@ type UpcomingSectionProps = {
 };
 
 function UpcomingSection({ rows, timezone }: UpcomingSectionProps) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     return (
         <Card className={SECTION_CARD_CLASSES}>
             <h2 className="text-base font-semibold text-foreground">
-                Upcoming time off
+                {t('Upcoming time off')}
             </h2>
 
             {rows.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    Nobody on the team has time off coming up.
+                    {t('Nobody on the team has time off coming up.')}
                 </p>
             ) : (
                 <ul className="divide-y divide-border">
@@ -133,8 +153,8 @@ function UpcomingSection({ rows, timezone }: UpcomingSectionProps) {
                                 {row.person.name}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                {formatDayLabel(row.date, timezone)} ·{' '}
-                                {formatHoursMinutes(row.seconds)}
+                                {formatDayLabel(row.date, timezone, locale)} ·{' '}
+                                {formatHoursMinutes(row.seconds, locale)}
                             </p>
                         </li>
                     ))}
@@ -150,6 +170,8 @@ export default function TimeOffApprovals({
     upcoming,
     declined,
 }: TimeOffApprovalsPageProps) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
@@ -174,7 +196,8 @@ export default function TimeOffApprovals({
                 onStart: () => setProcessing(true),
                 onError: (errors) =>
                     toast.error(
-                        errors.request ?? 'The request could not be updated.',
+                        errors.request ??
+                            t('The request could not be updated.'),
                     ),
                 onFinish: () => {
                     setProcessing(false);
@@ -188,11 +211,13 @@ export default function TimeOffApprovals({
 
     return (
         <>
-            <Head title="Time off approvals" />
+            <Head title={t('Time off approvals')} />
 
             <PageHeader
-                title="Time off approvals"
-                description="Approve or decline time off requested by your team, and see who is off."
+                title={t('Time off approvals')}
+                description={t(
+                    'Approve or decline time off requested by your team, and see who is off.',
+                )}
                 badges={
                     <TimeOffTabs
                         current="approvals"
@@ -204,8 +229,10 @@ export default function TimeOffApprovals({
             <div className="@container">
                 <div className="grid gap-6 @min-[1024px]:grid-cols-2">
                     <Section
-                        title="Pending"
-                        emptyMessage="No requests are waiting for approval."
+                        title={t('Pending')}
+                        emptyMessage={t(
+                            'No requests are waiting for approval.',
+                        )}
                         rows={pending}
                         timezone={timezone}
                         processing={processing}
@@ -214,8 +241,8 @@ export default function TimeOffApprovals({
                     />
                     <UpcomingSection rows={upcoming} timezone={timezone} />
                     <Section
-                        title="Declined"
-                        emptyMessage="No declined requests."
+                        title={t('Declined')}
+                        emptyMessage={t('No declined requests.')}
                         rows={declined}
                         timezone={timezone}
                         processing={processing}
@@ -236,16 +263,28 @@ export default function TimeOffApprovals({
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Decline this request?
+                            {t('Decline this request?')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {declining
-                                ? `${declining.requester.name} will be told the request for ${formatPeriodLabel(declining, timezone)} was declined. You can still approve it later.`
+                                ? t(
+                                      '{{name}} will be told the request for {{period}} was declined. You can still approve it later.',
+                                      {
+                                          name: declining.requester.name,
+                                          period: formatPeriodLabel(
+                                              declining,
+                                              timezone,
+                                              locale,
+                                          ),
+                                      },
+                                  )
                                 : ''}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Keep request</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t('Keep request')}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             disabled={processing}
@@ -259,7 +298,7 @@ export default function TimeOffApprovals({
                                 }
                             }}
                         >
-                            Decline request
+                            {t('Decline request')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

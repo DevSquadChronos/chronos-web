@@ -76,12 +76,12 @@ type Permissions = PageProps['can']['organization'];
 type OrganizationRoute = (args: { organization: string }) => { url: string };
 
 type NavItem = {
-    title: string;
+    titleKey: string;
     url: string;
     activeUrl?: string;
     icon: LucideIcon;
     badge?: number;
-    badgeLabel?: string;
+    textKey?: string;
 };
 
 function settingsRoute(permissions: Permissions): OrganizationRoute {
@@ -98,10 +98,14 @@ function buildNavItems(
     securityOpenEvents: number | null,
 ): NavItem[] {
     const item = (
-        title: string,
+        titleKey: string,
         route: OrganizationRoute,
         icon: LucideIcon,
-    ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
+    ): NavItem => ({
+        titleKey,
+        url: route({ organization: slug }).url,
+        icon,
+    });
 
     const gatedItems: readonly (readonly [boolean, NavItem])[] = [
         [
@@ -123,7 +127,7 @@ function buildNavItems(
             {
                 ...item('Security', securityIndex, ShieldAlert),
                 badge: securityOpenEvents ?? 0,
-                badgeLabel: 'open security events',
+                textKey: 'open security events',
             },
         ],
         [permissions.manageRoles, item('Roles', rolesIndex, Lock)],

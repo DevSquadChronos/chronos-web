@@ -1,5 +1,6 @@
 import { Link, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import {
     Sheet,
@@ -81,6 +82,7 @@ export default function ItemUsersSheet({
     linkFor,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
     const [response, setResponse] = useState<DashboardItemUsersResponse | null>(
         null,
     );
@@ -119,11 +121,11 @@ export default function ItemUsersSheet({
                         ))
                     ) : failed ? (
                         <p className="text-sm font-medium text-muted-foreground">
-                            We couldn't load this list. Please try again.
+                            {t("We couldn't load this list. Please try again.")}
                         </p>
                     ) : users.length === 0 ? (
                         <p className="text-sm font-medium text-muted-foreground">
-                            No one matches this in the selected period.
+                            {t('No one matches this in the selected period.')}
                         </p>
                     ) : (
                         users.map((user) => (

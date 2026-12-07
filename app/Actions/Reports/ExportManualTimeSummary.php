@@ -10,14 +10,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportManualTimeSummary
 {
-    public const array HEADER = ['Person', 'Manual time', 'Tracked time', 'Manual share', 'Edits', 'High manual'];
-
     private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     public function __construct(
         private readonly BuildManualTimeSummary $buildManualTimeSummary,
         private readonly StreamCsvDownload $streamCsvDownload,
     ) {}
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Person'), __('Manual time'), __('Tracked time'), __('Manual share'), __('Edits'), __('High manual')];
+    }
 
     public function handle(ReportQueryDTO $query): StreamedResponse
     {
@@ -29,21 +33,21 @@ class ExportManualTimeSummary
             $this->duration($row->trackedSeconds),
             $this->share($row->share),
             (string) $row->edits,
-            $row->isHighManual ? 'Yes' : 'No',
+            $row->isHighManual ? __('Yes') : __('No'),
         ], $summary->rows);
 
         $rows[] = [
-            'Total',
+            __('Total'),
             $this->duration($summary->totals['manualSeconds']),
             $this->duration($summary->totals['trackedSeconds']),
             $this->share($summary->totals['share']),
             (string) $summary->totals['edits'],
-            $summary->totals['isHighManual'] ? 'Yes' : 'No',
+            $summary->totals['isHighManual'] ? __('Yes') : __('No'),
         ];
 
         return $this->streamCsvDownload->handle(
             "chronos-manual-time-{$query->window->startDate}-{$query->window->endDate}.csv",
-            self::HEADER,
+            self::header(),
             $rows,
         );
     }

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export default function DeleteUser({ hasPassword }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
     const {
@@ -56,11 +58,13 @@ export default function DeleteUser({ hasPassword }: Props) {
     return (
         <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-                <p className="text-sm font-medium">Delete your account</p>
+                <p className="text-sm font-medium">
+                    {t('Delete your account')}
+                </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Permanently deletes your account, profile information, and
-                    access to every organization you belong to. This can&apos;t
-                    be undone.
+                    {t(
+                        "Permanently deletes your account, profile information, and access to every organization you belong to. This can't be undone.",
+                    )}
                 </p>
             </div>
 
@@ -68,26 +72,30 @@ export default function DeleteUser({ hasPassword }: Props) {
                 <AlertDialogTrigger asChild>
                     <Button variant="danger" data-test="delete-user-button">
                         <Trash2 />
-                        Delete account
+                        {t('Delete account')}
                     </Button>
                 </AlertDialogTrigger>
 
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Are you sure you want to delete your account?
+                            {t('Are you sure you want to delete your account?')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {hasPassword
-                                ? 'Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.'
-                                : 'Once your account is deleted, all of its resources and data will also be permanently deleted.'}
+                                ? t(
+                                      'Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.',
+                                  )
+                                : t(
+                                      'Once your account is deleted, all of its resources and data will also be permanently deleted.',
+                                  )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
                     {hasPassword && (
                         <div className="grid gap-2">
                             <Label htmlFor="password" className="sr-only">
-                                Password
+                                {t('Password')}{' '}
                             </Label>
                             <PasswordInput
                                 id="password"
@@ -97,7 +105,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                                 onChange={(event) =>
                                     setData('password', event.target.value)
                                 }
-                                placeholder="Password"
+                                placeholder={t('Password')}
                                 autoComplete="current-password"
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
@@ -111,7 +119,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                     )}
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             disabled={processing}
@@ -122,7 +130,7 @@ export default function DeleteUser({ hasPassword }: Props) {
                             }}
                         >
                             {processing && <Spinner />}
-                            Delete account
+                            {t('Delete account')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
