@@ -46,8 +46,8 @@ class TransferOrganizationOwnership
             $candidateMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
             $ownerMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
-            $newOwner->notify(new OrganizationOwnershipTransferred($organization, $currentOwner, $newOwner, isNewOwner: true)->afterCommit());
-            $currentOwner->notify(new OrganizationOwnershipTransferred($organization, $currentOwner, $newOwner, isNewOwner: false)->afterCommit());
+            $newOwner->notify(new OrganizationOwnershipTransferred($organization, $currentOwner->name, $newOwner->name, isNewOwner: true)->afterCommit());
+            $currentOwner->notify(new OrganizationOwnershipTransferred($organization, $currentOwner->name, $newOwner->name, isNewOwner: false)->afterCommit());
         });
 
         $currentOwner->refreshOrganizationPermissions($organization);
