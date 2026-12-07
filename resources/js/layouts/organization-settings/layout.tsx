@@ -60,6 +60,11 @@ export default function OrganizationSettingsLayout({
             visible: can.organization.manageWorkHours,
         },
         {
+            title: t('Target hours'),
+            href: editTargetHours(args),
+            visible: true,
+        },
+        {
             title: t('Integrations'),
             href: integrationsIndex(args),
             visible: true,
@@ -68,11 +73,6 @@ export default function OrganizationSettingsLayout({
             title: t('Features'),
             href: editFeatures(args),
             visible: can.organization.manageFeatures,
-        },
-        {
-            title: t('Target hours'),
-            href: editTargetHours(args),
-            visible: true,
         },
         {
             title: t('Danger zone'),
@@ -101,7 +101,7 @@ export default function OrganizationSettingsLayout({
                 <TabsList
                     aria-label={t('Organization settings')}
                     variant="segment"
-                    className="max-w-full flex-wrap"
+                    className="max-w-full"
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger

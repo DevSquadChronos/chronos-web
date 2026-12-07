@@ -43,16 +43,16 @@ export default function DashboardSwitcher({
             href: adminDashboard.url({ organization }),
         },
         {
-            kind: 'user',
-            labelKey: 'User',
-            allowed: can.organization.viewUserDashboard,
-            href: userDashboard.url({ organization }, { query }),
-        },
-        {
             kind: 'team',
             labelKey: 'Team',
             allowed: can.organization.viewTeamDashboard,
             href: teamDashboard.url({ organization }, { query }),
+        },
+        {
+            kind: 'user',
+            labelKey: 'User',
+            allowed: can.organization.viewUserDashboard,
+            href: userDashboard.url({ organization }, { query }),
         },
     ];
 

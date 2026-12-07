@@ -467,7 +467,6 @@
     "All people ({{count}})": "Todas as pessoas ({{count}})",
     "All people": "Todas as pessoas",
     "Remove {{name}}": "Remover {{name}}",
-    "No people match": "Nenhuma pessoa encontrada",
     "Project": "Projeto",
     "All projects": "Todos os projetos",
     "All roles": "Todas as funções",
@@ -1338,7 +1337,6 @@
     "Set target as": "Definir a meta como",
     "Total for the month": "Total do mês",
     "Turn optional features on or off for this organization": "Ative ou desative recursos opcionais nesta organização",
-    "Your goal for each workday when a month has no separate target. Standard is 8h a day.": "Sua meta para cada dia útil quando um mês não tem uma meta própria. O padrão é 8h por dia.",
     "about {{duration}} per workday": "cerca de {{duration}} por dia útil",
     "{{count}} workdays_one": "{{count}} dia útil",
     "{{count}} workdays_other": "{{count}} dias úteis",
@@ -1600,5 +1598,12 @@
     "Works only in {{organization}}. Each organization has its own URL.": "Funciona somente em {{organization}}. Cada organização tem sua própria URL.",
     "Connect your assistant": "Conecte seu assistente",
     "Pick your assistant and follow the steps. Most connect by signing in to Chronos. Takes about a minute.": "Escolha seu assistente e siga as etapas. A maioria se conecta fazendo login no Chronos. Leva cerca de um minuto.",
-    "Ask Claude, ChatGPT, Cursor or another MCP client about your time in Chronos, or have it start your timer.": "Pergunte ao Claude, ChatGPT, Cursor ou outro cliente MCP sobre o seu tempo no Chronos, ou peça que ele inicie o seu cronômetro."
+    "Ask Claude, ChatGPT, Cursor or another MCP client about your time in Chronos, or have it start your timer.": "Pergunte ao Claude, ChatGPT, Cursor ou outro cliente MCP sobre o seu tempo no Chronos, ou peça que ele inicie o seu cronômetro.",
+    "{{count}} people selected_one": "{{count}} pessoa selecionada",
+    "{{count}} people selected_other": "{{count}} pessoas selecionadas",
+    "Default target follows your Work hours again ({{duration}} a day)": "A meta padrão voltou a seguir suas Horas de trabalho ({{duration}} por dia)",
+    "Your goal for each workday when a month has no separate target.": "Sua meta para cada dia útil quando um mês não tem meta própria.",
+    "Follow Work Hours Recommendation": "Seguir a recomendação das Horas de trabalho",
+    "Set by you, so it stays when your Work hours change. Work hours recommend {{duration}} a day.": "Definida por você, então continua igual quando suas Horas de trabalho mudam. As Horas de trabalho recomendam {{duration}} por dia.",
+    "Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.": "Segue suas Horas de trabalho: {{hours}}h por semana em 5 dias úteis, arredondadas para cima em 30 minutos. Escolha outro valor para definir a sua."
 }

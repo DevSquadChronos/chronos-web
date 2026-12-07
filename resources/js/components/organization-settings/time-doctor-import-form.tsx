@@ -86,6 +86,7 @@ export default function TimeDoctorImportForm({
                             <Input
                                 id="time-doctor-start-date"
                                 type="date"
+                                size="sm"
                                 min={oneYearAgoLocal()}
                                 max={todayLocal()}
                                 value={form.data.start_date}
