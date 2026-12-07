@@ -15,7 +15,7 @@ class UsersSeeder extends Seeder
     {
         $adminPassword = $this->adminPassword();
 
-        $devs = User::factory()->can([Can::AccessAdmin, Can::Impersonate])->withOrganization('DevSquad')->create([
+        $devs = User::factory()->can([Can::AccessAdmin, Can::Impersonate, Can::ManageOrganizationCreation])->withOrganization('DevSquad')->create([
             'name'  => 'DevSquad Devs',
             'email' => 'dev@devsquad.com',
             ...$adminPassword,

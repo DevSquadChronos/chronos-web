@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             can: {
                 accessAdmin: boolean;
+                createOrganization: boolean;
                 organization: {
                     manageOrganization: boolean;
                     manageMembers: boolean;

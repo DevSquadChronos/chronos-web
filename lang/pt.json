@@ -556,5 +556,14 @@
     "Choose an active member to become the new owner of :organization.": "Escolha um membro ativo para ser o novo proprietário de :organization.",
     "Choose a new owner for this organization.": "Escolha um novo proprietário para esta organização.",
     "Choose an active member to become the new owner.": "Escolha um membro ativo para ser o novo proprietário.",
-    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name excluiu a conta do Chronos e escolheu você como novo proprietário de :organization. Agora você pode gerenciar todas as configurações da organização, incluindo transferi-la ou excluí-la."
+    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name excluiu a conta do Chronos e escolheu você como novo proprietário de :organization. Agora você pode gerenciar todas as configurações da organização, incluindo transferi-la ou excluí-la.",
+    "Organization creation unavailable": "Criação de organização indisponível",
+    "You are not part of an organization yet.": "Você ainda não faz parte de uma organização.",
+    "Creating organizations is currently unavailable. Ask your organization admin for an invite.": "No momento, a criação de organizações está indisponível. Peça um convite ao administrador da sua organização.",
+    "Log out": "Sair",
+    "Organization creation": "Criação de organizações",
+    "Control whether new organizations can be created on the platform": "Controle se novas organizações podem ser criadas na plataforma",
+    "Allow organization creation": "Permitir criação de organizações",
+    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Quando desativado, ninguém pode criar uma nova organização. As organizações existentes e seus membros não são afetados.",
+    "Save": "Salvar"
 }
