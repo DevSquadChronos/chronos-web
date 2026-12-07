@@ -558,5 +558,9 @@
     "Pick fewer hours.": "Elige menos horas.",
     "Pick fewer days, or switch to Part of day.": "Elige menos días o cambia a Parte del día.",
     ":name has used all their time off for :year.": ":name ha usado todo su tiempo libre de :year.",
-    ":name has :available available for :year, and this request asks for :requested.": ":name tiene :available disponibles en :year, y esta solicitud pide :requested."
+    ":name has :available available for :year, and this request asks for :requested.": ":name tiene :available disponibles en :year, y esta solicitud pide :requested.",
+    "Choose an active member to become the new owner of :organization.": "Elige un miembro activo como nuevo propietario de :organization.",
+    "Choose a new owner for this organization.": "Elige un nuevo propietario para esta organización.",
+    "Choose an active member to become the new owner.": "Elige un miembro activo como nuevo propietario.",
+    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name eliminó su cuenta de Chronos y te eligió como nuevo propietario de :organization. Ahora puedes gestionar todos los ajustes de la organización, incluso transferirla o eliminarla."
 }
