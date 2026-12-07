@@ -1275,7 +1275,7 @@
     "How meeting time is measured": "Como o tempo em reuniões é medido",
     "Tracked minutes in which the desktop app detected a meeting in Zoom, Microsoft Teams, Google Meet, a Slack huddle, Discord or another call app. Meeting time is part of tracked time and is not counted as idle.": "Minutos registrados em que o aplicativo desktop detectou uma reunião no Zoom, Microsoft Teams, Google Meet, em um huddle do Slack, no Discord ou em outro aplicativo de chamadas. O tempo em reuniões faz parte do tempo registrado e não é contado como ocioso.",
     "How manual time is measured": "Como o tempo manual é medido",
-    "Time from entries that were added or edited by hand instead of recorded by the running timer, as a share of tracked time.": "Tempo de lançamentos adicionados ou editados manualmente, em vez de registrados pelo cronômetro em execução, como parcela do tempo registrado.",
+    "Time from entries that were added or edited by hand instead of recorded by the running timer, as a share of tracked time.": "Tempo de registros adicionados ou editados manualmente, em vez de registrados pelo cronômetro em execução, como parcela do tempo registrado.",
     "How off expected hours is measured": "Como as horas fora do previsto são medidas",
     "People whose tracked time is more than 8% below or above expected for the period. Expected time is 8 hours per workday, not counting PTO days.": "Pessoas cujo tempo registrado está mais de 8% abaixo ou acima do previsto para o período. O tempo previsto é de 8 horas por dia útil, sem contar os dias de folga.",
     "What counts as a suspicious event": "O que conta como evento suspeito",
