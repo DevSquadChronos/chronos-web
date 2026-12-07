@@ -2,11 +2,16 @@
 
 declare(strict_types = 1);
 
+use App\Actions\TimeOff\ApprovePtoRequest;
+use App\Actions\TimeOff\RequestPto;
 use App\Actions\TimeOff\ResolvePtoBalance;
 use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use App\Support\PtoMemberLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 
 use function Pest\Laravel\actingAs;
 
@@ -190,4 +195,47 @@ test('two requests together cannot exceed the balance', function (): void {
 
     requestBalanceTimeOff($organization, $member, ['2026-12-29', '2026-12-30'])->assertSessionHasNoErrors();
     requestBalanceTimeOff($organization, $member, ['2026-12-31'])->assertSessionHasErrors('dates');
+});
+
+test('a request waits for the member lock and is refused when it never frees up', function (): void {
+    $this->travelBack();
+
+    [$organization, $member] = balanceFixture(160);
+
+    $attempt = fn() => PtoMemberLock::run($organization->id, $member->id, fn() => $organization->run(
+        fn() => app(RequestPto::class)->handle($organization, $member, ['2026-12-29']),
+    ));
+
+    expect($attempt)->toThrow(LockTimeoutException::class)
+        ->and($organization->run(fn() => PtoRequest::query()->where('user_id', $member->id)->count()))->toBe(0);
+});
+
+test('the member lock does not hold back other members', function (): void {
+    $this->travelBack();
+
+    [$organization, $member] = balanceFixture(160);
+    $other                   = activeMemberOf($organization);
+
+    $created = PtoMemberLock::run($organization->id, $member->id, fn() => $organization->run(
+        fn() => app(RequestPto::class)->handle($organization, $other, ['2026-12-29']),
+    ));
+
+    expect($created)->toHaveCount(1);
+});
+
+test('re-approving a declined request waits for the member lock', function (): void {
+    $this->travelBack();
+
+    [$organization, $member] = balanceFixture(160);
+    $approver                = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $declined                = $organization->run(fn() => PtoRequest::factory()->declined()->create([
+        'user_id' => $member->id, 'date' => '2026-12-29', 'expected_seconds' => 8 * 3600,
+    ]));
+
+    $attempt = fn() => PtoMemberLock::run($organization->id, $member->id, fn() => $organization->run(
+        fn() => app(ApprovePtoRequest::class)->handle($declined, $approver),
+    ));
+
+    expect($attempt)->toThrow(LockTimeoutException::class)
+        ->and($organization->run(fn() => $declined->fresh()->isDeclined()))->toBeTrue();
 });
