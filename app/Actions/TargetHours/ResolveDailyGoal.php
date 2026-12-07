@@ -9,7 +9,6 @@ use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
-use App\Support\TargetHours\DefaultDailyTarget;
 use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 
@@ -29,7 +28,7 @@ class ResolveDailyGoal
             ->whereDate('month', $today->startOfMonth()->toDateString())
             ->first();
 
-        $defaultMinutes = $membership->default_target_minutes ?? DefaultDailyTarget::fromWeeklyHours((float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours()));
+        $defaultMinutes = $membership->dailyTargetMinutes($organization);
         $numerator      = $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
         $denominator    = 1;
 

@@ -12,7 +12,6 @@ use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
-use App\Support\TargetHours\DefaultDailyTarget;
 use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,18 +40,17 @@ class TargetHoursController
             ->active()
             ->firstOrFail();
 
-        $weeklyHours      = (float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours());
-        $workHoursMinutes = DefaultDailyTarget::fromWeeklyHours($weeklyHours);
+        $workHoursMinutes = $membership->workHoursDailyTarget($organization);
 
         /** @var User $user */
         $user         = $request->user();
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();
 
         return Inertia::render('organization-settings/target-hours', [
-            'defaultTargetMinutes' => $membership->default_target_minutes ?? $workHoursMinutes,
+            'defaultTargetMinutes' => $membership->dailyTargetMinutes($organization),
             'hasPersonalDefault'   => $membership->default_target_minutes !== null,
             'workHoursMinutes'     => $workHoursMinutes,
-            'weeklyHours'          => $weeklyHours,
+            'weeklyHours'          => $membership->weeklyHours($organization),
             'accountTimezone'      => $user->resolvedTimezone(),
             'currentMonth'         => $currentMonth->format('Y-m'),
             'availableMonths'      => $this->monthOptions($currentMonth),

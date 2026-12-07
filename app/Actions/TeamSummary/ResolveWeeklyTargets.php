@@ -56,7 +56,7 @@ class ResolveWeeklyTargets
             $total          = 0.0;
             $membership     = $memberships[$userId] ?? null;
             $defaultMinutes = $membership instanceof OrganizationUser
-                ? $membership->default_target_minutes ?? DefaultDailyTarget::fromWeeklyHours((float) ($membership->expected_weekly_hours ?? $organization->expectedWeeklyHours()))
+                ? $membership->dailyTargetMinutes($organization)
                 : DefaultDailyTarget::fromWeeklyHours($organization->expectedWeeklyHours());
 
             foreach ($workdays as $date) {
