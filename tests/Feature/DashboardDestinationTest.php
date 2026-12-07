@@ -30,7 +30,7 @@ function viewerWithDashboards(Organization $organization, array $dashboards): Us
     return $viewer;
 }
 
-test('a refused dashboard sends the viewer to the dashboard they can open, admin first, then user, then team', function (string $requested, array $dashboards, string $expected): void {
+test('a refused dashboard sends the viewer to the dashboard they can open, admin first, then company, team, user', function (string $requested, array $dashboards, string $expected): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = viewerWithDashboards($organization, $dashboards);
@@ -50,8 +50,8 @@ test('a refused dashboard sends the viewer to the dashboard they can open, admin
     'user granted alongside admin'         => ['user', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard], 'admin'],
     'team granted alongside admin'         => ['team', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard], 'admin'],
     'team refused, user allowed'           => ['team', [OrganizationPermission::ViewUserDashboard], 'user'],
-    'admin refused, user and team allowed' => ['admin', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard], 'user'],
-    'admin refused, only team granted'     => ['admin', [OrganizationPermission::ViewTeamDashboard], 'user'],
+    'admin refused, user and team allowed' => ['admin', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard], 'team'],
+    'admin refused, only team granted'     => ['admin', [OrganizationPermission::ViewTeamDashboard], 'team'],
     'admin refused, nothing granted'       => ['admin', [], 'user'],
     'team refused, nothing granted'        => ['team', [], 'user'],
 ]);
@@ -85,7 +85,7 @@ test('each default role lands on its own dashboard after signing in', function (
 })->with([
     'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/team'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
 ]);
 

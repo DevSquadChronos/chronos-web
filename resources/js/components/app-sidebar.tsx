@@ -64,6 +64,10 @@ type PageProps = {
             deleteOrganization: boolean;
             manageIntegrations: boolean;
             viewReports: boolean;
+            viewCompanyInsights: boolean;
+            viewAdminDashboard: boolean;
+            viewTeamDashboard: boolean;
+            viewUserDashboard: boolean;
             viewSecurityEvents: boolean;
             requestTimeOff: boolean;
             approveTimeOff: boolean;
@@ -90,6 +94,18 @@ function settingsRoute(permissions: Permissions): OrganizationRoute {
     }
 
     return permissions.deleteOrganization ? dangerZone : integrationsIndex;
+}
+
+function dashboardRoute(permissions: Permissions): OrganizationRoute {
+    if (permissions.viewCompanyInsights) {
+        return dashboard.company;
+    }
+
+    if (permissions.viewAdminDashboard) {
+        return dashboard.admin;
+    }
+
+    return permissions.viewTeamDashboard ? dashboard.team : dashboard.index;
 }
 
 function buildNavItems(
@@ -141,7 +157,10 @@ function buildNavItems(
     ];
 
     return [
-        item('Dashboard', dashboard.index, LayoutGrid),
+        {
+            ...item('Dashboard', dashboardRoute(permissions), LayoutGrid),
+            activeUrl: dashboard.index({ organization: slug }).url,
+        },
         item('Screencasts', screencastsIndex, MonitorPlay),
         item('Edit time', editTime, Clock),
         ...gatedItems

@@ -217,6 +217,15 @@ test('the team dashboard does not rewrite asset urls to the tenant asset route',
         ->assertDontSee('/tenancy/assets/', false);
 });
 
+test('an owner of another organization cannot open this organization team dashboard', function (): void {
+    $owner    = User::factory()->withOrganization()->create();
+    $stranger = User::factory()->withOrganization()->create();
+
+    actingAs($stranger)
+        ->get(teamDashboardUrl($owner->currentOrganization))
+        ->assertNotFound();
+});
+
 test('a member granted the team dashboard counts their own paid time off, like on their user dashboard', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 
