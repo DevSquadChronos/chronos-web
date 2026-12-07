@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
+use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\User;
@@ -25,6 +26,7 @@ class ResolveTeamDashboardQuery
      * @param array<int, int> $requestedProjectIds
      * @param array<int, string> $requestedRoleSlugs
      * @param array<int, int> $requestedPeopleIds
+     * @param bool $ownTimeOnly Limits the viewer to their own time whatever their role.
      */
     public function handle(
         Organization $organization,
@@ -33,8 +35,9 @@ class ResolveTeamDashboardQuery
         array $requestedProjectIds,
         array $requestedRoleSlugs,
         array $requestedPeopleIds,
+        bool $ownTimeOnly = false,
     ): TeamDashboardQueryDTO {
-        $visibility = $this->resolveDashboardVisibility->handle($organization, $viewer);
+        $visibility = $this->resolveDashboardVisibility->handle($organization, $viewer, $ownTimeOnly);
 
         $projects   = $this->resolveDashboardFilters->projects($requestedProjectIds, $visibility->projectIds);
         $roles      = $this->resolveDashboardFilters->roles($requestedRoleSlugs, canFilterByRole: true);
@@ -49,7 +52,7 @@ class ResolveTeamDashboardQuery
             window: $window,
             scope: $visibility->scope,
             peopleIds: $people,
-            timeProjectIds: $projects ?? $visibility->projectIds,
+            timeProjectIds: $projects ?? ($visibility->scope === DashboardScope::Self ? null : $visibility->projectIds),
             screencastPeopleIds: $this->screencastPeopleIds($organization, $viewer, $people),
             projectIds: $projects,
             roleSlugs: $roles,
