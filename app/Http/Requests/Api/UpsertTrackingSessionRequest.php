@@ -85,7 +85,7 @@ class UpsertTrackingSessionRequest extends FormRequest
             ->exists();
 
         if (!$isReachable) {
-            $validator->errors()->add('task_id', 'The selected task is not available in this organization.');
+            $validator->errors()->add('task_id', __('The selected task is not available in this organization.'));
         }
     }
 
@@ -113,7 +113,7 @@ class UpsertTrackingSessionRequest extends FormRequest
         $this->validateOpenPeriodMatchesStatus($validator, $sync);
 
         if (TrackedDuration::secondsFromMilliseconds($totalMilliseconds) > self::MAX_DURATION_SECONDS) {
-            $validator->errors()->add('periods', 'A tracking session cannot exceed 24 hours.');
+            $validator->errors()->add('periods', __('A tracking session cannot exceed 24 hours.'));
         }
     }
 
@@ -126,23 +126,23 @@ class UpsertTrackingSessionRequest extends FormRequest
         CarbonImmutable $sessionEnd,
     ): ?array {
         if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt)) {
-            return ['field' => 'ended_at', 'message' => 'A period cannot end before it started.'];
+            return ['field' => 'ended_at', 'message' => __('A period cannot end before it started.')];
         }
 
         if ($period->isOpen() && !$isLastPeriod) {
-            return ['field' => 'ended_at', 'message' => 'Only the last period may still be open.'];
+            return ['field' => 'ended_at', 'message' => __('Only the last period may still be open.')];
         }
 
         if ($previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)) {
-            return ['field' => 'started_at', 'message' => 'Periods must be ordered chronologically and must not overlap.'];
+            return ['field' => 'started_at', 'message' => __('Periods must be ordered chronologically and must not overlap.')];
         }
 
         if ($period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)) {
-            return ['field' => 'started_at', 'message' => 'A period must fall within the session window.'];
+            return ['field' => 'started_at', 'message' => __('A period must fall within the session window.')];
         }
 
         if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)) {
-            return ['field' => 'ended_at', 'message' => 'A period must fall within the session window.'];
+            return ['field' => 'ended_at', 'message' => __('A period must fall within the session window.')];
         }
 
         return null;
@@ -153,11 +153,11 @@ class UpsertTrackingSessionRequest extends FormRequest
         $hasOpenPeriod = $sync->lastPeriod()->isOpen();
 
         if ($hasOpenPeriod && !$sync->status->isRunning()) {
-            $validator->errors()->add('periods', 'Only a running session may have an open period.');
+            $validator->errors()->add('periods', __('Only a running session may have an open period.'));
         }
 
         if (!$hasOpenPeriod && $sync->status->isRunning()) {
-            $validator->errors()->add('periods', 'A running session must have an open period.');
+            $validator->errors()->add('periods', __('A running session must have an open period.'));
         }
     }
 }

@@ -1,13 +1,12 @@
 import { History } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PaginationFooter from '@/components/pagination-footer';
 import ManualTimeHeading from '@/components/reports/manual-time/manual-time-heading';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
-import {
-    MANUAL_TIME_FRAME_CLASSES,
-    formatSignedDuration,
-} from '@/lib/manual-time';
+import { formatDate, useFormat } from '@/lib/format';
+import { MANUAL_TIME_FRAME_CLASSES } from '@/lib/manual-time';
 import { formatClock, formatDayLabel } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
@@ -24,21 +23,34 @@ type Props = {
 
 const RELOAD_ONLY = ['manualEditLog'];
 
-const COLUMNS = [
-    'Day',
-    'Person',
-    'Changed at',
-    'Change',
-    'Interval',
-    'Difference',
-    'Changed by',
-    'Reason',
-] as const;
+const COLUMNS: readonly {
+    labelKey: string;
+    labelContext?: string;
+    alignEnd: boolean;
+}[] = [
+    { labelKey: 'Day', alignEnd: false },
+    { labelKey: 'Person', alignEnd: false },
+    {
+        labelKey: 'Changed at',
+        alignEnd: false,
+    },
+    { labelKey: 'Change', labelContext: 'edit', alignEnd: false },
+    {
+        labelKey: 'Interval',
+        alignEnd: false,
+    },
+    { labelKey: 'Difference', alignEnd: true },
+    {
+        labelKey: 'Changed by',
+        alignEnd: false,
+    },
+    { labelKey: 'Reason', alignEnd: false },
+];
 
 const ROW_CLASSES =
     'grid min-w-min grid-cols-[minmax(104px,0.8fr)_minmax(140px,1fr)_minmax(140px,1fr)_minmax(88px,0.6fr)_minmax(232px,1.6fr)_minmax(96px,0.7fr)_minmax(140px,1fr)_minmax(200px,1.6fr)] items-center gap-x-6 px-6 tabular-nums';
 
-const TYPE_LABELS: Record<ManualEditType, string> = {
+const TYPE_LABEL_KEYS: Record<ManualEditType, string> = {
     added: 'Added',
     edited: 'Edited',
     deleted: 'Deleted',
@@ -51,15 +63,32 @@ const TYPE_CLASSES: Record<ManualEditType, string> = {
         'bg-danger-50 text-danger-700 dark:bg-danger-950 dark:text-danger-300',
 };
 
-function formatChangedAt(instant: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-        timeZone: timezone,
-    }).format(new Date(instant));
+function formatChangedAt(
+    instant: string,
+    timezone: string,
+    locale: string,
+): string {
+    return formatDate(
+        instant,
+        {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone: timezone,
+        },
+        locale,
+    );
+}
+
+function formatSignedDifference(
+    seconds: number,
+    duration: (seconds: number, style: 'full') => string,
+): string {
+    const sign = seconds < 0 ? '-' : '+';
+
+    return `${sign}${duration(Math.abs(Math.round(seconds)), 'full')}`;
 }
 
 function formatInterval(
@@ -78,6 +107,8 @@ function IntervalCell({
     readonly after: ManualEditInterval | null;
     readonly timezone: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div role="cell" className="whitespace-nowrap">
             {before === null ? null : (
@@ -94,7 +125,7 @@ function IntervalCell({
                     <span aria-hidden="true" className="px-1.5">
                         →
                     </span>
-                    <span className="sr-only">changed to</span>
+                    <span className="sr-only">{t('changed to')}</span>
                 </>
             ) : null}
             {after === null ? null : (
@@ -105,11 +136,16 @@ function IntervalCell({
 }
 
 export default function EditLogTable({ log, timezone, action }: Props) {
+    const { t } = useTranslation();
+    const { locale, duration } = useFormat();
+
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title="Edit log"
-                description="Every time entry added, edited or deleted by hand, newest first."
+                title={t('Edit log')}
+                description={t(
+                    'Every time entry added, edited or deleted by hand, newest first.',
+                )}
                 action={action}
             />
 
@@ -118,15 +154,17 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                     <SectionEmptyState
                         icon={History}
                         framed={false}
-                        title="No manual changes"
-                        body="Nobody added, edited or deleted time by hand in this period."
+                        title={t('No manual changes')}
+                        body={t(
+                            'Nobody added, edited or deleted time by hand in this period.',
+                        )}
                     />
                 ) : (
                     <>
                         <div className="overflow-x-auto">
                             <div
                                 role="table"
-                                aria-label="Edit log"
+                                aria-label={t('Edit log')}
                                 className="min-w-[1240px]"
                             >
                                 <div role="rowgroup">
@@ -140,15 +178,18 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                     >
                                         {COLUMNS.map((column) => (
                                             <div
-                                                key={column}
+                                                key={column.labelKey}
                                                 role="columnheader"
                                                 className={cn(
                                                     'whitespace-nowrap',
-                                                    column === 'Difference' &&
+                                                    column.alignEnd &&
                                                         'text-right',
                                                 )}
                                             >
-                                                {column}
+                                                {t(column.labelKey, {
+                                                    context:
+                                                        column.labelContext,
+                                                })}
                                             </div>
                                         ))}
                                     </div>
@@ -171,6 +212,7 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                 {formatDayLabel(
                                                     entry.day,
                                                     timezone,
+                                                    locale,
                                                 )}
                                             </div>
                                             <div
@@ -189,6 +231,7 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                     {formatChangedAt(
                                                         entry.changedAt,
                                                         timezone,
+                                                        locale,
                                                     )}
                                                 </time>
                                             </div>
@@ -201,7 +244,11 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                         ],
                                                     )}
                                                 >
-                                                    {TYPE_LABELS[entry.type]}
+                                                    {t(
+                                                        TYPE_LABEL_KEYS[
+                                                            entry.type
+                                                        ],
+                                                    )}
                                                 </span>
                                             </div>
                                             <IntervalCell
@@ -218,8 +265,9 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                         : 'text-foreground',
                                                 )}
                                             >
-                                                {formatSignedDuration(
+                                                {formatSignedDifference(
                                                     entry.differenceSeconds,
+                                                    duration,
                                                 )}
                                             </div>
                                             <div

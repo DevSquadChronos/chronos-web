@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next';
 import { CalendarIcon, ChevronDownIcon, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
@@ -15,7 +17,7 @@ import {
     SEGMENTED_LIST_CLASSES,
     SEGMENTED_TRIGGER_CLASSES,
 } from '@/lib/dashboard';
-import { STATUS_BADGES, TYPE_BADGES } from '@/lib/security';
+import { useFormat } from '@/lib/format';
 import { shiftDate, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { ScreencastsShortcut } from '@/types/screencasts';
@@ -35,30 +37,45 @@ const TYPES: SecurityType[] = ['command', 'device', 'pattern'];
 
 const STATUSES: SecurityStatus[] = ['open', 'reviewed', 'dismissed'];
 
+const TYPE_TAB_KEYS: Record<SecurityType, string> = {
+    command: 'Commands ({{total}})',
+    device: 'Devices ({{total}})',
+    pattern: 'Patterns ({{total}})',
+};
+
+const STATUS_KEYS: Record<SecurityStatus, string> = {
+    open: 'Open',
+    reviewed: 'Reviewed',
+    dismissed: 'Dismissed',
+};
+
 const FILTER_CLASSES = 'h-10.5 w-full shrink-0 sm:w-42';
 
 type PresetShortcut = ScreencastsShortcut & {
     period: Exclude<SecurityPeriod, 'range'>;
 };
 
-function presetShortcuts(today: string): readonly PresetShortcut[] {
+function presetShortcuts(
+    today: string,
+    t: TFunction,
+): readonly PresetShortcut[] {
     return [
         {
-            label: 'Last 7 days',
+            label: t('Last 7 days'),
             period: 'last-7-days',
             view: 'range',
             start: shiftDate(today, -6),
             end: today,
         },
         {
-            label: 'Last 2 weeks',
+            label: t('Last 2 weeks'),
             period: 'last-2-weeks',
             view: 'range',
             start: shiftDate(today, -13),
             end: today,
         },
         {
-            label: 'This month',
+            label: t('This month'),
             period: 'this-month',
             view: 'range',
             start: startOfMonth(today),
@@ -100,13 +117,20 @@ export default function SecurityToolbar({
     onStatusChange,
     onSearchChange,
 }: Props) {
-    const shortcuts = presetShortcuts(todayIn(timezone));
-    const rangeLabel = formatDateRange(filters.start, filters.end);
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const shortcuts = presetShortcuts(todayIn(timezone), t);
+    const rangeLabel = formatDateRange(
+        filters.start,
+        filters.end,
+        true,
+        locale,
+    );
 
     return (
         <div
             role="toolbar"
-            aria-label="Security event filters"
+            aria-label={t('Security event filters')}
             className="flex flex-col gap-3"
         >
             <div className="flex flex-wrap items-center gap-3">
@@ -132,7 +156,9 @@ export default function SecurityToolbar({
                     trigger={
                         <button
                             type="button"
-                            aria-label={`Period, ${rangeLabel}`}
+                            aria-label={t('Period, {{range}}', {
+                                range: rangeLabel,
+                            })}
                             className="select select-sm h-10 w-auto gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground"
                         >
                             <CalendarIcon
@@ -158,7 +184,7 @@ export default function SecurityToolbar({
                     className="w-full max-w-full sm:w-auto"
                 >
                     <TabsList
-                        aria-label="Event type"
+                        aria-label={t('Event type')}
                         className={cn(
                             SEGMENTED_LIST_CLASSES,
                             'w-full overflow-x-auto sm:w-fit',
@@ -171,7 +197,7 @@ export default function SecurityToolbar({
                                 'flex-1 shrink-0 sm:flex-none',
                             )}
                         >
-                            {`All (${typeCounts.all})`}
+                            {t('All ({{total}})', { total: typeCounts.all })}
                         </TabsTrigger>
                         {TYPES.map((option) => (
                             <TabsTrigger
@@ -182,7 +208,9 @@ export default function SecurityToolbar({
                                     'flex-1 shrink-0 sm:flex-none',
                                 )}
                             >
-                                {`${TYPE_BADGES[option].label}s (${typeCounts[option]})`}
+                                {t(TYPE_TAB_KEYS[option], {
+                                    total: typeCounts[option],
+                                })}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -191,11 +219,11 @@ export default function SecurityToolbar({
 
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Combobox
-                    label="Person"
-                    allLabel="Anyone"
-                    placeholder="Person"
+                    label={t('Person')}
+                    allLabel={t('Anyone')}
+                    placeholder={t('Person')}
                     value={person}
-                    groups={[{ heading: 'People', options: people }]}
+                    groups={[{ heading: t('People'), options: people }]}
                     onChange={onPersonChange}
                     size="sm"
                     className={cn(
@@ -214,19 +242,19 @@ export default function SecurityToolbar({
                 >
                     <SelectTrigger
                         size="sm"
-                        aria-label="Status"
+                        aria-label={t('Status')}
                         className={cn(
                             FILTER_CLASSES,
                             status === null && 'text-muted-foreground',
                         )}
                     >
-                        <SelectValue placeholder="Status" />
+                        <SelectValue placeholder={t('Status')} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value={ALL}>Any status</SelectItem>
+                        <SelectItem value={ALL}>{t('Any status')}</SelectItem>
                         {STATUSES.map((option) => (
                             <SelectItem key={option} value={option}>
-                                {STATUS_BADGES[option].label}
+                                {t(STATUS_KEYS[option])}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -235,8 +263,8 @@ export default function SecurityToolbar({
                 <Input
                     size="sm"
                     icon={<Search />}
-                    placeholder="Search events or people"
-                    aria-label="Search events or people"
+                    placeholder={t('Search events or people')}
+                    aria-label={t('Search events or people')}
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
                     className="w-full max-w-full shrink-0 sm:ms-auto sm:w-65 [&>input]:h-10.5"

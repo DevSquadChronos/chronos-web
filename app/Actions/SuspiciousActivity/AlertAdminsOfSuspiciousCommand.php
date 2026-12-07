@@ -9,11 +9,11 @@ use App\Enums\SuspiciousCommandRule;
 use App\Events\AlertNotification;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
+use App\Models\User;
+use Illuminate\Support\Facades\App;
 
 class AlertAdminsOfSuspiciousCommand
 {
-    private const string GENERIC_RULE_NAME = 'Suspicious command';
-
     public function __construct(
         private readonly ResolveSuspiciousCommandRecipients $resolveRecipients,
     ) {}
@@ -23,16 +23,31 @@ class AlertAdminsOfSuspiciousCommand
         /** @var Organization $organization */
         $organization = tenant();
 
-        $ruleName = $rule === null ? self::GENERIC_RULE_NAME : (SuspiciousCommandRule::tryFrom($rule)?->label() ?? self::GENERIC_RULE_NAME);
-        $body     = "{$event->user->name} ran a suspicious command: {$ruleName}.";
+        $recipients = User::query()
+            ->whereKey($this->resolveRecipients->handle($organization, $event->user_id)->all())
+            ->get();
 
-        $this->resolveRecipients->handle($organization, $event->user_id)->each(fn(int $recipientId) => event(new AlertNotification(
-            recipientId: $recipientId,
-            id: "suspicious-activity-event:{$event->id}:{$event->occurrences}",
-            kind: AlertNotificationKind::SuspiciousCommand,
-            title: 'Suspicious command detected',
-            body: $body,
-            organizationSlug: $organization->slug,
-        )));
+        foreach ($recipients as $recipient) {
+            $previousLocale = App::getLocale();
+            App::setLocale($recipient->preferredLocale());
+
+            try {
+                $ruleName = $rule === null ? null : SuspiciousCommandRule::tryFrom($rule)?->label();
+
+                event(new AlertNotification(
+                    recipientId: $recipient->id,
+                    id: "suspicious-activity-event:{$event->id}:{$event->occurrences}",
+                    kind: AlertNotificationKind::SuspiciousCommand,
+                    title: __('Suspicious command detected'),
+                    body: __(':user ran a suspicious command: :rule.', [
+                        'user' => $event->user->name,
+                        'rule' => $ruleName ?? __('Suspicious command'),
+                    ]),
+                    organizationSlug: $organization->slug,
+                ));
+            } finally {
+                App::setLocale($previousLocale);
+            }
+        }
     }
 }

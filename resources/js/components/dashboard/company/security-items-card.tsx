@@ -1,6 +1,8 @@
 import { InfiniteScroll, usePage } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, GitBranch, Terminal, Usb } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     SectionCardHeader,
     SkeletonBlock,
@@ -12,7 +14,8 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatDashboardDuration, SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type {
     CompanyDashboardPageProps,
     SecurityItem,
@@ -26,15 +29,14 @@ const PATTERN_ICONS: Record<SecurityItemPattern, LucideIcon> = {
     git_remote_changed: GitBranch,
 };
 
-function formatStartedAt(startedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone,
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    }).format(new Date(startedAt));
-}
+const PATTERN_ACTION_KEYS: Record<SecurityItemPattern, string> = {
+    external_device: 'connected an external device',
+    suspicious_command: 'used a suspicious command',
+    artificial_activity: 'had artificial activity detected',
+    git_remote_changed: 'changed a git remote',
+};
+
+type Format = ReturnType<typeof useFormat>;
 
 function SecurityItemSkeletonRow() {
     return (
@@ -46,24 +48,44 @@ function SecurityItemSkeletonRow() {
     );
 }
 
-const INPUT_TYPE_LABELS: Record<string, string> = {
+const INPUT_TYPE_KEYS: Record<string, string> = {
     mouse: 'Mouse',
     keyboard: 'Keyboard',
     mouse_and_keyboard: 'Mouse and keyboard',
 };
 
-const GIT_ACTION_LABELS: Record<string, string> = {
+const GIT_ACTION_KEYS: Record<string, string> = {
     added: 'Added',
     changed: 'Changed',
     removed: 'Removed',
 };
 
-function formatTooltipMoment(startedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
+type DetailLine = { labelKey: string; value: string | null; mono?: boolean };
+
+function formatStartedAt(
+    startedAt: string,
+    timezone: string,
+    { date }: Format,
+): string {
+    return date(startedAt, {
+        timeZone: timezone,
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
+function formatTooltipMoment(
+    startedAt: string,
+    timezone: string,
+    { date }: Format,
+): string {
+    return date(startedAt, {
         timeZone: timezone,
         dateStyle: 'medium',
         timeStyle: 'short',
-    }).format(new Date(startedAt));
+    });
 }
 
 function detailText(
@@ -78,73 +100,95 @@ function detailText(
 }
 
 /**
+ * Translates a reported value when it is a known one, and shows an unknown one as it came.
+ */
+function labelled(
+    keys: Record<string, string>,
+    value: string,
+    t: TFunction,
+): string {
+    const key = keys[value];
+
+    return key === undefined ? value : t(key);
+}
+
+/**
  * The tooltip lines of an item, label and value, leaving out what wasn't reported.
  */
 function detailLines(
     item: SecurityItem,
     timezone: string,
-): { label: string; value: string; mono?: boolean }[] {
+    format: Format,
+    t: TFunction,
+): (DetailLine & { value: string })[] {
     const text = (key: string) => detailText(item.details, key);
     const duration = item.details.durationSeconds;
     const inputType = text('inputType');
     const gitAction = text('gitAction');
 
-    const patternLines = {
+    const patternLines: DetailLine[] = {
         external_device: [
-            { label: 'Device', value: text('deviceName') },
-            { label: 'Type', value: text('deviceType') },
+            { labelKey: 'Device', value: text('deviceName') },
+            { labelKey: 'Type', value: text('deviceType') },
         ],
         suspicious_command: [
-            { label: 'Command', value: text('command'), mono: true },
+            { labelKey: 'Command', value: text('command'), mono: true },
         ],
         artificial_activity: [
             {
-                label: 'Started',
-                value: formatTooltipMoment(item.startedAt, timezone),
+                labelKey: 'Started',
+                value: formatTooltipMoment(item.startedAt, timezone, format),
             },
             {
-                label: 'Duration',
+                labelKey: 'Duration',
                 value:
                     typeof duration === 'number'
-                        ? formatDashboardDuration(duration)
+                        ? format.duration(duration)
                         : null,
             },
             {
-                label: 'Input',
+                labelKey: 'Input',
                 value:
                     inputType === null
                         ? null
-                        : (INPUT_TYPE_LABELS[inputType] ?? inputType),
+                        : labelled(INPUT_TYPE_KEYS, inputType, t),
             },
         ],
         git_remote_changed: [
-            { label: 'Repository', value: text('repository'), mono: true },
-            { label: 'Remote', value: text('remoteName') },
+            { labelKey: 'Repository', value: text('repository'), mono: true },
+            { labelKey: 'Remote', value: text('remoteName') },
             {
-                label: 'Action',
+                labelKey: 'Action',
                 value:
                     gitAction === null
                         ? null
-                        : (GIT_ACTION_LABELS[gitAction] ?? gitAction),
+                        : labelled(GIT_ACTION_KEYS, gitAction, t),
             },
-            { label: 'URL', value: text('url'), mono: true },
-            { label: 'Previous URL', value: text('previousUrl'), mono: true },
+            { labelKey: 'URL', value: text('url'), mono: true },
+            {
+                labelKey: 'Previous URL',
+                value: text('previousUrl'),
+                mono: true,
+            },
         ],
     }[item.pattern];
 
     return [
         {
-            label: 'When',
-            value: formatTooltipMoment(item.startedAt, timezone),
+            labelKey: 'When',
+            value: formatTooltipMoment(item.startedAt, timezone, format),
         },
-        { label: 'Computer', value: item.computerName },
+        { labelKey: 'Computer', value: item.computerName },
         ...patternLines,
         {
-            label: 'Fired',
-            value: item.occurrences > 1 ? `${item.occurrences} times` : null,
+            labelKey: 'Fired',
+            value:
+                item.occurrences > 1
+                    ? t('{{count}} times', { count: item.occurrences })
+                    : null,
         },
     ].filter(
-        (line): line is { label: string; value: string; mono?: boolean } =>
+        (line): line is DetailLine & { value: string } =>
             line.value !== null && line.value !== '',
     );
 }
@@ -156,6 +200,8 @@ function SecurityItemRow({
     readonly item: SecurityItem;
     readonly timezone: string;
 }) {
+    const { t } = useTranslation();
+    const format = useFormat();
     const Icon = PATTERN_ICONS[item.pattern];
 
     return (
@@ -171,21 +217,23 @@ function SecurityItemRow({
                         </span>
                         <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                             <span className="font-semibold">{item.name}</span>{' '}
-                            {item.action}
+                            {t(PATTERN_ACTION_KEYS[item.pattern])}
                         </span>
                         <time
                             dateTime={item.startedAt}
                             className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums"
                         >
-                            {formatStartedAt(item.startedAt, timezone)}
+                            {formatStartedAt(item.startedAt, timezone, format)}
                         </time>
                     </button>
                 </TooltipTrigger>
                 <TooltipContent side="top" align="start" className="text-left">
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                        {detailLines(item, timezone).map((line) => (
-                            <div key={line.label} className="contents">
-                                <dt className="font-semibold">{line.label}</dt>
+                        {detailLines(item, timezone, format, t).map((line) => (
+                            <div key={line.labelKey} className="contents">
+                                <dt className="font-semibold">
+                                    {t(line.labelKey)}
+                                </dt>
                                 <dd
                                     className={
                                         line.mono
@@ -205,6 +253,7 @@ function SecurityItemRow({
 }
 
 function SecurityItemRows() {
+    const { t } = useTranslation();
     const { securityItems, timezone } =
         usePage<CompanyDashboardPageProps>().props;
 
@@ -215,7 +264,7 @@ function SecurityItemRows() {
     if (securityItems.data.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No security items in this period.
+                {t('No security items in this period.')}
             </p>
         );
     }
@@ -244,16 +293,20 @@ function SecurityItemRows() {
 }
 
 export default function SecurityItemsCard() {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const { securityItems } = usePage<CompanyDashboardPageProps>().props;
 
     return (
         <Card className={SECTION_CARD_CLASSES}>
             <SectionCardHeader
-                title="Needs attention"
+                title={t('Needs attention')}
                 subtitle={
                     securityItems === undefined
-                        ? 'Open security items'
-                        : `Open security items · ${securityItems.total}`
+                        ? t('Open security items')
+                        : t('Open security items · {{total}}', {
+                              total: number(securityItems.total),
+                          })
                 }
             />
             <CardContent className="px-0">

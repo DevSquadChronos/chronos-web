@@ -41,8 +41,8 @@ class OrganizationOwnershipTransferred extends Notification implements ShouldQue
     public function toMail(object $notifiable): MailMessage
     {
         $subject = $this->isNewOwner
-            ? "You're now the owner of {$this->organization->name}"
-            : "You transferred ownership of {$this->organization->name}";
+            ? __("You're now the owner of :organization", ['organization' => $this->organization->name])
+            : __('You transferred ownership of :organization', ['organization' => $this->organization->name]);
 
         return new MailMessage()
             ->subject($subject)

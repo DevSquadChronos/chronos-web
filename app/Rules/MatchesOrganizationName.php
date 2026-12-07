@@ -15,7 +15,7 @@ class MatchesOrganizationName implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if ($value !== $this->organization->name) {
-            $fail('The organization name does not match.');
+            $fail(__('The organization name does not match.'));
         }
     }
 }

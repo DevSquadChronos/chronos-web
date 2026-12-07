@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -28,6 +29,7 @@ export default function DeleteTaskDialog({
     project,
     task,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function destroyTask() {
@@ -49,14 +51,20 @@ export default function DeleteTaskDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Delete this task?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Delete this task?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        &quot;{task.title}&quot; will be permanently deleted.
-                        This cannot be undone.
+                        {t(
+                            '"{{title}}" will be permanently deleted. This cannot be undone.',
+                            {
+                                title: task.title,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -66,7 +74,7 @@ export default function DeleteTaskDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Delete task
+                        {t('Delete task')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

@@ -112,3 +112,20 @@ test('a second sweep with no new time stays silent', function (): void {
 
     Event::assertDispatchedTimes(AlertNotification::class, 1);
 });
+
+test('delivers the estimate alert in the recipient language', function (): void {
+    [$organization, $member, $alert] = estimateFixture(28800, 36000, [80]);
+
+    $member->update(['language' => App\Enums\Language::Es]);
+    $organization->run(fn() => $alert->update([
+        'name_translations'    => ['es' => 'Aviso de estimación'],
+        'message_translations' => ['es' => 'Has usado {percent} de la estimación de {task}.'],
+    ]));
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->title === 'Aviso de estimación'
+        && $event->body === 'Has usado 80% de la estimación de API cleanup.');
+});

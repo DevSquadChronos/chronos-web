@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { LogOutIcon, MenuIcon, SettingsIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import {
     DropdownMenu,
@@ -17,6 +18,7 @@ import { edit } from '@/routes/profile';
 export function Navbar() {
     const { auth } = usePage().props;
     const { toggleSidebar } = useSidebar();
+    const { t } = useTranslation();
 
     function handleLogout() {
         router.post(logout.url());
@@ -30,7 +32,7 @@ export function Navbar() {
                 className="flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
             >
                 <MenuIcon strokeWidth={1.5} className="size-5" />
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">{t('Open menu')}</span>
             </button>
 
             <DropdownMenu>
@@ -40,7 +42,9 @@ export function Navbar() {
                         className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                         <UserAvatar user={auth.user} />
-                        <span className="sr-only">Open account menu</span>
+                        <span className="sr-only">
+                            {t('Open account menu')}
+                        </span>
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
@@ -65,13 +69,13 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                         <Link href={edit()}>
                             <SettingsIcon />
-                            Account settings
+                            {t('Account settings')}
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>
                         <LogOutIcon />
-                        Log out
+                        {t('Log out')}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

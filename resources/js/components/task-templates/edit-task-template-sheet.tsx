@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,6 +58,7 @@ export default function EditTaskTemplateSheet({
     taskTemplate,
     tasks,
 }: Props) {
+    const { t } = useTranslation();
     const [name, setName] = useState(taskTemplate.name);
     const [description, setDescription] = useState(
         taskTemplate.description ?? '',
@@ -138,16 +140,18 @@ export default function EditTaskTemplateSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Edit task template</SheetTitle>
+                    <SheetTitle>{t('Edit task template')}</SheetTitle>
                     <SheetDescription>
-                        Changes only apply to future use of this template.
+                        {t(
+                            'Changes only apply to future use of this template.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
                 <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-template-name">
-                            Template name
+                            {t('Template name')}
                         </Label>
                         <Input
                             id="edit-task-template-name"
@@ -165,7 +169,7 @@ export default function EditTaskTemplateSheet({
                             }}
                             onBlur={() => {
                                 if (!name.trim()) {
-                                    setNameError('Name is required.');
+                                    setNameError(t('Name is required.'));
                                 }
                             }}
                             aria-invalid={Boolean(nameError ?? errors.name)}
@@ -175,9 +179,9 @@ export default function EditTaskTemplateSheet({
 
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-template-description">
-                            Description
+                            {t('Description')}
                             <span className="font-normal text-muted-foreground">
-                                Optional
+                                {t('Optional')}
                             </span>
                         </Label>
                         <Textarea
@@ -195,7 +199,7 @@ export default function EditTaskTemplateSheet({
                     </div>
 
                     <div className="border-t pt-3">
-                        <Label>Tasks</Label>
+                        <Label>{t('Tasks')}</Label>
                     </div>
 
                     <div className="grid gap-3">
@@ -216,7 +220,7 @@ export default function EditTaskTemplateSheet({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="Task title"
+                                        placeholder={t('Task title')}
                                         aria-invalid={Boolean(
                                             errors[`tasks.${index}.title`],
                                         )}
@@ -231,7 +235,7 @@ export default function EditTaskTemplateSheet({
                                     >
                                         <X />
                                         <span className="sr-only">
-                                            Remove task
+                                            {t('Remove task')}
                                         </span>
                                     </Button>
                                 </div>
@@ -247,7 +251,9 @@ export default function EditTaskTemplateSheet({
                                         )
                                     }
                                     className="h-18 resize-none"
-                                    placeholder="Task description (optional)"
+                                    placeholder={t(
+                                        'Task description (optional)',
+                                    )}
                                 />
                                 <InputError
                                     message={errors[`tasks.${index}.title`]}
@@ -267,7 +273,7 @@ export default function EditTaskTemplateSheet({
                             onClick={addTask}
                         >
                             <Plus />
-                            Add task
+                            {t('Add task')}
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
@@ -280,7 +286,7 @@ export default function EditTaskTemplateSheet({
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -288,7 +294,7 @@ export default function EditTaskTemplateSheet({
                         onClick={submit}
                     >
                         {processing && <Spinner />}
-                        Save changes
+                        {t('Save changes')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

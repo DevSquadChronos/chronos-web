@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeft, Menu } from 'lucide-react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import AppearanceToggleTab from '@/components/appearance-tabs';
 import DocsCollectionSwitcher from '@/components/docs/docs-collection-switcher';
 import DocsSidebarNav from '@/components/docs/docs-sidebar-nav';
@@ -32,6 +33,7 @@ export default function DocsLayout({
     aside,
     children,
 }: Readonly<Props>) {
+    const { t } = useTranslation();
     const [menuOpen, setMenuOpen] = useState(false);
 
     return (
@@ -43,7 +45,7 @@ export default function DocsLayout({
                         variant="ghost"
                         size="icon"
                         className="lg:hidden"
-                        aria-label="Open navigation"
+                        aria-label={t('Open navigation')}
                         onClick={() => setMenuOpen(true)}
                     >
                         <Menu className="size-5" />
@@ -74,7 +76,7 @@ export default function DocsLayout({
                             className="group inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
                         >
                             <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-                            Back to Chronos
+                            {t('Back to Chronos')}
                         </Link>
                     </div>
                 </div>
@@ -85,7 +87,7 @@ export default function DocsLayout({
                     <SheetHeader className="p-0">
                         <SheetTitle>{collection.title}</SheetTitle>
                         <SheetDescription className="sr-only">
-                            Browse the documentation pages.
+                            {t('Browse the documentation pages.')}
                         </SheetDescription>
                     </SheetHeader>
                     <DocsCollectionSwitcher

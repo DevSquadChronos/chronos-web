@@ -49,7 +49,7 @@ class ListExternalDeviceUsers
                 'id'          => $user->id,
                 'name'        => $user->name,
                 'avatarUrl'   => $user->avatar,
-                'value'       => $connections === 1 ? '1 connection' : "{$connections} connections",
+                'value'       => trans_choice('{1} :count connection|[2,*] :count connections', $connections, ['count' => $connections]),
                 'connections' => $connections,
             ];
         }
@@ -57,7 +57,7 @@ class ListExternalDeviceUsers
         usort($rows, fn(array $a, array $b) => $b['connections'] <=> $a['connections'] ?: $a['name'] <=> $b['name']);
 
         return [
-            'label' => 'people who connected an external device',
+            'label' => __('people who connected an external device'),
             'users' => array_map(fn(array $row) => [
                 'id'        => $row['id'],
                 'name'      => $row['name'],

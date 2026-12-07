@@ -20,8 +20,8 @@ class OrganizationPermissionResource extends JsonResource
     {
         return [
             'key'         => $this->value,
-            'label'       => $this->label(),
-            'description' => $this->description(),
+            'label'       => (string) __($this->label()),
+            'description' => (string) __($this->description()),
         ];
     }
 }

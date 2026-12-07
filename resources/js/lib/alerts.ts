@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
+import { DEFAULT_LOCALE_TAG, formatNumber } from '@/lib/format';
 
 export const MESSAGE_MAX = 200;
 
@@ -15,9 +16,9 @@ export const SHEET_VISIT: {
 };
 
 /** Pause, resume and duplicate reload only the list; a failure shows an error toast and reloads it instead of opening the error page. */
-export function alertActionVisit(name: string) {
+export function alertActionVisit(failureMessage: string) {
     const fail = () => {
-        toast.error(`Couldn't update ${name}. Try again.`);
+        toast.error(failureMessage);
         router.reload({ only: ['alerts', 'counts'] });
 
         return false;
@@ -32,11 +33,9 @@ export function alertActionVisit(name: string) {
     };
 }
 
-/** Example values the preview fills the message variables with. */
+/** Example values the preview fills the message variables with. Task and project names are translated by the caller. */
 export const EXAMPLE_VALUES: Record<string, string> = {
     '{member}': 'Emily',
-    '{task}': 'Design system audit',
-    '{project}': 'Chronos Redesign',
     '{hours}': '2h',
     '{percent}': '80%',
     '{estimate}': '10h',
@@ -44,8 +43,11 @@ export const EXAMPLE_VALUES: Record<string, string> = {
     '{idle}': '22%',
 };
 
-export function fillExampleValues(message: string): string {
-    const filled = Object.entries(EXAMPLE_VALUES).reduce(
+export function fillExampleValues(
+    message: string,
+    examples: Readonly<Record<string, string>>,
+): string {
+    const filled = Object.entries({ ...EXAMPLE_VALUES, ...examples }).reduce(
         (text, [token, value]) => text.split(token).join(value),
         message,
     );
@@ -53,16 +55,25 @@ export function fillExampleValues(message: string): string {
     return filled === '' ? '–' : filled;
 }
 
-export function hoursLabel(hours: string): string {
+export function hoursLabel(
+    hours: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
     const value = Number(hours);
 
     if (value < 1) {
-        const minutes = Math.round(value * 60);
-
-        return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+        return formatNumber(Math.round(value * 60), locale, {
+            style: 'unit',
+            unit: 'minute',
+            unitDisplay: 'long',
+        });
     }
 
-    return value === 1 ? '1 hour' : `${hours} hours`;
+    return formatNumber(value, locale, {
+        style: 'unit',
+        unit: 'hour',
+        unitDisplay: 'long',
+    });
 }
 
 /** Adds a variable at the end of the message, separated by a space, without going over the limit. */

@@ -1,36 +1,36 @@
 <x-mail::message>
 <x-slot:preheader>
 @if ($isNewOwner)
-You are now the owner of {{ $organizationName }} on Chronos.
+{{ __('You are now the owner of :organization on Chronos.', ['organization' => $organizationName]) }}
 @else
-You transferred ownership of {{ $organizationName }} to {{ $newOwnerName }}.
+{{ __('You transferred ownership of :organization to :name.', ['organization' => $organizationName, 'name' => $newOwnerName]) }}
 @endif
 </x-slot:preheader>
 <x-slot:reason>
-You received this email because the ownership of {{ $organizationName }} on Chronos changed. If you didn't expect this change, contact the organization's new owner or our support team.
+{{ __("You received this email because the ownership of :organization on Chronos changed. If you didn't expect this change, contact the organization's new owner or our support team.", ['organization' => $organizationName]) }}
 </x-slot:reason>
 
-<p class="label">Ownership transferred</p>
+<p class="label">{{ __('Ownership transferred') }}</p>
 @if ($isNewOwner)
-<h1>You are now the owner of {{ $organizationName }}</h1>
+<h1>{{ __('You are now the owner of :organization', ['organization' => $organizationName]) }}</h1>
 
-Hi {{ $newOwnerName }},
+{{ __('Hi :name,', ['name' => $newOwnerName]) }}
 
-<p>{{ $previousOwnerName }} transferred ownership of {{ $organizationName }} to you. You can now manage every setting of the organization, including transferring or deleting it.</p>
+<p>{{ __(':name transferred ownership of :organization to you. You can now manage every setting of the organization, including transferring or deleting it.', ['name' => $previousOwnerName, 'organization' => $organizationName]) }}</p>
 @else
-<h1>You are now an Admin of {{ $organizationName }}</h1>
+<h1>{{ __('You are now an Admin of :organization', ['organization' => $organizationName]) }}</h1>
 
-Hi {{ $previousOwnerName }},
+{{ __('Hi :name,', ['name' => $previousOwnerName]) }}
 
-<p>You transferred ownership of {{ $organizationName }} to {{ $newOwnerName }}. You keep access to the organization as an Admin.</p>
+<p>{{ __('You transferred ownership of :organization to :name. You keep access to the organization as an Admin.', ['organization' => $organizationName, 'name' => $newOwnerName]) }}</p>
 @endif
 
 <x-mail::button :url="$url">
-Open {{ $organizationName }}
+{{ __('Open :organization', ['organization' => $organizationName]) }}
 </x-mail::button>
 
 <x-slot:subcopy>
-Button not working? Paste this link into your browser:
+{{ __('Button not working? Paste this link into your browser:') }}
 <span class="break-all">[{{ $url }}]({{ $url }})</span>
 </x-slot:subcopy>
 </x-mail::message>

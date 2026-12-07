@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -29,6 +30,7 @@ export default function DeleteTaskTemplateDialog({
     taskTemplate,
     onSuccess,
 }: Props) {
+    const { t } = useTranslation();
     const [processing, setProcessing] = useState(false);
 
     function handleOpenChange(nextOpen: boolean) {
@@ -59,15 +61,21 @@ export default function DeleteTaskTemplateDialog({
         <AlertDialog open={open} onOpenChange={handleOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Delete task template?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Delete task template?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        This deletes "{taskTemplate.name}" permanently. Deleting
-                        a task template does not affect any real tasks.
+                        {t(
+                            'This deletes "{{name}}" permanently. Deleting a task template does not affect any real tasks.',
+                            {
+                                name: taskTemplate.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={processing}>
-                        Cancel
+                        {t('Cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
@@ -75,7 +83,7 @@ export default function DeleteTaskTemplateDialog({
                         onClick={confirmDelete}
                     >
                         {processing && <Spinner />}
-                        Delete task template
+                        {t('Delete task template')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

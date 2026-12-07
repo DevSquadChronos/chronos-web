@@ -1,19 +1,29 @@
 import { usePage } from '@inertiajs/react';
 import { Lightbulb } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import SectionCard, {
     ChartSkeleton,
 } from '@/components/dashboard/section-card';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import { formatHours, formatPercentValue } from './format';
 import NotAvailableYet from './not-available-yet';
 
 const CATEGORY = {
-    project: { label: 'Project work', color: 'bg-series-1' },
-    idle: { label: 'Idle', color: 'bg-slate-400 dark:bg-slate-500' },
+    project: {
+        labelKey: 'Project work',
+        color: 'bg-series-1',
+    },
+    idle: {
+        labelKey: 'Idle',
+        color: 'bg-slate-400 dark:bg-slate-500',
+    },
 } as const;
 
 function Allocation() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { timeAllocation } = usePage<CompanyDashboardPageProps>().props;
 
     if (timeAllocation === undefined) {
@@ -49,10 +59,10 @@ function Allocation() {
                             aria-hidden="true"
                         />
                         <span className="flex-1 font-medium text-foreground">
-                            {CATEGORY[category.key].label}
+                            {t(CATEGORY[category.key].labelKey)}
                         </span>
                         <span className="text-muted-foreground tabular-nums">
-                            {formatHours(category.seconds)}
+                            {formatHours(category.seconds, locale)}
                         </span>
                         <span className="w-10 text-right font-semibold tabular-nums">
                             {formatPercentValue(category.sharePercent)}
@@ -65,7 +75,7 @@ function Allocation() {
                         aria-hidden="true"
                     />
                     <span className="flex-1 font-medium text-foreground">
-                        Meetings
+                        {t('Meetings')}
                     </span>
                     <NotAvailableYet compact />
                 </li>
@@ -77,9 +87,15 @@ function Allocation() {
                         className="mt-0.5 size-4 shrink-0"
                         aria-hidden="true"
                     />
-                    {formatPercentValue(timeAllocation.insight.sharePercent)} of
-                    tracked time is idle, most of it in{' '}
-                    {timeAllocation.insight.team}.
+                    {t(
+                        '{{percent}} of tracked time is idle, most of it in {{team}}.',
+                        {
+                            percent: formatPercentValue(
+                                timeAllocation.insight.sharePercent,
+                            ),
+                            team: timeAllocation.insight.team,
+                        },
+                    )}
                 </p>
             )}
         </div>
@@ -87,15 +103,22 @@ function Allocation() {
 }
 
 export default function TimeAllocationCard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { timeAllocation } = usePage<CompanyDashboardPageProps>().props;
 
     return (
         <SectionCard
-            title="Time allocation"
+            title={t('Time allocation')}
             subtitle={
                 timeAllocation === undefined
-                    ? 'Share of tracked time'
-                    : `Share of ${formatHours(timeAllocation.trackedSeconds)} tracked`
+                    ? t('Share of tracked time')
+                    : t('Share of {{hours}} tracked', {
+                          hours: formatHours(
+                              timeAllocation.trackedSeconds,
+                              locale,
+                          ),
+                      })
             }
             slot="timeAllocation"
             fallback={<ChartSkeleton />}

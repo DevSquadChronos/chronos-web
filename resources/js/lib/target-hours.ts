@@ -13,28 +13,3 @@ export type MonthTarget = {
     readonly monthTotalMinutes: number;
     readonly dailyDisplayMinutes: number;
 };
-
-export function formatTargetDuration(
-    minutes: number,
-    padMinutes = false,
-): string {
-    const rounded = Math.round(minutes);
-    const hours = Math.floor(rounded / 60);
-    const rest = rounded % 60;
-
-    if (hours === 0) {
-        return `${rest}m`;
-    }
-
-    if (rest === 0 && !padMinutes) {
-        return `${hours}h`;
-    }
-
-    return `${hours}h ${padMinutes ? String(rest).padStart(2, '0') : rest}m`;
-}
-
-export function dailyTargetLabel(target: MonthTarget): string {
-    const prefix = target.mode === 'month_total' ? 'about ' : '';
-
-    return `${prefix}${formatTargetDuration(target.dailyDisplayMinutes)} per workday`;
-}

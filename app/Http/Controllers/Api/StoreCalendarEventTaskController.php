@@ -23,7 +23,7 @@ class StoreCalendarEventTaskController
         $connection = $user->googleCalendarConnection;
 
         if ($connection === null) {
-            return response()->json(['message' => 'Connect Google Calendar to track its events.'], 409);
+            return response()->json(['message' => __('Connect Google Calendar to track its events.')], 409);
         }
 
         try {
@@ -35,7 +35,7 @@ class StoreCalendarEventTaskController
         }
 
         if (!$task instanceof Task) {
-            return response()->json(['message' => 'This event is not in your calendar.'], 404);
+            return response()->json(['message' => __('This event is not in your calendar.')], 404);
         }
 
         $today = $request->today();

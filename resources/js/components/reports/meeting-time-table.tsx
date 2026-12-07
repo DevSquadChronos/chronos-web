@@ -1,4 +1,5 @@
 import { Download, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import InfoTip from '@/components/info-tip';
@@ -9,7 +10,8 @@ import {
     TABLE_HEAD_BAND_CLASSES,
     formatHoursMinutes,
 } from '@/lib/dashboard';
-import { METRIC_HINTS } from '@/lib/reports';
+import { useFormat } from '@/lib/format';
+import { METRIC_HINTS, formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { AppsMeetingsReport } from '@/types/reports';
 
@@ -22,14 +24,22 @@ type Props = {
 const ROW_CLASSES =
     'grid min-w-min grid-cols-[minmax(160px,1.4fr)_minmax(88px,1fr)_minmax(88px,1fr)_minmax(132px,1.2fr)] items-center gap-x-6 px-6 tabular-nums';
 
-const COLUMNS = ['Person', 'Meetings', 'Tracked', 'Share of tracked'] as const;
+const COLUMNS = [
+    { labelKey: 'Person', alignEnd: false },
+    { labelKey: 'Meetings', alignEnd: true },
+    { labelKey: 'Tracked', alignEnd: true },
+    { labelKey: 'Share of tracked', alignEnd: false },
+] as const;
 
 function ShareCell({ percent }: { readonly percent: number | null }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     if (percent === null) {
         return (
             <div role="cell" className="text-muted-foreground">
                 <span aria-hidden="true">—</span>
-                <span className="sr-only">No tracked time</span>
+                <span className="sr-only">{t('No tracked time')}</span>
             </div>
         );
     }
@@ -48,7 +58,9 @@ function ShareCell({ percent }: { readonly percent: number | null }) {
                     style={{ width: `${Math.min(100, percent)}%` }}
                 />
             </span>
-            <span className="min-w-[4ch] text-right">{percent}%</span>
+            <span className="min-w-[4ch] text-right">
+                {formatPercentage(percent, locale)}
+            </span>
         </div>
     );
 }
@@ -58,6 +70,8 @@ export default function MeetingTimeTable({
     rangeLabel,
     exportHref,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { rows, total } = meetings;
 
     return (
@@ -66,22 +80,26 @@ export default function MeetingTimeTable({
                 <div className="flex flex-col gap-0.5">
                     <div className="-my-1 flex items-center gap-0.5">
                         <h2 className="text-base/6 font-bold text-foreground">
-                            Time in meetings
+                            {t('Time in meetings')}
                         </h2>
-                        <InfoTip label={METRIC_HINTS.meeting.label}>
-                            {METRIC_HINTS.meeting.text}
+                        <InfoTip label={t(METRIC_HINTS.meeting.label)}>
+                            {t(METRIC_HINTS.meeting.text)}
                         </InfoTip>
                     </div>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        Time in calls detected on each person&apos;s computer ·{' '}
-                        {rangeLabel}
+                        {t(
+                            "Time in calls detected on each person's computer · {{range}}",
+                            {
+                                range: rangeLabel,
+                            },
+                        )}
                     </p>
                 </div>
 
                 <Button asChild variant="outline-neutral" size="sm">
                     <a href={exportHref} download>
                         <Download aria-hidden="true" />
-                        Export CSV
+                        {t('Export CSV')}
                     </a>
                 </Button>
             </div>
@@ -92,8 +110,8 @@ export default function MeetingTimeTable({
                         icon={Users}
                         tone="no-results"
                         framed={false}
-                        title="No people to show"
-                        body="Try a wider date range or clear the filters."
+                        title={t('No people to show')}
+                        body={t('Try a wider date range or clear the filters.')}
                     />
                 ) : null}
 
@@ -101,7 +119,7 @@ export default function MeetingTimeTable({
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label="Time in meetings"
+                            aria-label={t('Time in meetings')}
                             className="min-w-[560px]"
                         >
                             <div role="rowgroup">
@@ -113,17 +131,17 @@ export default function MeetingTimeTable({
                                         'h-11 text-xs/4 font-bold tracking-[0.04em] text-[#e7e3f0] uppercase dark:text-[#f2f0f7]',
                                     )}
                                 >
-                                    {COLUMNS.map((column, index) => (
+                                    {COLUMNS.map((column) => (
                                         <div
-                                            key={column}
+                                            key={column.labelKey}
                                             role="columnheader"
                                             className={cn(
-                                                index === 1 || index === 2
+                                                column.alignEnd
                                                     ? 'text-right'
                                                     : undefined,
                                             )}
                                         >
-                                            {column}
+                                            {t(column.labelKey)}
                                         </div>
                                     ))}
                                 </div>
@@ -164,11 +182,13 @@ export default function MeetingTimeTable({
                                         >
                                             {formatHoursMinutes(
                                                 row.meetingSeconds,
+                                                locale,
                                             )}
                                         </div>
                                         <div role="cell" className="text-right">
                                             {formatHoursMinutes(
                                                 row.trackedSeconds,
+                                                locale,
                                             )}
                                         </div>
                                         <ShareCell percent={row.sharePercent} />
@@ -184,21 +204,26 @@ export default function MeetingTimeTable({
                                         'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                     )}
                                 >
-                                    <div role="cell">Total</div>
+                                    <div role="cell">{t('Total')}</div>
                                     <div role="cell" className="text-right">
                                         {formatHoursMinutes(
                                             total.meetingSeconds,
+                                            locale,
                                         )}
                                     </div>
                                     <div role="cell" className="text-right">
                                         {formatHoursMinutes(
                                             total.trackedSeconds,
+                                            locale,
                                         )}
                                     </div>
                                     <div role="cell">
                                         {total.sharePercent === null
                                             ? '—'
-                                            : `${total.sharePercent}%`}
+                                            : formatPercentage(
+                                                  total.sharePercent,
+                                                  locale,
+                                              )}
                                     </div>
                                 </div>
                             </div>

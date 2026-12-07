@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -25,6 +26,7 @@ export default function DisconnectTimeDoctorDialog({
     organization,
     importActive,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function disconnect() {
@@ -38,17 +40,19 @@ export default function DisconnectTimeDoctorDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Disconnect Time Doctor?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Disconnect Time Doctor?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
                         {importActive &&
-                            'An import is running and will be cancelled. '}
-                        Stored Time Doctor credentials are removed. Users,
-                        projects, tasks and time entries already imported stay
-                        in Chronos. You can connect again at any time.
+                            `${t('An import is running and will be cancelled.')} `}
+                        {t(
+                            'Stored Time Doctor credentials are removed. Users, projects, tasks and time entries already imported stay in Chronos. You can connect again at any time.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -58,7 +62,7 @@ export default function DisconnectTimeDoctorDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Disconnect
+                        {t('Disconnect')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

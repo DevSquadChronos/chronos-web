@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { formatTargetDuration } from '@/lib/target-hours';
+import { useFormat } from '@/lib/format';
 import type { MonthOption, MonthTarget } from '@/lib/target-hours';
 import { store, update } from '@/routes/targetHours/months';
 
@@ -50,6 +51,8 @@ export default function TargetHoursMonthSheet({
     editing,
     onSaved,
 }: Props) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const [month, setMonth] = useState(editing?.month ?? '');
     const [mode, setMode] = useState<'per_workday' | 'month_total'>(
         editing?.mode ?? 'per_workday',
@@ -84,13 +87,24 @@ export default function TargetHoursMonthSheet({
         (option) => !targets.some((target) => target.month === option.month),
     );
     const total = Number(totalHours);
+    const formatMinutes = (minutes: number, padMinutes = false) =>
+        duration(
+            Math.round(minutes) * 60,
+            padMinutes ? 'dashboard' : 'compact',
+        );
     const split =
         workdays === 0
             ? null
             : mode === 'per_workday'
-              ? `Month total: ${formatTargetDuration(dayMinutes * workdays, true)} over ${workdays} workdays`
+              ? t('Month total: {{duration}} over {{count}} workdays', {
+                    duration: formatMinutes(dayMinutes * workdays, true),
+                    count: workdays,
+                })
               : totalHours !== '' && Number.isFinite(total) && total > 0
-                ? `About ${formatTargetDuration((total * 60) / workdays)} per workday over ${workdays} workdays`
+                ? t('About {{duration}} per workday over {{count}} workdays', {
+                      duration: formatMinutes((total * 60) / workdays),
+                      count: workdays,
+                  })
                 : null;
 
     function close(nextOpen: boolean) {
@@ -112,7 +126,7 @@ export default function TargetHoursMonthSheet({
                 : { month_total_hours: total }),
         };
         const failed = () =>
-            setErrors({ form: 'Could not save this month target.' });
+            setErrors({ form: t('Could not save this month target.') });
         const options = {
             preserveScroll: true,
             onStart: () => setProcessing(true),
@@ -151,11 +165,14 @@ export default function TargetHoursMonthSheet({
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
                     <SheetTitle>
-                        {editing ? 'Edit month target' : 'Add month target'}
+                        {editing
+                            ? t('Edit month target')
+                            : t('Add month target')}
                     </SheetTitle>
                     <SheetDescription>
-                        Choose your personal goal for this month in this
-                        organization.
+                        {t(
+                            'Choose your personal goal for this month in this organization.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
                 <form
@@ -165,7 +182,7 @@ export default function TargetHoursMonthSheet({
                 >
                     <SheetBody>
                         <div className="grid gap-2">
-                            <Label htmlFor="target-month">Month</Label>
+                            <Label htmlFor="target-month">{t('Month')}</Label>
                             {editing ? (
                                 <p
                                     id="target-month"
@@ -188,7 +205,9 @@ export default function TargetHoursMonthSheet({
                                         id="target-month"
                                         aria-invalid={Boolean(errors.month)}
                                     >
-                                        <SelectValue placeholder="Pick a month" />
+                                        <SelectValue
+                                            placeholder={t('Pick a month')}
+                                        />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {eligibleMonths.map((option) => (
@@ -205,7 +224,9 @@ export default function TargetHoursMonthSheet({
                             <InputError message={errors.month} />
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="target-mode">Set target as</Label>
+                            <Label htmlFor="target-mode">
+                                {t('Set target as')}
+                            </Label>
                             <Select
                                 value={mode}
                                 onValueChange={(value) => {
@@ -223,10 +244,10 @@ export default function TargetHoursMonthSheet({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="per_workday">
-                                        Hours per workday
+                                        {t('Hours per workday')}
                                     </SelectItem>
                                     <SelectItem value="month_total">
-                                        Total for the month
+                                        {t('Total for the month')}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -234,7 +255,7 @@ export default function TargetHoursMonthSheet({
                         {mode === 'per_workday' ? (
                             <div className="grid gap-2">
                                 <Label htmlFor="target-day">
-                                    Hours per workday
+                                    {t('Hours per workday')}
                                 </Label>
                                 <Select
                                     value={String(dayMinutes)}
@@ -257,7 +278,7 @@ export default function TargetHoursMonthSheet({
                                                 key={minutes}
                                                 value={String(minutes)}
                                             >
-                                                {formatTargetDuration(minutes)}
+                                                {formatMinutes(minutes)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -269,7 +290,7 @@ export default function TargetHoursMonthSheet({
                         ) : (
                             <div className="grid gap-2">
                                 <Label htmlFor="target-total">
-                                    Hours for the month
+                                    {t('Hours for the month')}
                                 </Label>
                                 <Input
                                     id="target-total"
@@ -298,7 +319,9 @@ export default function TargetHoursMonthSheet({
                             </p>
                         )}
                         <div className="grid gap-2">
-                            <Label htmlFor="target-note">Note (optional)</Label>
+                            <Label htmlFor="target-note">
+                                {t('Note (optional)')}
+                            </Label>
                             <Textarea
                                 id="target-note"
                                 value={note}
@@ -320,11 +343,11 @@ export default function TargetHoursMonthSheet({
                             disabled={processing}
                             onClick={() => close(false)}
                         >
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
-                            {processing ? 'Saving…' : 'Save target'}
+                            {processing ? t('Saving…') : t('Save target')}
                         </Button>
                     </SheetFooter>
                 </form>

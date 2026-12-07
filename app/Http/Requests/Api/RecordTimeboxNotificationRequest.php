@@ -24,7 +24,7 @@ class RecordTimeboxNotificationRequest extends TaskTimeboxRequest
         return [
             function (Validator $validator): void {
                 if ($this->enum('kind', TimeboxNotificationKind::class) === TimeboxNotificationKind::Warning && !$this->timebox()->warn_before_limit) {
-                    $validator->errors()->add('kind', 'This timebox has no 10-minute warning.');
+                    $validator->errors()->add('kind', __('This timebox has no 10-minute warning.'));
                 }
             },
         ];

@@ -7,6 +7,7 @@ import {
     Pencil,
     SearchX,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import PaginationFooter from '@/components/pagination-footer';
 import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/tooltip';
 import UserAvatar from '@/components/user-avatar';
 import { AVATAR_INITIALS_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/projects';
@@ -61,6 +63,8 @@ type Props = {
 };
 
 function StatusBadge({ status }: { readonly status: Project['status'] }) {
+    const { t } = useTranslation();
+
     return status === 'active' ? (
         <span
             className={cn(
@@ -69,19 +73,23 @@ function StatusBadge({ status }: { readonly status: Project['status'] }) {
             )}
         >
             <span className="size-1.5 rounded-full bg-current" />
-            Active
+            {t('Active', { context: 'status' })}
         </span>
     ) : (
         <span className={cn(PILL_CLASSES, 'bg-secondary text-body')}>
             <span className="size-1.5 rounded-full bg-current" />
-            Archived
+            {t('Archived', { context: 'status' })}
         </span>
     );
 }
 
 function MemberStack({ project }: { readonly project: Project }) {
+    const { t } = useTranslation();
+
     if (project.memberCount === 0) {
-        return <span className="text-muted-foreground">No members yet</span>;
+        return (
+            <span className="text-muted-foreground">{t('No members yet')}</span>
+        );
     }
 
     const visible = project.members.slice(0, MEMBER_PREVIEW_LIMIT);
@@ -91,7 +99,9 @@ function MemberStack({ project }: { readonly project: Project }) {
     return (
         <span
             role="group"
-            aria-label={`${project.memberCount} members`}
+            aria-label={t('{{count}} members', {
+                count: project.memberCount,
+            })}
             className="group/stack isolate inline-flex items-center"
         >
             {visible.map((member, index) => (
@@ -123,7 +133,12 @@ function MemberStack({ project }: { readonly project: Project }) {
                     <TooltipTrigger asChild>
                         <button
                             type="button"
-                            aria-label={`${overflow} more members: ${hidden.map((member) => member.name).join(', ')}`}
+                            aria-label={t('{{count}} more members: {{names}}', {
+                                count: overflow,
+                                names: hidden
+                                    .map((member) => member.name)
+                                    .join(', '),
+                            })}
                             className={cn(
                                 STACK_ITEM_CLASSES,
                                 STACK_OFFSET_CLASSES,
@@ -143,10 +158,11 @@ function MemberStack({ project }: { readonly project: Project }) {
 }
 
 function ManagerCell({ managers }: { readonly managers: Project['managers'] }) {
+    const { t } = useTranslation();
     const [manager, ...others] = managers;
 
     if (!manager) {
-        return <span className="text-muted-foreground">Unassigned</span>;
+        return <span className="text-muted-foreground">{t('Unassigned')}</span>;
     }
 
     return (
@@ -173,7 +189,13 @@ function ManagerCell({ managers }: { readonly managers: Project['managers'] }) {
                         >
                             +{others.length}
                             <span className="sr-only">
-                                {` more managers: ${others.map((other) => other.name).join(', ')}`}
+                                {' '}
+                                {t('more managers: {{names}}', {
+                                    count: others.length,
+                                    names: others
+                                        .map((other) => other.name)
+                                        .join(', '),
+                                })}
                             </span>
                         </button>
                     </TooltipTrigger>
@@ -194,6 +216,8 @@ export default function ProjectsTable({
     onArchive,
     onRestore,
 }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const isFiltered =
         Boolean(filters.search) ||
         filters.members.length > 0 ||
@@ -209,14 +233,16 @@ export default function ProjectsTable({
 
     function emptyMessage() {
         if (isFiltered) {
-            return 'Try another status, manager or search.';
+            return t('Try another status, manager or search.');
         }
 
         if (filters.tab === 'archived') {
-            return 'Nothing archived yet. Archived projects keep their tasks and time entries.';
+            return t(
+                'Nothing archived yet. Archived projects keep their tasks and time entries.',
+            );
         }
 
-        return 'No active projects yet.';
+        return t('No active projects yet.');
     }
 
     return (
@@ -226,7 +252,7 @@ export default function ProjectsTable({
                 <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
             }
         >
-            <caption className="sr-only">Projects</caption>
+            <caption className="sr-only">{t('Projects')}</caption>
             <colgroup>
                 <col className="w-[35%]" />
                 <col className="w-[21%]" />
@@ -237,13 +263,13 @@ export default function ProjectsTable({
             </colgroup>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Manager</TableHead>
-                    <TableHead>Progress</TableHead>
-                    <TableHead>Members</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead>{t('Project')}</TableHead>
+                    <TableHead>{t('Manager')}</TableHead>
+                    <TableHead>{t('Progress')}</TableHead>
+                    <TableHead>{t('Members')}</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
                     <TableHead>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>
@@ -256,8 +282,8 @@ export default function ProjectsTable({
                         <div className="flex flex-col gap-1">
                             <p className="text-base font-bold text-foreground">
                                 {isFiltered
-                                    ? 'No projects match'
-                                    : 'Nothing here'}
+                                    ? t('No projects match')
+                                    : t('Nothing here')}
                             </p>
                             <p className="text-sm font-medium text-muted-foreground">
                                 {emptyMessage()}
@@ -271,7 +297,7 @@ export default function ProjectsTable({
                                 className="text-body"
                                 onClick={clearFilters}
                             >
-                                Clear filters
+                                {t('Clear filters')}
                             </Button>
                         )}
                     </TableEmpty>
@@ -287,7 +313,7 @@ export default function ProjectsTable({
                                     <TruncatedText
                                         text={
                                             project.description ??
-                                            'No description'
+                                            t('No description')
                                         }
                                         className="truncate text-muted-foreground"
                                     />
@@ -304,16 +330,25 @@ export default function ProjectsTable({
                                             'bg-secondary text-body',
                                         )}
                                     >
-                                        No tasks
+                                        {t('No tasks')}
                                     </span>
                                 ) : (
                                     <span className="flex w-20 flex-col gap-1.5">
                                         <span className="text-muted-foreground">
-                                            {`${project.doneTaskCount}/${project.taskCount} done`}
+                                            {t('{{done}}/{{total}} done', {
+                                                done: number(
+                                                    project.doneTaskCount,
+                                                ),
+                                                total: number(
+                                                    project.taskCount,
+                                                ),
+                                            })}
                                         </span>
                                         <span
                                             role="progressbar"
-                                            aria-label={`${project.name} progress`}
+                                            aria-label={t('{{name}} progress', {
+                                                name: project.name,
+                                            })}
                                             aria-valuemin={0}
                                             aria-valuemax={100}
                                             aria-valuenow={
@@ -348,7 +383,12 @@ export default function ProjectsTable({
                                         >
                                             <MoreHorizontal />
                                             <span className="sr-only">
-                                                {`Open actions for ${project.name}`}
+                                                {t(
+                                                    'Open actions for {{name}}',
+                                                    {
+                                                        name: project.name,
+                                                    },
+                                                )}
                                             </span>
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -361,7 +401,7 @@ export default function ProjectsTable({
                                         >
                                             <DropdownMenuItem>
                                                 <Eye />
-                                                View project
+                                                {t('View project')}
                                             </DropdownMenuItem>
                                         </Link>
                                         {project.isArchived ? (
@@ -371,7 +411,7 @@ export default function ProjectsTable({
                                                 }
                                             >
                                                 <ArchiveRestore />
-                                                Restore project
+                                                {t('Restore project')}
                                             </DropdownMenuItem>
                                         ) : (
                                             <>
@@ -381,7 +421,7 @@ export default function ProjectsTable({
                                                     }
                                                 >
                                                     <Pencil />
-                                                    Edit project
+                                                    {t('Edit project')}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
@@ -390,7 +430,7 @@ export default function ProjectsTable({
                                                     }
                                                 >
                                                     <Archive />
-                                                    Archive project
+                                                    {t('Archive project')}
                                                 </DropdownMenuItem>
                                             </>
                                         )}

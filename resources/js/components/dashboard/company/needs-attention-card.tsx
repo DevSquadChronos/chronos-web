@@ -1,7 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import SectionCard, { SectionLink } from '@/components/dashboard/section-card';
 import UserAvatar from '@/components/user-avatar';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { formatManualShare } from '@/lib/manual-time';
 import { index as reportsIndex } from '@/routes/reports';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
@@ -30,6 +31,8 @@ function manualTimeUrl(
 }
 
 export default function NeedsAttentionCard({ organization }: Props) {
+    const { t } = useTranslation();
+    const { duration, locale } = useFormat();
     const { needsAttention, window, filters } =
         usePage<CompanyDashboardPageProps>().props;
     const total = needsAttention?.highManualTime.total ?? 0;
@@ -37,8 +40,8 @@ export default function NeedsAttentionCard({ organization }: Props) {
 
     return (
         <SectionCard
-            title="Needs attention"
-            subtitle="Items to review this period"
+            title={t('Needs attention')}
+            subtitle={t('Items to review this period')}
             slot="needsAttention"
             action={
                 total > 0 ? (
@@ -52,15 +55,15 @@ export default function NeedsAttentionCard({ organization }: Props) {
                         )}
                     >
                         {total > people.length
-                            ? `View all ${total}`
-                            : 'View report'}
+                            ? t('View all {{total}}', { total })
+                            : t('View report')}
                     </SectionLink>
                 ) : undefined
             }
         >
             {people.length === 0 ? (
                 <p className="text-sm font-medium text-muted-foreground">
-                    Nothing needs attention in this period.
+                    {t('Nothing needs attention in this period.')}
                 </p>
             ) : (
                 <ul className="flex flex-col">
@@ -81,21 +84,25 @@ export default function NeedsAttentionCard({ organization }: Props) {
                                         {person.name}
                                     </span>
                                     <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
-                                        High manual time
+                                        {t('High manual time')}
                                     </span>
                                 </span>
                                 <span className="flex flex-col items-end">
                                     <span className="font-semibold text-foreground tabular-nums">
-                                        {formatManualShare(person.share)}
+                                        {formatManualShare(
+                                            person.share,
+                                            locale,
+                                        )}
                                     </span>
                                     <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
-                                        {formatDashboardDuration(
-                                            person.manualSeconds,
-                                        )}{' '}
-                                        of{' '}
-                                        {formatDashboardDuration(
-                                            person.trackedSeconds,
-                                        )}
+                                        {t('{{manual}} of {{tracked}}', {
+                                            manual: duration(
+                                                person.manualSeconds,
+                                            ),
+                                            tracked: duration(
+                                                person.trackedSeconds,
+                                            ),
+                                        })}
                                     </span>
                                 </span>
                             </Link>

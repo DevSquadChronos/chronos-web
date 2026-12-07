@@ -28,7 +28,7 @@ class DestroyTaskRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             if ($this->project()->isArchived()) {
-                $validator->errors()->add('task', 'Tasks cannot be deleted from an archived project.');
+                $validator->errors()->add('task', __('Tasks cannot be deleted from an archived project.'));
             }
         });
     }
