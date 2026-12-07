@@ -5,9 +5,12 @@ import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sh
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
 import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
+import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
+import McpConnections from '@/components/organization-settings/mcp-connections';
+import type { McpConnection } from '@/components/organization-settings/mcp-connections';
 import McpTokenDialog from '@/components/organization-settings/mcp-token-dialog';
 import NewMcpTokenDialog from '@/components/organization-settings/new-mcp-token-dialog';
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
@@ -39,6 +42,7 @@ type Mcp = {
     readonly url: string;
     readonly canManage: boolean;
     readonly token: McpToken | null;
+    readonly connections: readonly McpConnection[];
 };
 
 type TimeDoctorConnection = {
@@ -154,6 +158,8 @@ export default function Integrations({
     );
     const [revokeMcpTokenOpen, setRevokeMcpTokenOpen] = useState(false);
     const [newMcpTokenOpen, setNewMcpTokenOpen] = useState(false);
+    const [disconnectingMcpConnection, setDisconnectingMcpConnection] =
+        useState<McpConnection | null>(null);
     const [creatingMcpToken, setCreatingMcpToken] = useState(false);
     const flashedMcpToken =
         typeof page.flash.mcpToken === 'string' ? page.flash.mcpToken : null;
@@ -363,7 +369,7 @@ export default function Integrations({
                 };
             case 'ai-assistants':
                 return {
-                    connected: mcp.token !== null,
+                    connected: mcp.token !== null || mcp.connections.length > 0,
                     action: mcpAction(),
                     meta: mcp.token === null ? null : mcpTokenMeta(mcp.token),
                 };
@@ -400,6 +406,15 @@ export default function Integrations({
                         />
                     ))}
                 </div>
+
+                <McpConnections
+                    serverUrl={mcp.url}
+                    connections={mcp.connections}
+                    canManage={mcp.canManage}
+                    formatDate={(date) => dateFormat.format(new Date(date))}
+                    formatLastUsed={formatLastUsed}
+                    onDisconnect={setDisconnectingMcpConnection}
+                />
             </div>
 
             <ConnectJiraSheet
@@ -449,6 +464,12 @@ export default function Integrations({
             <RevokeMcpTokenDialog
                 open={revokeMcpTokenOpen}
                 onOpenChange={setRevokeMcpTokenOpen}
+                organization={currentOrganization}
+            />
+
+            <DisconnectMcpConnectionDialog
+                connection={disconnectingMcpConnection}
+                onClose={() => setDisconnectingMcpConnection(null)}
                 organization={currentOrganization}
             />
 

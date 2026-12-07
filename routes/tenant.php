@@ -157,6 +157,7 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
     Route::post('/mcp', [McpIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('mcp.store');
     Route::delete('/mcp', [McpIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('mcp.destroy');
+    Route::delete('/mcp/connections/{client}', [McpIntegrationController::class, 'destroyConnection'])->whereUuid('client')->middleware('throttle:10,1')->name('mcp.connections.destroy');
 
     Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
         Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');

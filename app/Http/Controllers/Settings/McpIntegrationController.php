@@ -5,12 +5,15 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Mcp\CreateMcpToken;
+use App\Actions\Mcp\RevokeMcpOAuthConnection;
 use App\Actions\Mcp\RevokeMcpToken;
 use App\Http\Requests\Settings\ManageMcpTokenRequest;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
+use Laravel\Passport\Client;
 
 class McpIntegrationController
 {
@@ -39,6 +42,23 @@ class McpIntegrationController
         $revokeMcpToken->handle($user, $organization);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('MCP token revoked')]);
+
+        return back();
+    }
+
+    public function destroyConnection(ManageMcpTokenRequest $request, string $client, RevokeMcpOAuthConnection $revokeMcpOAuthConnection): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $connection = Client::query()
+            ->whereKey($client)
+            ->whereHas('tokens', fn(Builder $query): Builder => $query->where('user_id', $user->id))
+            ->firstOrFail();
+
+        $revokeMcpOAuthConnection->handle($user, $connection);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('AI assistant disconnected')]);
 
         return back();
     }

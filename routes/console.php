@@ -12,7 +12,13 @@ Artisan::command('inspire', function (): void {
 
 Schedule::command('tracking-submissions:prune')->daily();
 
+Schedule::command('tracking-commands:prune')->daily();
+
 Schedule::command('sanctum:prune-expired')->daily();
+
+Schedule::command('passport:purge')->daily();
+
+Schedule::command('mcp:prune-oauth-clients')->daily();
 
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
 
