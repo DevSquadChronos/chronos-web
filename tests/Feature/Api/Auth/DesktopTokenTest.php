@@ -64,7 +64,7 @@ test('the issued token is a chronos sanctum token', function (): void {
 
     $token = PersonalAccessToken::query()
         ->where('tokenable_id', $user->id)
-        ->where('name', 'chronos')
+        ->where('name', 'chronos-app')
         ->first();
 
     expect($token)->not->toBeNull();

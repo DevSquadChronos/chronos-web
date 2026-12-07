@@ -70,7 +70,7 @@ test('revoking removes only the mcp token for this organization', function (): v
     $owner             = User::factory()->withOrganization()->create();
     $organization      = $owner->currentOrganization;
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
-    $desktopToken      = $owner->createToken('dtt-app')->plainTextToken;
+    $desktopToken      = $owner->createToken('chronos-app')->plainTextToken;
 
     $otherOrganization->users()->attach($owner, ['role_id' => $otherOrganization->roleIdFor('member')]);
 

@@ -150,7 +150,7 @@ test('deactivating a member revokes their mcp token for that organization only',
 
     $member->createToken(McpToken::NAME, [McpToken::abilityFor($organization)]);
     $otherOrganizationToken = $member->createToken(McpToken::NAME, [McpToken::abilityFor($otherOrganization)])->accessToken;
-    $desktopToken           = $member->createToken('dtt-app')->accessToken;
+    $desktopToken           = $member->createToken('chronos-app')->accessToken;
 
     actingAs($owner)
         ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))

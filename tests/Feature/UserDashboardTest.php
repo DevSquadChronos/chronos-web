@@ -155,12 +155,12 @@ test('the page sends the tracker launch link', function (): void {
         ]));
 });
 
-test('the tracker launch link defaults to the chronos deep link', function (): void {
+test('the tracker launch link defaults to the chronos-app deep link', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
-        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos://open'));
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos-app://open'));
 });
 
 test('the screencast interval is the one that applies to the user', function (): void {

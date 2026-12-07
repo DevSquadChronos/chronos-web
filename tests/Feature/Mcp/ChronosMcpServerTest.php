@@ -47,7 +47,7 @@ test('a desktop token cannot use the mcp server', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    mcpRequest($organization, $owner->createToken('dtt-app')->plainTextToken, 'tools/list')->assertForbidden();
+    mcpRequest($organization, $owner->createToken('chronos-app')->plainTextToken, 'tools/list')->assertForbidden();
 });
 
 test('mcp errors stay json for clients that also accept html', function (): void {
@@ -63,7 +63,7 @@ test('mcp errors stay json for clients that also accept html', function (): void
 
     app('auth')->forgetGuards();
 
-    post(route('mcp.chronos', ['organization' => $organization->slug]), $request, $headers($owner->createToken('dtt-app')->plainTextToken))
+    post(route('mcp.chronos', ['organization' => $organization->slug]), $request, $headers($owner->createToken('chronos-app')->plainTextToken))
         ->assertForbidden()
         ->assertHeader('Content-Type', 'application/json')
         ->assertJsonPath('message', 'This token cannot access this Chronos organization through MCP.');

@@ -77,12 +77,12 @@ test('the admin dashboard exposes the tracker launch url from config', function 
         ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'custom-test://open'));
 });
 
-test('the admin dashboard launch url defaults to the chronos deep link', function (): void {
+test('the admin dashboard launch url defaults to the chronos-app deep link', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos://open'));
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'chronos-app://open'));
 });
 
 test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl): void {
