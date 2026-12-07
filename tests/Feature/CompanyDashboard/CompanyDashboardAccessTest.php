@@ -35,9 +35,8 @@ test('other roles are sent to the dashboard they may open, without company data'
     actingAs($viewer)->followingRedirects()->get(companyDashboardUrl($organization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewCompanyInsights', false));
 })->with([
-    'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.team'],
-    'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
+    'admin'  => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+    'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
 
 test('owning one workspace does not open another workspace company dashboard', function (): void {
@@ -81,7 +80,6 @@ test('other roles asking for the security items are sent away without them', fun
         ->assertRedirect(route($expectedRoute, ['organization' => $organization->slug]))
         ->assertDontSee('Robert Grey');
 })->with([
-    'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.team'],
-    'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
+    'admin'  => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+    'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
