@@ -23,7 +23,7 @@ class WorkHoursController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('viewCompanyInsights', $organization);
+        $this->authorize('manageWorkHours', $organization);
 
         $roles = Role::query()->pluck('name', 'id');
 
@@ -79,7 +79,7 @@ class WorkHoursController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('viewCompanyInsights', $organization);
+        $this->authorize('manageWorkHours', $organization);
 
         OrganizationUser::query()->forMember($organization, $user)->firstOrFail()
             ->update(['expected_weekly_hours' => null]);
