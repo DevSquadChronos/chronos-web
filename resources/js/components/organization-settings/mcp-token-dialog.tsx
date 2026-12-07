@@ -1,4 +1,5 @@
-import { Check, Copy } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,97 +15,18 @@ import { useClipboard } from '@/hooks/use-clipboard';
 
 type Props = {
     readonly token: string | null;
-    readonly serverUrl: string;
     readonly onClose: () => void;
 };
 
-export function CopyField({
-    id,
-    label,
-    value,
-}: {
-    readonly id: string;
-    readonly label: string;
-    readonly value: string;
-}) {
-    const [copiedText, copy] = useClipboard();
-    const copied = copiedText === value;
+export default function McpTokenDialog({ token, onClose }: Props) {
+    const [, copy] = useClipboard();
 
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            <div className="flex gap-2">
-                <Input
-                    id={id}
-                    readOnly
-                    value={value}
-                    className="font-mono"
-                    onFocus={(event) => event.currentTarget.select()}
-                />
-                <Button
-                    type="button"
-                    variant="outline-neutral"
-                    onClick={() => copy(value)}
-                >
-                    {copied ? <Check /> : <Copy />}
-                    {copied ? 'Copied' : 'Copy'}
-                </Button>
-            </div>
-        </div>
-    );
-}
-
-function CopyBlock({
-    id,
-    label,
-    value,
-}: {
-    readonly id: string;
-    readonly label: string;
-    readonly value: string;
-}) {
-    const [copiedText, copy] = useClipboard();
-    const copied = copiedText === value;
-
-    return (
-        <div className="grid gap-2">
-            <div className="flex items-center justify-between gap-2">
-                <Label htmlFor={id}>{label}</Label>
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline-neutral"
-                    onClick={() => copy(value)}
-                >
-                    {copied ? <Check /> : <Copy />}
-                    {copied ? 'Copied' : 'Copy'}
-                </Button>
-            </div>
-            <pre
-                id={id}
-                tabIndex={0}
-                className="overflow-x-auto rounded-md border bg-muted p-3 font-mono text-xs"
-            >
-                {value}
-            </pre>
-        </div>
-    );
-}
-
-export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
-    const claudeCodeCommand = `claude mcp add --transport http chronos ${serverUrl} --header "Authorization: Bearer ${token ?? ''}"`;
-    const jsonConfig = JSON.stringify(
-        {
-            mcpServers: {
-                chronos: {
-                    url: serverUrl,
-                    headers: { Authorization: `Bearer ${token ?? ''}` },
-                },
-            },
-        },
-        null,
-        2,
-    );
+    async function copyToken() {
+        if (token !== null && (await copy(token))) {
+            toast.success('Token copied');
+            onClose();
+        }
+    }
 
     return (
         <Dialog
@@ -115,55 +37,37 @@ export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
                 }
             }}
         >
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Connect an AI assistant</DialogTitle>
+                    <DialogTitle>Copy your token now</DialogTitle>
                     <DialogDescription>
-                        Copy this token now. You won't be able to see it again.
-                        The assistant only sees the time you can see in Chronos.
-                        It can start and pause your timer in the desktop app and
-                        edit your own time, never anyone else's.
+                        You won’t see it again. Paste it in place of
+                        &lt;token&gt; in the steps.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid gap-4">
-                    <CopyField
-                        id="mcp-server-url"
-                        label="Server URL"
-                        value={serverUrl}
-                    />
-                    <CopyField
+                <div className="grid gap-2">
+                    <Label htmlFor="mcp-token">Token</Label>
+                    <Input
                         id="mcp-token"
-                        label="Token"
+                        readOnly
                         value={token ?? ''}
+                        className="font-mono"
+                        onFocus={(event) => event.currentTarget.select()}
                     />
-                    <CopyField
-                        id="mcp-claude-code"
-                        label="Claude Code command"
-                        value={claudeCodeCommand}
-                    />
-                    <CopyBlock
-                        id="mcp-json-config"
-                        label="Cursor (mcp.json)"
-                        value={jsonConfig}
-                    />
-                    <p className="text-sm text-muted-foreground">
-                        Other clients that accept a remote (Streamable HTTP)
-                        server with headers, such as VS Code or Windsurf, use
-                        the URL above and the header{' '}
-                        <code className="font-mono">
-                            Authorization: Bearer &lt;token&gt;
-                        </code>
-                        . Claude Desktop needs the{' '}
-                        <code className="font-mono">mcp-remote</code> bridge.
-                        Connectors on claude.ai and ChatGPT are not supported
-                        yet.
-                    </p>
                 </div>
 
                 <DialogFooter>
-                    <Button type="button" onClick={onClose}>
+                    <Button
+                        type="button"
+                        variant="outline-neutral"
+                        onClick={onClose}
+                    >
                         Done
+                    </Button>
+                    <Button type="button" onClick={copyToken}>
+                        <KeyRound />
+                        Copy token
                     </Button>
                 </DialogFooter>
             </DialogContent>
