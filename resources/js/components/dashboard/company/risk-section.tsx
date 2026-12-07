@@ -2,9 +2,6 @@ import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, ChevronRight, Cpu, Terminal, Usb } from 'lucide-react';
 import { useState } from 'react';
-import NeedsAttentionCard from './needs-attention-card';
-import NotAvailableYet from './not-available-yet';
-import SecurityItemsCard from './security-items-card';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
@@ -17,6 +14,9 @@ import {
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import NeedsAttentionCard from './needs-attention-card';
+import NotAvailableYet from './not-available-yet';
+import SecurityItemsCard from './security-items-card';
 
 type Props = {
     readonly organization: string;

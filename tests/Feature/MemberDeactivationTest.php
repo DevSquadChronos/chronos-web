@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use App\Support\McpToken;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use OwenIt\Auditing\Models\Audit;
@@ -137,6 +138,31 @@ test('an owner with Deactivate members can deactivate a member', function (): vo
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
     expect($membership->isDeactivated())->toBeTrue();
+});
+
+test('deactivating a member revokes their mcp token for that organization only', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->withOrganization()->create();
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $otherOrganization = $member->currentOrganization;
+
+    $member->createToken(McpToken::NAME, [McpToken::abilityFor($organization)]);
+    $otherOrganizationToken = $member->createToken(McpToken::NAME, [McpToken::abilityFor($otherOrganization)])->accessToken;
+    $desktopToken           = $member->createToken('dtt-app')->accessToken;
+
+    actingAs($owner)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    actingAs($owner)
+        ->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    expect($member->tokens()->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$otherOrganizationToken->id, $desktopToken->id])->sort()->values()->all());
 });
 
 test('a member without Deactivate members cannot deactivate anyone', function (): void {
