@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Services\Docs\DocsRegistry;
 use App\Services\Docs\DocsRouteRegistrar;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -21,9 +22,19 @@ beforeEach(function (): void {
     $write('guides/01-usage/examples.md', 'Examples', 'Usage');
 
     $registry = new DocsRegistry([
-        'system' => ['title' => 'System', 'path' => 'docs', 'directory' => "{$this->root}/system"],
+        'system' => ['title' => 'System', 'path' => 'docs', 'description' => 'Set up and operate the system.', 'directory' => "{$this->root}/system"],
         'guides' => ['title' => 'Guides', 'path' => 'docs/guides', 'directory' => "{$this->root}/guides"],
     ]);
+
+    $routes = new RouteCollection();
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (!str_starts_with((string) $route->getName(), 'docs.')) {
+            $routes->add($route);
+        }
+    }
+
+    Route::setRoutes($routes);
 
     app()->instance(DocsRegistry::class, $registry);
     DocsRouteRegistrar::register($registry);
@@ -72,6 +83,8 @@ test('an unknown page in either collection is a 404', function (): void {
 test('llms.txt and the sitemap list every collection', function (): void {
     $this->get('/llms.txt')
         ->assertOk()
+        ->assertSee('- [System](' . url('docs') . '): Set up and operate the system.', false)
+        ->assertSee('- [Guides](' . url('docs/guides') . ')', false)
         ->assertSee('## System: Setup')
         ->assertSee('## Guides: Usage')
         ->assertSee(url('docs/getting-started.md'))
