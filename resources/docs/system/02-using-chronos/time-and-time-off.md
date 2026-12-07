@@ -96,6 +96,7 @@ If the days you pick need more hours than you have, the button reads **Not enoug
 - **You've used all your time off for 2026. It resets on 1 Jan.** Nothing is left this year. You can still request days in the next year.
 
 With **Part of day**, the hours you ask for can't be more than your available balance.
+
 ### Follow or cancel a request
 
 **My requests** shows each request as **Pending approval**, **Approved** or **Declined**. To withdraw a pending request, click **Cancel**, then **Cancel request**. You can't cancel a request that has been decided.
