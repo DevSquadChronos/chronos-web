@@ -58,7 +58,7 @@ export default function DisconnectMcpConnectionDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        It loses access to Chronos immediately, in all your
+                        It loses access to Chronos right away, in all your
                         organizations. You can connect it again from the
                         assistant at any time.
                     </AlertDialogDescription>
