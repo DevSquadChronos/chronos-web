@@ -162,7 +162,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
+        return $this->organizationRoleSlug($organization) === DefaultOrganizationRoles::OWNER;
     }
 
     /** @return array<int, int> */

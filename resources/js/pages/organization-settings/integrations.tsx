@@ -1,30 +1,26 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
 import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
-import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
-import McpConnections from '@/components/organization-settings/mcp-connections';
-import type { McpConnection } from '@/components/organization-settings/mcp-connections';
-import McpTokenDialog from '@/components/organization-settings/mcp-token-dialog';
-import NewMcpTokenDialog from '@/components/organization-settings/new-mcp-token-dialog';
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
-import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-token-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useFormat } from '@/lib/format';
-import { integrations } from '@/lib/integrations';
+import {
+    formatIntegrationDate,
+    formatLastUsed,
+    integrations,
+} from '@/lib/integrations';
 import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
-import { store as storeMcpToken } from '@/routes/integrations/mcp';
+import { show as mcpIntegration } from '@/routes/integrations/mcp';
 import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
 import type { Organization } from '@/types';
 
@@ -32,19 +28,6 @@ type OrganizationApiKey = {
     readonly connectedAt: string;
     readonly connectedBy: string | null;
     readonly lastUsedAt: string | null;
-};
-
-type McpToken = {
-    readonly createdAt: string | null;
-    readonly lastUsedAt: string | null;
-    readonly expiresAt: string | null;
-};
-
-type Mcp = {
-    readonly url: string;
-    readonly canManage: boolean;
-    readonly token: McpToken | null;
-    readonly connections: readonly McpConnection[];
 };
 
 type TimeDoctorConnection = {
@@ -59,7 +42,7 @@ type Props = {
     readonly jiraConnected: boolean;
     readonly googleCalendar: { email: string } | null;
     readonly externalApi: OrganizationApiKey | null;
-    readonly mcp: Mcp;
+    readonly mcpConnected: boolean;
     readonly timeDoctor: TimeDoctorConnection | null;
     readonly timeDoctorCompanies: readonly TimeDoctorCompanyOption[] | null;
 };
@@ -74,35 +57,31 @@ type PageProps = {
     };
 };
 
-function formatRelativeLastUsed(lastUsedAt: string, locale: string): string {
-    const minutes = Math.round(
-        (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
-    );
-    const relative = new Intl.RelativeTimeFormat(locale, {
-        numeric: 'auto',
-    });
+function externalApiMeta(externalApi: OrganizationApiKey): string {
+    const connectedOn = formatIntegrationDate(externalApi.connectedAt);
+    const connectedBy = externalApi.connectedBy ?? 'a former member';
 
-    if (Math.abs(minutes) < 60) {
-        return relative.format(minutes, 'minute');
-    }
+    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
+}
 
-    if (Math.abs(minutes) < 60 * 24) {
-        return relative.format(Math.round(minutes / 60), 'hour');
-    }
+function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
+    const connectedBy = timeDoctor.connectedBy ?? 'a former member';
+    const connectedOn =
+        timeDoctor.connectedAt === null
+            ? ''
+            : ` on ${formatIntegrationDate(timeDoctor.connectedAt)}`;
 
-    return relative.format(Math.round(minutes / (60 * 24)), 'day');
+    return `Connected to ${timeDoctor.companyName} by ${connectedBy}${connectedOn}`;
 }
 
 export default function Integrations({
     jiraConnected,
     googleCalendar,
     externalApi,
-    mcp,
+    mcpConnected,
     timeDoctor,
     timeDoctorCompanies,
 }: Props) {
-    const { t } = useTranslation();
-    const { locale, date } = useFormat();
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
@@ -120,18 +99,6 @@ export default function Integrations({
         useState(false);
     const [generatingExternalApiKey, setGeneratingExternalApiKey] =
         useState(false);
-    const [dismissedMcpToken, setDismissedMcpToken] = useState<string | null>(
-        null,
-    );
-    const [revokeMcpTokenOpen, setRevokeMcpTokenOpen] = useState(false);
-    const [newMcpTokenOpen, setNewMcpTokenOpen] = useState(false);
-    const [disconnectingMcpConnection, setDisconnectingMcpConnection] =
-        useState<McpConnection | null>(null);
-    const [creatingMcpToken, setCreatingMcpToken] = useState(false);
-    const flashedMcpToken =
-        typeof page.flash.mcpToken === 'string' ? page.flash.mcpToken : null;
-    const mcpToken =
-        flashedMcpToken === dismissedMcpToken ? null : flashedMcpToken;
     const flashedExternalApiKey =
         typeof page.flash.externalApiKey === 'string'
             ? page.flash.externalApiKey
@@ -155,11 +122,14 @@ export default function Integrations({
     const timeDoctorHref = timeDoctorIntegration({
         organization: currentOrganization.slug,
     });
+    const mcpHref = mcpIntegration({
+        organization: currentOrganization.slug,
+    });
 
     const jiraAction = jiraConnected ? (
         <Button size="sm" variant="ghost" asChild>
             <Link href={jiraHref}>
-                {t('Manage')}
+                Manage
                 <ChevronRight />
             </Link>
         </Button>
@@ -169,7 +139,7 @@ export default function Integrations({
             variant="outline-neutral"
             onClick={() => setConnectJiraOpen(true)}
         >
-            {t('Connect')}{' '}
+            Connect
         </Button>
     );
 
@@ -179,7 +149,7 @@ export default function Integrations({
             variant="ghost"
             onClick={() => setDisconnectGoogleCalendarOpen(true)}
         >
-            {t('Disconnect')}{' '}
+            Disconnect
         </Button>
     ) : (
         <Button
@@ -193,7 +163,7 @@ export default function Integrations({
                 )
             }
         >
-            {t('Connect')}{' '}
+            Connect
         </Button>
     );
 
@@ -224,7 +194,7 @@ export default function Integrations({
                 onClick={generateExternalApiKey}
             >
                 {generatingExternalApiKey && <Spinner />}
-                {t('Generate key')}
+                Generate key
             </Button>
         ) : (
             <div className="flex gap-1">
@@ -233,144 +203,17 @@ export default function Integrations({
                     variant="ghost"
                     onClick={() => setRegenerateExternalApiKeyOpen(true)}
                 >
-                    {t('Regenerate key')}
+                    Regenerate key
                 </Button>
                 <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => setInvalidateExternalApiKeyOpen(true)}
                 >
-                    {t('Invalidate')}
+                    Invalidate
                 </Button>
             </div>
         );
-
-    function externalApiMeta(externalApi: OrganizationApiKey): string {
-        const connectedOn = date(externalApi.connectedAt, {
-            dateStyle: 'medium',
-        });
-        const connectedBy = externalApi.connectedBy ?? t('a former member');
-        const lastUsed =
-            externalApi.lastUsedAt === null
-                ? t('never')
-                : formatRelativeLastUsed(externalApi.lastUsedAt, locale);
-
-        return t(
-            'Connected by {{connectedBy}} on {{connectedOn}} · Last used {{lastUsed}}',
-            {
-                connectedBy,
-                connectedOn,
-                lastUsed,
-            },
-        );
-    }
-
-    function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
-        const connectedBy = timeDoctor.connectedBy ?? t('a former member');
-
-        if (timeDoctor.connectedAt === null) {
-            return t('Connected to {{companyName}} by {{connectedBy}}', {
-                companyName: timeDoctor.companyName,
-                connectedBy,
-            });
-        }
-
-        return t(
-            'Connected to {{companyName}} by {{connectedBy}} on {{connectedOn}}',
-            {
-                companyName: timeDoctor.companyName,
-                connectedBy,
-                connectedOn: date(timeDoctor.connectedAt, {
-                    dateStyle: 'medium',
-                }),
-            },
-        );
-    }
-
-    function lastUsedLabel(lastUsedAt: string | null): string {
-        return lastUsedAt === null
-            ? t('never')
-            : formatRelativeLastUsed(lastUsedAt, locale);
-    }
-
-    function mcpTokenMeta(token: McpToken): string {
-        const createdOn =
-            token.createdAt === null
-                ? t('unknown date')
-                : date(token.createdAt, { dateStyle: 'medium' });
-        const lastUsed = lastUsedLabel(token.lastUsedAt);
-
-        if (token.expiresAt === null) {
-            return t(
-                'Token created on {{createdOn}} · Last used {{lastUsed}}',
-                {
-                    createdOn,
-                    lastUsed,
-                },
-            );
-        }
-
-        return t(
-            'Token created on {{createdOn}} · Last used {{lastUsed}} · Expires on {{expiresOn}}',
-            {
-                createdOn,
-                lastUsed,
-                expiresOn: date(token.expiresAt, { dateStyle: 'medium' }),
-            },
-        );
-    }
-
-    const createMcpToken = () =>
-        router.visit(
-            storeMcpToken({ organization: currentOrganization.slug }),
-            {
-                preserveScroll: true,
-                onStart: () => setCreatingMcpToken(true),
-                onFinish: () => setCreatingMcpToken(false),
-                onSuccess: () => setNewMcpTokenOpen(false),
-            },
-        );
-
-    function mcpAction() {
-        if (!mcp.canManage) {
-            return null;
-        }
-
-        if (mcp.token === null) {
-            return (
-                <Button
-                    size="sm"
-                    variant="outline-neutral"
-                    disabled={creatingMcpToken}
-                    onClick={createMcpToken}
-                >
-                    {creatingMcpToken && <Spinner />}
-                    {t('Create token')}
-                </Button>
-            );
-        }
-
-        return (
-            <div className="flex gap-1">
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={creatingMcpToken}
-                    onClick={() => setNewMcpTokenOpen(true)}
-                >
-                    {t('New token')}
-                </Button>
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={creatingMcpToken}
-                    onClick={() => setRevokeMcpTokenOpen(true)}
-                >
-                    {t('Revoke')}
-                </Button>
-            </div>
-        );
-    }
 
     const timeDoctorAction =
         timeDoctor === null ? (
@@ -379,12 +222,12 @@ export default function Integrations({
                 variant="outline-neutral"
                 onClick={() => setConnectTimeDoctorOpen(true)}
             >
-                {t('Connect')}
+                Connect
             </Button>
         ) : (
             <Button size="sm" variant="ghost" asChild>
                 <Link href={timeDoctorHref}>
-                    {t('Manage')}
+                    Manage
                     <ChevronRight />
                 </Link>
             </Button>
@@ -411,9 +254,15 @@ export default function Integrations({
                 };
             case 'ai-assistants':
                 return {
-                    connected: mcp.token !== null || mcp.connections.length > 0,
-                    action: mcpAction(),
-                    meta: mcp.token === null ? null : mcpTokenMeta(mcp.token),
+                    connected: mcpConnected,
+                    action: (
+                        <Button size="sm" variant="ghost" asChild>
+                            <Link href={mcpHref}>
+                                Manage
+                                <ChevronRight />
+                            </Link>
+                        </Button>
+                    ),
                 };
             case 'time-doctor':
                 return {
@@ -429,15 +278,13 @@ export default function Integrations({
 
     return (
         <>
-            <Head title={t('Integrations')} />
+            <Head title="Integrations" />
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h2 className="text-base font-medium">
-                        {t('Integrations')}
-                    </h2>
+                    <h2 className="text-base font-medium">Integrations</h2>
                     <p className="text-sm text-muted-foreground">
-                        {t('Connect the tools your team works in.')}
+                        Connect the tools your team works in.
                     </p>
                 </div>
 
@@ -450,15 +297,6 @@ export default function Integrations({
                         />
                     ))}
                 </div>
-
-                <McpConnections
-                    serverUrl={mcp.url}
-                    connections={mcp.connections}
-                    canManage={mcp.canManage}
-                    formatDate={(value) => date(value, { dateStyle: 'medium' })}
-                    formatLastUsed={lastUsedLabel}
-                    onDisconnect={setDisconnectingMcpConnection}
-                />
             </div>
 
             <ConnectJiraSheet
@@ -489,31 +327,6 @@ export default function Integrations({
             <RegenerateExternalApiKeyDialog
                 open={regenerateExternalApiKeyOpen}
                 onOpenChange={setRegenerateExternalApiKeyOpen}
-                organization={currentOrganization}
-            />
-
-            <McpTokenDialog
-                token={mcpToken}
-                serverUrl={mcp.url}
-                onClose={() => setDismissedMcpToken(mcpToken)}
-            />
-
-            <NewMcpTokenDialog
-                open={newMcpTokenOpen}
-                onOpenChange={setNewMcpTokenOpen}
-                processing={creatingMcpToken}
-                onConfirm={createMcpToken}
-            />
-
-            <RevokeMcpTokenDialog
-                open={revokeMcpTokenOpen}
-                onOpenChange={setRevokeMcpTokenOpen}
-                organization={currentOrganization}
-            />
-
-            <DisconnectMcpConnectionDialog
-                connection={disconnectingMcpConnection}
-                onClose={() => setDisconnectingMcpConnection(null)}
                 organization={currentOrganization}
             />
 

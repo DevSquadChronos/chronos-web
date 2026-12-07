@@ -39,7 +39,10 @@ test('a newly created organization has the default roles seeded for it', functio
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageTeamTime))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageOrganization))->toBeFalse()
-        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
+        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse()
+        ->and($roles[DefaultOrganizationRoles::OWNER]->hasPermission(OrganizationPermission::DeactivateMembers))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::DeactivateMembers))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::DeactivateMembers))->toBeFalse();
 
     foreach (OrganizationPermission::cases() as $permission) {
         expect($roles[DefaultOrganizationRoles::MEMBER]->hasPermission($permission))->toBe($permission === OrganizationPermission::ViewUserDashboard);

@@ -20,8 +20,8 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageWorkHours: boolean;
             manageFeatures: boolean;
-            viewCompanyInsights: boolean;
         };
     };
 };
@@ -57,7 +57,7 @@ export default function OrganizationSettingsLayout({
         {
             title: t('Work hours'),
             href: editWorkHours(args),
-            visible: can.organization.viewCompanyInsights,
+            visible: can.organization.manageWorkHours,
         },
         {
             title: t('Integrations'),

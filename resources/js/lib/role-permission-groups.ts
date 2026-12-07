@@ -7,6 +7,7 @@ export type PermissionGroupName =
 const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
     'manage organization': 'Organization',
     'manage members': 'Organization',
+    'deactivate members': 'Organization',
     'manage roles': 'Organization',
     'manage projects': 'Projects & Time',
     'manage alerts': 'Projects & Time',

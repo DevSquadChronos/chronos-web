@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -24,23 +23,18 @@ export default function NewMcpTokenDialog({
     processing,
     onConfirm,
 }: Props) {
-    const { t } = useTranslation();
-
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Create a new MCP token?')}
-                    </AlertDialogTitle>
+                    <AlertDialogTitle>Create a new token?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t(
-                            'The current token stops working immediately. Paste the new token into every AI assistant that uses it.',
-                        )}
+                        The current token stops working right away. Paste the
+                        new one into every assistant that uses it.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -49,7 +43,7 @@ export default function NewMcpTokenDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('Create new token')}
+                        Create new token
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

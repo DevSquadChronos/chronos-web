@@ -1,6 +1,5 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -25,7 +24,6 @@ export default function DisconnectMcpConnectionDialog({
     onClose,
     organization,
 }: Props) {
-    const { t } = useTranslation();
     const { submit, processing } = useForm();
     const [name, setName] = useState(connection?.name ?? '');
 
@@ -58,17 +56,15 @@ export default function DisconnectMcpConnectionDialog({
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Disconnect {{name}}?', { name })}
-                    </AlertDialogTitle>
+                    <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        {t(
-                            'It loses access to Chronos immediately, in all your organizations. You can connect it again from the assistant at any time.',
-                        )}
+                        It loses access to Chronos right away, in all your
+                        organizations. You can connect it again from the
+                        assistant at any time.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -78,7 +74,7 @@ export default function DisconnectMcpConnectionDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {t('Disconnect')}
+                        Disconnect
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
