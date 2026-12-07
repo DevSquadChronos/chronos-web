@@ -1,5 +1,6 @@
 import { InfiniteScroll, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,6 +41,7 @@ export default function AddProjectMembersSheet({
     project,
     availableSearch,
 }: Props) {
+    const { t } = useTranslation();
     const { errors, availableMembers } = usePage<PageProps>().props;
     const [selected, setSelected] = useState<number[]>([]);
     const [processing, setProcessing] = useState(false);
@@ -105,16 +107,17 @@ export default function AddProjectMembersSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Add members</SheetTitle>
+                    <SheetTitle>{t('Add members')}</SheetTitle>
                     <SheetDescription>
-                        Only existing workspace members can be added. To invite
-                        someone new, add them to the workspace first.
+                        {t(
+                            'Only existing workspace members can be added. To invite someone new, add them to the workspace first.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
                     <Input
-                        placeholder="Search by name or email"
+                        placeholder={t('Search by name or email')}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                     />
@@ -122,7 +125,7 @@ export default function AddProjectMembersSheet({
                     <div className="min-h-0 flex-1 overflow-y-auto">
                         {availableMembers.data.length === 0 ? (
                             <p className="py-4 text-center text-sm text-muted-foreground">
-                                No matching workspace members.
+                                {t('No matching workspace members.')}
                             </p>
                         ) : (
                             <InfiniteScroll
@@ -181,7 +184,7 @@ export default function AddProjectMembersSheet({
                         variant="outline-neutral"
                         onClick={() => handleOpenChange(false)}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -189,8 +192,11 @@ export default function AddProjectMembersSheet({
                         onClick={submit}
                     >
                         {processing && <Spinner />}
-                        Add {selected.length > 0 ? selected.length : ''} member
-                        {selected.length === 1 ? '' : 's'}
+                        {selected.length > 0
+                            ? t('Add {{count}} members', {
+                                  count: selected.length,
+                              })
+                            : t('Add members')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

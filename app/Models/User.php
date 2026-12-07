@@ -12,6 +12,7 @@ use App\Models\Traits\HandlePermissions;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -52,7 +53,7 @@ use Laravel\Sanctum\HasApiTokens;
  */
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone', 'language'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'avatar_path'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     use HandleOrganizationPermissions;
     use HandlePermissions;
@@ -189,12 +190,30 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
+    /**
+     * The saved language, reading a value outside the supported languages as the default one
+     * so a stale stored value never breaks a page.
+     *
+     * @return Attribute<Language, Language|string>
+     */
+    protected function language(): Attribute
+    {
+        return Attribute::make(
+            get: fn(?string $value): Language => Language::tryFrom((string) $value) ?? Language::default(),
+            set: fn(Language | string $value): string => $value instanceof Language ? $value->value : $value,
+        );
+    }
+
+    public function preferredLocale(): string
+    {
+        return $this->language->value;
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
-            'language'          => Language::class,
         ];
     }
 

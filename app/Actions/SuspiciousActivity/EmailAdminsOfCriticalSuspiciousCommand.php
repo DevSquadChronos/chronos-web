@@ -50,7 +50,7 @@ class EmailAdminsOfCriticalSuspiciousCommand
 
         Notification::send($recipients, new CriticalSuspiciousCommandDetected(
             actorName: $event->user->name,
-            ruleLabel: $parsed->label(),
+            rule: $parsed,
             occurredAt: $event->started_at,
             timezone: $organization->resolvedTimezone(),
             organizationSlug: $organization->slug,

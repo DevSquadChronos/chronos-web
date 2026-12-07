@@ -95,16 +95,16 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'       => 'Give the alert a name.',
-            'thresholds.required' => 'Pick at least one threshold.',
-            'thresholds.min'      => 'Pick at least one threshold.',
-            'role_ids.required'   => 'Choose at least one team.',
-            'role_ids.min'        => 'Choose at least one team.',
-            'member_ids.required' => 'Choose at least one member.',
-            'member_ids.min'      => 'Choose at least one member.',
-            'message.required'    => 'Write the message people will see.',
-            'recipients.required' => 'Pick at least one recipient.',
-            'recipients.min'      => 'Pick at least one recipient.',
+            'name.required'       => __('Give the alert a name.'),
+            'thresholds.required' => __('Pick at least one threshold.'),
+            'thresholds.min'      => __('Pick at least one threshold.'),
+            'role_ids.required'   => __('Choose at least one team.'),
+            'role_ids.min'        => __('Choose at least one team.'),
+            'member_ids.required' => __('Choose at least one member.'),
+            'member_ids.min'      => __('Choose at least one member.'),
+            'message.required'    => __('Write the message people will see.'),
+            'recipients.required' => __('Pick at least one recipient.'),
+            'recipients.min'      => __('Pick at least one recipient.'),
         ];
     }
 

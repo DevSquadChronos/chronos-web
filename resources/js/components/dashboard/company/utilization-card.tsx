@@ -1,12 +1,16 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
 import { Badge } from '@/components/ui/badge';
+import { useFormat } from '@/lib/format';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import { formatHours, formatPercentValue } from './format';
 
 const SCALE_MAX = 110;
 
 function Teams() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { utilization } = usePage<CompanyDashboardPageProps>().props;
 
     if (utilization === undefined) {
@@ -16,7 +20,7 @@ function Teams() {
     if (utilization.teams.length === 0) {
         return (
             <p className="py-8 text-center text-sm font-medium text-muted-foreground">
-                No active members in this team.
+                {t('No active members in this team.')}
             </p>
         );
     }
@@ -31,8 +35,16 @@ function Teams() {
                         <p className="text-sm font-semibold text-foreground">
                             {team.name}{' '}
                             <span className="font-mono text-xs font-medium text-muted-foreground">
-                                {formatHours(team.trackedSeconds)} of{' '}
-                                {formatHours(team.expectedSeconds)}
+                                {t('{{tracked}} of {{expected}}', {
+                                    tracked: formatHours(
+                                        team.trackedSeconds,
+                                        locale,
+                                    ),
+                                    expected: formatHours(
+                                        team.expectedSeconds,
+                                        locale,
+                                    ),
+                                })}
                             </span>
                         </p>
                         {team.flag === null ? null : (
@@ -49,8 +61,8 @@ function Teams() {
                                     className="size-1.5 rounded-full bg-current"
                                 />
                                 {team.flag === 'over'
-                                    ? 'Over capacity'
-                                    : 'Under capacity'}
+                                    ? t('Over capacity')
+                                    : t('Under capacity')}
                             </Badge>
                         )}
                     </div>
@@ -83,17 +95,21 @@ function Teams() {
                     className="w-4 border-t border-dashed border-foreground/60"
                     aria-hidden="true"
                 />
-                Target {utilization.targetPercent}% of expected hours
+                {t('Target {{percent}}% of expected hours', {
+                    percent: utilization.targetPercent,
+                })}
             </p>
         </div>
     );
 }
 
 export default function UtilizationCard() {
+    const { t } = useTranslation();
+
     return (
         <SectionCard
-            title="Utilization by team"
-            subtitle="Tracked hours vs expected hours"
+            title={t('Utilization by team')}
+            subtitle={t('Tracked hours vs expected hours')}
             slot="utilization"
             fallback={<TextSkeleton />}
         >

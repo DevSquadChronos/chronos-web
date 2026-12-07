@@ -1,3 +1,6 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/lib/format';
 import { STATUS_BADGES, formatEventTime } from '@/lib/security';
 import { cn } from '@/lib/utils';
 import type {
@@ -10,30 +13,44 @@ type Props = {
     readonly timezone: string;
 };
 
-function occurrencesValue(event: SecurityEvent, timezone: string): string {
+function occurrencesValue(
+    event: SecurityEvent,
+    timezone: string,
+    locale: string,
+    t: TFunction,
+): string {
     if (event.occurrences === 1) {
         return '1';
     }
 
-    return `${event.occurrences} · first ${formatEventTime(event.startedAt, timezone)}, last ${formatEventTime(event.lastOccurredAt, timezone)}`;
+    return t('{{count}} · first {{first}}, last {{last}}', {
+        count: event.occurrences,
+        first: formatEventTime(event.startedAt, timezone, locale),
+        last: formatEventTime(event.lastOccurredAt, timezone, locale),
+    });
 }
 
 export default function SecurityEventDetails({ event, timezone }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const details: SecurityDetail[] = [
-        { label: 'Computer', value: event.computer ?? 'Not reported' },
+        { label: t('Computer'), value: event.computer ?? t('Not reported') },
         {
-            label: 'Detected',
-            value: formatEventTime(event.startedAt, timezone),
+            label: t('Detected'),
+            value: formatEventTime(event.startedAt, timezone, locale),
         },
-        { label: 'Occurrences', value: occurrencesValue(event, timezone) },
+        {
+            label: t('Occurrences'),
+            value: occurrencesValue(event, timezone, locale, t),
+        },
         ...(event.statusChangedBy !== null && event.statusChangedAt !== null
             ? [
                   {
                       label:
                           event.status === 'open'
-                              ? 'Reopened'
-                              : STATUS_BADGES[event.status].label,
-                      value: `${event.statusChangedBy} · ${formatEventTime(event.statusChangedAt, timezone)}`,
+                              ? t('Reopened')
+                              : t(STATUS_BADGES[event.status].labelKey),
+                      value: `${event.statusChangedBy} · ${formatEventTime(event.statusChangedAt, timezone, locale)}`,
                   },
               ]
             : []),
@@ -53,7 +70,7 @@ export default function SecurityEventDetails({ event, timezone }: Props) {
                     <dd
                         className={cn(
                             'text-sm/5 font-medium break-words text-foreground',
-                            detail.label === 'Command' &&
+                            detail.label === t('Command') &&
                                 'font-mono text-[13px]',
                         )}
                     >

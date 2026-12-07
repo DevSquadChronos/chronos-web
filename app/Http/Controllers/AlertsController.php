@@ -54,7 +54,7 @@ class AlertsController
     {
         $alert = $createAlert->handle($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' created']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $alert->name])]);
 
         /** @var Organization $organization */
         $organization = tenant();
@@ -73,7 +73,7 @@ class AlertsController
     {
         $updateAlert->handle($alert, $request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Changes saved']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Changes saved')]);
 
         /** @var Organization $organization */
         $organization = tenant();
@@ -87,7 +87,7 @@ class AlertsController
 
         $alert->update(['active' => false]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' paused']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name paused', ['name' => $alert->name])]);
 
         return back();
     }
@@ -98,7 +98,7 @@ class AlertsController
 
         $alert->update(['active' => true]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' resumed']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name resumed', ['name' => $alert->name])]);
 
         return back();
     }
@@ -109,7 +109,7 @@ class AlertsController
 
         $duplicateAlert->handle($alert);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' duplicated']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name duplicated', ['name' => $alert->name])]);
 
         return back();
     }
@@ -120,7 +120,7 @@ class AlertsController
 
         $alert->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' deleted']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name deleted', ['name' => $alert->name])]);
 
         return back();
     }

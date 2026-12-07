@@ -6,6 +6,7 @@ import {
 import MeetingTimeTable from '@/components/reports/meeting-time-table';
 import UnproductiveUsageChart from '@/components/reports/unproductive-usage-chart';
 import { formatDateRange } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { exportMethod as exportMeetings } from '@/routes/reports/apps-meetings';
 import type { DashboardWindow } from '@/types/dashboard';
 import type { AppsMeetingsProps } from '@/types/reports';
@@ -34,12 +35,18 @@ function AppsMeetingsSkeleton() {
 
 function AppsMeetingsContent({ organization, window, query }: Props) {
     const { appsMeetings } = usePage<AppsMeetingsProps>().props;
+    const { locale } = useFormat();
 
     if (appsMeetings === undefined) {
         return null;
     }
 
-    const rangeLabel = formatDateRange(window.startDate, window.endDate);
+    const rangeLabel = formatDateRange(
+        window.startDate,
+        window.endDate,
+        true,
+        locale,
+    );
     const exportHref = exportMeetings.url(
         { organization },
         {

@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -30,6 +31,7 @@ export default function DeleteRoleDialog({
     organization,
     role,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function destroy() {
@@ -50,14 +52,20 @@ export default function DeleteRoleDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Delete this role?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Delete this role?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {role.label} will be removed. Members currently assigned
-                        to it move to the default Developer role.
+                        {t(
+                            '{{name}} will be removed. Members currently assigned to it move to the default Developer role.',
+                            {
+                                name: role.label,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -67,7 +75,7 @@ export default function DeleteRoleDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Delete role
+                        {t('Delete role')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

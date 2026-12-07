@@ -13,8 +13,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportSecurityEvents
 {
-    public const array HEADER = ['Time', 'Severity', 'Type', 'Event', 'Person', 'Status', 'Computer', 'Occurrences', 'Status changed by', 'Status changed at'];
-
     private const int CHUNK = 500;
 
     public function __construct(
@@ -35,7 +33,7 @@ class ExportSecurityEvents
 
         return $this->streamCsvDownload->handle(
             "chronos-security-events-{$filters->window->startDate}-{$filters->window->endDate}.csv",
-            self::HEADER,
+            $this->header(),
             SuspiciousActivityEvent::query()
                 ->where('suspicious_activity_events.organization_id', $organization->id)
                 ->with(['user', 'statusChangedBy'])
@@ -45,6 +43,12 @@ class ExportSecurityEvents
                 ->lazy(self::CHUNK)
                 ->map(fn(SuspiciousActivityEvent $event) => $this->row($event, $timezone)),
         );
+    }
+
+    /** @return list<string> */
+    private function header(): array
+    {
+        return [__('Time'), __('Severity'), __('Type'), __('Event'), __('Person'), __('Status'), __('Computer'), __('Occurrences'), __('Status changed by'), __('Status changed at')];
     }
 
     /** @return list<string> */

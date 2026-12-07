@@ -16,8 +16,8 @@ class TimeDoctorRetryableException extends TimeDoctorException
 
     public static function unavailable(?int $status, int $retryAfter): self
     {
-        $reason = $status === null ? 'a connection failure' : "status {$status}";
+        $reason = $status === null ? __('a connection failure') : __('status :status', ['status' => $status]);
 
-        return new self("Time Doctor is unavailable ({$reason}). Retry in {$retryAfter}s.", $retryAfter, $status);
+        return new self(__('Time Doctor is unavailable (:reason). Retry in :seconds s.', ['reason' => $reason, 'seconds' => $retryAfter]), $retryAfter, $status);
     }
 }

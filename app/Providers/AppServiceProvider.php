@@ -20,6 +20,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -66,7 +67,17 @@ class AppServiceProvider extends ServiceProvider
         $this->stampSessionLogin();
         $this->resetDatabaseStickyConnection();
         $this->configureSidecar();
+        $this->followLocaleWithDates();
         $this->configurePassport();
+    }
+
+    /**
+     * Month and day names follow the language the app is speaking, whether that is a member's request or a
+     * notification being sent in its recipient's language.
+     */
+    private function followLocaleWithDates(): void
+    {
+        Event::listen(LocaleUpdated::class, fn(LocaleUpdated $event) => Date::setLocale($event->locale));
     }
 
     /**

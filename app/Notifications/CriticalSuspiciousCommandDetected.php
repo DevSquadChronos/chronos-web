@@ -7,6 +7,7 @@ namespace App\Notifications;
 use App\Enums\QueuePriority;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
+use App\Enums\SuspiciousCommandRule;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,7 +26,7 @@ class CriticalSuspiciousCommandDetected extends Notification implements ShouldQu
 
     public function __construct(
         private readonly string $actorName,
-        private readonly string $ruleLabel,
+        private readonly SuspiciousCommandRule $rule,
         private readonly CarbonImmutable $occurredAt,
         private readonly string $timezone,
         private readonly string $organizationSlug,
@@ -43,12 +44,13 @@ class CriticalSuspiciousCommandDetected extends Notification implements ShouldQu
     public function toMail(object $notifiable): MailMessage
     {
         $localTime = $this->occurredAt->setTimezone($this->timezone);
+        $ruleLabel = $this->rule->label();
 
         return new MailMessage()
-            ->subject(__('Critical security alert: :rule', ['rule' => $this->ruleLabel]))
+            ->subject(__('Critical security alert: :rule', ['rule' => $ruleLabel]))
             ->markdown('mail.critical-suspicious-command', [
                 'actorName'      => $this->actorName,
-                'ruleLabel'      => $this->ruleLabel,
+                'ruleLabel'      => $ruleLabel,
                 'occurredAt'     => $localTime,
                 'timezone'       => $this->timezone,
                 'investigateUrl' => $this->investigateUrl($localTime->toDateString()),

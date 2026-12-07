@@ -18,7 +18,7 @@ class ImpersonationController
     {
         $this->authorize(Can::Impersonate->value);
 
-        abort_unless($user->hasVerifiedEmail(), 403, 'Cannot impersonate a user with an unverified email.');
+        abort_unless($user->hasVerifiedEmail(), 403, __('Cannot impersonate a user with an unverified email.'));
 
         session([
             'impersonate'  => $user->id,
@@ -27,7 +27,7 @@ class ImpersonationController
 
         Inertia::flash('toast', [
             'type'    => 'success',
-            'message' => "Now impersonating {$user->name}.",
+            'message' => __('Now impersonating :name.', ['name' => $user->name]),
         ]);
 
         return to_route('home');

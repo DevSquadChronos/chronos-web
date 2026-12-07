@@ -13,9 +13,9 @@ enum SecurityEventType: string
     public function label(): string
     {
         return match ($this) {
-            self::Command => 'Command',
-            self::Device  => 'Device',
-            self::Pattern => 'Pattern',
+            self::Command => __('Command'),
+            self::Device  => __('Device'),
+            self::Pattern => __('Pattern'),
         };
     }
 

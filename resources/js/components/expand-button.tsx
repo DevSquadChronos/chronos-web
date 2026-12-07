@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export default function ExpandButton({
@@ -12,12 +13,16 @@ export default function ExpandButton({
     readonly label: string;
     readonly onToggle: () => void;
 }) {
+    const { t } = useTranslation();
+
     return (
         <button
             type="button"
             aria-expanded={expanded}
             aria-controls={panelId}
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
+            aria-label={t(expanded ? 'Collapse {{name}}' : 'Expand {{name}}', {
+                name: label,
+            })}
             onClick={onToggle}
             className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >

@@ -13,18 +13,18 @@ enum AlertType: string
     public function label(): string
     {
         return match ($this) {
-            self::Hourly   => 'Hours on a task',
-            self::Estimate => 'Task estimate',
-            self::Idle     => 'Idle time',
+            self::Hourly   => __('Hours on a task'),
+            self::Estimate => __('Task estimate'),
+            self::Idle     => __('Idle time'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Hourly   => 'Every time someone adds a set number of hours to one task.',
-            self::Estimate => 'When tracked time reaches a share of the task estimate.',
-            self::Idle     => 'When idle time passes a share of the time tracked today.',
+            self::Hourly   => __('Every time someone adds a set number of hours to one task.'),
+            self::Estimate => __('When tracked time reaches a share of the task estimate.'),
+            self::Idle     => __('When idle time passes a share of the time tracked today.'),
         };
     }
 

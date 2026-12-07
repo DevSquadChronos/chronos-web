@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertAppliesToFields from '@/components/alerts/alert-applies-to-fields';
 import AlertContentTabs, {
     tabWithError,
@@ -101,6 +102,7 @@ export default function AlertSheet({
     listQuery,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
     const isEditing = editor.mode === 'edit';
     const [draft, setDraft] = useState<AlertDraft>(() =>
         withoutRemovedChoices(editor.alert, formOptions),
@@ -158,7 +160,7 @@ export default function AlertSheet({
         }
     };
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         setProcessing(true);
 
@@ -198,12 +200,14 @@ export default function AlertSheet({
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-120">
                 <SheetHeader className="p-6">
                     <SheetTitle>
-                        {isEditing ? 'Edit alert' : 'New alert'}
+                        {isEditing ? t('Edit alert') : t('New alert')}
                     </SheetTitle>
                     <SheetDescription>
                         {isEditing
-                            ? 'Changes apply to the next notification sent.'
-                            : 'Remind people with a message of your own when something on their time needs attention.'}
+                            ? t('Changes apply to the next notification sent.')
+                            : t(
+                                  'Remind people with a message of your own when something on their time needs attention.',
+                              )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -213,7 +217,7 @@ export default function AlertSheet({
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     <SheetBody className="gap-8">
-                        <AlertFormSection title="Alert">
+                        <AlertFormSection title={t('Alert')}>
                             <AlertTypeField
                                 value={draft.type}
                                 options={formOptions.types}
@@ -222,7 +226,7 @@ export default function AlertSheet({
                         </AlertFormSection>
 
                         <AlertFormSection
-                            title="Trigger"
+                            title={t('Trigger')}
                             description={type.description}
                         >
                             <AlertTriggerFields
@@ -233,7 +237,7 @@ export default function AlertSheet({
                             />
                         </AlertFormSection>
 
-                        <AlertFormSection title="Applies to">
+                        <AlertFormSection title={t('Applies to')}>
                             <AlertAppliesToFields
                                 draft={draft}
                                 options={formOptions}
@@ -244,8 +248,10 @@ export default function AlertSheet({
                         </AlertFormSection>
 
                         <AlertFormSection
-                            title="Message"
-                            description="Starts from a default for the type. Variables fill in when it is sent. Português and Español are optional: anyone using a language left empty gets the English text."
+                            title={t('Message')}
+                            description={t(
+                                'Starts from a default for the type. Variables fill in when it is sent. Português and Español are optional: anyone using a language left empty gets the English text.',
+                            )}
                         >
                             <AlertContentTabs
                                 draft={draft}
@@ -258,7 +264,7 @@ export default function AlertSheet({
                             />
                         </AlertFormSection>
 
-                        <AlertFormSection title="Notify">
+                        <AlertFormSection title={t('Notify')}>
                             <AlertNotifyFields
                                 value={draft.recipients}
                                 options={formOptions.recipients}
@@ -275,18 +281,20 @@ export default function AlertSheet({
                             aria-live="polite"
                             className="me-auto text-[13px]/[18px] font-medium text-muted-foreground"
                         >
-                            {`Reaches ${summary.reachLabel}`}
+                            {t('Reaches {{count}} people', {
+                                count: summary.reach,
+                            })}
                         </p>
                         <Button
                             type="button"
                             variant="outline-neutral"
                             onClick={() => handleOpenChange(false)}
                         >
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
-                            {isEditing ? 'Save changes' : 'Create alert'}
+                            {isEditing ? t('Save changes') : t('Create alert')}
                         </Button>
                     </SheetFooter>
                 </form>

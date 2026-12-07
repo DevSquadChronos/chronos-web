@@ -39,6 +39,8 @@ declare module '@inertiajs/core' {
             notificationsCount: number;
             securityOpenEvents: number | null;
             sidebarOpen: boolean;
+            locale: 'en' | 'pt' | 'es';
+            availableLocales: { value: 'en' | 'pt' | 'es'; label: string }[];
             [key: string]: unknown;
         };
     }

@@ -13,9 +13,9 @@ enum ScreenshotInterval: int
     public function label(): string
     {
         return match ($this) {
-            self::FiveMinutes    => 'Every 5 minutes',
-            self::TenMinutes     => 'Every 10 minutes',
-            self::FifteenMinutes => 'Every 15 minutes',
+            self::FiveMinutes    => __('Every 5 minutes'),
+            self::TenMinutes     => __('Every 10 minutes'),
+            self::FifteenMinutes => __('Every 15 minutes'),
         };
     }
 }

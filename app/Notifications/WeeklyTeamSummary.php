@@ -38,7 +38,6 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         public readonly int $recipientId,
         public readonly string $weekStart,
         public readonly string $organizationName,
-        public readonly string $weekLabel,
         public readonly string $reportsUrl,
         public readonly string $role,
         public readonly array $rows,
@@ -80,16 +79,12 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         $flagged     = count($flaggedRows);
 
         return new MailMessage()
-            ->subject($flagged === 0 ? $this->title() : "{$this->title()}: {$flagged} " . ($flagged === 1 ? 'person needs' : 'people need') . ' attention')
+            ->subject($flagged === 0 ? $this->title() : trans_choice('{1} :title: :count person needs attention|[2,*] :title: :count people need attention', $flagged, ['title' => $this->title(), 'count' => $flagged]))
             ->markdown('mail.weekly-team-summary', [
-                'organizationName' => $this->organizationName,
-                'weekLabel'        => $this->weekLabel,
-                'reportsUrl'       => $this->reportsUrl,
-                'reasonRole'       => match ($this->role) {
-                    DefaultOrganizationRoles::OWNER   => 'the owner',
-                    DefaultOrganizationRoles::MANAGER => 'a project manager',
-                    default                           => 'an admin',
-                },
+                'organizationName'  => $this->organizationName,
+                'weekLabel'         => $this->weekLabel(),
+                'reportsUrl'        => $this->reportsUrl,
+                'reasonText'        => $this->reason(),
                 'coversOwnProjects' => $this->coversOwnProjects(),
                 'title'             => $this->title(),
                 'overview'          => $this->overview($flagged),
@@ -134,10 +129,10 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         $percent = fn(int $seconds): int => $tracked > 0 ? (int) round($seconds / $tracked * 100) : 0;
 
         $split = [
-            ['label' => 'Focused work', 'seconds' => $tracked - $meetings - $manual - $idle, 'tone' => 'focused'],
-            ['label' => 'Meetings', 'seconds' => $meetings, 'tone' => 'meetings'],
-            ['label' => 'Added by hand', 'seconds' => $manual, 'tone' => 'manual'],
-            ['label' => 'Idle', 'seconds' => $idle, 'tone' => 'idle'],
+            ['label' => __('Focused work'), 'seconds' => $tracked - $meetings - $manual - $idle, 'tone' => 'focused'],
+            ['label' => __('Meetings'), 'seconds' => $meetings, 'tone' => 'meetings'],
+            ['label' => __('Added by hand'), 'seconds' => $manual, 'tone' => 'manual'],
+            ['label' => __('Idle'), 'seconds' => $idle, 'tone' => 'idle'],
         ];
 
         return [
@@ -171,9 +166,26 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
         return $this->role === DefaultOrganizationRoles::MANAGER;
     }
 
+    /** The summarised week, Monday to Sunday, in the language of whoever reads it. */
+    public function weekLabel(): string
+    {
+        $monday = CarbonImmutable::parse($this->weekStart);
+
+        return $monday->isoFormat('ddd, MMM D') . ' – ' . $monday->addDays(6)->isoFormat('ddd, MMM D');
+    }
+
     private function title(): string
     {
-        return $this->coversOwnProjects() ? 'Your projects last week' : "{$this->organizationName} last week";
+        return $this->coversOwnProjects() ? __('Your projects last week') : __(':organization last week', ['organization' => $this->organizationName]);
+    }
+
+    private function reason(): string
+    {
+        return match ($this->role) {
+            DefaultOrganizationRoles::OWNER   => __("You get this email every Monday because you're the owner of :organization on Chronos.", ['organization' => $this->organizationName]),
+            DefaultOrganizationRoles::MANAGER => __("You get this email every Monday because you're a project manager of :organization on Chronos.", ['organization' => $this->organizationName]),
+            default                           => __("You get this email every Monday because you're an admin of :organization on Chronos.", ['organization' => $this->organizationName]),
+        };
     }
 
     private function hours(int $seconds): string

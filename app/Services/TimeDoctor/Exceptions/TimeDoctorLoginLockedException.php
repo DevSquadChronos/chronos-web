@@ -8,6 +8,6 @@ class TimeDoctorLoginLockedException extends TimeDoctorException
 {
     public static function make(?int $status = null): self
     {
-        return new self('Time Doctor locked this account after too many failed logins. Try again later.', $status);
+        return new self(__('Time Doctor locked this account after too many failed logins. Try again later.'), $status);
     }
 }

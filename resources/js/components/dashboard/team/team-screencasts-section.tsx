@@ -1,12 +1,13 @@
 import { usePage } from '@inertiajs/react';
 import { Camera } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import ScreencastCard from '@/components/dashboard/screencast-card';
 import SectionEmptyState, {
     NothingToShowYet,
-    TEAM_NOTHING_TO_SHOW_BODY,
 } from '@/components/dashboard/section-empty-state';
 import UserAvatar from '@/components/user-avatar';
 import { AVATAR_INITIALS_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { formatTimeOfDay, localDateOf } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import { index as screencastsIndex } from '@/routes/screencasts';
@@ -29,16 +30,22 @@ export default function TeamScreencastsSection({
     organization,
     timezone,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { recentScreencasts, summary } = usePage<PageProps>().props;
 
     if (recentScreencasts.data.length === 0) {
         return summary?.trackedSeconds === 0 ? (
-            <NothingToShowYet body={TEAM_NOTHING_TO_SHOW_BODY} />
+            <NothingToShowYet
+                body={t(
+                    'This fills in once the selected people track time in the period.',
+                )}
+            />
         ) : (
             <SectionEmptyState
                 icon={Camera}
                 tone="no-results"
-                title="No screencasts in this period"
+                title={t('No screencasts in this period')}
             />
         );
     }
@@ -46,7 +53,11 @@ export default function TeamScreencastsSection({
     return (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             {recentScreencasts.data.map((capture) => {
-                const time = formatTimeOfDay(capture.capturedAt, timezone);
+                const time = formatTimeOfDay(
+                    capture.capturedAt,
+                    timezone,
+                    locale,
+                );
 
                 return (
                     <ScreencastCard
@@ -65,7 +76,7 @@ export default function TeamScreencastsSection({
                             },
                         )}
                         thumbnailUrl={capture.thumbnailUrl}
-                        alt={`${capture.person.name}, ${time}`}
+                        alt={t('Screencast at {{time}}', { time })}
                     >
                         <div className="flex min-w-0 items-center gap-2">
                             <UserAvatar

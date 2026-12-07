@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import { FEATURED_SURFACE_CLASSES } from '@/lib/dashboard';
-import { EDIT_TIME_FORMAT, formatTimeOfDay } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { formatTimeOfDay, timeFormatFor } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimeline } from '@/types/user-dashboard';
 
@@ -19,6 +21,8 @@ type Props = {
 export function TimelineReadout({
     timezone,
 }: Readonly<Pick<Props, 'timezone'>>) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { timeline } = usePage<PageProps>().props;
     const day = timeline?.days[0];
 
@@ -29,13 +33,15 @@ export function TimelineReadout({
     return (
         <p className="tabular-nums">
             {day.startedAt === null || day.finishedAt === null
-                ? 'No time tracked'
-                : `${formatTimeOfDay(day.startedAt, timezone)} – ${formatTimeOfDay(day.finishedAt, timezone)}`}
+                ? t('No time tracked')
+                : `${formatTimeOfDay(day.startedAt, timezone, locale)} – ${formatTimeOfDay(day.finishedAt, timezone, locale)}`}
         </p>
     );
 }
 
 export default function TimelineSection({ timezone, launchUrl }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { timeline } = usePage<PageProps>().props;
     const day = timeline?.days[0];
 
@@ -47,8 +53,8 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
         return (
             <SectionEmptyState
                 icon={Clock}
-                title="No time tracked"
-                body="Start the tracker and your activity shows up here."
+                title={t('No time tracked')}
+                body={t('Start the tracker and your activity shows up here.')}
                 action={
                     <a
                         href={launchUrl}
@@ -57,7 +63,7 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
                             'inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         )}
                     >
-                        Open Tracker
+                        {t('Open Tracker')}
                     </a>
                 }
             />
@@ -68,7 +74,7 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
         <TimelineBar
             day={day}
             timezone={timezone}
-            timeFormat={EDIT_TIME_FORMAT}
+            timeFormat={timeFormatFor(locale)}
             fullDay
         />
     );

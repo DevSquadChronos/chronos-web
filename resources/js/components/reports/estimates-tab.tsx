@@ -1,34 +1,44 @@
 import { router } from '@inertiajs/react';
 import { ChartColumn, Download, ListChecks, Table2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import EstimatesChart from '@/components/reports/estimates-chart';
 import type { EstimatesChartView } from '@/components/reports/estimates-chart';
-import EstimatesTable from '@/components/reports/estimates-table';
+import EstimatesTable, {
+    GROUP_LABEL_KEYS,
+    GROUP_NOUN_KEYS,
+} from '@/components/reports/estimates-table';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { EstimateGroup, EstimatesReport } from '@/types/reports';
 
-const GROUP_OPTIONS: readonly { value: EstimateGroup; label: string }[] = [
-    { value: 'sprint', label: 'Sprint' },
-    { value: 'epic', label: 'Epic' },
-    { value: 'task', label: 'Task' },
-];
+const GROUP_OPTIONS: readonly EstimateGroup[] = ['sprint', 'epic', 'task'];
 
-const GROUP_PLURALS: Record<EstimateGroup, string> = {
+/** Plural nouns for the section heading, which the stylesheet capitalizes. */
+const GROUP_PLURAL_KEYS: Readonly<Record<EstimateGroup, string>> = {
     sprint: 'sprints',
     epic: 'epics',
     task: 'tasks',
+};
+
+/** Counted group names, pluralized by the count passed to `t`. */
+const GROUP_COUNT_KEYS: Readonly<Record<EstimateGroup, string>> = {
+    sprint: '{{count}} sprints',
+    epic: '{{count}} epics',
+    task: '{{count}} tasks',
 };
 
 const GROUP_TRIGGER_CLASSES =
     'h-8 flex-none rounded-lg px-3.5 py-0 text-[13px]/[18px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white';
 
 function isEstimateGroup(value: string): value is EstimateGroup {
-    return GROUP_OPTIONS.some((option) => option.value === value);
+    return (GROUP_OPTIONS as readonly string[]).includes(value);
 }
 
 type Props = {
@@ -50,6 +60,8 @@ export default function EstimatesTab({
     exportLimit,
     onGroupChange,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [isQueueingExport, setIsQueueingExport] = useState(false);
     const [chartView, setChartView] = useState<EstimatesChartView>('chart');
     const isChartTable = chartView === 'table';
@@ -66,13 +78,11 @@ export default function EstimatesTab({
 
     const { group, rows, total, unpointedCount } = estimates;
     const summary = [
-        `${rows.length} ${GROUP_PLURALS[group]}`,
-        `${total.taskCount} tasks closed`,
+        t(GROUP_COUNT_KEYS[group], { count: rows.length }),
+        t('{{count}} tasks closed', { count: total.taskCount }),
         periodLabel,
         ...(unpointedCount > 0
-            ? [
-                  `${unpointedCount} ${unpointedCount === 1 ? 'task' : 'tasks'} without points`,
-              ]
+            ? [t('{{count}} tasks without points', { count: unpointedCount })]
             : []),
     ].join(' · ');
 
@@ -81,13 +91,18 @@ export default function EstimatesTab({
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-xl/tight font-extrabold tracking-[-0.025em] text-foreground">
-                        Estimated vs. tracked
+                        {t('Estimated vs. tracked')}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        Jira story points at 1 point = 2h, against the time
-                        tracked on those tasks. On plan = within 15% of the
-                        estimate. Overall {total.percentOfEstimate}% of
-                        estimate.
+                        {t(
+                            'Jira story points at 1 point = 2h, against the time tracked on those tasks. On plan = within 15% of the estimate. Overall {{percent}} of estimate.',
+                            {
+                                percent: formatPercentage(
+                                    total.percentOfEstimate,
+                                    locale,
+                                ),
+                            },
+                        )}
                     </p>
                 </div>
                 <Tabs
@@ -99,16 +114,16 @@ export default function EstimatesTab({
                     }}
                 >
                     <TabsList
-                        aria-label="Group by"
+                        aria-label={t('Group by')}
                         className="h-10 gap-1 rounded-xl border border-border bg-card p-1"
                     >
                         {GROUP_OPTIONS.map((option) => (
                             <TabsTrigger
-                                key={option.value}
-                                value={option.value}
+                                key={option}
+                                value={option}
                                 className={GROUP_TRIGGER_CLASSES}
                             >
-                                {option.label}
+                                {t(GROUP_LABEL_KEYS[option])}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -119,8 +134,10 @@ export default function EstimatesTab({
                 <SectionEmptyState
                     icon={ListChecks}
                     tone="no-results"
-                    title="No estimated tasks closed in this period"
-                    body="Tasks show up here once they are closed in Jira with story points and synced."
+                    title={t('No estimated tasks closed in this period')}
+                    body={t(
+                        'Tasks show up here once they are closed in Jira with story points and synced.',
+                    )}
                 />
             ) : (
                 <>
@@ -133,11 +150,14 @@ export default function EstimatesTab({
                         <div className="flex items-start justify-between gap-4">
                             <div className="flex flex-col gap-0.5">
                                 <h3 className="text-base font-bold text-foreground">
-                                    By {group}
+                                    {t('By {{group}}', {
+                                        group: t(GROUP_NOUN_KEYS[group]),
+                                    })}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                    Bar = tracked · tick = estimate · bars past
-                                    their estimate turn pink
+                                    {t(
+                                        'Bar = tracked · tick = estimate · bars past their estimate turn pink',
+                                    )}
                                 </p>
                             </div>
                             <button
@@ -145,8 +165,8 @@ export default function EstimatesTab({
                                 aria-pressed={isChartTable}
                                 aria-label={
                                     isChartTable
-                                        ? 'Show as chart'
-                                        : 'Show as table'
+                                        ? t('Show as chart')
+                                        : t('Show as table')
                                 }
                                 onClick={() =>
                                     setChartView(
@@ -172,7 +192,7 @@ export default function EstimatesTab({
                         <div className="flex flex-wrap items-end justify-between gap-4">
                             <div className="flex min-w-0 flex-col gap-0.5">
                                 <h2 className="text-xl/tight font-extrabold tracking-[-0.025em] text-foreground capitalize">
-                                    {GROUP_PLURALS[group]}
+                                    {t(GROUP_PLURAL_KEYS[group])}
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
                                     {summary}
@@ -199,7 +219,7 @@ export default function EstimatesTab({
                                     }
                                 >
                                     <Download aria-hidden="true" />
-                                    Export CSV
+                                    {t('Export CSV')}
                                 </Button>
                             ) : (
                                 <Button
@@ -209,7 +229,7 @@ export default function EstimatesTab({
                                 >
                                     <a href={exportUrl} download>
                                         <Download aria-hidden="true" />
-                                        Export CSV
+                                        {t('Export CSV')}
                                     </a>
                                 </Button>
                             )}
