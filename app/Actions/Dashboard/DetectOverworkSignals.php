@@ -95,17 +95,17 @@ class DetectOverworkSignals
                 $seconds = $this->peakWeeklySeconds($entries, $timezone);
                 $hours   = (int) round($seconds / 3600);
 
-                return $seconds > self::WEEKLY_HOURS_LIMIT * 3600 ? [$seconds, "{$hours}h in a week"] : [0, ''];
+                return $seconds > self::WEEKLY_HOURS_LIMIT * 3600 ? [$seconds, __(':hours in a week', ['hours' => "{$hours}h"])] : [0, ''];
             })(),
             OverworkSignal::Weekends => (function () use ($entries, $timezone): array {
                 $days = $this->weekendDayCount($entries, $timezone);
 
-                return $days > 0 ? [$days, $days === 1 ? '1 weekend day' : "{$days} weekend days"] : [0, ''];
+                return $days > 0 ? [$days, trans_choice('{1} :count weekend day|[2,*] :count weekend days', $days, ['count' => $days])] : [0, ''];
             })(),
             OverworkSignal::LateNights => (function () use ($entries, $timezone): array {
                 $days = $this->lateNightPeakDays($entries, $timezone);
 
-                return $days >= self::LATE_DAYS_PER_WEEK ? [$days, "{$days} late nights in a week"] : [0, ''];
+                return $days >= self::LATE_DAYS_PER_WEEK ? [$days, __(':count late nights in a week', ['count' => $days])] : [0, ''];
             })(),
         };
     }

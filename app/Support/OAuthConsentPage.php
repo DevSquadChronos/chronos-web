@@ -53,8 +53,8 @@ class OAuthConsentPage
 
         return match (true) {
             !is_string($scheme) || !is_string($host)                   => null,
-            !in_array($scheme, ['http', 'https'], true)                => 'an app on this computer',
-            in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) => 'an app on this computer',
+            !in_array($scheme, ['http', 'https'], true)                => (string) __('an app on this computer'),
+            in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) => (string) __('an app on this computer'),
             default                                                    => $host,
         };
     }

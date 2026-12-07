@@ -9,7 +9,9 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatRangeLabel, resolveDateRange } from '@/lib/resolve-date-range';
+import { formatDateSpan, formatHoursDecimal } from '@/lib/dashboard';
+import { formatDate, useFormat } from '@/lib/format';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
 import type {
     DashboardRange,
@@ -26,23 +28,6 @@ type HoursPerDayChartProps = {
     readonly title: string;
 };
 
-const MONTH_ABBREVIATIONS = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-];
-
-const WEEKDAY_ABBREVIATIONS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 const FALLBACK_BAR_AREA_HEIGHT = 128;
 const MIN_BAR_HEIGHT = 4;
 const ZERO_BAR_HEIGHT = 3;
@@ -56,26 +41,26 @@ function parseIsoDate(date: string): Date {
     return new Date(year, month - 1, day);
 }
 
-function formatFullLabel(date: Date): string {
-    return `${MONTH_ABBREVIATIONS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+function formatFullLabel(date: Date, locale: string): string {
+    return formatDate(
+        date,
+        { month: 'short', day: 'numeric', year: 'numeric' },
+        locale,
+    );
 }
 
-function formatHours(hours: number): string {
-    return `${hours.toFixed(1)}h`;
-}
-
-function pad(value: number): string {
-    return String(value).padStart(2, '0');
-}
-
-function columnLabel(point: HoursPerDayPoint, pointCount: number): string {
-    if (pointCount <= 7) {
-        return WEEKDAY_ABBREVIATIONS[parseIsoDate(point.date).getDay()];
-    }
-
+function columnLabel(
+    point: HoursPerDayPoint,
+    pointCount: number,
+    locale: string,
+): string {
     const date = parseIsoDate(point.date);
 
-    return `${pad(date.getMonth() + 1)}/${pad(date.getDate())}`;
+    if (pointCount <= 7) {
+        return formatDate(date, { weekday: 'short' }, locale);
+    }
+
+    return formatDate(date, { month: '2-digit', day: '2-digit' }, locale);
 }
 
 function barHeight(
@@ -128,6 +113,7 @@ function useBarAreaSize(): [
 }
 
 function HoursPerDayBars() {
+    const { locale } = useFormat();
     const { hoursPerDay } = usePage<PageProps>().props;
     const [barAreaRef, { width: barAreaWidth, height: barAreaHeight }] =
         useBarAreaSize();
@@ -171,8 +157,8 @@ function HoursPerDayBars() {
                             />
                         </TooltipTrigger>
                         <TooltipContent>
-                            {formatHours(point.hours)} —{' '}
-                            {formatFullLabel(parseIsoDate(point.date))}
+                            {formatHoursDecimal(point.hours, locale)} —{' '}
+                            {formatFullLabel(parseIsoDate(point.date), locale)}
                         </TooltipContent>
                     </Tooltip>
                 ))}
@@ -201,7 +187,11 @@ function HoursPerDayBars() {
                                         rotateLabels && '-rotate-45',
                                     )}
                                 >
-                                    {columnLabel(point, hoursPerDay.length)}
+                                    {columnLabel(
+                                        point,
+                                        hoursPerDay.length,
+                                        locale,
+                                    )}
                                 </span>
                             )}
                         </div>
@@ -213,6 +203,7 @@ function HoursPerDayBars() {
 }
 
 export default function HoursPerDayChart({ title }: HoursPerDayChartProps) {
+    const { locale } = useFormat();
     const { range } = usePage<PageProps>().props;
     const { startDate, endDate } = resolveDateRange(range);
 
@@ -221,7 +212,7 @@ export default function HoursPerDayChart({ title }: HoursPerDayChartProps) {
             <CardHeader className="flex items-center justify-between px-0">
                 <CardTitle>{title}</CardTitle>
                 <p className="text-sm text-slate-400">
-                    {formatRangeLabel(startDate, endDate)}
+                    {formatDateSpan(startDate, endDate, locale)}
                 </p>
             </CardHeader>
 

@@ -54,20 +54,20 @@ enum SuspiciousActivityPattern: string
     public function label(): string
     {
         return match ($this) {
-            self::ExternalDevice     => 'External device connected',
-            self::SuspiciousCommand  => 'Suspicious command executed',
-            self::ArtificialActivity => 'Artificial activity',
-            self::GitRemoteChanged   => 'Git remote changed',
+            self::ExternalDevice     => __('External device connected'),
+            self::SuspiciousCommand  => __('Suspicious command executed'),
+            self::ArtificialActivity => __('Artificial activity'),
+            self::GitRemoteChanged   => __('Git remote changed'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::ExternalDevice     => 'An external storage device, such as a USB drive, was connected.',
-            self::SuspiciousCommand  => 'The person ran a command flagged as suspicious.',
-            self::ArtificialActivity => 'Repetitive, machine-like input that keeps someone looking active without real work, such as a mouse jiggler or an auto-clicker.',
-            self::GitRemoteChanged   => "A repository's remote was added, changed or removed.",
+            self::ExternalDevice     => __('An external storage device, such as a USB drive, was connected.'),
+            self::SuspiciousCommand  => __('The person ran a command flagged as suspicious.'),
+            self::ArtificialActivity => __('Repetitive, machine-like input that keeps someone looking active without real work, such as a mouse jiggler or an auto-clicker.'),
+            self::GitRemoteChanged   => __("A repository's remote was added, changed or removed."),
         };
     }
 
@@ -77,10 +77,10 @@ enum SuspiciousActivityPattern: string
     public function action(): string
     {
         return match ($this) {
-            self::ExternalDevice     => 'connected an external device',
-            self::SuspiciousCommand  => 'used a suspicious command',
-            self::ArtificialActivity => 'had artificial activity detected',
-            self::GitRemoteChanged   => 'changed a git remote',
+            self::ExternalDevice     => __('connected an external device'),
+            self::SuspiciousCommand  => __('used a suspicious command'),
+            self::ArtificialActivity => __('had artificial activity detected'),
+            self::GitRemoteChanged   => __('changed a git remote'),
         };
     }
 }

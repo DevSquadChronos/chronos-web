@@ -1,4 +1,5 @@
 import { Check, Copy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
+    const { t } = useTranslation();
     const [copiedText, copy] = useClipboard();
     const copied = apiKey !== null && copiedText === apiKey;
 
@@ -32,14 +34,16 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>API key</DialogTitle>
+                    <DialogTitle>{t('API key')}</DialogTitle>
                     <DialogDescription>
-                        Copy this key now. You won't be able to see it again.
+                        {t(
+                            "Copy this key now. You won't be able to see it again.",
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="external-api-key">API key</Label>
+                    <Label htmlFor="external-api-key">{t('API key')}</Label>
                     <div className="flex gap-2">
                         <Input
                             id="external-api-key"
@@ -54,14 +58,14 @@ export default function ExternalApiKeyDialog({ apiKey, onClose }: Props) {
                             onClick={() => apiKey !== null && copy(apiKey)}
                         >
                             {copied ? <Check /> : <Copy />}
-                            {copied ? 'Copied' : 'Copy'}
+                            {copied ? t('Copied') : t('Copy')}
                         </Button>
                     </div>
                 </div>
 
                 <DialogFooter>
                     <Button type="button" onClick={onClose}>
-                        Done
+                        {t('Done')}{' '}
                     </Button>
                 </DialogFooter>
             </DialogContent>

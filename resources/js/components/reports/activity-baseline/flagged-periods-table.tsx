@@ -1,9 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, Film, Keyboard } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
 import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import { Button } from '@/components/ui/button';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import type { BaselineRow, FlaggedPeriod } from '@/types/reports';
@@ -39,18 +43,20 @@ function evidenceUrl(
 }
 
 function Evidence({ href }: { readonly href: string }) {
+    const { t } = useTranslation();
+
     return (
         <span className="flex gap-1">
             <Button asChild variant="ghost" size="xs">
                 <Link href={href}>
                     <Film aria-hidden="true" />
-                    Screencasts
+                    {t('Screencasts', { context: 'short' })}
                 </Link>
             </Button>
             <Button asChild variant="ghost" size="xs">
                 <Link href={href}>
                     <Keyboard aria-hidden="true" />
-                    Input data
+                    {t('Input data')}
                 </Link>
             </Button>
         </span>
@@ -82,20 +88,62 @@ export default function FlaggedPeriodsTable({
     organization,
     exportHref,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const { low, high, flaggedPeriods } = row;
-    const normal = `${low}–${high}%`;
+    const normal =
+        low === null || high === null
+            ? ''
+            : `${number(low)}–${formatPercentage(high, locale)}`;
     const count = flaggedPeriods.length;
     const subtitle =
         low === null
-            ? `${row.name} · ${periodLabel}`
-            : `${row.name} · ${count} ${count === 1 ? 'period' : 'periods'} outside ${normal} · ${periodLabel}`;
+            ? t('{{name}} · {{period}}', {
+                  name: row.name,
+                  period: periodLabel,
+              })
+            : t(
+                  '{{name}} · {{count}} periods outside {{normal}} · {{period}}',
+                  {
+                      name: row.name,
+                      count,
+                      normal,
+                      period: periodLabel,
+                  },
+              );
+
+    let emptyState: ReactNode = null;
+
+    if (low === null) {
+        emptyState = (
+            <EmptyState
+                title={t('No baseline yet')}
+                body={t(
+                    '{{name}} needs 10 tracked days in the 8 weeks before this period before anything can be flagged.',
+                    {
+                        name: row.name,
+                    },
+                )}
+            />
+        );
+    } else if (count === 0) {
+        emptyState = (
+            <EmptyState
+                title={t('No periods outside the normal range')}
+                body={t('{{name}} stayed within {{range}} for this period.', {
+                    name: row.name,
+                    range: normal,
+                })}
+            />
+        );
+    }
 
     return (
         <section className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-base/6 font-bold text-foreground">
-                        Flagged periods
+                        {t('Flagged periods')}
                     </h2>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {subtitle}
@@ -104,22 +152,12 @@ export default function FlaggedPeriodsTable({
                 {count > 0 && <ExportCsvLink href={exportHref} />}
             </div>
 
-            {low === null ? (
-                <EmptyState
-                    title="No baseline yet"
-                    body={`${row.name} needs 10 tracked days in the 8 weeks before this period before anything can be flagged.`}
-                />
-            ) : count === 0 ? (
-                <EmptyState
-                    title="No periods outside the normal range"
-                    body={`${row.name} stayed within ${normal} for this period.`}
-                />
-            ) : (
+            {emptyState ?? (
                 <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
                     <div
                         className="overflow-x-auto"
                         role="table"
-                        aria-label="Flagged periods"
+                        aria-label={t('Flagged periods')}
                     >
                         <div
                             role="row"
@@ -129,15 +167,15 @@ export default function FlaggedPeriodsTable({
                                 'py-3 text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase',
                             )}
                         >
-                            <span role="columnheader">Day</span>
-                            <span role="columnheader">Window</span>
+                            <span role="columnheader">{t('Day')}</span>
+                            <span role="columnheader">{t('Window')}</span>
                             <span role="columnheader" className="text-right">
-                                Activity
+                                {t('Activity')}
                             </span>
                             <span role="columnheader" className="text-right">
-                                Normal
+                                {t('Normal')}
                             </span>
-                            <span role="columnheader">Evidence</span>
+                            <span role="columnheader">{t('Evidence')}</span>
                         </div>
                         {flaggedPeriods.map((period, index) => (
                             <div
@@ -149,7 +187,7 @@ export default function FlaggedPeriodsTable({
                                 )}
                             >
                                 <span role="cell" className="font-bold">
-                                    {formatDay(period.date)}
+                                    {formatDay(period.date, locale)}
                                 </span>
                                 <span
                                     role="cell"
@@ -166,7 +204,7 @@ export default function FlaggedPeriodsTable({
                                             : 'text-sky-700 dark:text-sky-300',
                                     )}
                                 >
-                                    {period.activity}%
+                                    {formatPercentage(period.activity, locale)}
                                 </span>
                                 <span
                                     role="cell"

@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,13 +30,14 @@ function oneYearAgoLocal(): string {
 function disabledReason(
     credentialsStored: boolean,
     importActive: boolean,
+    t: (key: string) => string,
 ): string | null {
     if (importActive) {
-        return 'An import is already running.';
+        return t('An import is already running.');
     }
 
     if (!credentialsStored) {
-        return 'Reconnect Time Doctor to run another import.';
+        return t('Reconnect Time Doctor to run another import.');
     }
 
     return null;
@@ -47,8 +49,9 @@ export default function TimeDoctorImportForm({
     importActive,
     hasPreviousImport,
 }: Props) {
+    const { t } = useTranslation();
     const form = useForm({ start_date: '' });
-    const reason = disabledReason(credentialsStored, importActive);
+    const reason = disabledReason(credentialsStored, importActive, t);
     const disabled = reason !== null || form.processing;
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -65,17 +68,20 @@ export default function TimeDoctorImportForm({
             <CardContent>
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <div className="space-y-0.5">
-                        <h2 className="text-base font-medium">Import data</h2>
+                        <h2 className="text-base font-medium">
+                            {t('Import data')}
+                        </h2>
                         <p className="text-sm text-muted-foreground">
-                            Import users, projects, tasks and time entries from
-                            Time Doctor.
+                            {t(
+                                'Import users, projects, tasks and time entries from Time Doctor.',
+                            )}
                         </p>
                     </div>
 
                     <div className="flex flex-wrap items-end gap-4">
                         <div className="flex min-w-48 flex-col gap-2">
                             <Label htmlFor="time-doctor-start-date">
-                                Start date
+                                {t('Start date')}
                             </Label>
                             <Input
                                 id="time-doctor-start-date"
@@ -96,13 +102,16 @@ export default function TimeDoctorImportForm({
 
                         <Button type="submit" disabled={disabled}>
                             {form.processing && <Spinner />}
-                            {hasPreviousImport ? 'Run again' : 'Start import'}
+                            {hasPreviousImport
+                                ? t('Run again')
+                                : t('Start import')}
                         </Button>
                     </div>
 
                     <p className="text-sm text-muted-foreground">
-                        Imports up to 1 year of history. Leave empty to import
-                        the last year.
+                        {t(
+                            'Imports up to 1 year of history. Leave empty to import the last year.',
+                        )}
                     </p>
 
                     {reason !== null && (

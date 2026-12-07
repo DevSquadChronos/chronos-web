@@ -28,7 +28,7 @@ class StoreTaskRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             if ($this->project()->isArchived()) {
-                $validator->errors()->add('title', 'Tasks cannot be added to an archived project.');
+                $validator->errors()->add('title', __('Tasks cannot be added to an archived project.'));
             }
         });
     }

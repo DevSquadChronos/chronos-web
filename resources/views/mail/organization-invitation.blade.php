@@ -1,26 +1,26 @@
 <x-mail::message>
 <x-slot:preheader>
-You've been invited to join {{ $organizationName }} on Chronos.
+{{ __("You've been invited to join :organization on Chronos.", ['organization' => $organizationName]) }}
 </x-slot:preheader>
 <x-slot:reason>
-You received this email because this address was invited to join {{ $organizationName }} on Chronos. If you weren't expecting it, you can ignore it.
+{{ __("You received this email because this address was invited to join :organization on Chronos. If you weren't expecting it, you can ignore it.", ['organization' => $organizationName]) }}
 </x-slot:reason>
 
-<p class="label">Team invitation</p>
-<h1>Join {{ $organizationName }} on Chronos</h1>
+<p class="label">{{ __("Team invitation") }}</p>
+<h1>{{ __("Join :organization on Chronos", ['organization' => $organizationName]) }}</h1>
 
-Hi there,
+{{ __("Hi there,") }}
 
-<p>You've been invited to join {{ $organizationName }} on Chronos.</p>
+<p>{{ __("You've been invited to join :organization on Chronos.", ['organization' => $organizationName]) }}</p>
 
 <x-mail::button :url="$url">
-Accept invitation
+{{ __("Accept invitation") }}
 </x-mail::button>
 
-This invitation link expires in {{ $expiresInDays }} {{ Str::plural('day', $expiresInDays) }}, so accept it soon.
+{{ trans_choice('This invitation link expires in :count day, so accept it soon.|This invitation link expires in :count days, so accept it soon.', $expiresInDays, ['count' => $expiresInDays]) }}
 
 <x-slot:subcopy>
-Button not working? Paste this link into your browser:
+{{ __("Button not working? Paste this link into your browser:") }}
 <span class="break-all">[{{ $url }}]({{ $url }})</span>
 </x-slot:subcopy>
 </x-mail::message>

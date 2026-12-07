@@ -4,7 +4,9 @@ import TimeByProjectBars from '@/components/dashboard/admin/time-by-project-bars
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatRangeLabel, resolveDateRange } from '@/lib/resolve-date-range';
+import { formatDateSpan } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { DashboardRange } from '@/types/admin-dashboard';
 
 type PageProps = {
@@ -16,6 +18,7 @@ type TimeByProjectChartProps = {
 };
 
 export default function TimeByProjectChart({ title }: TimeByProjectChartProps) {
+    const { locale } = useFormat();
     const { range } = usePage<PageProps>().props;
     const { startDate, endDate } = resolveDateRange(range);
 
@@ -24,7 +27,7 @@ export default function TimeByProjectChart({ title }: TimeByProjectChartProps) {
             <CardHeader className="flex items-center justify-between px-0">
                 <CardTitle>{title}</CardTitle>
                 <p className="text-sm text-slate-400">
-                    {formatRangeLabel(startDate, endDate)}
+                    {formatDateSpan(startDate, endDate, locale)}
                 </p>
             </CardHeader>
 

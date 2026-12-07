@@ -44,3 +44,15 @@ test('fills the idle message with member, idle percentage and tracked', function
 test('leaves placeholders with no matching context untouched', function (): void {
     expect(filledMessage('for {task} and {project}', ['task' => 'X']))->toBe('for X and {project}');
 });
+
+test('fills the variant for the language and keeps English as the default', function (): void {
+    $alert = new Alert([
+        'message'              => 'You added {hours} to {task}.',
+        'message_translations' => ['pt' => 'Você registrou {hours} em {task}.'],
+    ]);
+
+    $context = ['hours' => 5400, 'task' => 'API'];
+
+    expect(app(FillAlertMessage::class)->handle($alert, $context, App\Enums\Language::Pt))->toBe('Você registrou 1h30 em API.')
+        ->and(app(FillAlertMessage::class)->handle($alert, $context))->toBe('You added 1h30 to API.');
+});

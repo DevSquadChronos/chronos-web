@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
 import UserAvatar from '@/components/user-avatar';
@@ -24,38 +25,38 @@ function toComboboxOption(person: PersonOption): ComboboxOption {
     };
 }
 
-function selectedLabel(count: number): string {
-    return `${count} people selected`;
-}
-
 export default function PeoplePicker({
     value,
     personOptions,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
+
     const groups: ComboboxGroup[] = useMemo(
         () =>
             [
                 {
-                    heading: 'Active',
+                    heading: t('Active'),
                     options: personOptions.active.map(toComboboxOption),
                 },
                 {
-                    heading: 'Deactivated',
+                    heading: t('Deactivated'),
                     options: personOptions.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
-        [personOptions],
+        [personOptions, t],
     );
 
     return (
         <MultiCombobox
-            label="People to compare"
-            allLabel={`All people (${personOptions.active.length})`}
+            label={t('People to compare')}
+            allLabel={t('All people ({{count}})', {
+                count: personOptions.active.length,
+            })}
             value={[...value]}
             groups={groups}
             onChange={onChange}
-            selectedLabel={selectedLabel}
+            selectedLabel={(count) => t('{{count}} people selected', { count })}
             size="sm"
             className="h-10 gap-0 @min-[640px]:w-48 @min-[640px]:shrink-0"
         />

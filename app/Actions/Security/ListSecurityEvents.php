@@ -110,8 +110,8 @@ class ListSecurityEvents
         $details = $trigger->details ?? [];
 
         return $this->withoutBlanks([
-            ['label' => 'Rule', 'value' => $event->command_rule?->label() ?? $details['rule'] ?? null],
-            ['label' => 'Command', 'value' => $details['command'] ?? null],
+            ['label' => __('Rule'), 'value' => $event->command_rule?->label() ?? $details['rule'] ?? null],
+            ['label' => __('Command'), 'value' => $details['command'] ?? null],
             ...$this->reportedDetails(array_diff_key($details, ['rule' => true, 'command' => true])),
         ]);
     }
@@ -124,11 +124,11 @@ class ListSecurityEvents
         }
 
         return $this->withoutBlanks([
-            ['label' => 'Device', 'value' => $device->volume_name ?? $device->model ?? $device->vendor ?? $device->device_identifier],
-            ['label' => 'Vendor and model', 'value' => trim("{$device->vendor} {$device->model}")],
-            ['label' => 'Volume name', 'value' => $device->volume_name],
-            ['label' => 'Capacity', 'value' => $device->capacity_bytes === null ? null : $this->bytes($device->capacity_bytes)],
-            ['label' => 'File system', 'value' => $device->filesystem],
+            ['label' => __('Device'), 'value' => $device->volume_name ?? $device->model ?? $device->vendor ?? $device->device_identifier],
+            ['label' => __('Vendor and model'), 'value' => trim("{$device->vendor} {$device->model}")],
+            ['label' => __('Volume name'), 'value' => $device->volume_name],
+            ['label' => __('Capacity'), 'value' => $device->capacity_bytes === null ? null : $this->bytes($device->capacity_bytes)],
+            ['label' => __('File system'), 'value' => $device->filesystem],
         ]);
     }
 
@@ -140,11 +140,11 @@ class ListSecurityEvents
         }
 
         return $this->withoutBlanks([
-            ['label' => 'Change', 'value' => $remote->action->label()],
-            ['label' => 'Repository', 'value' => $remote->repository_path],
-            ['label' => 'Remote', 'value' => $remote->remote_name],
-            ['label' => 'New address', 'value' => $remote->url],
-            ['label' => 'Previous address', 'value' => $remote->previous_url],
+            ['label' => __('Change'), 'value' => $remote->action->label()],
+            ['label' => __('Repository'), 'value' => $remote->repository_path],
+            ['label' => __('Remote'), 'value' => $remote->remote_name],
+            ['label' => __('New address'), 'value' => $remote->url],
+            ['label' => __('Previous address'), 'value' => $remote->previous_url],
         ]);
     }
 
@@ -155,10 +155,20 @@ class ListSecurityEvents
     private function reportedDetails(array $details): array
     {
         return $this->withoutBlanks(array_map(
-            fn(string $key, ?string $value) => ['label' => Str::ucfirst(str_replace('_', ' ', $key)), 'value' => $value],
+            fn(string $key, ?string $value) => ['label' => $this->reportedLabel($key), 'value' => $value],
             array_keys($details),
             array_values($details),
         ));
+    }
+
+    /** The label of a detail the desktop app reported: known keys are translated, anything else is shown as sent. */
+    private function reportedLabel(string $key): string
+    {
+        return match ($key) {
+            'input_type'       => __('Input type'),
+            'duration_seconds' => __('Duration seconds'),
+            default            => Str::ucfirst(str_replace('_', ' ', $key)),
+        };
     }
 
     /**

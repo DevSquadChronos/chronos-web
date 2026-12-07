@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import PeoplePicker from '@/components/dashboard/team/people-picker';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
 import type {
@@ -29,6 +30,8 @@ export default function TeamFilters({
     onProjectsChange,
     onRolesChange,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <>
             <PeoplePicker
@@ -37,19 +40,29 @@ export default function TeamFilters({
                 onChange={onPeopleChange}
             />
             <MultiCombobox
-                label="Project"
-                allLabel="All projects"
+                label={t('Project')}
+                allLabel={t('All projects')}
                 value={filters.projects}
-                groups={[{ heading: 'Projects', options: [...projectOptions] }]}
+                groups={[
+                    {
+                        heading: t('Projects'),
+                        options: [...projectOptions],
+                    },
+                ]}
                 onChange={onProjectsChange}
                 size="sm"
                 className={PICKER_CLASSES}
             />
             <MultiCombobox
-                label="Role"
-                allLabel="All roles"
+                label={t('Role')}
+                allLabel={t('All roles')}
                 value={filters.roles}
-                groups={[{ heading: 'Roles', options: [...roleOptions] }]}
+                groups={[
+                    {
+                        heading: t('Roles'),
+                        options: [...roleOptions],
+                    },
+                ]}
                 onChange={onRolesChange}
                 size="sm"
                 className={PICKER_CLASSES}

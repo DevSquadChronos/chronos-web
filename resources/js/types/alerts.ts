@@ -34,6 +34,10 @@ export type AlertCounts = {
     paused: number;
 };
 
+export type AlertTranslationLanguage = 'pt' | 'es';
+
+export type AlertTranslations = Record<AlertTranslationLanguage, string>;
+
 export type AlertDraft = {
     name: string;
     type: AlertTypeValue;
@@ -47,6 +51,8 @@ export type AlertDraft = {
     member_ids: number[];
     recipients: AlertRecipientValue[];
     message: string;
+    name_translations: AlertTranslations;
+    message_translations: AlertTranslations;
 };
 
 export type AlertSummary = {
@@ -76,6 +82,7 @@ export type AlertFormOptions = {
         label: string;
         description: string;
         defaultMessage: string;
+        defaultMessages: AlertTranslations;
         variables: string[];
     }[];
     triggers: {

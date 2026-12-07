@@ -105,7 +105,7 @@ class TargetHoursController
                     ->first();
 
                 if ($target !== null && !$target->trashed()) {
-                    throw ValidationException::withMessages(['month' => 'This month already has a target.']);
+                    throw ValidationException::withMessages(['month' => __('This month already has a target.')]);
                 }
 
                 $target ??= new MonthlyHourTarget();
@@ -120,7 +120,7 @@ class TargetHoursController
                 $target->save();
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['month' => 'This month already has a target.']);
+            throw ValidationException::withMessages(['month' => __('This month already has a target.')]);
         }
 
         return back();
@@ -168,7 +168,7 @@ class TargetHoursController
             $this->authorize('restore', $target);
 
             if (!$target->trashed() || $target->deleted_at->lt(now()->subSeconds(self::RESTORE_WINDOW_SECONDS))) {
-                throw ValidationException::withMessages(['month' => 'This Undo is no longer available.']);
+                throw ValidationException::withMessages(['month' => __('This Undo is no longer available.')]);
             }
 
             $target->restore();
@@ -191,7 +191,7 @@ class TargetHoursController
         $allowed = array_column($this->monthOptions($current), 'month');
 
         if (!in_array($month, $allowed, true)) {
-            throw ValidationException::withMessages(['month' => 'Choose a month from the current month or the next 11.']);
+            throw ValidationException::withMessages(['month' => __('Choose a month from the current month or the next 11.')]);
         }
     }
 
@@ -204,7 +204,7 @@ class TargetHoursController
             $month     = $current->addMonths($index);
             $options[] = [
                 'month'    => $month->format('Y-m'),
-                'label'    => $month->format('F Y'),
+                'label'    => $month->translatedFormat('F Y'),
                 'workdays' => WorkdaysInMonth::count($month),
             ];
         }

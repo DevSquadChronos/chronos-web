@@ -6,7 +6,7 @@ import type { MetricTone } from '@/components/dashboard/metric-bar';
 import SectionEmptyState, {
     NothingToShowYet,
 } from '@/components/dashboard/section-empty-state';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { DashboardUsageItem } from '@/types/dashboard';
 
@@ -34,6 +34,7 @@ export default function UsageListSection({
     quietBody,
 }: Props) {
     const { summary } = usePage<PageProps>().props;
+    const { duration } = useFormat();
 
     if (items.length === 0) {
         return summary.trackedSeconds === 0 ? (
@@ -80,7 +81,7 @@ export default function UsageListSection({
                             />
                         </span>
                         <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
-                            {formatDashboardDuration(item.seconds)}
+                            {duration(item.seconds)}
                         </span>
                     </li>
                 );

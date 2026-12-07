@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     daysOf,
     monthLabel,
     monthOf,
     shiftMonth,
-    WEEKDAYS,
+    weekdayLabels,
 } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type DateRange = {
@@ -23,6 +25,8 @@ const NAV_BUTTON_CLASSES =
     'disabled:pointer-events-none disabled:opacity-30 rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
 export default function DateRangePicker({ range, today, onChange }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [month, setMonth] = useState(monthOf(today));
     const [hovered, setHovered] = useState<string | null>(null);
 
@@ -58,7 +62,7 @@ export default function DateRangePicker({ range, today, onChange }: Props) {
             <div className="flex items-center justify-between pb-4">
                 <button
                     type="button"
-                    aria-label="Previous month"
+                    aria-label={t('Previous month')}
                     disabled={month <= monthOf(today)}
                     onClick={() => setMonth(shiftMonth(month, -1))}
                     className={NAV_BUTTON_CLASSES}
@@ -67,12 +71,12 @@ export default function DateRangePicker({ range, today, onChange }: Props) {
                 </button>
 
                 <span className="text-sm font-semibold text-foreground">
-                    {monthLabel(month)}
+                    {monthLabel(month, locale)}
                 </span>
 
                 <button
                     type="button"
-                    aria-label="Next month"
+                    aria-label={t('Next month')}
                     onClick={() => setMonth(shiftMonth(month, 1))}
                     className={NAV_BUTTON_CLASSES}
                 >
@@ -81,8 +85,8 @@ export default function DateRangePicker({ range, today, onChange }: Props) {
             </div>
 
             <div className="grid grid-cols-7 pb-1 text-center text-xs text-muted-foreground">
-                {WEEKDAYS.map((weekday) => (
-                    <span key={weekday}>{weekday}</span>
+                {weekdayLabels(locale).map(({ day, label }) => (
+                    <span key={day}>{label}</span>
                 ))}
             </div>
 

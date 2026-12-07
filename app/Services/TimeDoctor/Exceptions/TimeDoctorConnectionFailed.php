@@ -10,22 +10,22 @@ class TimeDoctorConnectionFailed extends RuntimeException
 {
     public static function noEligibleCompany(): self
     {
-        return new self('This Time Doctor account is not an owner or admin of any company. Sign in with an owner or admin account.');
+        return new self(__('This Time Doctor account is not an owner or admin of any company. Sign in with an owner or admin account.'));
     }
 
     public static function notAdminOfCompany(): self
     {
-        return new self('This Time Doctor account is not an owner or admin of that company.');
+        return new self(__('This Time Doctor account is not an owner or admin of that company.'));
     }
 
     public static function signInExpired(): self
     {
-        return new self('Your Time Doctor sign-in expired. Enter your credentials again.');
+        return new self(__('Your Time Doctor sign-in expired. Enter your credentials again.'));
     }
 
     public static function unavailable(): self
     {
-        return new self('Time Doctor could not be reached. Try again in a few minutes.');
+        return new self(__('Time Doctor could not be reached. Try again in a few minutes.'));
     }
 
     public static function fromClient(TimeDoctorException $exception): self

@@ -1,10 +1,14 @@
+import { useTranslation } from 'react-i18next';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DashboardRange } from '@/types/admin-dashboard';
 
-const RANGES: readonly { value: DashboardRange; label: string }[] = [
-    { value: 7, label: '7d' },
-    { value: 14, label: '14d' },
-    { value: 30, label: '30d' },
+const RANGES: readonly {
+    value: DashboardRange;
+    labelKey: string;
+}[] = [
+    { value: 7, labelKey: '{{count}}d' },
+    { value: 14, labelKey: '{{count}}d' },
+    { value: 30, labelKey: '{{count}}d' },
 ];
 
 type DashboardRangeTabsProps = {
@@ -18,6 +22,8 @@ export default function DashboardRangeTabs({
     onRangeChange,
     className,
 }: DashboardRangeTabsProps) {
+    const { t } = useTranslation();
+
     return (
         <Tabs
             value={String(range)}
@@ -26,9 +32,9 @@ export default function DashboardRangeTabs({
             }
         >
             <TabsList className={className}>
-                {RANGES.map(({ value, label }) => (
+                {RANGES.map(({ value, labelKey }) => (
                     <TabsTrigger key={value} value={String(value)}>
-                        {label}
+                        {t(labelKey, { count: value })}
                     </TabsTrigger>
                 ))}
             </TabsList>

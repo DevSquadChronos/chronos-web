@@ -7,6 +7,7 @@ import {
     X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ExpandButton from '@/components/expand-button';
 import SecurityEventDetails from '@/components/security/security-event-details';
 import TruncatedText from '@/components/truncated-text';
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import {
     SEVERITY_BADGES,
     STATUS_BADGES,
@@ -32,7 +34,9 @@ import { update as updateDay } from '@/routes/time/day';
 import type {
     SecurityEventRow as SecurityEvent,
     SecurityPageProps,
+    SecuritySeverity,
     SecurityStatus,
+    SecurityType,
 } from '@/types/security';
 
 export const SECURITY_COLUMNS = 8;
@@ -45,6 +49,24 @@ type Props = {
 
 type StatusProps = SecurityPageProps & { securityOpenEvents: number | null };
 
+const SEVERITY_KEYS: Record<SecuritySeverity, string> = {
+    high: 'High',
+    medium: 'Medium',
+    low: 'Low',
+};
+
+const STATUS_KEYS: Record<SecurityStatus, string> = {
+    open: 'Open',
+    reviewed: 'Reviewed',
+    dismissed: 'Dismissed',
+};
+
+const TYPE_KEYS: Record<SecurityType, string> = {
+    command: 'Command',
+    device: 'Device',
+    pattern: 'Pattern',
+};
+
 const countsAsOpen = (status: SecurityStatus) => (status === 'open' ? 1 : 0);
 
 export default function SecurityEventRow({
@@ -52,6 +74,8 @@ export default function SecurityEventRow({
     organization,
     timezone,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [expanded, setExpanded] = useState(false);
     const severity = SEVERITY_BADGES[event.severity];
     const status = STATUS_BADGES[event.status];
@@ -110,16 +134,20 @@ export default function SecurityEventRow({
                 </TableCell>
                 <TableCell className="py-3 text-sm/5 font-medium whitespace-nowrap text-muted-foreground tabular-nums">
                     <time dateTime={event.startedAt}>
-                        {formatEventTime(event.startedAt, timezone)}
+                        {formatEventTime(event.startedAt, timezone, locale)}
                     </time>
                 </TableCell>
                 <TableCell className="py-3">
-                    <Badge variant={severity.variant}>{severity.label}</Badge>
+                    <Badge variant={severity.variant}>
+                        {t(SEVERITY_KEYS[event.severity])}
+                    </Badge>
                 </TableCell>
                 <TableCell className="py-3">
                     <Badge variant="tint" className="max-w-full">
                         <TypeIcon aria-hidden="true" />
-                        <span className="truncate">{type.label}</span>
+                        <span className="truncate">
+                            {t(TYPE_KEYS[event.type])}
+                        </span>
                     </Badge>
                 </TableCell>
                 <TableCell className="py-3">
@@ -138,7 +166,9 @@ export default function SecurityEventRow({
                     </div>
                 </TableCell>
                 <TableCell className="py-3">
-                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <Badge variant={status.variant}>
+                        {t(STATUS_KEYS[event.status])}
+                    </Badge>
                 </TableCell>
                 <TableCell className="py-3">
                     {hasActions && (
@@ -150,7 +180,11 @@ export default function SecurityEventRow({
                                     size="icon-sm"
                                 >
                                     <MoreHorizontal aria-hidden="true" />
-                                    <span className="sr-only">{`Actions for ${event.title}`}</span>
+                                    <span className="sr-only">
+                                        {t('Actions for {{title}}', {
+                                            title: event.title,
+                                        })}
+                                    </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -163,7 +197,7 @@ export default function SecurityEventRow({
                                                 }
                                             >
                                                 <Check aria-hidden="true" />
-                                                Mark as reviewed
+                                                {t('Mark as reviewed')}
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 onClick={() =>
@@ -171,7 +205,7 @@ export default function SecurityEventRow({
                                                 }
                                             >
                                                 <X aria-hidden="true" />
-                                                Dismiss
+                                                {t('Dismiss')}
                                             </DropdownMenuItem>
                                         </>
                                     ) : (
@@ -179,13 +213,15 @@ export default function SecurityEventRow({
                                             onClick={() => changeStatus('open')}
                                         >
                                             <RotateCcw aria-hidden="true" />
-                                            Reopen
+                                            {t('Reopen')}
                                         </DropdownMenuItem>
                                     ))}
                                 {event.day !== null && (
                                     <DropdownMenuItem onClick={openDay}>
                                         <CalendarDays aria-hidden="true" />
-                                        {`Open ${event.person.name}'s day`}
+                                        {t("Open {{name}}'s day", {
+                                            name: event.person.name,
+                                        })}
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>

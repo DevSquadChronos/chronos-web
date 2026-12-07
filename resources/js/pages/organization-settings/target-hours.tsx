@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -15,7 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { dailyTargetLabel, formatTargetDuration } from '@/lib/target-hours';
+import { useFormat } from '@/lib/format';
 import type { MonthOption, MonthTarget } from '@/lib/target-hours';
 import {
     destroy as clearDefault,
@@ -40,6 +41,8 @@ type PageProps = {
 const options = Array.from({ length: 23 }, (_, index) => (index + 2) * 30);
 
 export default function TargetHours() {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const {
         defaultTargetMinutes,
         hasPersonalDefault,
@@ -69,6 +72,12 @@ export default function TargetHours() {
         return null;
     }
 
+    const formatMinutes = (minutes: number, padMinutes = false) =>
+        duration(
+            Math.round(minutes) * 60,
+            padMinutes ? 'dashboard' : 'compact',
+        );
+
     const args = { organization: organization.slug };
 
     const personalMinutes = hasPersonalDefault ? defaultTargetMinutes : null;
@@ -88,15 +97,22 @@ export default function TargetHours() {
 
         const describeChange = (): string => {
             if (to === null) {
-                return `Default target follows your Work hours again (${formatTargetDuration(workHoursMinutes)} a day)`;
+                return t(
+                    'Default target follows your Work hours again ({{duration}} a day)',
+                    { duration: formatMinutes(workHoursMinutes) },
+                );
             }
 
-            const verb = isUndo ? 'restored to' : 'set to';
-
-            return `Default target ${verb} ${formatTargetDuration(to)} a day`;
+            return isUndo
+                ? t('Default target restored to {{duration}} a day', {
+                      duration: formatMinutes(to),
+                  })
+                : t('Default target set to {{duration}} a day', {
+                      duration: formatMinutes(to),
+                  });
         };
 
-        const failureMessage = 'Could not save your target.';
+        const failureMessage = t('Could not save your target.');
         const failed = () => setError(failureMessage);
         const options = {
             preserveScroll: true,
@@ -118,7 +134,7 @@ export default function TargetHours() {
                 undoToast.current = toast.success(label, {
                     duration: 5000,
                     action: {
-                        label: 'Undo',
+                        label: t('Undo'),
                         onClick: () => {
                             if (defaultUndoVersion.current === version) {
                                 save({ to: from, from: to, isUndo: true });
@@ -165,10 +181,10 @@ export default function TargetHours() {
     };
 
     const resetFailed = () => {
-        toast.error('Could not reset this month target.');
+        toast.error(t('Could not reset this month target.'));
     };
     const restoreFailed = () => {
-        toast.error('Could not restore this month target.');
+        toast.error(t('Could not restore this month target.'));
     };
 
     const resetMonth = (target: MonthTarget, label: string) => {
@@ -177,36 +193,46 @@ export default function TargetHours() {
             preserveScroll: true,
             onSuccess: () => {
                 dismissResetUndo(target.month);
-                const id = toast.success(`${label} uses the default again`, {
-                    duration: 5000,
-                    action: {
-                        label: 'Undo',
-                        onClick: () => {
-                            if (
-                                resetUndoToasts.current.get(target.month) !== id
-                            ) {
-                                return;
-                            }
+                const id = toast.success(
+                    t('{{month}} uses the default again', { month: label }),
+                    {
+                        duration: 5000,
+                        action: {
+                            label: t('Undo'),
+                            onClick: () => {
+                                if (
+                                    resetUndoToasts.current.get(
+                                        target.month,
+                                    ) !== id
+                                ) {
+                                    return;
+                                }
 
-                            router.post(
-                                restore.url({ ...args, month: target.month }),
-                                {},
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: () => {
-                                        dismissResetUndo(target.month);
-                                        toast.success(
-                                            `${label} target restored`,
-                                        );
+                                router.post(
+                                    restore.url({
+                                        ...args,
+                                        month: target.month,
+                                    }),
+                                    {},
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => {
+                                            dismissResetUndo(target.month);
+                                            toast.success(
+                                                t('{{month}} target restored', {
+                                                    month: label,
+                                                }),
+                                            );
+                                        },
+                                        onError: restoreFailed,
+                                        onHttpException: restoreFailed,
+                                        onNetworkError: restoreFailed,
                                     },
-                                    onError: restoreFailed,
-                                    onHttpException: restoreFailed,
-                                    onNetworkError: restoreFailed,
-                                },
-                            );
+                                );
+                            },
                         },
                     },
-                });
+                );
                 resetUndoToasts.current.set(target.month, id);
             },
             onError: resetFailed,
@@ -219,7 +245,10 @@ export default function TargetHours() {
     const renderMonthTargets = () => {
         if (targets === undefined) {
             return (
-                <div aria-label="Loading month targets" className="space-y-3">
+                <div
+                    aria-label={t('Loading month targets')}
+                    className="space-y-3"
+                >
                     <Skeleton className="h-16 w-full" />
                     <Skeleton className="h-16 w-full" />
                 </div>
@@ -229,8 +258,12 @@ export default function TargetHours() {
         if (targets.length === 0) {
             return (
                 <p className="text-sm text-muted-foreground">
-                    Every upcoming month uses the default of{' '}
-                    {formatTargetDuration(defaultTargetMinutes, true)} a day.
+                    {t(
+                        'Every upcoming month uses the default of {{duration}} a day.',
+                        {
+                            duration: formatMinutes(defaultTargetMinutes, true),
+                        },
+                    )}
                 </p>
             );
         }
@@ -252,17 +285,44 @@ export default function TargetHours() {
                                     {option?.label ?? target.month}
                                 </p>
                                 <p className="text-sm break-words text-muted-foreground">
-                                    {target.mode === 'month_total'
-                                        ? 'Month total'
-                                        : 'Per workday'}{' '}
-                                    · {target.workdays} workdays
-                                    {target.note ? ` · ${target.note}` : ''}
+                                    {[
+                                        target.mode === 'month_total'
+                                            ? t('Month total')
+                                            : t('Per workday'),
+                                        t('{{count}} workdays', {
+                                            count: target.workdays,
+                                        }),
+                                        target.note,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
                                 </p>
                                 <p className="text-sm">
-                                    {formatTargetDuration(
-                                        target.monthTotalMinutes,
-                                    )}{' '}
-                                    total · {dailyTargetLabel(target)}
+                                    {t('{{duration}} total · {{daily}}', {
+                                        duration: formatMinutes(
+                                            target.monthTotalMinutes,
+                                        ),
+                                        daily:
+                                            target.mode === 'month_total'
+                                                ? t(
+                                                      'about {{duration}} per workday',
+                                                      {
+                                                          duration:
+                                                              formatMinutes(
+                                                                  target.dailyDisplayMinutes,
+                                                              ),
+                                                      },
+                                                  )
+                                                : t(
+                                                      '{{duration}} per workday',
+                                                      {
+                                                          duration:
+                                                              formatMinutes(
+                                                                  target.dailyDisplayMinutes,
+                                                              ),
+                                                      },
+                                                  ),
+                                    })}
                                 </p>
                             </div>
                             <div className="flex shrink-0 gap-2">
@@ -275,7 +335,7 @@ export default function TargetHours() {
                                         setSheetOpen(true);
                                     }}
                                 >
-                                    Edit
+                                    {t('Edit')}
                                 </Button>
                                 <Button
                                     type="button"
@@ -289,7 +349,7 @@ export default function TargetHours() {
                                         )
                                     }
                                 >
-                                    Use default
+                                    {t('Use default')}
                                 </Button>
                             </div>
                         </li>
@@ -301,15 +361,17 @@ export default function TargetHours() {
 
     return (
         <>
-            <Head title="Target hours" />
+            <Head title={t('Target hours')} />
             <div className="flex max-w-3xl flex-col gap-4">
                 <Card>
                     <CardContent className="space-y-6">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <Heading
                                 variant="small"
-                                title="Default target"
-                                description="Your goal for each workday when a month has no separate target."
+                                title={t('Default target')}
+                                description={t(
+                                    'Your goal for each workday when a month has no separate target.',
+                                )}
                             />
                             {hasPersonalDefault && (
                                 <Button
@@ -323,13 +385,13 @@ export default function TargetHours() {
                                         })
                                     }
                                 >
-                                    Follow Work Hours Recommendation
+                                    {t('Follow Work Hours Recommendation')}
                                 </Button>
                             )}
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="default-target">
-                                Hours per workday
+                                {t('Hours per workday')}
                             </Label>
                             <Select
                                 value={String(selectedMinutes)}
@@ -353,7 +415,7 @@ export default function TargetHours() {
                                             key={minutes}
                                             value={String(minutes)}
                                         >
-                                            {formatTargetDuration(minutes)}
+                                            {formatMinutes(minutes)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -361,8 +423,19 @@ export default function TargetHours() {
                             <InputError message={error ?? undefined} />
                             <p className="text-[13px]/[18px] text-muted-foreground">
                                 {hasPersonalDefault
-                                    ? `Set by you, so it stays when your Work hours change. Work hours recommend ${formatTargetDuration(workHoursMinutes)} a day.`
-                                    : `Follows your Work hours: ${weeklyHours}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.`}
+                                    ? t(
+                                          'Set by you, so it stays when your Work hours change. Work hours recommend {{duration}} a day.',
+                                          {
+                                              duration:
+                                                  formatMinutes(
+                                                      workHoursMinutes,
+                                                  ),
+                                          },
+                                      )
+                                    : t(
+                                          'Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.',
+                                          { hours: weeklyHours },
+                                      )}
                             </p>
                         </div>
                     </CardContent>
@@ -373,8 +446,11 @@ export default function TargetHours() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <Heading
                                 variant="small"
-                                title="Month targets"
-                                description={`Set a different goal for selected months. Months follow your account timezone (${accountTimezone}).`}
+                                title={t('Month targets')}
+                                description={t(
+                                    'Set a different goal for selected months. Months follow your account timezone ({{timezone}}).',
+                                    { timezone: accountTimezone },
+                                )}
                             />
                             <Button
                                 type="button"
@@ -393,7 +469,7 @@ export default function TargetHours() {
                                     setSheetOpen(true);
                                 }}
                             >
-                                Add month
+                                {t('Add month')}
                             </Button>
                         </div>
                         {renderMonthTargets()}
@@ -412,7 +488,11 @@ export default function TargetHours() {
                     onSaved={(month, label, wasEditing) => {
                         dismissResetUndo(month);
                         toast.success(
-                            `${label} target ${wasEditing ? 'updated' : 'set'}`,
+                            wasEditing
+                                ? t('{{month}} target updated', {
+                                      month: label,
+                                  })
+                                : t('{{month}} target set', { month: label }),
                         );
                     }}
                 />

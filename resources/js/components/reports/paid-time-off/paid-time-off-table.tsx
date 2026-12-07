@@ -1,5 +1,6 @@
 import { CalendarOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import ExpandButton from '@/components/expand-button';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/components/reports/hours-by-project/hours-by-project-table';
 import ManualTimeHeading from '@/components/reports/manual-time/manual-time-heading';
 import { formatDateRange } from '@/lib/calendar';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { MANUAL_TIME_FRAME_CLASSES } from '@/lib/manual-time';
 import { cn } from '@/lib/utils';
 import type { PaidTimeOffReport, PaidTimeOffRow } from '@/types/reports';
@@ -57,6 +58,8 @@ function PersonRows({
     readonly expanded: boolean;
     readonly onToggle: () => void;
 }) {
+    const { t } = useTranslation();
+    const format = useFormat();
     const panelId = `paid-time-off-person-${row.userId}`;
 
     return (
@@ -83,23 +86,30 @@ function PersonRows({
                     role="cell"
                     className="text-right font-bold whitespace-nowrap text-foreground"
                 >
-                    {formatDashboardDuration(row.seconds)}
+                    {format.duration(row.seconds)}
                 </div>
             </div>
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
-                        caption={`Paid time off periods of ${row.name}`}
+                        caption={t('Paid time off periods of {{name}}', {
+                            name: row.name,
+                        })}
                         labels={[
-                            { label: 'Period' },
-                            { label: 'Requests', end: true },
-                            { label: 'Paid time off', end: true },
+                            { label: t('Period') },
+                            { label: t('Requests'), end: true },
+                            { label: t('Paid time off'), end: true },
                         ]}
                     >
                         {row.periods.map((period) => (
                             <NestedRow key={period.from}>
                                 <div role="cell" className="min-w-0 truncate">
-                                    {formatDateRange(period.from, period.to)}
+                                    {formatDateRange(
+                                        period.from,
+                                        period.to,
+                                        true,
+                                        format.locale,
+                                    )}
                                 </div>
                                 <div role="cell" className="text-right">
                                     {period.requests}
@@ -108,7 +118,7 @@ function PersonRows({
                                     role="cell"
                                     className="text-right font-bold whitespace-nowrap text-foreground"
                                 >
-                                    {formatDashboardDuration(period.seconds)}
+                                    {format.duration(period.seconds)}
                                 </div>
                             </NestedRow>
                         ))}
@@ -120,6 +130,8 @@ function PersonRows({
 }
 
 export default function PaidTimeOffTable({ report }: Props) {
+    const { t } = useTranslation();
+    const format = useFormat();
     const { rows, totals } = report;
     const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
     const [sort, setSort] = useState<Sort>({ key: 'person', direction: 'asc' });
@@ -153,8 +165,10 @@ export default function PaidTimeOffTable({ report }: Props) {
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title="Paid time off"
-                description="People with paid time off in this period: how many requests they had and the total time. Expand a person to see each period. It is not counted as tracked or manual time."
+                title={t('Paid time off')}
+                description={t(
+                    'People with paid time off in this period: how many requests they had and the total time. Expand a person to see each period. It is not counted as tracked or manual time.',
+                )}
             />
 
             <div className={MANUAL_TIME_FRAME_CLASSES}>
@@ -162,14 +176,16 @@ export default function PaidTimeOffTable({ report }: Props) {
                     <SectionEmptyState
                         icon={CalendarOff}
                         framed={false}
-                        title="No paid time off"
-                        body="Nobody in these filters has paid time off in this period."
+                        title={t('No paid time off')}
+                        body={t(
+                            'Nobody in these filters has paid time off in this period.',
+                        )}
                     />
                 ) : (
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label="Paid time off"
+                            aria-label={t('Paid time off')}
                             className="min-w-[480px]"
                         >
                             <div role="rowgroup">
@@ -177,16 +193,16 @@ export default function PaidTimeOffTable({ report }: Props) {
                                     columns={ROW_COLUMNS}
                                     labels={[
                                         {
-                                            label: 'Person',
+                                            label: t('Person'),
                                             sort: sortFor('person'),
                                         },
                                         {
-                                            label: 'Requests',
+                                            label: t('Requests'),
                                             end: true,
                                             sort: sortFor('requests'),
                                         },
                                         {
-                                            label: 'Paid time off',
+                                            label: t('Paid time off'),
                                             end: true,
                                             sort: sortFor('seconds'),
                                         },
@@ -216,10 +232,9 @@ export default function PaidTimeOffTable({ report }: Props) {
                                 >
                                     <div role="presentation" />
                                     <div role="cell" className="truncate">
-                                        Total · {totals.people}{' '}
-                                        {totals.people === 1
-                                            ? 'person'
-                                            : 'people'}
+                                        {t('Total · {{count}} people', {
+                                            count: totals.people,
+                                        })}
                                     </div>
                                     <div role="cell" className="text-right">
                                         {totals.requests}
@@ -228,9 +243,7 @@ export default function PaidTimeOffTable({ report }: Props) {
                                         role="cell"
                                         className="text-right whitespace-nowrap"
                                     >
-                                        {formatDashboardDuration(
-                                            totals.seconds,
-                                        )}
+                                        {format.duration(totals.seconds)}
                                     </div>
                                 </div>
                             </div>

@@ -19,7 +19,6 @@ function weeklySummaryMail(array $rows, string $role = DefaultOrganizationRoles:
         recipientId: 7,
         weekStart: '2026-11-16',
         organizationName: 'DevSquad',
-        weekLabel: 'Mon, Nov 16 – Sun, Nov 22',
         reportsUrl: 'https://chronos.test/devsquad/reports?period=range&start=2026-11-16&end=2026-11-22&tab=overview',
         role: $role,
         rows: $rows,
@@ -186,4 +185,14 @@ test('a delivery that fails in the queue releases the week and logs the organiza
             && $context['organization_id'] === 1
             && $context['user_id'] === 7)
         ->once();
+});
+
+test('the week is labelled in the language of the person reading it', function (): void {
+    app()->setLocale('en');
+
+    expect(weeklySummaryMail([])->weekLabel())->toBe('Mon, Nov 16 – Sun, Nov 22');
+
+    app()->setLocale('pt');
+
+    expect(weeklySummaryMail([])->weekLabel())->toBe('seg, nov 16 – dom, nov 22');
 });

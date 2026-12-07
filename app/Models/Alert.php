@@ -8,6 +8,7 @@ use App\Builders\AlertsBuilder;
 use App\Enums\AlertAudience;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertType;
+use App\Enums\Language;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -25,6 +26,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $id
  * @property int $organization_id
  * @property string $name
+ * @property ?array<string, string> $name_translations
  * @property AlertType $type
  * @property ?string $every_hours
  * @property ?array<int, int> $thresholds
@@ -36,12 +38,14 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property array<int, int> $member_ids
  * @property Collection<int, AlertRecipient> $recipients
  * @property string $message
+ * @property ?array<string, string> $message_translations
  * @property bool $active
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  */
 #[Fillable([
     'name',
+    'name_translations',
     'type',
     'every_hours',
     'thresholds',
@@ -53,6 +57,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'member_ids',
     'recipients',
     'message',
+    'message_translations',
     'active',
 ])]
 class Alert extends Model
@@ -96,18 +101,40 @@ class Alert extends Model
     protected function casts(): array
     {
         return [
-            'type'             => AlertType::class,
-            'every_hours'      => 'decimal:1',
-            'thresholds'       => 'array',
-            'idle_percent'     => 'integer',
-            'idle_after_hours' => 'decimal:1',
-            'project_ids'      => 'array',
-            'audience'         => AlertAudience::class,
-            'role_ids'         => 'array',
-            'member_ids'       => 'array',
-            'recipients'       => AsEnumCollection::of(AlertRecipient::class),
-            'active'           => 'boolean',
+            'type'                 => AlertType::class,
+            'every_hours'          => 'decimal:1',
+            'thresholds'           => 'array',
+            'idle_percent'         => 'integer',
+            'idle_after_hours'     => 'decimal:1',
+            'project_ids'          => 'array',
+            'audience'             => AlertAudience::class,
+            'role_ids'             => 'array',
+            'member_ids'           => 'array',
+            'recipients'           => AsEnumCollection::of(AlertRecipient::class),
+            'active'               => 'boolean',
+            'name_translations'    => 'array',
+            'message_translations' => 'array',
         ];
+    }
+
+    /** The alert name in the language, or the default name when that language has no variant. */
+    public function nameFor(Language $language): string
+    {
+        return $this->variant($this->name_translations, $language) ?? $this->name;
+    }
+
+    /** The alert message in the language, or the default message when that language has no variant. */
+    public function messageFor(Language $language): string
+    {
+        return $this->variant($this->message_translations, $language) ?? $this->message;
+    }
+
+    /** @param ?array<string, mixed> $translations */
+    private function variant(?array $translations, Language $language): ?string
+    {
+        $text = $translations[$language->value] ?? null;
+
+        return is_string($text) && trim($text) !== '' ? trim($text) : null;
     }
 
     /** @param Builder<Alert> $query */

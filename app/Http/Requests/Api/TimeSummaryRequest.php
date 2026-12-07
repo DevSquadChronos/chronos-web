@@ -48,7 +48,7 @@ class TimeSummaryRequest extends FormRequest
 
             foreach ($this->input('periods') as $index => $period) {
                 if (in_array($period['key'], $seen, true)) {
-                    $validator->errors()->add("periods.{$index}.key", 'Each period may be asked for once.');
+                    $validator->errors()->add("periods.{$index}.key", __('Each period may be asked for once.'));
 
                     continue;
                 }
@@ -59,13 +59,13 @@ class TimeSummaryRequest extends FormRequest
                 $to   = CarbonImmutable::parse($period['to']);
 
                 if ($to->lessThanOrEqualTo($from)) {
-                    $validator->errors()->add("periods.{$index}.to", 'The window must end after it starts.');
+                    $validator->errors()->add("periods.{$index}.to", __('The window must end after it starts.'));
 
                     continue;
                 }
 
                 if ($from->diffInSeconds($to) > self::MAX_WINDOW_SECONDS) {
-                    $validator->errors()->add("periods.{$index}.to", 'The window cannot span more than 45 days.');
+                    $validator->errors()->add("periods.{$index}.to", __('The window cannot span more than :days days.', ['days' => intdiv(self::MAX_WINDOW_SECONDS, 86400)]));
                 }
             }
         });
