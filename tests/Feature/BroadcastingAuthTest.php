@@ -151,6 +151,17 @@ test('the web admin does not need a csrf token to authorize a channel', function
     webBroadcastingAuth("private-users.{$user->id}", $user)->assertOk();
 });
 
+test('an mcp token cannot authorize a channel', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    test()->withHeader('Authorization', 'Bearer ' . mcpTokenFor($user, $user->currentOrganization))
+        ->postJson('/api/broadcasting/auth', [
+            'socket_id'    => '1234.5678',
+            'channel_name' => "private-users.{$user->id}",
+        ])
+        ->assertForbidden();
+});
+
 test('an owner can authorize the time doctor progress channel of their organization', function (): void {
     $owner = User::factory()->withOrganization()->create();
 

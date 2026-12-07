@@ -37,8 +37,7 @@ class StoreRequest extends FormRequest
                 return;
             }
 
-            $this->validateRange($validator);
-            $this->validateProjectAndTask($validator);
+            $this->validateEntry($validator);
         });
     }
 }
