@@ -92,3 +92,32 @@ export const integrations: readonly Integration[] = [
         comingSoon: true,
     },
 ];
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+export function formatIntegrationDate(date: string): string {
+    return dateFormat.format(new Date(date));
+}
+
+export function formatLastUsed(lastUsedAt: string | null): string {
+    if (lastUsedAt === null) {
+        return 'never';
+    }
+
+    const minutes = Math.round(
+        (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
+    );
+    const relative = new Intl.RelativeTimeFormat(undefined, {
+        numeric: 'auto',
+    });
+
+    if (Math.abs(minutes) < 60) {
+        return relative.format(minutes, 'minute');
+    }
+
+    if (Math.abs(minutes) < 60 * 24) {
+        return relative.format(Math.round(minutes / 60), 'hour');
+    }
+
+    return relative.format(Math.round(minutes / (60 * 24)), 'day');
+}

@@ -24,7 +24,7 @@ class MeasureCompanyKpis
     public function handle(CompanyDashboardQueryDTO $query): array
     {
         $current  = $this->totals($query->trackedTime(), $query->window);
-        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous), $query->previous);
+        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous, $query->projectIds), $query->previous);
 
         $hasPrevious = $previous['tracked'] > 0;
 
@@ -36,7 +36,7 @@ class MeasureCompanyKpis
             'avgPerPersonChange'       => MetricChange::difference($current['avgPerPersonDay'] / 60, $previous['avgPerPersonDay'] / 60, $hasPrevious),
             'idlePercent'              => $current['idlePercent'],
             'idleChange'               => MetricChange::difference($current['idlePercent'], $previous['idlePercent'], $hasPrevious),
-            'trackingNow'              => count($this->resolveWorkingNow->handle($query->userIds)),
+            'trackingNow'              => count($this->resolveWorkingNow->handle($query->userIds, $query->projectIds)),
             'activeMembers'            => $this->activeMembers($query),
         ];
     }
@@ -74,7 +74,7 @@ class MeasureCompanyKpis
             $timezone,
         );
 
-        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, withActivity: false);
+        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, $query->projectIds, withActivity: false);
         $tracking = count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
 
         return $tracking === 0 ? 0 : (int) round(array_sum(array_column($measured, 'trackedSeconds')) / $tracking);

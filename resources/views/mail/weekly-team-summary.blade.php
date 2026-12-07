@@ -52,7 +52,7 @@
 | {{ __('Person') }} | {{ __('Hours') }} | {{ __('Target') }} | {{ __('Flags') }} |
 | :--- | :--- | :--- | :--- |
 @foreach ($rows as $row)
-| {{ $row['name'] }} | {{ $row['hours'] }} | {{ $row['target'] }} | @foreach ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@endforeach |
+| {!! str_replace('|', '&#124;', e($row['name'])) !!} | {{ $row['hours'] }} | {{ $row['target'] }} | @foreach ($row['flags'] as $flag)@if (!$loop->first) · @endif<span class="summary-flag">{{ $flag }}</span>@endforeach |
 @endforeach
 </x-mail::table>
 @endif

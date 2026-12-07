@@ -31,11 +31,11 @@ export default function NewMcpTokenDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('Create a new MCP token?')}
+                        {t('Create a new token?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t(
-                            'The current token stops working immediately. Paste the new token into every AI assistant that uses it.',
+                            'The current token stops working right away. Paste the new one into every assistant that uses it.',
                         )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>

@@ -39,11 +39,11 @@ export default function RevokeMcpTokenDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {t('Revoke the MCP token?')}
+                        {t('Revoke the token?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t(
-                            'Every AI assistant using this token loses access to Chronos immediately. You can create a new token at any time.',
+                            'Every assistant using it loses access to Chronos right away. You can create a new one at any time.',
                         )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>

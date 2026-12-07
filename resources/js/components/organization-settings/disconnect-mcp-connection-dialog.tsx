@@ -63,7 +63,7 @@ export default function DisconnectMcpConnectionDialog({
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t(
-                            'It loses access to Chronos immediately, in all your organizations. You can connect it again from the assistant at any time.',
+                            'It loses access to Chronos right away, in all your organizations. You can connect it again from the assistant at any time.',
                         )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
