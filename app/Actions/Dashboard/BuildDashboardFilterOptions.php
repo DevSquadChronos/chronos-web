@@ -6,10 +6,10 @@ namespace App\Actions\Dashboard;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class BuildDashboardFilterOptions
 {
@@ -24,7 +24,7 @@ class BuildDashboardFilterOptions
             return $visibleUserIds;
         }
 
-        $projectMemberIds = DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
+        $projectMemberIds = ProjectUser::query()->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
         if ($visibleUserIds === null) {
             return $projectMemberIds;

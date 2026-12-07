@@ -21,6 +21,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -50,10 +51,19 @@ class Project extends Model
         return $this->archived_at !== null;
     }
 
-    /** @return BelongsToMany<User, $this> */
+    /** @return BelongsToMany<User, $this, ProjectUser, 'pivot'> */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)
+            ->using(ProjectUser::class)
+            ->withTimestamps();
+    }
+
+    /** @return BelongsToMany<User, $this, ProjectUser, 'pivot'> */
     public function managers(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
+            ->using(ProjectUser::class)
             ->whereExists(fn(QueryBuilder $query) => $query
                 ->selectRaw('1')
                 ->from('organization_user')
@@ -78,16 +88,17 @@ class Project extends Model
         return $this->hasMany(JiraProject::class);
     }
 
-    /** @return Collection<int, string> */
+    /**
+     * Raw timestamps keyed by user id; toBase() skips the pivot's date cast so values stay strings.
+     *
+     * @return Collection<int, string>
+     */
     public function memberJoinDates(): Collection
     {
-        /** @var Collection<int, string> $joinDates */
-        $joinDates = $this->getConnection()
-            ->table('project_user')
+        return ProjectUser::query()
             ->where('project_id', $this->id)
+            ->toBase()
             ->pluck('created_at', 'user_id');
-
-        return $joinDates;
     }
 
     public function archive(): void
@@ -121,7 +132,7 @@ class Project extends Model
      * @param string|null $field
      * @return Builder<Project>|Relation<Project, Model, mixed>
      */
-    #[\Override]
+    #[Override]
     public function resolveRouteBindingQuery($query, $value, $field = null): Builder | Relation
     {
         return parent::resolveRouteBindingQuery($query, $value, $field)->where('projects.is_calendar', false);

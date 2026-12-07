@@ -8,10 +8,10 @@ use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use Illuminate\Support\Facades\DB;
 
 class ResolveDashboardVisibility
 {
@@ -29,7 +29,7 @@ class ResolveDashboardVisibility
         $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($scope === DashboardScope::Projects) {
-            $userIds = DB::table('project_user')
+            $userIds = ProjectUser::query()
                 ->where('organization_id', $organization->id)
                 ->whereIn('project_id', $projectIds)
                 ->pluck('user_id')
