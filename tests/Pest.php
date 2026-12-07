@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
+use App\Actions\Mcp\CreateMcpToken;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntryAdjustmentAction;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
@@ -38,6 +40,7 @@ use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 use Tests\Concerns\InteractsWithTimeDoctor;
 
@@ -57,6 +60,7 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
+        usePassportKeys();
         Http::preventStrayRequests();
 
         // With `pnpm dev` running, page renders would call the Vite SSR endpoint, which stray-request prevention blocks.
@@ -1085,6 +1089,115 @@ function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active =
 function runEvaluate(Organization $organization): int
 {
     return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
+}
+
+function mcpTokenFor(User $user, Organization $organization): string
+{
+    return app(CreateMcpToken::class)->handle($user, $organization)->plainTextToken;
+}
+
+/** @param array<string, mixed> $params */
+function mcpRequest(Organization $organization, ?string $token, string $method, array $params = []): TestResponse
+{
+    // The sanctum guard keeps the last user between requests of one test; each MCP call must authenticate its own token.
+    app('auth')->forgetGuards();
+
+    return postJson(
+        route('mcp.chronos', ['organization' => $organization->slug]),
+        ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params],
+        $token === null ? [] : ['Authorization' => "Bearer {$token}"],
+    );
+}
+
+/**
+ * @param array<string, mixed> $arguments
+ *
+ * @return array<string, mixed>
+ */
+function mcpTool(User $user, Organization $organization, string $tool, array $arguments = []): array
+{
+    $result = mcpRequest($organization, mcpTokenFor($user, $organization), 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+        ->assertOk()
+        ->json('result');
+
+    expect($result['isError'])->toBeFalse(json_encode($result['content'] ?? []) ?: '');
+
+    return $result['structuredContent'];
+}
+
+/**
+ * Passport signs tokens with an RSA key pair. Tests get one in memory instead
+ * of the storage/ files that `passport:keys` writes.
+ */
+function usePassportKeys(): void
+{
+    static $keys = null;
+
+    if ($keys === null) {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $privateKey);
+        $keys = ['private' => $privateKey, 'public' => openssl_pkey_get_details($key)['key']];
+    }
+
+    config(['passport.private_key' => $keys['private'], 'passport.public_key' => $keys['public']]);
+}
+
+/**
+ * Connects an AI assistant the way claude.ai does: it registers itself, the
+ * person approves it on the consent page, and it trades the code for tokens
+ * with PKCE.
+ *
+ * @return array{clientId: string, accessToken: string, refreshToken: string}
+ */
+function connectMcpAssistant(User $user, string $clientName = 'Claude'): array
+{
+    $redirectUri = 'https://claude.ai/api/mcp/auth_callback';
+    $verifier    = Str::random(64);
+
+    $clientId = (string) postJson(route('mcp.oauth.register'), ['client_name' => $clientName, 'redirect_uris' => [$redirectUri]])
+        ->assertCreated()
+        ->json('client_id');
+
+    $authToken = actingAs($user)
+        ->get(route('passport.authorizations.authorize', [
+            'client_id'             => $clientId,
+            'redirect_uri'          => $redirectUri,
+            'response_type'         => 'code',
+            'scope'                 => 'mcp:use',
+            'state'                 => 'state-value',
+            'code_challenge'        => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ]))
+        ->assertOk()
+        ->inertiaProps('authToken');
+
+    $location = (string) actingAs($user)
+        ->post(route('passport.authorizations.approve'), ['auth_token' => $authToken])
+        ->assertRedirect()
+        ->headers->get('Location');
+
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+
+    expect($location)->toStartWith($redirectUri . '?')
+        ->and($query['state'] ?? null)->toBe('state-value');
+
+    app('auth')->forgetGuards();
+
+    $tokens = postJson(route('passport.token'), [
+        'grant_type'    => 'authorization_code',
+        'client_id'     => $clientId,
+        'redirect_uri'  => $redirectUri,
+        'code_verifier' => $verifier,
+        'code'          => $query['code'] ?? null,
+    ])->assertOk();
+
+    app('auth')->forgetGuards();
+
+    return [
+        'clientId'     => $clientId,
+        'accessToken'  => (string) $tokens->json('access_token'),
+        'refreshToken' => (string) $tokens->json('refresh_token'),
+    ];
 }
 
 /**

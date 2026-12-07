@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Actions\Projects;
 
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class AttachProjectMemberPreviews
 {
@@ -21,11 +21,12 @@ class AttachProjectMemberPreviews
         }
 
         /** @var Collection<int, Collection<int, object{project_id: int, user_id: int}>> $membersByProject */
-        $membersByProject = DB::table('project_user')
+        $membersByProject = ProjectUser::query()
             ->select(['project_id', 'user_id'])
             ->whereIn('project_id', $projectIds)
             ->orderBy('created_at')
             ->orderBy('id')
+            ->toBase()
             ->get()
             ->groupBy('project_id');
 
@@ -45,7 +46,7 @@ class AttachProjectMemberPreviews
 
             $project->setAttribute(
                 'members_preview',
-                $rows->map(fn(object $row) => $users->get($row->user_id))
+                $rows->map(fn(object $row): ?User => $users->get($row->user_id))
                     ->filter()
                     ->values()
             );

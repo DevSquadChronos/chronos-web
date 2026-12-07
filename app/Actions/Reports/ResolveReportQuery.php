@@ -11,9 +11,9 @@ use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\ReportTab;
 use App\Models\Organization;
+use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 class ResolveReportQuery
 {
@@ -126,7 +126,7 @@ class ResolveReportQuery
             return $visibleUserIds;
         }
 
-        return DB::table('project_user')
+        return ProjectUser::query()
             ->whereIn('project_id', $projectIds)
             ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
