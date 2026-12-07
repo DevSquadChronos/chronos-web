@@ -4,12 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\ResolvePermittedDashboard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class HomeController
 {
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request, ResolvePermittedDashboard $resolvePermittedDashboard): RedirectResponse
     {
         $user         = $request->user();
         $organization = $user->currentOrganization;
@@ -22,6 +23,6 @@ class HomeController
             return to_route('onboarding.organization.create');
         }
 
-        return redirect($organization->dashboardUrl());
+        return redirect($resolvePermittedDashboard->handle($organization, $user));
     }
 }
