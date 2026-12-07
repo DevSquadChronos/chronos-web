@@ -57,23 +57,26 @@ export default function OnboardingOrganization() {
 }
 
 function OrganizationCreationUnavailable() {
-    setLayoutProps<{ title: string; description: string }>({
-        title: 'Organization creation unavailable',
-        description: 'You are not part of an organization yet.',
+    const { t } = useTranslation();
+
+    setLayoutProps<{ titleKey: string; descriptionKey: string }>({
+        titleKey: 'Organization creation unavailable',
+        descriptionKey: 'You are not part of an organization yet.',
     });
 
     return (
         <>
-            <Head title="Organization creation unavailable" />
+            <Head title={t('Organization creation unavailable')} />
 
             <div className="flex flex-col gap-5">
                 <p className="text-sm text-body">
-                    Creating organizations is currently unavailable. Ask your
-                    organization admin for an invite.
+                    {t(
+                        'Creating organizations is currently unavailable. Ask your organization admin for an invite.',
+                    )}
                 </p>
 
                 <TextLink href={logout()} className="text-center text-sm">
-                    Log out
+                    {t('Log out')}
                 </TextLink>
             </div>
         </>

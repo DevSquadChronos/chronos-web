@@ -318,6 +318,7 @@ function OrganizationCreationForm({
     readonly organizationSlug: string;
     readonly enabled: boolean;
 }) {
+    const { t } = useTranslation();
     const form = useForm({
         allow_organization_creation: enabled,
     });
@@ -341,19 +342,21 @@ function OrganizationCreationForm({
                     <div className="space-y-6">
                         <Heading
                             variant="small"
-                            title="Organization creation"
-                            description="Control whether new organizations can be created on the platform"
+                            title={t('Organization creation')}
+                            description={t(
+                                'Control whether new organizations can be created on the platform',
+                            )}
                         />
 
                         <div className="flex items-start justify-between gap-4">
                             <div className="space-y-0.5">
                                 <Label htmlFor="allow_organization_creation">
-                                    Allow organization creation
+                                    {t('Allow organization creation')}
                                 </Label>
                                 <p className="text-sm text-muted-foreground">
-                                    When off, nobody can create a new
-                                    organization. Existing organizations and
-                                    their members are not affected.
+                                    {t(
+                                        'When off, nobody can create a new organization. Existing organizations and their members are not affected.',
+                                    )}
                                 </p>
                             </div>
                             <Switch
@@ -380,7 +383,7 @@ function OrganizationCreationForm({
                     disabled={form.processing}
                     data-test="update-organization-creation-button"
                 >
-                    Save
+                    {t('Save')}
                 </Button>
             </div>
         </form>
