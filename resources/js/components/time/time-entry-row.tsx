@@ -113,8 +113,8 @@ export function TimeEntryReadRow({
             <Cell className={cn('max-w-56 truncate', muted)}>
                 <TruncatedText text={entry.task?.title ?? '—'} />
             </Cell>
-            <Cell className={cn(muted)}>
-                {entry.reason ?? '—'}
+            <Cell className={cn('max-w-56 truncate', muted)}>
+                <TruncatedText text={entry.reason ?? '—'} />
                 {entry.changedBy !== null && (
                     <span className="block text-xs text-muted-foreground">
                         Changed by {entry.changedBy.name}
