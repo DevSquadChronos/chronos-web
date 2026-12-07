@@ -170,7 +170,9 @@ export default function ProjectShow({
                         <Input
                             size="sm"
                             icon={<Search />}
-                            placeholder={t('Search by title or key (e.g. DTT-231)')}
+                            placeholder={t(
+                                'Search by title or key (e.g. DTT-231)',
+                            )}
                             aria-label={t('Search tasks')}
                             maxLength={100}
                             value={search}

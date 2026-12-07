@@ -25,7 +25,9 @@ export default function JiraTaskRow({ task, siteUrl, isMuted = false }: Props) {
                 title={t('Open {{key}} in Jira', { key: task.key })}
             >
                 <ExternalLink aria-hidden="true" className="size-4" />
-                <span className="sr-only">{t('Open {{key}} in Jira', { key: task.key })}</span>
+                <span className="sr-only">
+                    {t('Open {{key}} in Jira', { key: task.key })}
+                </span>
             </a>
 
             <Badge variant="primary" className="shrink-0 font-mono">

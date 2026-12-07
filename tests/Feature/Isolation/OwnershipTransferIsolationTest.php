@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;

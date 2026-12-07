@@ -31,7 +31,10 @@ export default function ChronosTasksSection({
     const isSearching = normalizeSearchQuery(search) !== '';
 
     return (
-        <ProjectTasksSection title={t('Chronos tasks')} count={visibleTasks.length}>
+        <ProjectTasksSection
+            title={t('Chronos tasks')}
+            count={visibleTasks.length}
+        >
             <div className="max-h-72 min-w-0 overflow-x-hidden overflow-y-auto rounded-lg border border-dashed border-border bg-muted/40 p-1">
                 <ProjectTasksList
                     tasks={visibleTasks}
