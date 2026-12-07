@@ -169,7 +169,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     /** The summarised week, Monday to Sunday, in the language of whoever reads it. */
     public function weekLabel(): string
     {
-        $monday = CarbonImmutable::parse($this->weekStart)->locale(app()->getLocale());
+        $monday = CarbonImmutable::parse($this->weekStart);
 
         return $monday->isoFormat('ddd, MMM D') . ' – ' . $monday->addDays(6)->isoFormat('ddd, MMM D');
     }

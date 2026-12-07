@@ -36,7 +36,7 @@ class PtoRequestSubmitted extends Notification implements ShouldQueue
     {
         return new MailMessage()
             ->subject(__(':name requested time off', ['name' => $this->requesterName]))
-            ->line(__(':name requested time off on: :days.', ['name' => $this->requesterName, 'days' => implode(', ', array_map(fn(string $day): string => CarbonImmutable::parse($day)->locale(app()->getLocale())->isoFormat('ddd, MMM D, YYYY'), $this->days))]))
+            ->line(__(':name requested time off on: :days.', ['name' => $this->requesterName, 'days' => implode(', ', array_map(fn(string $day): string => CarbonImmutable::parse($day)->isoFormat('ddd, MMM D, YYYY'), $this->days))]))
             ->action(__('Review requests'), $this->approvalsUrl);
     }
 }

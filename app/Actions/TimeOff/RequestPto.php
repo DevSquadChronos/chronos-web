@@ -244,6 +244,6 @@ class RequestPto
     /** A day in the language of the person making the request. */
     private function formatDay(CarbonImmutable $day, string $format): string
     {
-        return $day->locale(app()->getLocale())->isoFormat($format);
+        return $day->isoFormat($format);
     }
 }
