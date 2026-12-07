@@ -116,3 +116,21 @@ test('an mcp token cannot call the desktop api', function (): void {
     getJson(route('api.auth.me'), ['Authorization' => 'Bearer ' . mcpTokenFor($owner, $organization)])->assertForbidden();
     getJson(route('api.auth.me'), tokenHeaderFor($owner))->assertOk();
 });
+
+test('each person can make 120 mcp calls per minute', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $ownerToken   = mcpTokenFor($owner, $organization);
+    $member       = activeMemberOf($organization);
+
+    foreach (range(1, 120) as $attempt) {
+        mcpRequest($organization, $ownerToken, 'tools/list')->assertOk();
+    }
+
+    mcpRequest($organization, $ownerToken, 'tools/list')->assertTooManyRequests();
+    mcpRequest($organization, mcpTokenFor($member, $organization), 'tools/list')->assertOk();
+
+    $this->travel(1)->minute();
+
+    mcpRequest($organization, $ownerToken, 'tools/list')->assertOk();
+});

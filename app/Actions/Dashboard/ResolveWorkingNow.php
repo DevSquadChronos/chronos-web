@@ -14,15 +14,16 @@ class ResolveWorkingNow
 
     /**
      * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
      *
      * @return array<int, int>
      */
-    public function handle(array $userIds): array
+    public function handle(array $userIds, ?array $projectIds = null): array
     {
         $since = now()->subMinutes(self::LIVE_WINDOW_MINUTES);
 
         $running = TrackingSession::query()
-            ->whereIn('user_id', $userIds)
+            ->forPeopleOnProjects($userIds, $projectIds)
             ->where('status', TrackingSessionStatus::Running)
             ->get(['id', 'user_id', 'updated_at']);
 

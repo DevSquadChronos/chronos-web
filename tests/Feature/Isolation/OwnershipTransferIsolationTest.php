@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -23,9 +22,9 @@ test('an owner cannot hand their organization to a member of another organizatio
         ])
         ->assertSessionHasErrors('user_id');
 
-    expect(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $outsideMember))->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($other, $outsideMember))->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($outsideMember->fresh()->organizationRoleSlug($organization))->toBeNull()
+        ->and($outsideMember->fresh()->organizationRoleSlug($other))->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('an owner of one organization cannot transfer ownership of another', function (): void {
@@ -41,7 +40,7 @@ test('an owner of one organization cannot transfer ownership of another', functi
         ])
         ->assertNotFound();
 
-    expect(OrganizationUser::roleSlugOf($other, $otherOwner))->toBe(DefaultOrganizationRoles::OWNER);
+    expect($otherOwner->fresh()->organizationRoleSlug($other))->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('transfer candidates only include members of the current organization', function (): void {

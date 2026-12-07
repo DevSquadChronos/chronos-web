@@ -101,6 +101,20 @@ test('refreshOrganizationPermissions clears the memoized role', function (): voi
         ->and($role->label())->toBe('Product Manager');
 });
 
+test('refreshOrganizationPermissions clears the memoized ownership and role slug', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    expect($owner->isOwnerOf($organization))->toBeTrue()
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
+
+    $organization->users()->updateExistingPivot($owner, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $owner->refreshOrganizationPermissions($organization);
+
+    expect($owner->isOwnerOf($organization))->toBeFalse()
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MANAGER);
+});
+
 test('isOwnerOf still reflects the owner pivot role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -230,6 +244,52 @@ test('a manager granted the admin dashboard keeps only the admin dashboard', fun
     expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue()
         ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeFalse()
         ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
+});
+
+test('two custom roles with the same permissions are peers, so neither outranks the other', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$first, $second] = $organization->run(fn(): array => [
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead A', 'slug' => 'lead-a']),
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead B', 'slug' => 'lead-b']),
+    ]);
+
+    $memberWithFirst = User::factory()->create();
+    $organization->users()->attach($memberWithFirst, ['role_id' => $first->id]);
+
+    $memberWithSecond = User::factory()->create();
+    $organization->users()->attach($memberWithSecond, ['role_id' => $second->id]);
+
+    expect($memberWithFirst->outranksRole($organization, $second->fresh('rolePermissions')))->toBeFalse()
+        ->and($memberWithSecond->outranksRole($organization, $first->fresh('rolePermissions')))->toBeFalse();
+});
+
+test('a custom role outranks a role whose permissions are a strict subset of its own', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$lead, $helper] = $organization->run(fn(): array => [
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead', 'slug' => 'lead']),
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers)->create(['name' => 'Helper', 'slug' => 'helper']),
+    ]);
+
+    $leadMember = User::factory()->create();
+    $organization->users()->attach($leadMember, ['role_id' => $lead->id]);
+
+    $helperMember = User::factory()->create();
+    $organization->users()->attach($helperMember, ['role_id' => $helper->id]);
+
+    expect($leadMember->outranksRole($organization, $helper->fresh('rolePermissions')))->toBeTrue()
+        ->and($helperMember->outranksRole($organization, $lead->fresh('rolePermissions')))->toBeFalse();
+});
+
+test('nobody outranks the owner role, not even a workspace admin', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    expect($admin->outranksRole($organization, $owner->organizationRole($organization)))->toBeFalse();
 });
 
 test('a workspace admin granted the user and team dashboards still only gets the admin dashboard', function (): void {

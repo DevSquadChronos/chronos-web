@@ -1,6 +1,14 @@
-import { CopyField } from '@/components/organization-settings/mcp-token-dialog';
+import {
+    Bot,
+    MessageCircle,
+    Plug,
+    Sparkles,
+    SquareTerminal,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatIntegrationDate, formatLastUsed } from '@/lib/integrations';
 
 export type McpConnection = {
     readonly id: string;
@@ -10,75 +18,107 @@ export type McpConnection = {
 };
 
 type Props = {
-    readonly serverUrl: string;
     readonly connections: readonly McpConnection[];
     readonly canManage: boolean;
-    readonly formatDate: (date: string) => string;
-    readonly formatLastUsed: (date: string | null) => string;
     readonly onDisconnect: (connection: McpConnection) => void;
 };
 
+function assistantIcon(name: string): LucideIcon {
+    const lowerName = name.toLowerCase();
+
+    if (lowerName.includes('claude code') || lowerName.includes('cursor')) {
+        return SquareTerminal;
+    }
+
+    if (lowerName.includes('claude')) {
+        return Sparkles;
+    }
+
+    if (lowerName.includes('chatgpt') || lowerName.includes('openai')) {
+        return MessageCircle;
+    }
+
+    return Bot;
+}
+
+function connectionMeta(connection: McpConnection): string {
+    const since =
+        connection.connectedAt === null
+            ? null
+            : `Since ${formatIntegrationDate(connection.connectedAt)}`;
+    const active =
+        connection.lastUsedAt === null
+            ? 'not active yet'
+            : `active ${formatLastUsed(connection.lastUsedAt)}`;
+
+    return [since, active].filter((part) => part !== null).join(' · ');
+}
+
 export default function McpConnections({
-    serverUrl,
     connections,
     canManage,
-    formatDate,
-    formatLastUsed,
     onDisconnect,
 }: Props) {
     return (
         <Card>
-            <CardContent className="flex flex-col gap-5">
-                <div className="flex flex-col gap-1.5">
-                    <h2 className="font-semibold">AI assistant connections</h2>
+            <CardContent className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                    <h4 className="font-semibold">AI assistant connections</h4>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        To connect claude.ai, ChatGPT or another assistant, add
-                        this server URL as a custom connector and sign in to
-                        Chronos. Tools that cannot sign in can use a token
-                        instead.
+                        Assistants you connected by signing in to Chronos.
                     </p>
                 </div>
 
-                <CopyField
-                    id="mcp-connections-server-url"
-                    label="Server URL"
-                    value={serverUrl}
-                />
-
                 {connections.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                        No assistants connected yet.
-                    </p>
+                    <div className="flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-6 text-center">
+                        <Plug
+                            className="size-5 text-muted-foreground"
+                            aria-hidden
+                        />
+                        <p className="text-sm font-semibold">
+                            No assistants connected yet
+                        </p>
+                        <p className="text-sm text-pretty text-muted-foreground">
+                            They show up here once you sign in from one. You can
+                            disconnect any of them at any time.
+                        </p>
+                    </div>
                 ) : (
-                    <ul className="divide-y rounded-md border">
-                        {connections.map((connection) => (
-                            <li
-                                key={connection.id}
-                                className="flex items-center justify-between gap-3 px-4 py-3"
-                            >
-                                <div className="flex min-w-0 flex-col gap-0.5">
-                                    <span className="truncate text-sm font-medium">
-                                        {connection.name}
+                    <ul className="divide-y">
+                        {connections.map((connection) => {
+                            const Icon = assistantIcon(connection.name);
+
+                            return (
+                                <li
+                                    key={connection.id}
+                                    className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                                        <Icon className="size-4" aria-hidden />
                                     </span>
-                                    <span className="text-xs text-muted-foreground">
-                                        {connection.connectedAt !== null &&
-                                            `Connected on ${formatDate(connection.connectedAt)} · `}
-                                        Last active{' '}
-                                        {formatLastUsed(connection.lastUsedAt)}
-                                    </span>
-                                </div>
-                                {canManage && (
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        aria-label={`Disconnect ${connection.name}`}
-                                        onClick={() => onDisconnect(connection)}
-                                    >
-                                        Disconnect
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
+                                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="truncate text-sm font-medium">
+                                            {connection.name}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {connectionMeta(connection)}
+                                        </span>
+                                    </div>
+                                    {canManage && (
+                                        <Button
+                                            size="xs"
+                                            variant="ghost"
+                                            aria-label={`Disconnect ${connection.name}`}
+                                            onClick={() =>
+                                                onDisconnect(connection)
+                                            }
+                                        >
+                                            Disconnect
+                                        </Button>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ul>
                 )}
             </CardContent>
