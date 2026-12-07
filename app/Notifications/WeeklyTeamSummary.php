@@ -92,7 +92,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
                 'flagCounts'        => $this->flagCounts($flaggedRows),
                 'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
                 'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
-                    'name'   => str_replace('|', '&#124;', $row->name),
+                    'name'   => str_replace('|', '\\|', $row->name),
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),
                     'flags'  => array_map(fn(TeamSummaryFlag $flag) => $flag->label(), $row->flags),
@@ -169,7 +169,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     /** The summarised week, Monday to Sunday, in the language of whoever reads it. */
     public function weekLabel(): string
     {
-        $monday = CarbonImmutable::parse($this->weekStart)->locale(app()->getLocale());
+        $monday = CarbonImmutable::parse($this->weekStart);
 
         return $monday->isoFormat('ddd, MMM D') . ' – ' . $monday->addDays(6)->isoFormat('ddd, MMM D');
     }

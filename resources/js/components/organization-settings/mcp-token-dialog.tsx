@@ -1,4 +1,5 @@
 import { Check, Copy } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -27,6 +28,7 @@ export function CopyField({
     readonly label: string;
     readonly value: string;
 }) {
+    const { t } = useTranslation();
     const [copiedText, copy] = useClipboard();
     const copied = copiedText === value;
 
@@ -47,7 +49,7 @@ export function CopyField({
                     onClick={() => copy(value)}
                 >
                     {copied ? <Check /> : <Copy />}
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? t('Copied') : t('Copy')}
                 </Button>
             </div>
         </div>
@@ -63,6 +65,7 @@ function CopyBlock({
     readonly label: string;
     readonly value: string;
 }) {
+    const { t } = useTranslation();
     const [copiedText, copy] = useClipboard();
     const copied = copiedText === value;
 
@@ -77,7 +80,7 @@ function CopyBlock({
                     onClick={() => copy(value)}
                 >
                     {copied ? <Check /> : <Copy />}
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? t('Copied') : t('Copy')}
                 </Button>
             </div>
             <pre
@@ -92,6 +95,7 @@ function CopyBlock({
 }
 
 export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
+    const { t } = useTranslation();
     const claudeCodeCommand = `claude mcp add --transport http chronos ${serverUrl} --header "Authorization: Bearer ${token ?? ''}"`;
     const jsonConfig = JSON.stringify(
         {
@@ -117,29 +121,28 @@ export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
         >
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Connect an AI assistant</DialogTitle>
+                    <DialogTitle>{t('Connect an AI assistant')}</DialogTitle>
                     <DialogDescription>
-                        Copy this token now. You won't be able to see it again.
-                        The assistant only sees the time you can see in Chronos.
-                        It can start and pause your timer in the desktop app and
-                        edit your own time, never anyone else's.
+                        {t(
+                            "Copy this token now. You won't be able to see it again. The assistant only sees the time you can see in Chronos. It can start and pause your timer in the desktop app and edit your own time, never anyone else's.",
+                        )}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-4">
                     <CopyField
                         id="mcp-server-url"
-                        label="Server URL"
+                        label={t('Server URL')}
                         value={serverUrl}
                     />
                     <CopyField
                         id="mcp-token"
-                        label="Token"
+                        label={t('Token')}
                         value={token ?? ''}
                     />
                     <CopyField
                         id="mcp-claude-code"
-                        label="Claude Code command"
+                        label={t('Claude Code command')}
                         value={claudeCodeCommand}
                     />
                     <CopyBlock
@@ -148,22 +151,22 @@ export default function McpTokenDialog({ token, serverUrl, onClose }: Props) {
                         value={jsonConfig}
                     />
                     <p className="text-sm text-muted-foreground">
-                        Other clients that accept a remote (Streamable HTTP)
-                        server with headers, such as VS Code or Windsurf, use
-                        the URL above and the header{' '}
-                        <code className="font-mono">
-                            Authorization: Bearer &lt;token&gt;
-                        </code>
-                        . Claude Desktop needs the{' '}
-                        <code className="font-mono">mcp-remote</code> bridge.
-                        Connectors on claude.ai and ChatGPT are not supported
-                        yet.
+                        <Trans
+                            i18nKey="Other clients that accept a remote (Streamable HTTP) server with headers, such as VS Code or Windsurf, use the URL above and the header <code>{{header}}</code>. Claude Desktop needs the <code>{{bridge}}</code> bridge. Connectors on claude.ai and ChatGPT are not supported yet."
+                            values={{
+                                header: 'Authorization: Bearer <token>',
+                                bridge: 'mcp-remote',
+                            }}
+                            components={{
+                                code: <code className="font-mono" />,
+                            }}
+                        />
                     </p>
                 </div>
 
                 <DialogFooter>
                     <Button type="button" onClick={onClose}>
-                        Done
+                        {t('Done')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

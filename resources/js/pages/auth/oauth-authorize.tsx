@@ -1,12 +1,13 @@
 import { Head } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { home, logout } from '@/routes';
 import { approve, deny } from '@/routes/passport/authorizations';
 
-const ERROR_MESSAGES: Record<string, string> = {
+const ERROR_MESSAGE_KEYS: Record<string, string> = {
     impersonating:
         'You cannot connect an AI assistant while you are impersonating another member. Stop impersonating first, then connect it as yourself.',
     expired:
@@ -17,7 +18,7 @@ const ERROR_MESSAGES: Record<string, string> = {
         'Chronos no longer recognizes this assistant. Remove Chronos from the assistant, add it again, and connect.',
 };
 
-const FALLBACK_ERROR_MESSAGE =
+const FALLBACK_ERROR_MESSAGE_KEY =
     'We could not connect this AI assistant. Start again from the assistant.';
 
 type Choice = 'approve' | 'deny';
@@ -39,6 +40,7 @@ export default function OAuthAuthorize({
     csrfToken,
     error,
 }: OAuthAuthorizeProps) {
+    const { t } = useTranslation();
     const [choice, setChoice] = useState<Choice | null>(null);
 
     useEffect(() => {
@@ -53,16 +55,18 @@ export default function OAuthAuthorize({
     if (error !== null || authToken === null || csrfToken === null) {
         return (
             <>
-                <Head title="Connect an AI assistant" />
+                <Head title={t('Connect an AI assistant')} />
 
                 <div className="flex flex-col gap-5">
                     <p className="text-sm text-body">
-                        {(error !== null && ERROR_MESSAGES[error]) ||
-                            FALLBACK_ERROR_MESSAGE}
+                        {t(
+                            (error !== null && ERROR_MESSAGE_KEYS[error]) ||
+                                FALLBACK_ERROR_MESSAGE_KEY,
+                        )}
                     </p>
 
                     <TextLink href={home()} className="text-center text-sm">
-                        Back to Chronos
+                        {t('Back to Chronos')}
                     </TextLink>
                 </div>
             </>
@@ -71,44 +75,55 @@ export default function OAuthAuthorize({
 
     return (
         <>
-            <Head title="Connect an AI assistant" />
+            <Head title={t('Connect an AI assistant')} />
 
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-3 text-sm text-body">
                     <p className="break-words">
-                        <span className="font-medium text-foreground">
-                            {clientName ?? 'An AI assistant'}
-                        </span>{' '}
-                        wants to use Chronos for you, signed in as{' '}
-                        <span className="font-medium text-foreground">
-                            {email}
-                        </span>
-                        .
+                        <Trans
+                            i18nKey="<b>{{name}}</b> wants to use Chronos for you, signed in as <b>{{email}}</b>."
+                            values={{
+                                name: clientName ?? t('An AI assistant'),
+                                email: email ?? '',
+                            }}
+                            components={{
+                                b: (
+                                    <span className="font-medium text-foreground" />
+                                ),
+                            }}
+                        />
                     </p>
                     <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                        <li>It can read the time you can see in Chronos.</li>
                         <li>
-                            It can start and pause your timer in the desktop app
-                            and edit your own time entries, with a reason. It
-                            cannot change anyone else&apos;s time.
+                            {t('It can read the time you can see in Chronos.')}
                         </li>
                         <li>
-                            It works in one organization only: the one in the
-                            server address you added. There it sees the same
-                            people, projects and hours you see.
+                            {t(
+                                "It can start and pause your timer in the desktop app and edit your own time entries, with a reason. It cannot change anyone else's time.",
+                            )}
                         </li>
                         <li>
-                            You can disconnect it at any time in Settings →
-                            Integrations.
+                            {t(
+                                'It works in one organization only: the one in the server address you added. There it sees the same people, projects and hours you see.',
+                            )}
+                        </li>
+                        <li>
+                            {t(
+                                'You can disconnect it at any time in Settings → Integrations.',
+                            )}
                         </li>
                     </ul>
                     {returnTo !== null && (
                         <p className="break-words text-muted-foreground">
-                            After you choose, you&apos;ll go back to{' '}
-                            <span className="font-medium text-foreground">
-                                {returnTo}
-                            </span>
-                            .
+                            <Trans
+                                i18nKey="After you choose, you'll go back to <b>{{returnTo}}</b>."
+                                values={{ returnTo }}
+                                components={{
+                                    b: (
+                                        <span className="font-medium text-foreground" />
+                                    ),
+                                }}
+                            />
                         </p>
                     )}
                 </div>
@@ -132,7 +147,7 @@ export default function OAuthAuthorize({
                             disabled={choice !== null}
                         >
                             {choice === 'approve' && <Spinner />}
-                            Connect
+                            {t('Connect')}
                         </Button>
                     </form>
 
@@ -155,13 +170,13 @@ export default function OAuthAuthorize({
                             disabled={choice !== null}
                         >
                             {choice === 'deny' && <Spinner />}
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                     </form>
                 </div>
 
                 <TextLink href={logout()} className="text-center text-sm">
-                    Not you? Sign out
+                    {t('Not you? Sign out')}
                 </TextLink>
             </div>
         </>
@@ -169,6 +184,6 @@ export default function OAuthAuthorize({
 }
 
 OAuthAuthorize.layout = {
-    title: 'Connect an AI assistant',
-    description: 'Let an AI assistant read and track your Chronos time.',
+    titleKey: 'Connect an AI assistant',
+    descriptionKey: 'Let an AI assistant read and track your Chronos time.',
 };

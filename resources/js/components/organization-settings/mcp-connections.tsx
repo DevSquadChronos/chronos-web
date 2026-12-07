@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CopyField } from '@/components/organization-settings/mcp-token-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,28 +27,31 @@ export default function McpConnections({
     formatLastUsed,
     onDisconnect,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Card>
             <CardContent className="flex flex-col gap-5">
                 <div className="flex flex-col gap-1.5">
-                    <h2 className="font-semibold">AI assistant connections</h2>
+                    <h2 className="font-semibold">
+                        {t('AI assistant connections')}
+                    </h2>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        To connect claude.ai, ChatGPT or another assistant, add
-                        this server URL as a custom connector and sign in to
-                        Chronos. Tools that cannot sign in can use a token
-                        instead.
+                        {t(
+                            'To connect claude.ai, ChatGPT or another assistant, add this server URL as a custom connector and sign in to Chronos. Tools that cannot sign in can use a token instead.',
+                        )}
                     </p>
                 </div>
 
                 <CopyField
                     id="mcp-connections-server-url"
-                    label="Server URL"
+                    label={t('Server URL')}
                     value={serverUrl}
                 />
 
                 {connections.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No assistants connected yet.
+                        {t('No assistants connected yet.')}
                     </p>
                 ) : (
                     <ul className="divide-y rounded-md border">
@@ -61,20 +65,35 @@ export default function McpConnections({
                                         {connection.name}
                                     </span>
                                     <span className="text-xs text-muted-foreground">
-                                        {connection.connectedAt !== null &&
-                                            `Connected on ${formatDate(connection.connectedAt)} · `}
-                                        Last active{' '}
-                                        {formatLastUsed(connection.lastUsedAt)}
+                                        {connection.connectedAt === null
+                                            ? t('Last active {{lastUsed}}', {
+                                                  lastUsed: formatLastUsed(
+                                                      connection.lastUsedAt,
+                                                  ),
+                                              })
+                                            : t(
+                                                  'Connected on {{connectedOn}} · Last active {{lastUsed}}',
+                                                  {
+                                                      connectedOn: formatDate(
+                                                          connection.connectedAt,
+                                                      ),
+                                                      lastUsed: formatLastUsed(
+                                                          connection.lastUsedAt,
+                                                      ),
+                                                  },
+                                              )}
                                     </span>
                                 </div>
                                 {canManage && (
                                     <Button
                                         size="sm"
                                         variant="ghost"
-                                        aria-label={`Disconnect ${connection.name}`}
+                                        aria-label={t('Disconnect {{name}}', {
+                                            name: connection.name,
+                                        })}
                                         onClick={() => onDisconnect(connection)}
                                     >
-                                        Disconnect
+                                        {t('Disconnect')}
                                     </Button>
                                 )}
                             </li>

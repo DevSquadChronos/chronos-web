@@ -93,45 +93,6 @@ function formatRelativeLastUsed(lastUsedAt: string, locale: string): string {
     return relative.format(Math.round(minutes / (60 * 24)), 'day');
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
-function formatLastUsed(lastUsedAt: string | null): string {
-    if (lastUsedAt === null) {
-        return 'never';
-    }
-
-    const minutes = Math.round(
-        (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
-    );
-    const relative = new Intl.RelativeTimeFormat(undefined, {
-        numeric: 'auto',
-    });
-
-    if (Math.abs(minutes) < 60) {
-        return relative.format(minutes, 'minute');
-    }
-
-    if (Math.abs(minutes) < 60 * 24) {
-        return relative.format(Math.round(minutes / 60), 'hour');
-    }
-
-    return relative.format(Math.round(minutes / (60 * 24)), 'day');
-}
-
-function mcpTokenMeta(token: McpToken): string {
-    const createdOn =
-        token.createdAt === null
-            ? 'unknown date'
-            : dateFormat.format(new Date(token.createdAt));
-
-    const expires =
-        token.expiresAt === null
-            ? ''
-            : ` · Expires on ${dateFormat.format(new Date(token.expiresAt))}`;
-
-    return `Token created on ${createdOn} · Last used ${formatLastUsed(token.lastUsedAt)}${expires}`;
-}
-
 export default function Integrations({
     jiraConnected,
     googleCalendar,
@@ -326,6 +287,39 @@ export default function Integrations({
         );
     }
 
+    function lastUsedLabel(lastUsedAt: string | null): string {
+        return lastUsedAt === null
+            ? t('never')
+            : formatRelativeLastUsed(lastUsedAt, locale);
+    }
+
+    function mcpTokenMeta(token: McpToken): string {
+        const createdOn =
+            token.createdAt === null
+                ? t('unknown date')
+                : date(token.createdAt, { dateStyle: 'medium' });
+        const lastUsed = lastUsedLabel(token.lastUsedAt);
+
+        if (token.expiresAt === null) {
+            return t(
+                'Token created on {{createdOn}} · Last used {{lastUsed}}',
+                {
+                    createdOn,
+                    lastUsed,
+                },
+            );
+        }
+
+        return t(
+            'Token created on {{createdOn}} · Last used {{lastUsed}} · Expires on {{expiresOn}}',
+            {
+                createdOn,
+                lastUsed,
+                expiresOn: date(token.expiresAt, { dateStyle: 'medium' }),
+            },
+        );
+    }
+
     const createMcpToken = () =>
         router.visit(
             storeMcpToken({ organization: currentOrganization.slug }),
@@ -461,8 +455,8 @@ export default function Integrations({
                     serverUrl={mcp.url}
                     connections={mcp.connections}
                     canManage={mcp.canManage}
-                    formatDate={(date) => dateFormat.format(new Date(date))}
-                    formatLastUsed={formatLastUsed}
+                    formatDate={(value) => date(value, { dateStyle: 'medium' })}
+                    formatLastUsed={lastUsedLabel}
                     onDisconnect={setDisconnectingMcpConnection}
                 />
             </div>
