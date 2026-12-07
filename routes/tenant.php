@@ -29,6 +29,7 @@ use App\Http\Controllers\Settings\FeaturesController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
+use App\Http\Controllers\Settings\McpIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\OrganizationOwnershipController;
@@ -154,6 +155,9 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
+    Route::post('/mcp', [McpIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('mcp.store');
+    Route::delete('/mcp', [McpIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('mcp.destroy');
+    Route::delete('/mcp/connections/{client}', [McpIntegrationController::class, 'destroyConnection'])->whereUuid('client')->middleware('throttle:10,1')->name('mcp.connections.destroy');
 
     Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
         Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');

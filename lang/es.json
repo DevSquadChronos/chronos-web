@@ -548,5 +548,9 @@
     "The organization name does not match.": "El nombre de la organización no coincide.",
     "You already own an organization with this name.": "Ya eres propietario de una organización con este nombre.",
     "Input type": "Tipo de entrada",
-    "Duration seconds": "Duración (segundos)"
+    "Duration seconds": "Duración (segundos)",
+    "MCP token created": "Token MCP creado",
+    "MCP token revoked": "Token MCP revocado",
+    "AI assistant disconnected": "Asistente de IA desconectado",
+    "an app on this computer": "una app en esta computadora"
 }

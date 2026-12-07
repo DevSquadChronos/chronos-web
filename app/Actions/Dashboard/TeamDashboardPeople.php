@@ -23,10 +23,14 @@ class TeamDashboardPeople
         private readonly ResolveWorkingNow $resolveWorkingNow,
     ) {}
 
-    /** @return Collection<int, TeamPersonStatsDTO> */
-    public function stats(TeamDashboardQueryDTO $query): Collection
+    /**
+     * @param bool $withIdle Skips the activity measurement when false; idleSeconds and meetingSeconds are then 0.
+     *
+     * @return Collection<int, TeamPersonStatsDTO>
+     */
+    public function stats(TeamDashboardQueryDTO $query, bool $withIdle = true): Collection
     {
-        return once(fn() => $this->resolveStats($query));
+        return once(fn() => $this->resolveStats($query, $withIdle));
     }
 
     /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
@@ -87,7 +91,7 @@ class TeamDashboardPeople
     }
 
     /** @return Collection<int, TeamPersonStatsDTO> */
-    private function resolveStats(TeamDashboardQueryDTO $query): Collection
+    private function resolveStats(TeamDashboardQueryDTO $query, bool $withIdle): Collection
     {
         if ($query->peopleIds === []) {
             return collect();
@@ -96,7 +100,7 @@ class TeamDashboardPeople
         /** @var Organization $organization */
         $organization = tenant();
 
-        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds);
+        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withActivity: $withIdle);
         $workingNow = $this->resolveWorkingNow->handle($query->peopleIds);
         $workdays   = $query->window->endedWorkdays();
         $workedDays = $this->workedDays($query->peopleIds, $workdays);
