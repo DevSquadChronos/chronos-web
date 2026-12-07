@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Projects;
 
 use App\Models\Project;
-use Illuminate\Support\Facades\DB;
+use App\Models\ProjectUser;
 
 class AddProjectMembers
 {
@@ -25,6 +25,6 @@ class AddProjectMembers
             ])
             ->all();
 
-        DB::table('project_user')->insertOrIgnore($rows);
+        ProjectUser::query()->insertOrIgnore($rows);
     }
 }
