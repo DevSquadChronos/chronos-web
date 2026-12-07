@@ -93,7 +93,6 @@ class SendWeeklyTeamSummaries extends Command
             $rowsByScope[$this->scopeKey($recipient['projectIds'])] ??= $buildSummary->handle($organization, $recipient['memberIds'], $window, $recipient['projectIds']);
         }
 
-        $weekLabel  = $monday->format('D, M j') . ' – ' . $sunday->format('D, M j');
         $reportsUrl = route('reports.index', [
             'organization' => $organization->slug,
             'period'       => ReportPeriod::Range->value,
@@ -122,7 +121,6 @@ class SendWeeklyTeamSummaries extends Command
                     recipientId: $recipient['user']->id,
                     weekStart: $monday->toDateString(),
                     organizationName: $organization->name,
-                    weekLabel: $weekLabel,
                     reportsUrl: $reportsUrl,
                     role: $recipient['role'],
                     rows: $recipientRows,

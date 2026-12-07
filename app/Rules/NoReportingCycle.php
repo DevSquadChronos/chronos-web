@@ -25,7 +25,7 @@ class NoReportingCycle implements ValidationRule
 
         while ($managerId !== 0) {
             if (isset($visited[$managerId])) {
-                $fail('The selected Product Manager would create a reporting cycle.');
+                $fail(__('The selected Product Manager would create a reporting cycle.'));
 
                 return;
             }

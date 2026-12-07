@@ -10,9 +10,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildMeetingTimeCsv
 {
-    public const array HEADER = ['Person', 'Meetings', 'Tracked', 'Share of tracked'];
-
     public function __construct(private readonly SanitizeCsvCell $sanitizeCsvCell) {}
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Person'), __('Meetings'), __('Tracked'), __('Share of tracked')];
+    }
 
     public function handle(string $filename, MeetingTimeReportDTO $report): StreamedResponse
     {
@@ -22,7 +26,7 @@ class BuildMeetingTimeCsv
 
                 throw_if(!$output, RuntimeException::class, 'Unable to open the output stream for the meetings export.');
 
-                fputcsv($output, self::HEADER, escape: '');
+                fputcsv($output, self::header(), escape: '');
 
                 foreach ($report->rows as $row) {
                     fputcsv($output, [
@@ -34,7 +38,7 @@ class BuildMeetingTimeCsv
                 }
 
                 fputcsv($output, [
-                    'Total',
+                    __('Total'),
                     $this->duration($report->totalMeetingSeconds),
                     $this->duration($report->totalTrackedSeconds),
                     $this->share($report->totalSharePercent),

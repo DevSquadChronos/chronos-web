@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import {
     Bot,
     MessageCircle,
@@ -6,6 +7,7 @@ import {
     SquareTerminal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatIntegrationDate, formatLastUsed } from '@/lib/integrations';
@@ -41,15 +43,19 @@ function assistantIcon(name: string): LucideIcon {
     return Bot;
 }
 
-function connectionMeta(connection: McpConnection): string {
+function connectionMeta(connection: McpConnection, t: TFunction): string {
     const since =
         connection.connectedAt === null
             ? null
-            : `Since ${formatIntegrationDate(connection.connectedAt)}`;
+            : t('Since {{date}}', {
+                  date: formatIntegrationDate(connection.connectedAt),
+              });
     const active =
         connection.lastUsedAt === null
-            ? 'not active yet'
-            : `active ${formatLastUsed(connection.lastUsedAt)}`;
+            ? t('not active yet')
+            : t('active {{lastUsed}}', {
+                  lastUsed: formatLastUsed(connection.lastUsedAt),
+              });
 
     return [since, active].filter((part) => part !== null).join(' · ');
 }
@@ -59,13 +65,19 @@ export default function McpConnections({
     canManage,
     onDisconnect,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Card>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                    <h4 className="font-semibold">AI assistant connections</h4>
+                    <h4 className="font-semibold">
+                        {t('AI assistant connections')}
+                    </h4>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        Assistants you connected by signing in to Chronos.
+                        {t(
+                            'Assistants you connected by signing in to Chronos.',
+                        )}
                     </p>
                 </div>
 
@@ -76,11 +88,12 @@ export default function McpConnections({
                             aria-hidden
                         />
                         <p className="text-sm font-semibold">
-                            No assistants connected yet
+                            {t('No assistants connected yet')}
                         </p>
                         <p className="text-sm text-pretty text-muted-foreground">
-                            They show up here once you sign in from one. You can
-                            disconnect any of them at any time.
+                            {t(
+                                'They show up here once you sign in from one. You can disconnect any of them at any time.',
+                            )}
                         </p>
                     </div>
                 ) : (
@@ -101,19 +114,24 @@ export default function McpConnections({
                                             {connection.name}
                                         </span>
                                         <span className="text-xs text-muted-foreground">
-                                            {connectionMeta(connection)}
+                                            {connectionMeta(connection, t)}
                                         </span>
                                     </div>
                                     {canManage && (
                                         <Button
                                             size="xs"
                                             variant="ghost"
-                                            aria-label={`Disconnect ${connection.name}`}
+                                            aria-label={t(
+                                                'Disconnect {{name}}',
+                                                {
+                                                    name: connection.name,
+                                                },
+                                            )}
                                             onClick={() =>
                                                 onDisconnect(connection)
                                             }
                                         >
-                                            Disconnect
+                                            {t('Disconnect')}
                                         </Button>
                                     )}
                                 </li>

@@ -83,7 +83,7 @@ class SuspiciousActivityEvent extends Model
     public function title(): string
     {
         return match ($this->pattern) {
-            SuspiciousActivityPattern::SuspiciousCommand  => $this->command_rule?->label() ?? 'Suspicious command',
+            SuspiciousActivityPattern::SuspiciousCommand  => $this->command_rule?->label() ?? __('Suspicious command'),
             SuspiciousActivityPattern::ArtificialActivity => $this->pattern->label(),
             SuspiciousActivityPattern::ExternalDevice,
             SuspiciousActivityPattern::GitRemoteChanged => $this->subject === null ? $this->pattern->label() : "{$this->pattern->label()}: {$this->subject}",

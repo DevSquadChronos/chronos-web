@@ -32,6 +32,23 @@ test('desktop receives the standard or saved default', function (): void {
         ->assertJsonPath('dailyGoal.displayMinutes', 450);
 });
 
+test('desktop goal follows the work hours rounded up to the half hour until the member saves a target', function (): void {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $organization->update(['expected_weekly_hours' => 42]);
+
+    $this->withHeaders(tokenHeaderFor($user))->getJson(targetGoalUrl($organization))
+        ->assertOk()
+        ->assertJsonPath('dailyGoal.goalSecondsNumerator', 30600)
+        ->assertJsonPath('dailyGoal.displayMinutes', 510);
+
+    actingAs($user)->put(route('targetHours.default.update', ['organization' => $organization->slug]), ['default_target_minutes' => 450])->assertSessionHasNoErrors();
+    $organization->update(['expected_weekly_hours' => 45]);
+
+    $this->withHeaders(tokenHeaderFor($user))->getJson(targetGoalUrl($organization))
+        ->assertJsonPath('dailyGoal.displayMinutes', 450);
+});
+
 test('desktop receives the exact month-total quotient and rounded label on a weekend', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-12 12:00:00 UTC'));
     $user         = User::factory()->withOrganization()->create();

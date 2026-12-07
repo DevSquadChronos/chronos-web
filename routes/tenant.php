@@ -137,6 +137,7 @@ Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void 
 Route::prefix('settings/target-hours')->as('targetHours.')->group(function (): void {
     Route::get('/', [TargetHoursController::class, 'edit'])->name('edit');
     Route::put('/default', [TargetHoursController::class, 'updateDefault'])->name('default.update');
+    Route::delete('/default', [TargetHoursController::class, 'destroyDefault'])->name('default.destroy');
     Route::post('/months', [TargetHoursController::class, 'storeMonth'])->name('months.store');
     Route::put('/months/{month}', [TargetHoursController::class, 'updateMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.update');
     Route::delete('/months/{month}', [TargetHoursController::class, 'destroyMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.destroy');

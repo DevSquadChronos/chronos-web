@@ -1,10 +1,13 @@
 import { InfiniteScroll, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import UserAvatar from '@/components/user-avatar';
+import { formatHoursDecimal } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { TeamActivityPayload } from '@/types/admin-dashboard';
 import type { DashboardTracker } from '@/types/dashboard';
 
@@ -34,12 +37,14 @@ function TeamActivitySkeletonRow() {
 }
 
 function TeamActivityRows() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { teamActivity } = usePage<PageProps>().props;
 
     if (teamActivity.data.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No tracked time in this period yet.
+                {t('No tracked time in this period yet.')}
             </p>
         );
     }
@@ -74,7 +79,7 @@ function TeamActivityRows() {
                     </div>
 
                     <span className="shrink-0 text-sm font-medium tabular-nums">
-                        {member.hours.toFixed(1)}h
+                        {formatHoursDecimal(member.hours, locale)}
                     </span>
                 </div>
             ))}
@@ -83,6 +88,7 @@ function TeamActivityRows() {
 }
 
 export default function TeamActivityList({ title }: TeamActivityListProps) {
+    const { t } = useTranslation();
     const { tracker } = usePage<PageProps>().props;
 
     return (
@@ -91,7 +97,7 @@ export default function TeamActivityList({ title }: TeamActivityListProps) {
                 <CardTitle>{title}</CardTitle>
                 <Button variant="link" size="sm" className="gap-1" asChild>
                     <a href={tracker.launchUrl}>
-                        Open Tracker
+                        {t('Open Tracker')}
                         <ArrowRight className="size-4" />
                     </a>
                 </Button>

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import chronosMark from '@/images/chronos-mark.png';
 import { home } from '@/routes';
@@ -9,32 +10,33 @@ type Props = {
     readonly message?: string | null;
 };
 
-const messages: Record<number, { title: string; description: string }> = {
+const messages: Record<number, { titleKey: string; descriptionKey: string }> = {
     403: {
-        title: 'Access denied',
-        description: "You don't have permission to view this page.",
+        titleKey: 'Access denied',
+        descriptionKey: "You don't have permission to view this page.",
     },
     404: {
-        title: 'Page not found',
-        description:
+        titleKey: 'Page not found',
+        descriptionKey:
             'The page you are looking for does not exist or has been moved.',
     },
     419: {
-        title: 'Session expired',
-        description: 'Your session has expired. Reload the page and try again.',
+        titleKey: 'Session expired',
+        descriptionKey:
+            'Your session has expired. Reload the page and try again.',
     },
     429: {
-        title: 'Too many requests',
-        description: 'Slow down a little and try again in a moment.',
+        titleKey: 'Too many requests',
+        descriptionKey: 'Slow down a little and try again in a moment.',
     },
     500: {
-        title: 'Something went wrong',
-        description:
+        titleKey: 'Something went wrong',
+        descriptionKey:
             'An unexpected error occurred on our side. Please try again shortly.',
     },
     503: {
-        title: 'Back soon',
-        description:
+        titleKey: 'Back soon',
+        descriptionKey:
             'Chronos is undergoing maintenance. Please try again in a few minutes.',
     },
 };
@@ -42,7 +44,10 @@ const messages: Record<number, { title: string; description: string }> = {
 const subscribe = () => () => undefined;
 
 export default function ErrorPage({ status, message }: Props) {
-    const { title, description } = messages[status] ?? messages[500];
+    const { t } = useTranslation();
+    const { titleKey, descriptionKey } = messages[status] ?? messages[500];
+    const title = t(titleKey);
+    const description = t(descriptionKey);
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
     const canGoBack = useSyncExternalStore(
         subscribe,
@@ -80,11 +85,11 @@ export default function ErrorPage({ status, message }: Props) {
                                 size="lg"
                                 onClick={() => globalThis.history.back()}
                             >
-                                Go back
+                                {t('Go back')}
                             </Button>
                         )}
                         <Button asChild size="lg">
-                            <a href={home().url}>Go to Home</a>
+                            <a href={home().url}>{t('Go to Home')}</a>
                         </Button>
                     </div>
                 </div>

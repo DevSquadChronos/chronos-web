@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Alerts;
 
+use App\Enums\Language;
 use App\Models\Alert;
 
 class FillAlertMessage
@@ -11,7 +12,7 @@ class FillAlertMessage
     /**
      * @param array{member?: string, task?: string, project?: string, hours?: int, percent?: int, estimate?: int, tracked?: int, idle?: int} $context
      */
-    public function handle(Alert $alert, array $context): string
+    public function handle(Alert $alert, array $context, Language $language = Language::En): string
     {
         $replacements = [];
 
@@ -23,7 +24,7 @@ class FillAlertMessage
             };
         }
 
-        return strtr($alert->message, $replacements);
+        return strtr($alert->messageFor($language), $replacements);
     }
 
     private function duration(int $seconds): string

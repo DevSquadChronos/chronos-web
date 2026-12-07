@@ -1,4 +1,5 @@
 import { Form, Head, setLayoutProps, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { store } from '@/routes/onboarding/organization';
 
 export default function OnboardingOrganization() {
     const { can } = usePage().props;
+    const { t } = useTranslation();
 
     if (!can.createOrganization) {
         return <OrganizationCreationUnavailable />;
@@ -17,7 +19,7 @@ export default function OnboardingOrganization() {
 
     return (
         <>
-            <Head title="Name your organization" />
+            <Head title={t('Name your organization')} />
 
             <Form
                 {...store.form()}
@@ -27,7 +29,9 @@ export default function OnboardingOrganization() {
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-2">
-                            <Label htmlFor="name">Organization name</Label>
+                            <Label htmlFor="name">
+                                {t('Organization name')}
+                            </Label>
                             <Input
                                 id="name"
                                 type="text"
@@ -36,14 +40,14 @@ export default function OnboardingOrganization() {
                                 maxLength={60}
                                 autoFocus
                                 name="name"
-                                placeholder="Acme Inc"
+                                placeholder={t('Acme Inc')}
                             />
                             <InputError message={errors.name} />
                         </div>
 
                         <Button type="submit" size="lg" display="block">
                             {processing && <Spinner />}
-                            Continue
+                            {t('Continue')}
                         </Button>
                     </>
                 )}
@@ -77,7 +81,7 @@ function OrganizationCreationUnavailable() {
 }
 
 OnboardingOrganization.layout = {
-    title: 'Name your organization',
-    description:
-        'Give your organization a name before you get started you can change it later.',
+    titleKey: 'Name your organization',
+    descriptionKey:
+        'Give your organization a name before you get started. You can change it later.',
 };

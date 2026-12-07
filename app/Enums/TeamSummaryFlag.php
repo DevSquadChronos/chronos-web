@@ -13,9 +13,9 @@ enum TeamSummaryFlag: string
     public function label(): string
     {
         return match ($this) {
-            self::NoTracking     => 'No tracking',
-            self::BelowTarget    => 'Below target',
-            self::HighManualTime => 'High manual time',
+            self::NoTracking     => __('No tracking'),
+            self::BelowTarget    => __('Below target'),
+            self::HighManualTime => __('High manual time'),
         };
     }
 }

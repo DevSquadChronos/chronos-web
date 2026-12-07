@@ -1,5 +1,6 @@
 import { Deferred } from '@inertiajs/react';
 import { GitBranch } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import PaginationFooter from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +13,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useFormat } from '@/lib/format';
 import { formatOccurredAt } from '@/lib/usb-devices';
 import type { GitRemoteEvent } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
@@ -44,6 +46,14 @@ function GitRemotesSkeleton() {
 }
 
 export default function GitRemotesTab({ events }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const gitActionLabels = {
+        added: t('Added'),
+        changed: t('Changed'),
+        removed: t('Removed'),
+    };
+
     return (
         <Deferred data="gitRemoteEvents" fallback={<GitRemotesSkeleton />}>
             {events && (
@@ -57,18 +67,19 @@ export default function GitRemotesTab({ events }: Props) {
                 >
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Repository</TableHead>
-                            <TableHead>Remote</TableHead>
-                            <TableHead>Action</TableHead>
-                            <TableHead>URL</TableHead>
-                            <TableHead>When</TableHead>
+                            <TableHead>{t('Repository')}</TableHead>
+                            <TableHead>{t('Remote')}</TableHead>
+                            <TableHead>{t('Action')}</TableHead>
+                            <TableHead>{t('URL')}</TableHead>
+                            <TableHead>{t('When')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {events.data.length === 0 ? (
                             <TableEmpty colSpan={5}>
-                                No git remote changes detected for this member
-                                yet.
+                                {t(
+                                    'No git remote changes detected for this member yet.',
+                                )}
                             </TableEmpty>
                         ) : (
                             events.data.map((event) => (
@@ -102,7 +113,7 @@ export default function GitRemotesTab({ events }: Props) {
                                                 ]
                                             }
                                         >
-                                            {event.actionLabel}
+                                            {gitActionLabels[event.action]}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="font-mono text-sm break-all">
@@ -117,7 +128,10 @@ export default function GitRemotesTab({ events }: Props) {
                                         </p>
                                     </TableCell>
                                     <TableCell className="text-sm whitespace-nowrap">
-                                        {formatOccurredAt(event.occurredAt)}
+                                        {formatOccurredAt(
+                                            event.occurredAt,
+                                            locale,
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ))

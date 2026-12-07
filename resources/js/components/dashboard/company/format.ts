@@ -1,11 +1,12 @@
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { formatNumber } from '@/lib/format';
 
 const TEN_HOURS = 10 * 3600;
 
-export function formatHours(seconds: number): string {
+export function formatHours(seconds: number, locale: string): string {
     return seconds < TEN_HOURS
-        ? formatDashboardDuration(seconds)
-        : `${Math.round(seconds / 3600).toLocaleString('en-US')}h`;
+        ? formatDashboardDuration(seconds, locale)
+        : `${formatNumber(Math.round(seconds / 3600), locale)}h`;
 }
 
 export function formatPercentValue(percent: number): string {

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Support\TargetHours\DefaultDailyTarget;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,8 +28,6 @@ use Stancl\Tenancy\Database\TenantScope;
 class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
-
-    public const DEFAULT_TARGET_MINUTES = 480;
 
     public const MIN_TARGET_MINUTES = 60;
 
@@ -107,6 +106,23 @@ class OrganizationUser extends Pivot implements AuditableContract
 
         $this->deactivated_at = null;
         $this->save();
+    }
+
+    public function weeklyHours(Organization $organization): float
+    {
+        return (float) ($this->expected_weekly_hours ?? $organization->expectedWeeklyHours());
+    }
+
+    /** The daily target this member gets from Work hours when they have no personal target. */
+    public function workHoursDailyTarget(Organization $organization): int
+    {
+        return DefaultDailyTarget::fromWeeklyHours($this->weeklyHours($organization));
+    }
+
+    /** The daily target in force: the personal target, else the one Work hours give. */
+    public function dailyTargetMinutes(Organization $organization): int
+    {
+        return $this->default_target_minutes ?? $this->workHoursDailyTarget($organization);
     }
 
     public function hasDismissedGetStarted(): bool

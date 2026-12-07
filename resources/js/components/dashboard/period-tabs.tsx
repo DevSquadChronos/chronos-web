@@ -1,20 +1,23 @@
 import { router, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateRange, startOfMonth, startOfWeek } from '@/lib/calendar';
+import type { PeriodOption } from '@/lib/dashboard';
 import {
     PERIOD_OPTIONS,
     SEGMENTED_LIST_CLASSES,
     SEGMENTED_TRIGGER_CLASSES,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { shiftDate, todayIn } from '@/lib/time-entries';
 import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 const DAYS_AFTER_RANGE_START = 44;
 
 type Props = {
-    readonly options?: readonly { value: DashboardPeriod; label: string }[];
+    readonly options?: readonly PeriodOption[];
     readonly href: string;
     readonly query?: Readonly<Record<string, string | string[]>>;
     readonly period: DashboardPeriod;
@@ -66,13 +69,14 @@ export default function PeriodTabs({
     window,
     timezone,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { errors } = usePage<PageProps>().props;
     const today = todayIn(timezone);
     const presets = options.filter((option) => option.value !== 'range');
     const allowed = options.map((option) => option.value);
-    const rangeLabel =
-        options.find((option) => option.value === 'range')?.label ??
-        'Date range';
+    const rangeOption = options.find((option) => option.value === 'range');
+    const rangeLabel = t(rangeOption?.labelKey ?? 'Date range');
 
     const visit = (periodQuery: PeriodQuery) => {
         router.get(
@@ -111,7 +115,7 @@ export default function PeriodTabs({
                             value={option.value}
                             className={SEGMENTED_TRIGGER_CLASSES}
                         >
-                            {option.label}
+                            {t(option.labelKey)}
                         </TabsTrigger>
                     ))}
                     <DateRangePicker
@@ -130,7 +134,7 @@ export default function PeriodTabs({
                                 value="range"
                                 aria-label={
                                     period === 'range'
-                                        ? `${rangeLabel}, ${formatDateRange(window.startDate, window.endDate)}`
+                                        ? `${rangeLabel}, ${formatDateRange(window.startDate, window.endDate, true, locale)}`
                                         : rangeLabel
                                 }
                                 className={SEGMENTED_TRIGGER_CLASSES}
@@ -140,6 +144,7 @@ export default function PeriodTabs({
                                           window.startDate,
                                           window.endDate,
                                           false,
+                                          locale,
                                       )
                                     : rangeLabel}
                             </TabsTrigger>

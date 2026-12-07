@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     BAND_CELL,
     BAND_HEAD,
@@ -6,6 +7,7 @@ import {
     BAND_TBODY,
     BAND_THEAD,
 } from '@/lib/band-table';
+import { useFormat } from '@/lib/format';
 import { entityLabels } from '@/lib/time-doctor';
 import { cn } from '@/lib/utils';
 import type { TimeDoctorImportSummaryRow } from '@/types/time-doctor';
@@ -17,39 +19,42 @@ type Props = {
 const NUMBER_CELL = cn(BAND_CELL, 'text-right tabular-nums');
 
 export default function TimeDoctorImportCounts({ rows }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     return (
         <div className={BAND_TABLE_CARD}>
             <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px]">
-                    <caption className="sr-only">Import counts</caption>
+                    <caption className="sr-only">{t('Import counts')}</caption>
                     <thead className={BAND_THEAD}>
                         <tr className="h-11">
                             <th scope="col" className={BAND_HEAD}>
-                                Entity
+                                {t('Entity')}
                             </th>
                             <th
                                 scope="col"
                                 className={cn(BAND_HEAD, 'text-right')}
                             >
-                                Created
+                                {t('Created', { context: 'count' })}
                             </th>
                             <th
                                 scope="col"
                                 className={cn(BAND_HEAD, 'text-right')}
                             >
-                                Updated
+                                {t('Updated')}
                             </th>
                             <th
                                 scope="col"
                                 className={cn(BAND_HEAD, 'text-right')}
                             >
-                                Skipped
+                                {t('Skipped')}
                             </th>
                             <th
                                 scope="col"
                                 className={cn(BAND_HEAD, 'text-right')}
                             >
-                                Failed
+                                {t('Failed')}
                             </th>
                         </tr>
                     </thead>
@@ -57,19 +62,19 @@ export default function TimeDoctorImportCounts({ rows }: Props) {
                         {rows.map((row) => (
                             <tr key={row.entity} className={BAND_ROW}>
                                 <td className={BAND_CELL}>
-                                    {entityLabels[row.entity]}
+                                    {t(entityLabels[row.entity])}
                                 </td>
                                 <td className={NUMBER_CELL}>
-                                    {row.created.toLocaleString()}
+                                    {number(row.created)}
                                 </td>
                                 <td className={NUMBER_CELL}>
-                                    {row.updated.toLocaleString()}
+                                    {number(row.updated)}
                                 </td>
                                 <td className={NUMBER_CELL}>
-                                    {row.skipped.toLocaleString()}
+                                    {number(row.skipped)}
                                 </td>
                                 <td className={NUMBER_CELL}>
-                                    {row.failed.toLocaleString()}
+                                    {number(row.failed)}
                                 </td>
                             </tr>
                         ))}

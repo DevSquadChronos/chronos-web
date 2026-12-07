@@ -1,5 +1,6 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import EmailNotificationsController from '@/actions/App/Http/Controllers/Settings/EmailNotificationsController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
@@ -11,7 +12,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
 import type { Auth } from '@/types';
 
@@ -24,6 +24,7 @@ function EmailNotificationsCard({
 }: {
     readonly weeklyTeamSummaryEnabled: boolean;
 }) {
+    const { t } = useTranslation();
     const [saving, setSaving] = useState(false);
 
     const save = (enabled: boolean, isUndo = false) => {
@@ -36,8 +37,8 @@ function EmailNotificationsCard({
                 preserveState: true,
                 onSuccess: () => {
                     const message = enabled
-                        ? 'Weekly team summary turned on'
-                        : 'Weekly team summary turned off';
+                        ? t('Weekly team summary turned on')
+                        : t('Weekly team summary turned off');
 
                     if (isUndo) {
                         toast.success(message);
@@ -48,14 +49,14 @@ function EmailNotificationsCard({
                     toast.success(message, {
                         duration: 5000,
                         action: {
-                            label: 'Undo',
+                            label: t('Undo'),
                             onClick: () => save(!enabled, true),
                         },
                     });
                 },
                 onError: () => {
                     toast.error(
-                        "Couldn't save your email settings. Try again.",
+                        t("Couldn't save your email settings. Try again."),
                     );
                 },
                 onFinish: () => setSaving(false),
@@ -69,22 +70,22 @@ function EmailNotificationsCard({
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="Email notifications"
-                        description="Choose which emails Chronos sends you"
+                        title={t('Email notifications')}
+                        description={t('Choose which emails Chronos sends you')}
                     />
 
                     <div className="flex items-start justify-between gap-4 border-t pt-4">
                         <div className="grid gap-1">
                             <Label htmlFor="weekly-team-summary">
-                                Weekly team summary
+                                {t('Weekly team summary')}
                             </Label>
                             <p
                                 id="weekly-team-summary-description"
                                 className="text-sm text-muted-foreground"
                             >
-                                Every Monday at 7:00, last week&apos;s hours for
-                                the people you oversee, with who needs
-                                attention. Applies to all your organizations.
+                                {t(
+                                    "Every Monday at 7:00, last week's hours for the people you oversee, with who needs attention. Applies to all your organizations.",
+                                )}
                             </p>
                         </div>
 
@@ -115,11 +116,12 @@ export default function Profile({
     readonly canReceiveWeeklyTeamSummary: boolean;
     readonly weeklyTeamSummaryEnabled: boolean;
 }) {
+    const { t } = useTranslation();
     const { auth } = usePage<PageProps>().props;
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title={t('Profile settings')} />
 
             <div className="max-w-3xl space-y-4">
                 <ProfileAvatar
@@ -141,12 +143,16 @@ export default function Profile({
                                     <div className="space-y-6">
                                         <Heading
                                             variant="small"
-                                            title="Profile"
-                                            description="Update your name and email address"
+                                            title={t('Profile')}
+                                            description={t(
+                                                'Update your name and email address',
+                                            )}
                                         />
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="name">Name</Label>
+                                            <Label htmlFor="name">
+                                                {t('Name')}
+                                            </Label>
 
                                             <Input
                                                 id="name"
@@ -155,7 +161,7 @@ export default function Profile({
                                                 name="name"
                                                 required
                                                 autoComplete="name"
-                                                placeholder="Full name"
+                                                placeholder={t('Full name')}
                                                 aria-invalid={Boolean(
                                                     errors.name,
                                                 )}
@@ -169,7 +175,7 @@ export default function Profile({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="email">
-                                                Email address
+                                                {t('Email address')}
                                             </Label>
 
                                             <Input
@@ -180,7 +186,7 @@ export default function Profile({
                                                 name="email"
                                                 required
                                                 autoComplete="username"
-                                                placeholder="Email address"
+                                                placeholder={t('Email address')}
                                                 aria-invalid={Boolean(
                                                     errors.email,
                                                 )}
@@ -197,26 +203,26 @@ export default function Profile({
                                                 null && (
                                                 <div>
                                                     <p className="-mt-4 text-sm text-muted-foreground">
-                                                        Your email address is
-                                                        unverified.{' '}
+                                                        {t(
+                                                            'Your email address is unverified.',
+                                                        )}{' '}
                                                         <Link
                                                             href={send()}
                                                             as="button"
                                                             className="text-foreground underline decoration-slate-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-slate-500"
                                                         >
-                                                            Click here to
-                                                            re-send the
-                                                            verification email.
+                                                            {t(
+                                                                'Click here to re-send the verification email.',
+                                                            )}
                                                         </Link>
                                                     </p>
 
                                                     {status ===
                                                         'verification-link-sent' && (
                                                         <div className="mt-2 text-sm font-medium text-green-600 dark:text-green-400">
-                                                            A new verification
-                                                            link has been sent
-                                                            to your email
-                                                            address.
+                                                            {t(
+                                                                'A new verification link has been sent to your email address.',
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
@@ -230,7 +236,7 @@ export default function Profile({
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >
-                                    Save
+                                    {t('Save')}{' '}
                                 </Button>
                             </div>
                         </>
@@ -246,12 +252,3 @@ export default function Profile({
         </>
     );
 }
-
-Profile.layout = {
-    breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
-    ],
-};

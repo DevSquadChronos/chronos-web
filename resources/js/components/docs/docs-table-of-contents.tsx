@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { DocsHeading } from '@/types/docs';
 
@@ -6,14 +7,16 @@ type Props = {
 };
 
 export default function DocsTableOfContents({ headings }: Props) {
+    const { t } = useTranslation();
+
     if (headings.length === 0) {
         return null;
     }
 
     return (
-        <nav aria-label="On this page">
+        <nav aria-label={t('On this page')}>
             <h2 className="mb-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                On this page
+                {t('On this page')}
             </h2>
             <ul className="space-y-1.5 border-l border-border">
                 {headings.map((heading) => (

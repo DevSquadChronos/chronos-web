@@ -23,14 +23,14 @@ enum ReportTab: string
     public function label(): string
     {
         return match ($this) {
-            self::Overview           => 'Overview',
-            self::Today              => 'Today',
-            self::ActivityBaseline   => 'Activity baseline',
-            self::AppsMeetings       => 'Apps & meetings',
-            self::ManualTime         => 'Manual time',
-            self::PaidTimeOff        => 'Paid time off',
-            self::Estimates          => 'Estimates',
-            self::SuspiciousActivity => 'Suspicious activity',
+            self::Overview           => __('Overview'),
+            self::Today              => __('Today'),
+            self::ActivityBaseline   => __('Activity baseline'),
+            self::AppsMeetings       => __('Apps & meetings'),
+            self::ManualTime         => __('Manual time'),
+            self::PaidTimeOff        => __('Paid time off'),
+            self::Estimates          => __('Estimates'),
+            self::SuspiciousActivity => __('Suspicious activity'),
         };
     }
 }

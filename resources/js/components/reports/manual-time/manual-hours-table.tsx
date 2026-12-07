@@ -1,15 +1,14 @@
 import { Users } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import ManualTimeHeading from '@/components/reports/manual-time/manual-time-heading';
 import {
     TABLE_HEAD_BAND_CLASSES,
     formatDashboardDuration,
 } from '@/lib/dashboard';
-import {
-    MANUAL_TIME_FRAME_CLASSES,
-    formatManualShare,
-} from '@/lib/manual-time';
+import { useFormat } from '@/lib/format';
+import { MANUAL_TIME_FRAME_CLASSES } from '@/lib/manual-time';
 import { cn } from '@/lib/utils';
 import type { ManualTimeSummary } from '@/types/reports';
 
@@ -19,11 +18,11 @@ type Props = {
 };
 
 const COLUMNS = [
-    'Person',
-    'Manual time',
-    'Tracked time',
-    'Manual share',
-    'Edits',
+    { labelKey: 'Person', alignEnd: false },
+    { labelKey: 'Manual time', alignEnd: true },
+    { labelKey: 'Tracked time', alignEnd: true },
+    { labelKey: 'Manual share', alignEnd: true },
+    { labelKey: 'Edits', alignEnd: true },
 ] as const;
 
 const ROW_CLASSES =
@@ -38,6 +37,9 @@ function ShareCell({
     readonly isHighManual: boolean;
     readonly isTotal?: boolean;
 }) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     return (
         <div
             role="cell"
@@ -45,7 +47,7 @@ function ShareCell({
         >
             {isHighManual && !isTotal ? (
                 <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
-                    High manual
+                    {t('High manual')}
                 </span>
             ) : null}
             <span
@@ -54,20 +56,30 @@ function ShareCell({
                         'font-bold text-danger-700 dark:text-danger-300',
                 )}
             >
-                {formatManualShare(share)}
+                {share === null
+                    ? '—'
+                    : number(share / 100, {
+                          style: 'percent',
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                      })}
             </span>
         </div>
     );
 }
 
 export default function ManualHoursTable({ summary, action }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const { rows, totals } = summary;
 
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title="Manual hours by person"
-                description="Time added or extended by hand, as a share of tracked time. Above 10% is flagged."
+                title={t('Manual hours by person')}
+                description={t(
+                    'Time added or extended by hand, as a share of tracked time. Above 10% is flagged.',
+                )}
                 action={action}
             />
 
@@ -76,14 +88,16 @@ export default function ManualHoursTable({ summary, action }: Props) {
                     <SectionEmptyState
                         icon={Users}
                         framed={false}
-                        title="No manual time"
-                        body="Nobody in these filters added time by hand in this period."
+                        title={t('No manual time')}
+                        body={t(
+                            'Nobody in these filters added time by hand in this period.',
+                        )}
                     />
                 ) : (
                     <div className="overflow-x-auto">
                         <div
                             role="table"
-                            aria-label="Manual hours by person"
+                            aria-label={t('Manual hours by person')}
                             className="min-w-[760px]"
                         >
                             <div role="rowgroup">
@@ -97,15 +111,14 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                 >
                                     {COLUMNS.map((column) => (
                                         <div
-                                            key={column}
+                                            key={column.labelKey}
                                             role="columnheader"
                                             className={cn(
                                                 'whitespace-nowrap',
-                                                column !== 'Person' &&
-                                                    'text-right',
+                                                column.alignEnd && 'text-right',
                                             )}
                                         >
-                                            {column}
+                                            {t(column.labelKey)}
                                         </div>
                                     ))}
                                 </div>
@@ -133,11 +146,13 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                         >
                                             {formatDashboardDuration(
                                                 row.manualSeconds,
+                                                locale,
                                             )}
                                         </div>
                                         <div role="cell" className="text-right">
                                             {formatDashboardDuration(
                                                 row.trackedSeconds,
+                                                locale,
                                             )}
                                         </div>
                                         <ShareCell
@@ -145,7 +160,7 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                             isHighManual={row.isHighManual}
                                         />
                                         <div role="cell" className="text-right">
-                                            {row.edits}
+                                            {number(row.edits)}
                                         </div>
                                     </div>
                                 ))}
@@ -160,19 +175,20 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                     )}
                                 >
                                     <div role="cell" className="truncate">
-                                        Total · {rows.length}{' '}
-                                        {rows.length === 1
-                                            ? 'person'
-                                            : 'people'}
+                                        {t('Total · {{count}} people', {
+                                            count: rows.length,
+                                        })}
                                     </div>
                                     <div role="cell" className="text-right">
                                         {formatDashboardDuration(
                                             totals.manualSeconds,
+                                            locale,
                                         )}
                                     </div>
                                     <div role="cell" className="text-right">
                                         {formatDashboardDuration(
                                             totals.trackedSeconds,
+                                            locale,
                                         )}
                                     </div>
                                     <ShareCell
@@ -181,7 +197,7 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                         isTotal
                                     />
                                     <div role="cell" className="text-right">
-                                        {totals.edits}
+                                        {number(totals.edits)}
                                     </div>
                                 </div>
                             </div>

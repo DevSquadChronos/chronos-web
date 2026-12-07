@@ -12,9 +12,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildHoursByProjectCsv
 {
-    private const array HEADER = ['Project', 'Person', 'Tracked'];
-
     private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Project'), __('Person'), __('Tracked')];
+    }
 
     public function handle(HoursByProjectDTO $data, HoursByProjectGroup $group, string $filename): StreamedResponse
     {
@@ -26,7 +30,7 @@ class BuildHoursByProjectCsv
                     throw new RuntimeException('Unable to open the output stream for the hours by project export.');
                 }
 
-                fputcsv($output, self::HEADER, escape: '');
+                fputcsv($output, self::header(), escape: '');
 
                 foreach ($this->rows($data, $group) as $row) {
                     fputcsv($output, $row, escape: '');

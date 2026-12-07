@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\PlatformSetting;
@@ -9,6 +10,7 @@ use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -206,6 +208,38 @@ test('can.createOrganization is false for every user once organization creation 
     actingAs($userWithoutAnyOrganization)
         ->get(route('onboarding.organization.create'))
         ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
+});
+
+test('shares the member language and the available languages', function (): void {
+    $user = User::factory()->withOrganization()->speaking(Language::Pt)->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('locale', 'pt')
+                ->where('availableLocales', [
+                    ['value' => 'en', 'label' => 'English'],
+                    ['value' => 'pt', 'label' => 'Português'],
+                    ['value' => 'es', 'label' => 'Español'],
+                ])
+        );
+});
+
+test('shares english on a guest page', function (): void {
+    $this->get(route('login'))
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'en')->has('availableLocales', 3));
+});
+
+test('shares english when the stored language is unsupported', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    DB::table('users')->where('id', $user->id)->update(['language' => 'fr']);
+
+    actingAs($user->fresh())
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'en'));
 });
 
 test('securityOpenEvents counts the open security events of the current organization', function (): void {

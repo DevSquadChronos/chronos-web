@@ -4,6 +4,7 @@ import {
     ChevronLeftIcon,
     ChevronRightIcon,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SEGMENTED_TRIGGER_CLASSES } from '@/lib/dashboard';
@@ -18,11 +19,11 @@ const SEGMENT_TRIGGER_CLASSES = cn(SEGMENTED_TRIGGER_CLASSES, 'px-3');
 
 const VIEW_OPTIONS: readonly {
     value: Exclude<ScreencastsView, 'range'>;
-    label: string;
+    labelKey: string;
 }[] = [
-    { value: 'day', label: 'Day' },
-    { value: 'week', label: 'Week' },
-    { value: 'month', label: 'Month' },
+    { value: 'day', labelKey: 'Day' },
+    { value: 'week', labelKey: 'Week' },
+    { value: 'month', labelKey: 'Month' },
 ];
 
 type Props = Readonly<{
@@ -50,6 +51,7 @@ export default function RangeSwitcher({
     onStep,
     onViewChange,
 }: Props) {
+    const { t } = useTranslation();
     const isRange = view === 'range';
     const isAtToday = rangeEnd >= todayIn(timezone);
 
@@ -59,7 +61,7 @@ export default function RangeSwitcher({
                 <button
                     type="button"
                     onClick={() => onStep(-1)}
-                    aria-label="Go to the previous period"
+                    aria-label={t('Go to the previous period')}
                     className={cn(STEP_BUTTON_CLASSES, isRange && 'invisible')}
                 >
                     <ChevronLeftIcon className="size-4" />
@@ -76,7 +78,9 @@ export default function RangeSwitcher({
                     trigger={
                         <button
                             type="button"
-                            aria-label={`Change the date, ${label}`}
+                            aria-label={t('Change the date, {{period}}', {
+                                period: label,
+                            })}
                             className="inline-flex h-10 items-center gap-2 rounded-2xl border border-input bg-card px-4 text-[13px]/[13px] font-semibold whitespace-nowrap text-foreground transition-colors hover:border-body focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                             <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -90,7 +94,7 @@ export default function RangeSwitcher({
                     type="button"
                     onClick={() => onStep(1)}
                     disabled={isAtToday}
-                    aria-label="Go to the next period"
+                    aria-label={t('Go to the next period')}
                     className={cn(STEP_BUTTON_CLASSES, isRange && 'invisible')}
                 >
                     <ChevronRightIcon className="size-4" />
@@ -108,7 +112,7 @@ export default function RangeSwitcher({
                 }}
             >
                 <TabsList
-                    aria-label="Period"
+                    aria-label={t('Period')}
                     className="h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card"
                 >
                     {VIEW_OPTIONS.map((option) => (
@@ -117,7 +121,7 @@ export default function RangeSwitcher({
                             value={option.value}
                             className={SEGMENT_TRIGGER_CLASSES}
                         >
-                            {option.label}
+                            {t(option.labelKey)}
                         </TabsTrigger>
                     ))}
                     <DateRangePicker
@@ -134,7 +138,7 @@ export default function RangeSwitcher({
                                 value="range"
                                 className={SEGMENT_TRIGGER_CLASSES}
                             >
-                                Date range
+                                {t('Date range')}
                             </TabsTrigger>
                         }
                     />

@@ -26,7 +26,7 @@ class UniqueOrganizationNameForOwner implements ValidationRule
         }
 
         if ($query->exists()) {
-            $fail('You already own an organization with this name.');
+            $fail(__('You already own an organization with this name.'));
         }
     }
 }

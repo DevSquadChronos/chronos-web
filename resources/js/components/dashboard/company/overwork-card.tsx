@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
 import {
@@ -8,6 +9,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFormat } from '@/lib/format';
 import { users as overworkUsers } from '@/routes/dashboard/company/overwork';
 import { index as reports } from '@/routes/reports';
 import type {
@@ -29,6 +31,8 @@ type Props = {
 };
 
 function Signals({ organization, query, reportsQuery }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const { overwork } = usePage<CompanyDashboardPageProps>().props;
     const [openSignal, setOpenSignal] = useState<OverworkTile | null>(null);
 
@@ -40,23 +44,28 @@ function Signals({ organization, query, reportsQuery }: Props) {
         {
             key: 'over45h',
             value: overwork.over45h,
-            label: 'people over 45h in a week',
-            summary:
+            label: t('people over 45h in a week', {
+                count: overwork.over45h,
+            }),
+            summary: t(
                 'People whose tracked time passed 45 hours in at least one week of this period. Click to see who.',
+            ),
         },
         {
             key: 'weekends',
             value: overwork.weekends,
-            label: 'tracked time on weekends',
-            summary:
+            label: t('tracked time on weekends'),
+            summary: t(
                 'People who tracked time on a Saturday or Sunday in their own timezone. Click to see who.',
+            ),
         },
         {
             key: 'lateNights',
             value: overwork.lateNights,
-            label: 'regularly working after 9 pm',
-            summary:
+            label: t('regularly working after 9 pm'),
+            summary: t(
                 'People who worked after 9 pm on three or more days in the same week. Click to see who.',
+            ),
         },
     ];
     const max = Math.max(1, ...overwork.byTeam.map((team) => team.people));
@@ -77,7 +86,7 @@ function Signals({ organization, query, reportsQuery }: Props) {
                                     aria-hidden="true"
                                 />
                                 <p className="text-2xl font-extrabold text-foreground tabular-nums">
-                                    {tile.value}
+                                    {number(tile.value)}
                                 </p>
                                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                                     {tile.label}
@@ -93,11 +102,11 @@ function Signals({ organization, query, reportsQuery }: Props) {
 
             <div className="flex flex-col gap-3">
                 <p className="text-[11px]/4 font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                    Where it concentrates · people with any signal
+                    {t('Where it concentrates · people with any signal')}
                 </p>
                 {overwork.byTeam.length === 0 ? (
                     <p className="text-sm font-medium text-muted-foreground">
-                        No overwork signals in this period.
+                        {t('No overwork signals in this period.')}
                     </p>
                 ) : (
                     overwork.byTeam.map((team) => (
@@ -120,7 +129,7 @@ function Signals({ organization, query, reportsQuery }: Props) {
                                 />
                             </div>
                             <span className="w-6 text-right font-semibold tabular-nums">
-                                {team.people}
+                                {number(team.people)}
                             </span>
                         </div>
                     ))
@@ -134,7 +143,7 @@ function Signals({ organization, query, reportsQuery }: Props) {
                         { organization, signal: openSignal.key },
                         { query },
                     )}
-                    title="People to check"
+                    title={t('People to check')}
                     subtitle={openSignal.label}
                     linkFor={(id) =>
                         reports.url(
@@ -160,10 +169,12 @@ export default function OverworkCard({
     query,
     reportsQuery,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <SectionCard
-            title="Overwork signals"
-            subtitle="Checked week by week in the selected period"
+            title={t('Overwork signals')}
+            subtitle={t('Checked week by week in the selected period')}
             slot="overwork"
             fallback={<TextSkeleton />}
         >

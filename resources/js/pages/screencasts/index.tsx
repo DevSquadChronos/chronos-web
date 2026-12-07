@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import InfoTip from '@/components/info-tip';
@@ -21,8 +22,9 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { formatDateRange } from '@/lib/calendar';
 import { dateTimeFormat } from '@/lib/date-time-format';
+import { useFormat } from '@/lib/format';
 import { METRIC_HINTS } from '@/lib/reports';
 import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { cn } from '@/lib/utils';
@@ -62,21 +64,6 @@ const FILTER_TAB_CLASSES =
 const FILTER_COUNT_CLASSES =
     'rounded-full bg-secondary px-1.5 font-mono text-xs/[18px] font-medium tabular-nums group-data-[state=active]/filter:bg-transparent';
 
-const MONTHS = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-];
-
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
@@ -96,26 +83,6 @@ function shiftMonth(date: string, months: number): string {
     return new Date(Date.UTC(year, month - 1 + months, 1))
         .toISOString()
         .slice(0, 10);
-}
-
-function formatPeriodLabel(rangeStart: string, rangeEnd: string): string {
-    const [startYear, startMonth, startDay] = rangeStart.split('-').map(Number);
-    const [endYear, endMonth, endDay] = rangeEnd.split('-').map(Number);
-    const endLabel = `${endDay} ${MONTHS[endMonth - 1]} ${endYear}`;
-
-    if (rangeStart === rangeEnd) {
-        return endLabel;
-    }
-
-    if (startYear !== endYear) {
-        return `${startDay} ${MONTHS[startMonth - 1]} ${startYear} – ${endLabel}`;
-    }
-
-    if (startMonth !== endMonth) {
-        return `${startDay} ${MONTHS[startMonth - 1]} – ${endLabel}`;
-    }
-
-    return `${startDay} – ${endLabel}`;
 }
 
 function localDateOf(capturedAt: string, timezone: string): string {
@@ -201,6 +168,8 @@ export default function ScreencastsIndex({
     captures,
     timezone,
 }: Readonly<ScreencastsPageProps>) {
+    const { t } = useTranslation();
+    const { locale, duration } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
         () => new Set(),
@@ -234,7 +203,7 @@ export default function ScreencastsIndex({
     const selectedGroups = captureGroups.filter((group) =>
         group.captures.some((capture) => selectedIds.has(capture.id)),
     );
-    const periodLabel = formatPeriodLabel(rangeStart, rangeEnd);
+    const periodLabel = formatDateRange(rangeStart, rangeEnd, true, locale);
 
     if (organization === undefined) {
         return null;
@@ -358,26 +327,28 @@ export default function ScreencastsIndex({
             setViewerIndex(null);
         }
 
-        toast(
-            flash.count === 1
-                ? 'Screencast deleted'
-                : `${flash.count} screencasts deleted`,
-            {
-                description: `${formatDashboardDuration(Math.max(0, trackedSeconds - after))} removed from ${periodLabel}. Total is now ${formatDashboardDuration(after)}.`,
-                duration: 8000,
-                action: {
-                    label: 'Undo',
-                    onClick: () =>
-                        router.post(
-                            screencastsRestore.url({
-                                organization: organization.slug,
-                            }),
-                            { ids: flash.ids, member: selectedMemberId },
-                            { only: PAGE_RELOAD_ONLY, preserveScroll: true },
-                        ),
+        toast(t('{{count}} screencasts deleted', { count: flash.count }), {
+            description: t(
+                '{{removed}} removed from {{period}}. Total is now {{total}}.',
+                {
+                    removed: duration(Math.max(0, trackedSeconds - after)),
+                    period: periodLabel,
+                    total: duration(after),
                 },
+            ),
+            duration: 8000,
+            action: {
+                label: t('Undo'),
+                onClick: () =>
+                    router.post(
+                        screencastsRestore.url({
+                            organization: organization.slug,
+                        }),
+                        { ids: flash.ids, member: selectedMemberId },
+                        { only: PAGE_RELOAD_ONLY, preserveScroll: true },
+                    ),
             },
-        );
+        });
     };
 
     const deleteContext: DeleteContext = {
@@ -401,7 +372,7 @@ export default function ScreencastsIndex({
                 <div
                     className={cn('grid gap-4', ZOOM_LEVELS[zoomLevel].grid)}
                     aria-busy="true"
-                    aria-label="Loading screencasts"
+                    aria-label={t('Loading screencasts')}
                 >
                     {Array.from({ length: 8 }, (_, index) => (
                         <div key={index} className="flex flex-col gap-2">
@@ -415,8 +386,10 @@ export default function ScreencastsIndex({
             {!isLoading && hours.length === 0 && tab === 'all' && (
                 <SectionEmptyState
                     icon={Monitor}
-                    title="No screencasts"
-                    body="Screencasts are captured at regular intervals while the tracker runs."
+                    title={t('No screencasts')}
+                    body={t(
+                        'Screencasts are captured at regular intervals while the tracker runs.',
+                    )}
                 />
             )}
 
@@ -424,15 +397,15 @@ export default function ScreencastsIndex({
                 <SectionEmptyState
                     icon={Filter}
                     tone="no-results"
-                    title="Nothing flagged"
-                    body="No screencasts in this period match this filter."
+                    title={t('Nothing flagged')}
+                    body={t('No screencasts in this period match this filter.')}
                     action={
                         <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => goToTab('all')}
                         >
-                            Show all
+                            {t('Show all', { context: 'screencasts' })}
                         </Button>
                     }
                 />
@@ -461,16 +434,23 @@ export default function ScreencastsIndex({
 
     return (
         <div className="flex flex-col gap-5">
-            <Head title="Screencasts" />
+            <Head title={t('Screencasts')} />
 
             <PageHeader
-                title="Screencasts"
+                title={t('Screencasts')}
                 badges={
-                    <InfoTip label={METRIC_HINTS.screencasts.label}>
-                        {METRIC_HINTS.screencasts.text}
+                    <InfoTip label={t(METRIC_HINTS.screencasts.label)}>
+                        {t(METRIC_HINTS.screencasts.text)}
                     </InfoTip>
                 }
-                description={`${memberName} · ${periodLabel} · ${formatDashboardDuration(trackedSeconds)} tracked`}
+                description={t(
+                    '{{member}} · {{period}} · {{tracked}} tracked',
+                    {
+                        member: memberName,
+                        period: periodLabel,
+                        tracked: duration(trackedSeconds),
+                    },
+                )}
                 actions={
                     <>
                         {members !== null && (
@@ -518,7 +498,7 @@ export default function ScreencastsIndex({
                                     }
                                     className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                                 >
-                                    Whole day
+                                    {t('Whole day')}
                                 </button>
                             </span>
                         )}
@@ -536,11 +516,11 @@ export default function ScreencastsIndex({
                     className="flex flex-wrap items-center justify-between gap-3"
                 >
                     <TabsList
-                        aria-label="Activity filter"
+                        aria-label={t('Activity filter')}
                         className="h-auto! gap-1 overflow-visible rounded-none border-0 bg-transparent p-0 dark:bg-transparent"
                     >
                         <TabsTrigger value="all" className={FILTER_TAB_CLASSES}>
-                            All
+                            {t('All')}
                             <span className={FILTER_COUNT_CLASSES}>
                                 {filterCounts.all}
                             </span>
@@ -549,7 +529,7 @@ export default function ScreencastsIndex({
                             value="low_activity"
                             className={FILTER_TAB_CLASSES}
                         >
-                            Low activity
+                            {t('Low activity')}
                             <span className={FILTER_COUNT_CLASSES}>
                                 {filterCounts.lowActivity}
                             </span>
@@ -582,14 +562,17 @@ export default function ScreencastsIndex({
                                 htmlFor="select-all-captures"
                                 className="text-sm/5 font-medium whitespace-nowrap text-foreground"
                             >
-                                Select all
+                                {t('Select all')}
                             </label>
                         </div>
 
                         {selectedGroups.length > 0 && (
                             <>
                                 <span className="text-[13px]/[18px] font-medium whitespace-nowrap text-muted-foreground tabular-nums">
-                                    {selectedGroups.length} selected
+                                    {t('{{count}} selected', {
+                                        context: 'screencasts',
+                                        count: selectedGroups.length,
+                                    })}
                                 </span>
                                 <DeleteCapturesDialog
                                     {...deleteContext}
@@ -605,7 +588,7 @@ export default function ScreencastsIndex({
                                             }
                                         >
                                             <Trash2 />
-                                            Delete
+                                            {t('Delete')}
                                         </Button>
                                     }
                                 />
@@ -645,7 +628,7 @@ export default function ScreencastsIndex({
                                     )}
                                 >
                                     <Trash2 />
-                                    Delete
+                                    {t('Delete')}
                                 </Button>
                             }
                         />

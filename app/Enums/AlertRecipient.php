@@ -16,27 +16,27 @@ enum AlertRecipient: string
     public function shortLabel(): string
     {
         return match ($this) {
-            self::Member  => 'Member',
-            self::Manager => 'Manager',
-            self::Admin   => 'Admins',
+            self::Member  => __('Member'),
+            self::Manager => __('Manager'),
+            self::Admin   => __('Admins'),
         };
     }
 
     public function label(): string
     {
         return match ($this) {
-            self::Member  => 'The person tracking',
-            self::Manager => 'Project manager',
-            self::Admin   => 'Admins',
+            self::Member  => __('The person tracking'),
+            self::Manager => __('Project manager'),
+            self::Admin   => __('Admins'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::Member  => 'Gets the notification on their desktop.',
-            self::Manager => 'Gets a copy for the people on their projects.',
-            self::Admin   => 'Everyone with the Admin role gets a copy.',
+            self::Member  => __('Gets the notification on their desktop.'),
+            self::Manager => __('Gets a copy for the people on their projects.'),
+            self::Admin   => __('Everyone with the Admin role gets a copy.'),
         };
     }
 }

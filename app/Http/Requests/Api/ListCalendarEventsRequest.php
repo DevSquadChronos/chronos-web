@@ -39,7 +39,7 @@ class ListCalendarEventsRequest extends FormRequest
             $window = $this->window();
 
             if ($window['from']->diffInSeconds($window['to']) > self::MAX_WINDOW_SECONDS) {
-                $validator->errors()->add('to', 'The window cannot span more than 50 hours.');
+                $validator->errors()->add('to', __('The window cannot span more than :hours hours.', ['hours' => intdiv(self::MAX_WINDOW_SECONDS, 3600)]));
             }
         });
     }
@@ -48,9 +48,9 @@ class ListCalendarEventsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'from.required' => 'The window must report when it starts.',
-            'to.required'   => 'The window must report when it ends.',
-            'to.after'      => 'The window must end after it starts.',
+            'from.required' => __('The window must report when it starts.'),
+            'to.required'   => __('The window must report when it ends.'),
+            'to.after'      => __('The window must end after it starts.'),
         ];
     }
 

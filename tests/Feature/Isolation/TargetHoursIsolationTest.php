@@ -34,6 +34,7 @@ test('an inactive member cannot read or change their target', function (): void 
 
     actingAs($member)->get(route('targetHours.edit', ['organization' => $organization->slug]))->assertRedirect();
     actingAs($member)->put(route('targetHours.default.update', ['organization' => $organization->slug]), ['default_target_minutes' => 420])->assertRedirect();
+    actingAs($member)->delete(route('targetHours.default.destroy', ['organization' => $organization->slug]))->assertRedirect();
 
     expect(OrganizationUser::query()->forMember($organization, $member)->firstOrFail()->default_target_minutes)->toBeNull();
 });

@@ -14,10 +14,10 @@ enum ReportFlag: string
     public function label(): string
     {
         return match ($this) {
-            self::BelowExpected => 'Below expected',
-            self::AboveExpected => 'Above expected',
-            self::LowActivity   => 'Low activity',
-            self::HighManual    => 'High manual',
+            self::BelowExpected => __('Below expected'),
+            self::AboveExpected => __('Above expected'),
+            self::LowActivity   => __('Low activity'),
+            self::HighManual    => __('High manual'),
         };
     }
 }

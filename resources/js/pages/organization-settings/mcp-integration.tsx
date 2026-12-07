@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import {
     Building2,
     ChevronRight,
@@ -7,6 +8,7 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
 import McpConnections from '@/components/organization-settings/mcp-connections';
 import type { McpConnection } from '@/components/organization-settings/mcp-connections';
@@ -53,19 +55,25 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-function tokenMeta(token: McpToken): string {
+function tokenMeta(token: McpToken, t: TFunction): string {
     const created =
         token.createdAt === null
             ? null
-            : `Created on ${formatIntegrationDate(token.createdAt)}`;
+            : t('Created on {{date}}', {
+                  date: formatIntegrationDate(token.createdAt),
+              });
     const lastUsed =
         token.lastUsedAt === null
-            ? 'never used'
-            : `last used ${formatLastUsed(token.lastUsedAt)}`;
+            ? t('never used')
+            : t('last used {{time}}', {
+                  time: formatLastUsed(token.lastUsedAt),
+              });
     const expires =
         token.expiresAt === null
             ? null
-            : `expires on ${formatIntegrationDate(token.expiresAt)}`;
+            : t('expires on {{date}}', {
+                  date: formatIntegrationDate(token.expiresAt),
+              });
 
     return [created, lastUsed, expires]
         .filter((part) => part !== null)
@@ -79,6 +87,7 @@ function PersonalTokenCard({
     readonly mcp: Mcp;
     readonly organization: Organization;
 }) {
+    const { t } = useTranslation();
     const { flash } = usePage();
     const [dismissedToken, setDismissedToken] = useState<string | null>(null);
     const [newTokenOpen, setNewTokenOpen] = useState(false);
@@ -100,17 +109,22 @@ function PersonalTokenCard({
         <Card>
             <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
-                    <h4 className="font-semibold">Personal token</h4>
+                    <h4 className="font-semibold">{t('Personal token')}</h4>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        For tools that can’t sign in. Only for you, only for{' '}
-                        {organization.name}, for {mcp.tokenLifetimeDays} days.
+                        {t(
+                            'For tools that can’t sign in. Only for you, only for {{organization}}, for {{days}} days.',
+                            {
+                                organization: organization.name,
+                                days: mcp.tokenLifetimeDays,
+                            },
+                        )}
                     </p>
                 </div>
 
                 {mcp.token === null ? (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-muted-foreground">
-                            No token.
+                            {t('No token.')}
                         </p>
                         {mcp.canManage && (
                             <Button
@@ -119,14 +133,14 @@ function PersonalTokenCard({
                                 onClick={createToken}
                             >
                                 {creating ? <Spinner /> : <KeyRound />}
-                                Create token
+                                {t('Create token')}
                             </Button>
                         )}
                     </div>
                 ) : (
                     <>
                         <p className="text-xs text-muted-foreground">
-                            {tokenMeta(mcp.token)}
+                            {tokenMeta(mcp.token, t)}
                         </p>
                         {mcp.canManage && (
                             <div className="flex flex-wrap gap-2">
@@ -137,7 +151,7 @@ function PersonalTokenCard({
                                     onClick={() => setNewTokenOpen(true)}
                                 >
                                     <RefreshCw />
-                                    New token
+                                    {t('New token')}
                                 </Button>
                                 <Button
                                     size="sm"
@@ -145,7 +159,7 @@ function PersonalTokenCard({
                                     disabled={creating}
                                     onClick={() => setRevokeOpen(true)}
                                 >
-                                    Revoke
+                                    {t('Revoke')}
                                 </Button>
                             </div>
                         )}
@@ -173,6 +187,7 @@ function PersonalTokenCard({
 }
 
 export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, auth } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -188,10 +203,10 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
 
     return (
         <>
-            <Head title={aiAssistants.name} />
+            <Head title={t(aiAssistants.nameKey)} />
 
             <div className="flex flex-col gap-6">
-                <nav aria-label="Breadcrumb">
+                <nav aria-label={t('Breadcrumb')}>
                     <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <li>
                             <Link
@@ -200,7 +215,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                                 })}
                                 className="hover:text-foreground"
                             >
-                                Integrations
+                                {t('Integrations')}
                             </Link>
                         </li>
                         <li aria-hidden>
@@ -211,7 +226,7 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                                 aria-current="page"
                                 className="text-foreground"
                             >
-                                {aiAssistants.name}
+                                {t(aiAssistants.nameKey)}
                             </span>
                         </li>
                     </ol>
@@ -219,11 +234,12 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
 
                 <div className="flex flex-col gap-1">
                     <h2 className="text-xl font-extrabold tracking-tight">
-                        {aiAssistants.name}
+                        {t(aiAssistants.nameKey)}
                     </h2>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        Ask Claude, ChatGPT, Cursor or another MCP client about
-                        your time in Chronos, or have it start your timer.
+                        {t(
+                            'Ask Claude, ChatGPT, Cursor or another MCP client about your time in Chronos, or have it start your timer.',
+                        )}
                     </p>
                 </div>
 
@@ -235,11 +251,15 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         <Eye className="mt-0.5 size-4 shrink-0" aria-hidden />
                         <div className="flex flex-col gap-0.5">
                             <p className="font-semibold">
-                                You’re viewing as {auth.user.name}
+                                {t('You’re viewing as {{name}}', {
+                                    name: auth.user.name,
+                                })}
                             </p>
                             <p>
-                                Only {auth.user.name} can create tokens or
-                                disconnect assistants.
+                                {t(
+                                    'Only {{name}} can create tokens or disconnect assistants.',
+                                    { name: auth.user.name },
+                                )}
                             </p>
                         </div>
                     </div>
@@ -247,7 +267,9 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
 
                 <Card>
                     <CardContent className="flex flex-col gap-2">
-                        <p className="text-sm font-semibold">Server URL</p>
+                        <p className="text-sm font-semibold">
+                            {t('Server URL')}
+                        </p>
                         <McpCopyValue
                             value={{
                                 kind: 'line',
@@ -257,8 +279,10 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         />
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Building2 className="size-3.5" aria-hidden />
-                            Works only in {currentOrganization.name}. Each
-                            organization has its own URL.
+                            {t(
+                                'Works only in {{organization}}. Each organization has its own URL.',
+                                { organization: currentOrganization.name },
+                            )}
                         </p>
                     </CardContent>
                 </Card>
@@ -271,12 +295,12 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                 <section className="flex flex-col gap-3">
                     <div className="flex flex-col gap-0.5">
                         <h3 className="text-lg font-extrabold tracking-tight">
-                            Connect your assistant
+                            {t('Connect your assistant')}
                         </h3>
                         <p className="text-sm text-pretty text-muted-foreground">
-                            Pick your assistant and follow the steps. Most
-                            connect by signing in to Chronos. Takes about a
-                            minute.
+                            {t(
+                                'Pick your assistant and follow the steps. Most connect by signing in to Chronos. Takes about a minute.',
+                            )}
                         </p>
                     </div>
 

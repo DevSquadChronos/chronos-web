@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,7 +12,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatClock } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { formatTime, timeFormatFor } from '@/lib/time-entries';
 import type { TimeEntryRow } from '@/types/time-entries';
 
 type Props = {
@@ -31,6 +33,9 @@ export default function DeleteTimeEntryDialog({
     onCancel,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const [reason, setReason] = useState('');
 
     const open = entry !== null;
@@ -47,36 +52,64 @@ export default function DeleteTimeEntryDialog({
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Remove this entry?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Remove this entry?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {entry !== null && (
-                            <>
-                                The {formatClock(entry.startedAt, timezone)}–
-                                {formatClock(entry.endedAt, timezone)} entry on{' '}
-                                {entry.project?.name ?? 'PTO'} stops counting
-                                towards{' '}
-                                {forOtherMember ? "this member's" : 'your'}{' '}
-                                tracked time. Its screenshots are kept.
-                            </>
-                        )}
+                        {entry !== null &&
+                            (forOtherMember
+                                ? t(
+                                      "The {{start}}–{{end}} entry on {{project}} stops counting towards this member's tracked time. Its screenshots are kept.",
+                                      {
+                                          start: formatTime(
+                                              entry.startedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          end: formatTime(
+                                              entry.endedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          project:
+                                              entry.project?.name ?? t('PTO'),
+                                      },
+                                  )
+                                : t(
+                                      'The {{start}}–{{end}} entry on {{project}} stops counting towards your tracked time. Its screenshots are kept.',
+                                      {
+                                          start: formatTime(
+                                              entry.startedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          end: formatTime(
+                                              entry.endedAt,
+                                              timezone,
+                                              timeFormat,
+                                          ),
+                                          project:
+                                              entry.project?.name ?? t('PTO'),
+                                      },
+                                  ))}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="delete-entry-reason">
-                        Reason (required)
+                        {t('Reason (required)')}
                     </Label>
                     <Input
                         id="delete-entry-reason"
                         maxLength={500}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
-                        placeholder="Why is this entry wrong?"
+                        placeholder={t('Why is this entry wrong?')}
                     />
                 </div>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Keep it</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Keep it')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing || reason.trim() === ''}
@@ -88,7 +121,7 @@ export default function DeleteTimeEntryDialog({
                             }
                         }}
                     >
-                        Remove entry
+                        {t('Remove entry')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
