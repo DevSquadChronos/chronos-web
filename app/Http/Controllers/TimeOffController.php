@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\TimeOff\CancelPtoRequest;
 use App\Actions\TimeOff\RequestPto;
 use App\Actions\TimeOff\ResolveExpectedDaySeconds;
+use App\Actions\TimeOff\ResolvePtoBalance;
 use App\Enums\PtoRequestStatus;
 use App\Http\Requests\TimeOff\CancelPtoRequestRequest;
 use App\Http\Requests\TimeOff\StorePtoRequestRequest;
@@ -25,7 +26,7 @@ class TimeOffController
 {
     use AuthorizesRequests;
 
-    public function index(Request $request, ResolveExpectedDaySeconds $resolveExpectedDaySeconds): Response
+    public function index(Request $request, ResolveExpectedDaySeconds $resolveExpectedDaySeconds, ResolvePtoBalance $resolvePtoBalance): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -41,8 +42,18 @@ class TimeOffController
             ->orderByDesc('date')
             ->get();
 
+        $allowanceSeconds = $organization->timeOffAllowanceSeconds();
+        $thisYear         = CarbonImmutable::now($organization->resolvedTimezone())->year;
+
         return Inertia::render('time-off/index', [
-            'timezone'           => $organization->resolvedTimezone(),
+            'timezone' => $organization->resolvedTimezone(),
+            'balances' => $allowanceSeconds === null ? null : [
+                'allowanceSeconds' => $allowanceSeconds,
+                'available'        => [
+                    $thisYear     => $resolvePtoBalance->handle($organization, $member, $thisYear),
+                    $thisYear + 1 => $resolvePtoBalance->handle($organization, $member, $thisYear + 1),
+                ],
+            ],
             'expectedDaySeconds' => $resolveExpectedDaySeconds->handle($organization, $member, CarbonImmutable::now()->startOfWeek()),
             'requests'           => PtoRequestResource::collection(PtoRequest::onePerPeriod($requests))->resolve(),
         ]);

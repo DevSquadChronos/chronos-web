@@ -7,12 +7,16 @@ namespace App\Actions\TimeOff;
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Enums\PtoRequestStatus;
 use App\Enums\TimeEntrySource;
+use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Notifications\PtoRequestApproved;
 use App\Support\PtoDayLock;
+use App\Support\PtoHours;
+use App\Support\PtoMemberLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,7 +36,10 @@ class ApprovePtoRequest
 {
     private const string START_TIME = '00:00';
 
-    public function __construct(private readonly CreateTimeEntry $createTimeEntry) {}
+    public function __construct(
+        private readonly CreateTimeEntry $createTimeEntry,
+        private readonly CheckPtoBalance $checkPtoBalance,
+    ) {}
 
     /** @throws ValidationException */
     public function handle(PtoRequest $ptoRequest, User $approver): PtoRequest
@@ -41,7 +48,7 @@ class ApprovePtoRequest
             ->map(fn(PtoRequest $day): string => $day->date->toDateString())
             ->all());
 
-        return PtoDayLock::run($ptoRequest->organization_id, $ptoRequest->user_id, $localDates, fn(): PtoRequest => $this->approvePeriod($ptoRequest, $approver));
+        return PtoDayLock::run($ptoRequest->organization_id, $ptoRequest->user_id, $localDates, fn(): PtoRequest => PtoMemberLock::run($ptoRequest->organization_id, $ptoRequest->user_id, fn(): PtoRequest => $this->approvePeriod($ptoRequest, $approver)));
     }
 
     /** @throws ValidationException */
@@ -61,7 +68,12 @@ class ApprovePtoRequest
             }
 
             $requester = $days->first()->user;
-            $timezone  = tenant()->resolvedTimezone();
+
+            /** @var Organization $organization */
+            $organization = tenant();
+            $timezone     = $organization->resolvedTimezone();
+
+            $this->ensureDeclinedDaysFitBalance($organization, $requester, $days);
 
             foreach ($days as $day) {
                 $this->approveDay($day, $requester, $approver, $timezone);
@@ -81,6 +93,46 @@ class ApprovePtoRequest
 
             return $first;
         });
+    }
+
+    /**
+     * A declined day gave its hours back, so approving it again takes them from the balance
+     * once more. Pending days are already counted.
+     *
+     * @param Collection<int, PtoRequest> $days
+     *
+     * @throws ValidationException
+     */
+    private function ensureDeclinedDaysFitBalance(Organization $organization, User $requester, Collection $days): void
+    {
+        $secondsByDate = $days->filter(fn(PtoRequest $day): bool => $day->isDeclined())
+            ->mapWithKeys(fn(PtoRequest $day): array => [$day->date->toDateString() => $day->expected_seconds])
+            ->all();
+
+        $shortfall = $secondsByDate === [] ? null : $this->checkPtoBalance->handle($organization, $requester, $secondsByDate);
+
+        if ($shortfall === null) {
+            return;
+        }
+
+        $message = $shortfall['available'] === 0
+            ? __(':name has used all their time off for :year.', ['name' => $requester->name, 'year' => $shortfall['year']])
+            : __(':name has :available available for :year, and this request asks for :requested.', [
+                'name'      => $requester->name,
+                'available' => PtoHours::format($shortfall['available']),
+                'year'      => $shortfall['year'],
+                'requested' => PtoHours::format($shortfall['requested']),
+            ]);
+
+        Log::info('PTO approval refused', [
+            'organization_id' => $organization->id,
+            'user_id'         => $requester->id,
+            'year'            => $shortfall['year'],
+            'available'       => $shortfall['available'],
+            'requested'       => $shortfall['requested'],
+        ]);
+
+        throw ValidationException::withMessages(['request' => $message]);
     }
 
     /** @throws ValidationException */

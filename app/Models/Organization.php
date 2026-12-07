@@ -32,6 +32,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property string $expected_weekly_hours
  * @property CarbonInterface|null $two_factor_required_at
  * @property bool $pto_requests_enabled
+ * @property ?string $time_off_allowance_hours
  * @property CarbonImmutable|null $activity_summarized_until
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
@@ -89,7 +90,7 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'timezone', 'expected_weekly_hours', 'two_factor_required_at', 'pto_requests_enabled', 'activity_summarized_until', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'timezone', 'expected_weekly_hours', 'two_factor_required_at', 'pto_requests_enabled', 'time_off_allowance_hours', 'activity_summarized_until', 'created_at', 'updated_at'];
     }
 
     /** @return array<string, string> */
@@ -98,6 +99,7 @@ class Organization extends Tenant
         return [
             'two_factor_required_at'    => 'datetime',
             'pto_requests_enabled'      => 'boolean',
+            'time_off_allowance_hours'  => 'decimal:2',
             'activity_summarized_until' => 'immutable_datetime',
         ];
     }
@@ -125,6 +127,14 @@ class Organization extends Tenant
     public function allowsPtoRequests(): bool
     {
         return $this->pto_requests_enabled;
+    }
+
+    /** Yearly time off per member in seconds, null when the organization sets no allowance. */
+    public function timeOffAllowanceSeconds(): ?int
+    {
+        return $this->time_off_allowance_hours === null
+            ? null
+            : (int) round((float) $this->time_off_allowance_hours * 3600);
     }
 
     public function dashboardUrl(): string

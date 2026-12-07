@@ -23,7 +23,13 @@ import { Card } from '@/components/ui/card';
 import { eachDay } from '@/lib/calendar';
 import { formatHoursMinutes, SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { todayIn } from '@/lib/time-entries';
-import { formatDayCount, formatPeriodLabel } from '@/lib/time-off';
+import {
+    describeBalanceShortfall,
+    findBalanceShortfall,
+    formatBalanceHours,
+    formatDayCount,
+    formatPeriodLabel,
+} from '@/lib/time-off';
 import { cn } from '@/lib/utils';
 import { cancel as cancelRoute, store as storeRoute } from '@/routes/timeOff';
 import type { Organization } from '@/types';
@@ -49,6 +55,7 @@ const STATUS_BADGES: Record<
 
 export default function TimeOff({
     timezone,
+    balances,
     expectedDaySeconds,
     requests,
 }: TimeOffPageProps) {
@@ -77,6 +84,16 @@ export default function TimeOff({
 
     const dayCount = data.dates.length;
     const partialHours = dayCount === 1 ? data.hours : null;
+    const shortfall =
+        balances === null
+            ? null
+            : findBalanceShortfall(
+                  data.dates,
+                  partialHours,
+                  expectedDaySeconds,
+                  balances.available,
+              );
+    const availableThisYear = balances?.available[today.slice(0, 4)];
     const dateErrors = Object.entries(errors)
         .filter(([key]) => key === 'dates' || key.startsWith('dates.'))
         .map(([key, message]) => ({ key, message }));
@@ -152,6 +169,18 @@ export default function TimeOff({
                             Request time off
                         </h2>
 
+                        {availableThisYear !== undefined && (
+                            <p
+                                className="text-sm text-muted-foreground"
+                                data-test="time-off-balance"
+                            >
+                                Available this year:{' '}
+                                <span className="font-semibold text-foreground">
+                                    {formatBalanceHours(availableThisYear)}
+                                </span>
+                            </p>
+                        )}
+
                         <DateRangePicker
                             range={range}
                             today={today}
@@ -171,6 +200,18 @@ export default function TimeOff({
                             </div>
                         )}
 
+                        {shortfall !== null && (
+                            <p
+                                className="text-sm text-danger-600 dark:text-danger-400"
+                                data-test="time-off-shortfall"
+                            >
+                                {describeBalanceShortfall(
+                                    shortfall,
+                                    partialHours !== null,
+                                )}
+                            </p>
+                        )}
+
                         {dateErrors.map(({ key, message }) => (
                             <InputError key={key} message={message} />
                         ))}
@@ -178,13 +219,19 @@ export default function TimeOff({
                         <Button
                             type="button"
                             onClick={submit}
-                            disabled={processing || dayCount === 0}
+                            disabled={
+                                processing ||
+                                dayCount === 0 ||
+                                shortfall !== null
+                            }
                         >
                             {dayCount === 0
                                 ? 'Request time off'
-                                : partialHours !== null
-                                  ? `Request ${partialHours} ${partialHours === 1 ? 'hour' : 'hours'}`
-                                  : `Request ${dayCount} ${dayCount === 1 ? 'day' : 'days'}`}
+                                : shortfall !== null
+                                  ? 'Not enough time off'
+                                  : partialHours !== null
+                                    ? `Request ${partialHours} ${partialHours === 1 ? 'hour' : 'hours'}`
+                                    : `Request ${dayCount} ${dayCount === 1 ? 'day' : 'days'}`}
                         </Button>
                     </Card>
 
