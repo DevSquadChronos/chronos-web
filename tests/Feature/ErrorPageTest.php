@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\withUnencryptedCookie;
 
 beforeEach(function (): void {
     Route::middleware('web')->get('/simulate-server-error', function (): never {
@@ -34,6 +35,23 @@ test('unknown organization slugs render the Chronos error page for authenticated
         ->assertInertia(fn(Assert $page) => $page
             ->component('errors/error')
             ->where('status', 404));
+});
+
+test('the error page is given the language kept in the cookie', function (string $cookie, string $expected): void {
+    withUnencryptedCookie('language', $cookie)
+        ->get('/does-not-exist')
+        ->assertNotFound()
+        ->assertInertia(fn(Assert $page) => $page->where('locale', $expected));
+})->with([
+    'portuguese'  => ['pt', 'pt'],
+    'spanish'     => ['es', 'es'],
+    'unsupported' => ['fr', 'en'],
+]);
+
+test('the error page is in english without the cookie', function (): void {
+    get('/does-not-exist')
+        ->assertNotFound()
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'en'));
 });
 
 test('api urls keep their default error response', function (): void {

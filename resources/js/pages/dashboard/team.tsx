@@ -1,11 +1,11 @@
 import { Head, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import SectionCard, {
     SectionLink,
     TileGridSkeleton,
 } from '@/components/dashboard/section-card';
-import { TEAM_NOTHING_TO_SHOW_BODY } from '@/components/dashboard/section-empty-state';
 import SummaryMetrics from '@/components/dashboard/summary-metrics';
 import ComparePeopleSection, {
     ComparePeopleSkeleton,
@@ -18,12 +18,14 @@ import TopProjectsSection from '@/components/dashboard/top-projects-section';
 import TopTasksSection from '@/components/dashboard/top-tasks-section';
 import UsageListSection from '@/components/dashboard/usage-list-section';
 import DashboardWidget from '@/components/dashboard-widget';
+import { Button } from '@/components/ui/button';
 import { useTeamDashboardQuery } from '@/hooks/use-team-dashboard-query';
 import {
     UNAVAILABLE_METRICS,
     formatPeriodLabel,
     screencastsPeriodQuery,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { team as teamDashboard } from '@/routes/dashboard';
 import { exportMethod as teamExport } from '@/routes/dashboard/team';
 import { index as projectsIndex } from '@/routes/projects';
@@ -37,6 +39,8 @@ type PageProps = TeamDashboardPageProps & {
 };
 
 export default function TeamDashboard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const {
         organizations,
         currentOrganizationId,
@@ -54,11 +58,27 @@ export default function TeamDashboard() {
         organizations.find(
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
-    const periodLabel = formatPeriodLabel(period, window);
+    const periodLabel = formatPeriodLabel(
+        period,
+        window,
+        { today: t('Today'), yesterday: t('Yesterday') },
+        locale,
+    );
     const peoplePart =
         filters.people.length === 0
-            ? 'All people'
-            : `${filters.people.length} of ${personOptions.active.length} people`;
+            ? t('All people')
+            : t('{{selected}} of {{count}} people', {
+                  selected: filters.people.length,
+                  count: personOptions.active.length,
+              });
+    const quietBody = t(
+        'This fills in once the selected people track time in the period.',
+    );
+
+    const hasFilters =
+        filters.people.length > 0 ||
+        filters.projects.length > 0 ||
+        filters.roles.length > 0;
 
     const { query, filterQuery, setPeople, setProjects, setRoles, clear } =
         useTeamDashboardQuery(organization, { period, window, filters });
@@ -70,13 +90,13 @@ export default function TeamDashboard() {
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('Dashboard')} />
 
             <div className="flex flex-col gap-4">
                 <DashboardHeader
                     current="team"
                     organization={organization}
-                    title="Team dashboard"
+                    title={t('Team dashboard')}
                     context={`${peoplePart} · ${periodLabel}`}
                     href={teamDashboard.url({ organization })}
                     exportHref={teamExport.url({ organization }, { query })}
@@ -84,6 +104,18 @@ export default function TeamDashboard() {
                     period={period}
                     window={window}
                     timezone={timezone}
+                    contextAction={
+                        hasFilters ? (
+                            <Button
+                                variant="ghost"
+                                size="xs"
+                                className="-my-1"
+                                onClick={clear}
+                            >
+                                {t('Clear filters')}
+                            </Button>
+                        ) : null
+                    }
                 >
                     <TeamFilters
                         filters={filters}
@@ -93,7 +125,6 @@ export default function TeamDashboard() {
                         onPeopleChange={setPeople}
                         onProjectsChange={setProjects}
                         onRolesChange={setRoles}
-                        onClear={clear}
                     />
                 </DashboardHeader>
 
@@ -122,12 +153,12 @@ export default function TeamDashboard() {
 
                 {canViewTeamScreencasts ? (
                     <SectionCard
-                        title="Recent screencasts"
-                        subtitle="Latest capture per person"
+                        title={t('Recent screencasts')}
+                        subtitle={t('Latest capture per person')}
                         slot="recentScreencasts"
                         action={
                             <SectionLink href={screencastsHref}>
-                                All screencasts
+                                {t('All screencasts')}
                             </SectionLink>
                         }
                         fallback={<TileGridSkeleton />}
@@ -141,18 +172,22 @@ export default function TeamDashboard() {
 
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-4">
                     <SectionCard
-                        title="Top used websites & applications"
+                        title={t('Top used websites & applications')}
                         slot="summary"
                     >
                         <UsageListSection
                             items={UNAVAILABLE_METRICS.topUsage}
-                            emptyTitle="No usage recorded"
-                            emptyBody="Nothing tracked for websites or applications in this period"
-                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
+                            emptyTitle={t('No usage recorded')}
+                            emptyBody={t(
+                                'Nothing tracked for websites or applications in this period',
+                            )}
+                            quietBody={quietBody}
                         />
                     </SectionCard>
                     <SectionCard
-                        title="Top used unproductive websites & applications"
+                        title={t(
+                            'Top used unproductive websites & applications',
+                        )}
                         slot="summary"
                     >
                         <UsageListSection
@@ -160,43 +195,45 @@ export default function TeamDashboard() {
                             tone="danger"
                             emptyIcon={ShieldCheck}
                             emptyFramed={false}
-                            emptyTitle="No unproductive usage"
-                            emptyBody="Nothing flagged as unproductive in this period."
-                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
+                            emptyTitle={t('No unproductive usage')}
+                            emptyBody={t(
+                                'Nothing flagged as unproductive in this period.',
+                            )}
+                            quietBody={quietBody}
                         />
                     </SectionCard>
                     <SectionCard
-                        title="Top used unrated websites & applications"
+                        title={t('Top used unrated websites & applications')}
                         slot="summary"
                     >
                         <UsageListSection
                             items={UNAVAILABLE_METRICS.topUnratedUsage}
                             tone="neutral"
-                            emptyTitle="No unrated usage"
-                            emptyBody="Nothing waiting for a rating in this period"
-                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
+                            emptyTitle={t('No unrated usage')}
+                            emptyBody={t(
+                                'Nothing waiting for a rating in this period',
+                            )}
+                            quietBody={quietBody}
                         />
                     </SectionCard>
                     <SectionCard
-                        title="Unusual activity"
+                        title={t('Unusual activity')}
                         slot="unusualActivity"
                     >
                         <UnusualActivitySection period={period} />
                     </SectionCard>
                     <TopProjectsSection
-                        centerLabel="Team"
+                        centerLabel={t('Team')}
                         meta={periodLabel}
-                        quietBody={TEAM_NOTHING_TO_SHOW_BODY}
+                        quietBody={quietBody}
                         reportHref={
                             can.organization.manageProjects
                                 ? projectsIndex.url({ organization })
                                 : undefined
                         }
                     />
-                    <SectionCard title="Top tasks" slot="topTasks">
-                        <TopTasksSection
-                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
-                        />
+                    <SectionCard title={t('Top tasks')} slot="topTasks">
+                        <TopTasksSection quietBody={quietBody} />
                     </SectionCard>
                 </div>
             </div>

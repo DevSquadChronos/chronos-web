@@ -28,8 +28,9 @@ class ResolveDailyGoal
             ->whereDate('month', $today->startOfMonth()->toDateString())
             ->first();
 
-        $numerator   = ($membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES) * CarbonImmutable::SECONDS_PER_MINUTE;
-        $denominator = 1;
+        $defaultMinutes = $membership->dailyTargetMinutes($organization);
+        $numerator      = $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
+        $denominator    = 1;
 
         if ($target !== null) {
             $numerator   = $target->target_minutes * CarbonImmutable::SECONDS_PER_MINUTE;

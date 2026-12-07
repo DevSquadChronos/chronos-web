@@ -61,8 +61,8 @@ class BuildEstimatesReport
             ->map(function (Collection $groupTasks, string $key) use ($group) {
                 $first = $groupTasks->firstOrFail();
                 $label = match ($group) {
-                    EstimateGroup::Sprint => $key === '' ? 'No sprint' : (string) $first->sprintName,
-                    default               => $key === '' ? 'No epic' : (string) $first->epicName,
+                    EstimateGroup::Sprint => $key === '' ? __('No sprint') : (string) $first->sprintName,
+                    default               => $key === '' ? __('No epic') : (string) $first->epicName,
                 };
 
                 return [

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -24,6 +25,7 @@ export default function RegenerateExternalApiKeyDialog({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
     const [processing, setProcessing] = useState(false);
 
     function regenerate() {
@@ -39,14 +41,17 @@ export default function RegenerateExternalApiKeyDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Regenerate the API key?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Regenerate the API key?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        The current key stops working immediately. Paste the new
-                        key into every system that uses it.
+                        {t(
+                            'The current key stops working immediately. Paste the new key into every system that uses it.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -55,7 +60,7 @@ export default function RegenerateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Regenerate key
+                        {t('Regenerate key')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

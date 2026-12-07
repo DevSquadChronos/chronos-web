@@ -31,8 +31,8 @@ test('an owner transfers ownership to an active member and becomes an admin', fu
         ->assertSessionHasNoErrors()
         ->assertRedirect($organization->dashboardUrl());
 
-    expect(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::ADMIN)
+    expect($member->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::ADMIN)
         ->and(ownerCountOf($organization))->toBe(1);
 
     Notification::assertSentTo($member, OrganizationOwnershipTransferred::class);
@@ -51,7 +51,7 @@ test('an owner without a password transfers ownership without a password step', 
         ->assertSessionHasNoErrors()
         ->assertRedirect($organization->dashboardUrl());
 
-    expect(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::OWNER);
+    expect($member->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('a wrong password does not transfer ownership', function (): void {
@@ -63,8 +63,8 @@ test('a wrong password does not transfer ownership', function (): void {
         ->put(transferOwnershipUrl($organization), ['user_id' => $member->id, 'password' => 'wrong-password'])
         ->assertSessionHasErrors(['password' => 'The password is incorrect.']);
 
-    expect(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($member->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER);
 
     Notification::assertNothingSent();
 });
@@ -79,8 +79,8 @@ test('a member who is not the owner cannot transfer ownership', function (string
         ->put(transferOwnershipUrl($organization), ['user_id' => $member->id, 'password' => 'password'])
         ->assertForbidden();
 
-    expect(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($member->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER);
 
     Notification::assertNothingSent();
 })->with([
@@ -99,7 +99,7 @@ test('an owner cannot transfer ownership while being impersonated', function ():
         ->put(transferOwnershipUrl($organization), ['user_id' => $member->id, 'password' => 'password'])
         ->assertForbidden();
 
-    expect(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('ownership cannot be transferred to an ineligible user', function (Closure $makeTarget): void {
@@ -111,7 +111,7 @@ test('ownership cannot be transferred to an ineligible user', function (Closure 
         ->put(transferOwnershipUrl($organization), ['user_id' => $target->id, 'password' => 'password'])
         ->assertSessionHasErrors('user_id');
 
-    expect(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER)
+    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
         ->and(ownerCountOf($organization))->toBe(1);
 
     Notification::assertNothingSent();
@@ -160,8 +160,8 @@ test('a second transfer by the previous owner is refused and one owner remains',
     $transfer->handle($organization, $owner, $first);
 
     expect(fn() => $transfer->handle($organization, $owner, $second))->toThrow(AuthorizationException::class)
-        ->and(OrganizationUser::roleSlugOf($organization, $first))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $second))->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($first->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($second->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER)
         ->and(ownerCountOf($organization))->toBe(1);
 });
 

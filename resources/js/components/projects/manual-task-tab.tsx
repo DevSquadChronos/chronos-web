@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,8 @@ export default function ManualTaskTab({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Form
             {...store.form({
@@ -34,11 +37,15 @@ export default function ManualTaskTab({
                 <>
                     <SheetBody>
                         <p className="text-sm text-muted-foreground">
-                            Describe the work your team will track time against.
+                            {t(
+                                'Describe the work your team will track time against.',
+                            )}
                         </p>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="create-task-title">Title</Label>
+                            <Label htmlFor="create-task-title">
+                                {t('Title')}
+                            </Label>
                             <Input
                                 id="create-task-title"
                                 maxLength={255}
@@ -46,7 +53,7 @@ export default function ManualTaskTab({
                                 required
                                 autoFocus
                                 name="title"
-                                placeholder="Design the landing page"
+                                placeholder={t('Design the landing page')}
                                 aria-invalid={Boolean(errors.title)}
                             />
                             <InputError message={errors.title} />
@@ -54,9 +61,9 @@ export default function ManualTaskTab({
 
                         <div className="grid gap-2">
                             <Label htmlFor="create-task-description">
-                                Description
+                                {t('Description')}
                                 <span className="font-normal text-muted-foreground">
-                                    Optional
+                                    {t('Optional')}
                                 </span>
                             </Label>
                             <Textarea
@@ -64,7 +71,7 @@ export default function ManualTaskTab({
                                 maxLength={1000}
                                 name="description"
                                 rows={3}
-                                placeholder="What needs to be done?"
+                                placeholder={t('What needs to be done?')}
                                 className="h-24 resize-none"
                                 aria-invalid={Boolean(errors.description)}
                             />
@@ -78,11 +85,11 @@ export default function ManualTaskTab({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            Cancel
+                            {t('Cancel')}
                         </Button>
                         <Button type="submit">
                             {processing && <Spinner />}
-                            Add task
+                            {t('Add task')}
                         </Button>
                     </SheetFooter>
                 </>

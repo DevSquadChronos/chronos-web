@@ -19,6 +19,11 @@ trait HandleOrganizationPermissions
     /** @var array<int, Role|null> */
     private array $organizationRoleCache = [];
 
+    public function organizationRoleSlug(Organization $organization): ?string
+    {
+        return $this->organizationRole($organization)?->slug;
+    }
+
     public function organizationRole(Organization $organization): ?Role
     {
         if (array_key_exists($organization->id, $this->organizationRoleCache)) {

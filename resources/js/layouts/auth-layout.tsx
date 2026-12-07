@@ -1,16 +1,16 @@
 import AuthLayoutTemplate from '@/layouts/auth/auth-split-layout';
 
 export default function AuthLayout({
-    title = '',
-    description = '',
+    titleKey = '',
+    descriptionKey = '',
     children,
 }: {
-    readonly title?: string;
-    readonly description?: string;
+    readonly titleKey?: string;
+    readonly descriptionKey?: string;
     readonly children: React.ReactNode;
 }) {
     return (
-        <AuthLayoutTemplate title={title} description={description}>
+        <AuthLayoutTemplate titleKey={titleKey} descriptionKey={descriptionKey}>
             {children}
         </AuthLayoutTemplate>
     );

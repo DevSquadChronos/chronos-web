@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
@@ -6,7 +7,7 @@ import ReportTabContent from '@/components/reports/report-tab-content';
 import ReportTabs from '@/components/reports/report-tabs';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { useReportQuery } from '@/hooks/use-report-query';
-import { TODAY_TAB } from '@/lib/reports';
+import { REPORT_TAB_LABEL_KEYS, TODAY_TAB } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
@@ -17,6 +18,7 @@ type PageProps = ReportsPageProps & {
 };
 
 export default function Reports() {
+    const { t } = useTranslation();
     const {
         organizations,
         currentOrganizationId,
@@ -38,8 +40,12 @@ export default function Reports() {
         organizations.find(
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
+    const activeTab = tabs.find((option) => option.value === tab);
+    const activeTabKey = REPORT_TAB_LABEL_KEYS[tab];
     const activeTabLabel =
-        tabs.find((option) => option.value === tab)?.label ?? '';
+        activeTab !== undefined && activeTabKey !== undefined
+            ? t(activeTabKey)
+            : (activeTab?.label ?? '');
     const showsDateRange = tab !== TODAY_TAB;
 
     const {
@@ -63,17 +69,19 @@ export default function Reports() {
 
     return (
         <>
-            <Head title="Reports" />
+            <Head title={t('Reports')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title="Reports"
-                    description="Hours, activity and corrections for the people you manage"
+                    title={t('Reports')}
+                    description={t(
+                        'Hours, activity and corrections for the people you manage',
+                    )}
                 />
 
                 <div
                     role="toolbar"
-                    aria-label="Report filters"
+                    aria-label={t('Report filters')}
                     className={cn(
                         'flex flex-wrap items-center justify-between gap-3',
                         showsDateRange ? null : 'justify-end',

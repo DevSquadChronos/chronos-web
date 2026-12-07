@@ -1,5 +1,6 @@
 import { ChartColumn, Table2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Tooltip,
@@ -7,6 +8,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { DEFAULT_LOCALE_TAG, formatDate, useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { BaselineRow, DailyActivity } from '@/types/reports';
 
@@ -23,24 +26,28 @@ type Props = {
     readonly periodLabel: string;
 };
 
-export function formatDay(date: string): string {
-    return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        timeZone: 'UTC',
-    });
+export function formatDay(
+    date: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDate(
+        `${date}T00:00:00Z`,
+        {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            timeZone: 'UTC',
+        },
+        locale,
+    );
 }
 
-function columnLabel(date: string, dayCount: number): string {
+function columnLabel(date: string, dayCount: number, locale: string): string {
     const day = new Date(`${date}T00:00:00Z`);
 
     return dayCount > DENSE_AFTER_DAYS
         ? String(day.getUTCDate())
-        : day.toLocaleDateString('en-US', {
-              weekday: 'short',
-              timeZone: 'UTC',
-          });
+        : formatDate(day, { weekday: 'short', timeZone: 'UTC' }, locale);
 }
 
 function barColor(day: DailyActivity): string {
@@ -72,6 +79,8 @@ function Bars({
     readonly days: readonly DailyActivity[];
     readonly normal: string | null;
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [hovered, setHovered] = useState<string | null>(null);
     const isDense = days.length > DENSE_AFTER_DAYS;
     const labelStep = Math.ceil(days.length / MAX_AXIS_LABELS);
@@ -89,7 +98,7 @@ function Bars({
                         className="absolute right-0 translate-y-1/2"
                         style={{ bottom: `${tick}%` }}
                     >
-                        {tick}%
+                        {formatPercentage(tick, locale)}
                     </span>
                 ))}
             </div>
@@ -98,7 +107,7 @@ function Bars({
                 <div
                     className="relative h-48"
                     role="img"
-                    aria-label="Daily activity"
+                    aria-label={t('Daily activity')}
                 >
                     {AXIS_TICKS.map((tick) => (
                         <span
@@ -141,16 +150,27 @@ function Bars({
                                     </TooltipTrigger>
                                     <TooltipContent className="flex flex-col gap-0.5">
                                         <span className="font-mono text-xs opacity-70">
-                                            {columnLabel(day.date, 1)}
+                                            {columnLabel(day.date, 1, locale)}
                                         </span>
                                         <span className="text-sm font-bold">
-                                            {day.activity}%
+                                            {formatPercentage(
+                                                day.activity,
+                                                locale,
+                                            )}
                                         </span>
                                         <span className="text-xs opacity-70">
-                                            {formatDay(day.date)}
                                             {normal === null
-                                                ? ''
-                                                : ` · normal ${normal}`}
+                                                ? formatDay(day.date, locale)
+                                                : t(
+                                                      '{{date}} · normal {{range}}',
+                                                      {
+                                                          date: formatDay(
+                                                              day.date,
+                                                              locale,
+                                                          ),
+                                                          range: normal,
+                                                      },
+                                                  )}
                                         </span>
                                     </TooltipContent>
                                 </Tooltip>
@@ -170,7 +190,7 @@ function Bars({
                             )}
                         >
                             {index % labelStep === 0
-                                ? columnLabel(day.date, days.length)
+                                ? columnLabel(day.date, days.length, locale)
                                 : null}
                         </span>
                     ))}
@@ -181,6 +201,9 @@ function Bars({
 }
 
 function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     return (
         <div className="max-h-[420px] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
@@ -189,10 +212,10 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
                 >
                     <tr className="text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase">
                         <th scope="col" className="px-4 py-3 text-left">
-                            Day
+                            {t('Day')}
                         </th>
                         <th scope="col" className="px-4 py-3 text-right">
-                            Activity
+                            {t('Activity')}
                         </th>
                     </tr>
                 </thead>
@@ -203,7 +226,7 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
                             className="border-b border-divider font-medium text-foreground last:border-b-0"
                         >
                             <td className="px-4 py-2.5">
-                                {formatDay(day.date)}
+                                {formatDay(day.date, locale)}
                             </td>
                             <td
                                 className={cn(
@@ -212,7 +235,7 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
                                         'font-bold text-danger-600 dark:text-danger-300',
                                 )}
                             >
-                                {day.activity}%
+                                {formatPercentage(day.activity, locale)}
                             </td>
                         </tr>
                     ))}
@@ -223,13 +246,21 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
 }
 
 export default function DailyActivityChart({ row, periodLabel }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const [view, setView] = useState<View>('chart');
     const { low, high } = row;
-    const normal = low === null || high === null ? null : `${low}–${high}%`;
+    const normal =
+        low === null || high === null
+            ? null
+            : `${number(low)}–${formatPercentage(high, locale)}`;
     const meta =
         normal === null
             ? periodLabel
-            : `Normal range ${normal} · ${periodLabel}`;
+            : t('Normal range {{range}} · {{period}}', {
+                  range: normal,
+                  period: periodLabel,
+              });
     const isTable = view === 'table';
     const ToggleIcon = isTable ? ChartColumn : Table2;
 
@@ -238,7 +269,9 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
             <CardHeader className="flex flex-row items-start justify-between gap-3 px-0">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <CardTitle className="truncate">
-                        Daily activity · {row.name}
+                        {t('Daily activity · {{name}}', {
+                            name: row.name,
+                        })}
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">{meta}</p>
                 </div>
@@ -246,7 +279,9 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                     <button
                         type="button"
                         aria-pressed={isTable}
-                        aria-label={isTable ? 'Show as chart' : 'Show as table'}
+                        aria-label={
+                            isTable ? t('Show as chart') : t('Show as table')
+                        }
                         onClick={() => setView(isTable ? 'chart' : 'table')}
                         className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
@@ -258,7 +293,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
             <CardContent className="flex min-w-0 flex-col gap-4 px-0 pt-5">
                 {row.days.length === 0 ? (
                     <p className="flex h-48 items-center justify-center text-sm font-medium text-muted-foreground">
-                        No activity this period.
+                        {t('No activity this period.')}
                     </p>
                 ) : isTable ? (
                     <DaysTable days={row.days} />
@@ -267,11 +302,11 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                         <Bars days={row.days} normal={normal} />
                         <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
                             <LegendItem
-                                label="Within normal range"
+                                label={t('Within normal range')}
                                 className="bg-tekhelet dark:bg-thistle"
                             />
                             <LegendItem
-                                label="Outside range"
+                                label={t('Outside range')}
                                 className="bg-danger-600"
                             />
                         </div>

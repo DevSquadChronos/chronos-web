@@ -23,7 +23,7 @@ class StoreTimeboxController
                 'task_id' => $request->task()->id,
             ]);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['task_id' => SaveTimeboxRequest::ALREADY_EXISTS]);
+            throw ValidationException::withMessages(['task_id' => __(SaveTimeboxRequest::ALREADY_EXISTS)]);
         }
 
         return response()->json(['timebox' => TimeboxResource::make($timebox)], 201);

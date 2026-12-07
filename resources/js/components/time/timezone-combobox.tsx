@@ -1,5 +1,7 @@
 import { CheckIcon, ChevronsUpDownIcon, GlobeIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import TruncatedText from '@/components/truncated-text';
 import {
     Command,
     CommandEmpty,
@@ -65,6 +67,7 @@ export default function TimezoneCombobox({
     disabled = false,
     className,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -93,13 +96,13 @@ export default function TimezoneCombobox({
                 {tag === 'org' ? (
                     <span className="text-slate-400 dark:text-slate-500">
                         {' '}
-                        (org)
+                        {t('(org)')}
                     </span>
                 ) : (
                     option.value === browserTimezone && (
                         <span className="text-slate-400 dark:text-slate-500">
                             {' '}
-                            (yours)
+                            {t('(yours)')}
                         </span>
                     )
                 )}
@@ -120,7 +123,7 @@ export default function TimezoneCombobox({
             data-slot="select-trigger"
             role="combobox"
             aria-expanded={open}
-            aria-label="Time zone"
+            aria-label={t('Time zone')}
             disabled={disabled}
             className={cn(
                 'select w-fit max-w-full justify-between font-normal disabled:cursor-not-allowed disabled:opacity-60',
@@ -129,7 +132,7 @@ export default function TimezoneCombobox({
         >
             <span className="flex min-w-0 items-center gap-2">
                 <GlobeIcon className="size-4 shrink-0 text-slate-400" />
-                <span className="truncate">{describeTimezone(value)}</span>
+                <TruncatedText text={describeTimezone(value)} />
             </span>
             <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
         </button>
@@ -149,9 +152,11 @@ export default function TimezoneCombobox({
                 className="w-auto max-w-[calc(100vw-2rem)] min-w-(--radix-popover-trigger-width) p-0"
             >
                 <Command filter={matchesSearch}>
-                    <CommandInput placeholder="Search by city or time zone" />
+                    <CommandInput
+                        placeholder={t('Search by city or time zone')}
+                    />
                     <CommandList>
-                        <CommandEmpty>No time zone found.</CommandEmpty>
+                        <CommandEmpty>{t('No time zone found.')}</CommandEmpty>
                         <CommandGroup>
                             {options
                                 .filter(

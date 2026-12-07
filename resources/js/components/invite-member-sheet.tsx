@@ -2,8 +2,10 @@ import { Form, router } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
+import { localizePermissions } from '@/components/members/permission-copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
 import { store as storeRole } from '@/routes/roles';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
 const EMAIL_SPLIT_PATTERN = /[,;\s]+/;
 
 type RoleOption = {
@@ -61,6 +63,10 @@ export default function InviteMemberSheet({
     permissions,
     canCreateRole,
 }: Props) {
+    const { t } = useTranslation();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const [emailChips, setEmailChips] = useState<string[]>([]);
     const [draftEmail, setDraftEmail] = useState('');
     const [emailError, setEmailError] = useState<string | null>(null);
@@ -127,7 +133,11 @@ export default function InviteMemberSheet({
         }
 
         if (!EMAIL_PATTERN.test(value)) {
-            setEmailError(`"${value}" is not a valid email address.`);
+            setEmailError(
+                t('"{{email}}" is not a valid email address.', {
+                    email: value,
+                }),
+            );
 
             return false;
         }
@@ -137,7 +147,9 @@ export default function InviteMemberSheet({
                 (email) => email.toLowerCase() === value.toLowerCase(),
             )
         ) {
-            setEmailError(`${value} has already been added.`);
+            setEmailError(
+                t('{{email}} has already been added.', { email: value }),
+            );
 
             return false;
         }
@@ -194,10 +206,11 @@ export default function InviteMemberSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Invite members</SheetTitle>
+                    <SheetTitle>{t('Invite members')}</SheetTitle>
                     <SheetDescription>
-                        Invite one or more people by email. They'll all get the
-                        access you choose below.
+                        {t(
+                            "Invite one or more people by email. They'll all get the access you choose below.",
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -215,7 +228,7 @@ export default function InviteMemberSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="email_chip_input">
-                                        Email addresses
+                                        {t('Email addresses')}
                                     </Label>
                                     <div className="flex">
                                         <Input
@@ -232,7 +245,9 @@ export default function InviteMemberSheet({
                                                     emailChips.length === 0
                                                 ) {
                                                     setEmailsError(
-                                                        'Add at least one email address.',
+                                                        t(
+                                                            'Add at least one email address.',
+                                                        ),
                                                     );
                                                 }
                                             }}
@@ -246,7 +261,7 @@ export default function InviteMemberSheet({
                                             onClick={handleAddClick}
                                         >
                                             <Plus />
-                                            Add
+                                            {t('Add')}
                                         </Button>
                                     </div>
                                     <InputError
@@ -289,7 +304,10 @@ export default function InviteMemberSheet({
                                                         >
                                                             <X className="size-3" />
                                                             <span className="sr-only">
-                                                                Remove {email}
+                                                                {t(
+                                                                    'Remove {{email}}',
+                                                                    { email },
+                                                                )}
                                                             </span>
                                                         </button>
                                                     </Badge>
@@ -311,7 +329,10 @@ export default function InviteMemberSheet({
                                                 key={email}
                                                 className="text-sm text-destructive"
                                             >
-                                                {email}: {message}
+                                                {t('{{email}}: {{message}}', {
+                                                    email,
+                                                    message,
+                                                })}
                                             </p>
                                         );
                                     })}
@@ -320,7 +341,7 @@ export default function InviteMemberSheet({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="role">Role</Label>
+                                    <Label htmlFor="role">{t('Role')}</Label>
                                     <Select
                                         name="role"
                                         required
@@ -341,7 +362,11 @@ export default function InviteMemberSheet({
                                             className="w-full"
                                             aria-invalid={!!errors.role}
                                         >
-                                            <SelectValue placeholder="Select a role…" />
+                                            <SelectValue
+                                                placeholder={t(
+                                                    'Select a role…',
+                                                )}
+                                            />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {roles.map((role) => (
@@ -354,7 +379,7 @@ export default function InviteMemberSheet({
                                             ))}
                                             {canCreateRole && (
                                                 <SelectItem value="custom">
-                                                    Custom role…
+                                                    {t('Custom role…')}
                                                 </SelectItem>
                                             )}
                                         </SelectContent>
@@ -365,7 +390,7 @@ export default function InviteMemberSheet({
                                 <CustomRoleSheet
                                     open={customRoleDialogOpen}
                                     onOpenChange={setCustomRoleDialogOpen}
-                                    permissions={permissions}
+                                    permissions={localizedPermissions}
                                     name=""
                                     permissionKeys={[]}
                                     errors={createRoleErrors}
@@ -376,8 +401,9 @@ export default function InviteMemberSheet({
 
                             <SheetFooter className="sm:justify-between">
                                 <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                                    {emailChips.length} email
-                                    {emailChips.length === 1 ? '' : 's'} added
+                                    {t('{{count}} emails added', {
+                                        count: emailChips.length,
+                                    })}
                                 </p>
                                 <div className="flex gap-3">
                                     <Button
@@ -385,14 +411,14 @@ export default function InviteMemberSheet({
                                         variant="outline-neutral"
                                         onClick={() => handleOpenChange(false)}
                                     >
-                                        Cancel
+                                        {t('Cancel')}
                                     </Button>
                                     <Button
                                         type="submit"
                                         disabled={emailChips.length === 0}
                                     >
                                         {processing && <Spinner />}
-                                        Send invitation
+                                        {t('Send invitation')}
                                     </Button>
                                 </div>
                             </SheetFooter>

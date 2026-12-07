@@ -107,7 +107,7 @@ class StoreAppUsageRequest extends FormRequest
             $isWebsite = $entry['kind'] === UsageKind::Website->value;
 
             if ($isWebsite && str()->of((string) $entry['identifier'])->isMatch('/[\/?#@:\s]/')) {
-                $validator->errors()->add("entries.$index.identifier", 'A site must be a bare domain, without scheme, port, path, query or credentials.');
+                $validator->errors()->add("entries.$index.identifier", __('A site must be a bare domain, without scheme, port, path, query or credentials.'));
             }
         }
     }
@@ -117,7 +117,7 @@ class StoreAppUsageRequest extends FormRequest
         $keys = array_map(fn(array $entry): string => $entry['kind'] . '|' . $entry['identifier'], $this->validatedEntries());
 
         if (collect($keys)->duplicates()->isNotEmpty()) {
-            $validator->errors()->add('entries', 'The same app or site is listed more than once.');
+            $validator->errors()->add('entries', __('The same app or site is listed more than once.'));
         }
     }
 

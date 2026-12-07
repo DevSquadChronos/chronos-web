@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatDashboardDuration } from '@/lib/dashboard';
-import { formatTime, secondsIntoDay } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { secondsIntoDay } from '@/lib/time-entries';
 import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
@@ -31,7 +32,7 @@ const BLEND_FILLS = {
 
 export type Kind = keyof typeof KIND_FILLS;
 
-const KIND_LABELS: Record<Kind, string> = {
+const KIND_LABEL_KEYS: Record<Kind, string> = {
     worked: 'Worked',
     adjusted: 'Manual time',
     pto: 'PTO',
@@ -78,6 +79,8 @@ type Props = {
 export function TimelineLegend({
     kinds,
 }: Readonly<{ kinds: readonly Kind[] }>) {
+    const { t } = useTranslation();
+
     return (
         <ul className="flex gap-4">
             {kinds.map((kind) => (
@@ -92,21 +95,45 @@ export function TimelineLegend({
                             KIND_FILLS[kind],
                         )}
                     />
-                    {KIND_LABELS[kind]}
+                    {t(KIND_LABEL_KEYS[kind])}
                 </li>
             ))}
         </ul>
     );
 }
 
-function hourLabel(seconds: number, timeFormat: TimeFormat): string {
-    const hour = Math.floor(seconds / HOUR);
-
-    if (timeFormat === '24h') {
-        return `${String(hour).padStart(2, '0')}:00`;
+function clockLabel(
+    instant: string | null,
+    timezone: string,
+    timeFormat: TimeFormat,
+    locale: string,
+): string {
+    if (instant === null) {
+        return '—';
     }
 
-    return `${hour % 12 || 12} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
+    return new Intl.DateTimeFormat(locale, {
+        hour: timeFormat === '24h' ? '2-digit' : 'numeric',
+        minute: '2-digit',
+        hourCycle: timeFormat === '24h' ? 'h23' : 'h12',
+        timeZone: timezone,
+    }).format(new Date(instant));
+}
+
+function hourLabel(
+    seconds: number,
+    timeFormat: TimeFormat,
+    locale: string,
+): string {
+    if (timeFormat === '24h') {
+        return `${String(Math.floor(seconds / HOUR)).padStart(2, '0')}:00`;
+    }
+
+    return new Intl.DateTimeFormat(locale, {
+        hour: 'numeric',
+        hourCycle: 'h12',
+        timeZone: 'UTC',
+    }).format(new Date(seconds * 1000));
 }
 
 export default function TimelineBar({
@@ -123,10 +150,12 @@ export default function TimelineBar({
     onSegmentHover,
     onSegmentSelect,
 }: Props) {
-    const [hovered, setHoveredState] = useState<number | null>(null);
+    const { t } = useTranslation();
+    const { duration, locale } = useFormat();
+    const [hovered, setHovered] = useState<number | null>(null);
 
-    const setHovered = (id: number | null) => {
-        setHoveredState(id);
+    const hoverSegment = (id: number | null) => {
+        setHovered(id);
         onSegmentHover?.(id);
     };
 
@@ -159,8 +188,8 @@ export default function TimelineBar({
                           : 'worked',
                     from: secondsIntoDay(band.startedAt, day.date, timezone),
                     to: secondsIntoDay(endedAt, day.date, timezone),
-                    clockRange: `${formatTime(band.startedAt, timezone, timeFormat)} – ${formatTime(endedAt, timezone, timeFormat)}`,
-                    duration: formatDashboardDuration(
+                    clockRange: `${clockLabel(band.startedAt, timezone, timeFormat, locale)} – ${clockLabel(endedAt, timezone, timeFormat, locale)}`,
+                    duration: duration(
                         (Date.parse(endedAt) - Date.parse(band.startedAt)) /
                             1000,
                     ),
@@ -178,8 +207,8 @@ export default function TimelineBar({
                 kind: 'pto',
                 from: 0,
                 to: carriedTo,
-                clockRange: `${formatTime(startsAt, timezone, timeFormat)} – ${formatTime(carriedPto.endedAt, timezone, timeFormat)}`,
-                duration: formatDashboardDuration(carriedTo),
+                clockRange: `${clockLabel(startsAt, timezone, timeFormat, locale)} – ${clockLabel(carriedPto.endedAt, timezone, timeFormat, locale)}`,
+                duration: duration(carriedTo),
             });
         }
 
@@ -187,7 +216,7 @@ export default function TimelineBar({
         return built.sort(
             (a, b) => Number(b.kind === 'pto') - Number(a.kind === 'pto'),
         );
-    }, [carriedPto, carriedTo, day, timeFormat, timezone]);
+    }, [carriedPto, carriedTo, day, duration, locale, timeFormat, timezone]);
 
     const blends = useMemo(
         () =>
@@ -236,8 +265,8 @@ export default function TimelineBar({
     );
 
     const worked = {
-        label: 'Worked',
-        value: formatDashboardDuration(day.trackedSeconds),
+        label: t('Worked'),
+        value: duration(day.trackedSeconds),
     };
 
     const summary: readonly SummaryItem[] =
@@ -247,12 +276,22 @@ export default function TimelineBar({
             : [
                   worked,
                   {
-                      label: 'Started',
-                      value: formatTime(day.startedAt, timezone, timeFormat),
+                      label: t('Started'),
+                      value: clockLabel(
+                          day.startedAt,
+                          timezone,
+                          timeFormat,
+                          locale,
+                      ),
                   },
                   {
-                      label: 'Finished',
-                      value: formatTime(day.finishedAt, timezone, timeFormat),
+                      label: t('Finished'),
+                      value: clockLabel(
+                          day.finishedAt,
+                          timezone,
+                          timeFormat,
+                          locale,
+                      ),
                   },
               ]);
     const legendKinds = showLegend ? kinds : [];
@@ -309,7 +348,7 @@ export default function TimelineBar({
             <div className="flex flex-col gap-1.5 pt-0.5">
                 <div
                     role="group"
-                    aria-label="Day timeline"
+                    aria-label={t('Day timeline')}
                     className={cn(
                         'relative rounded-lg bg-muted',
                         compact ? 'h-5' : 'h-7',
@@ -331,7 +370,18 @@ export default function TimelineBar({
                                 <TooltipTrigger asChild>
                                     <button
                                         type="button"
-                                        aria-label={`${carriedOver.label} · continues from the previous day until ${formatTime(carriedOver.endedAt, timezone, timeFormat)}`}
+                                        aria-label={t(
+                                            '{{label}} · continues from the previous day until {{time}}',
+                                            {
+                                                label: carriedOver.label,
+                                                time: clockLabel(
+                                                    carriedOver.endedAt,
+                                                    timezone,
+                                                    timeFormat,
+                                                    locale,
+                                                ),
+                                            },
+                                        )}
                                         className="absolute inset-y-0 origin-left cursor-default rounded-[6px] bg-timeline-worked/35 [background-image:repeating-linear-gradient(135deg,transparent,transparent_5px,var(--color-card)_5px,var(--color-card)_6px)] ring-1 ring-card ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                         style={{
                                             left: `${percent(0)}%`,
@@ -340,21 +390,34 @@ export default function TimelineBar({
                                     />
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    {carriedOver.label} · continues from the
-                                    previous day ·{' '}
-                                    <span className="font-mono">
-                                        {formatTime(
-                                            carriedOver.endedAt,
-                                            timezone,
-                                            timeFormat,
-                                        )}
-                                    </span>
+                                    {t(
+                                        '{{label}} · continues from the previous day until {{time}}',
+                                        {
+                                            label: carriedOver.label,
+                                            time: clockLabel(
+                                                carriedOver.endedAt,
+                                                timezone,
+                                                timeFormat,
+                                                locale,
+                                            ),
+                                        },
+                                    )}
                                 </TooltipContent>
                             </Tooltip>
                         )}
 
                     {segments.map((segment, index) => {
-                        const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · manual time' : ''}`;
+                        const tooltip =
+                            segment.kind === 'adjusted'
+                                ? t(
+                                      '{{label}} · {{clock}} · {{duration}} · manual time',
+                                      {
+                                          label: segment.label,
+                                          clock: segment.clockRange,
+                                          duration: segment.duration,
+                                      },
+                                  )
+                                : `${segment.label} · ${segment.clockRange} · ${segment.duration}`;
 
                         return (
                             <Tooltip key={segment.id}>
@@ -363,11 +426,11 @@ export default function TimelineBar({
                                         type="button"
                                         aria-label={tooltip}
                                         onMouseEnter={() =>
-                                            setHovered(segment.id)
+                                            hoverSegment(segment.id)
                                         }
-                                        onMouseLeave={() => setHovered(null)}
-                                        onFocus={() => setHovered(segment.id)}
-                                        onBlur={() => setHovered(null)}
+                                        onMouseLeave={() => hoverSegment(null)}
+                                        onFocus={() => hoverSegment(segment.id)}
+                                        onBlur={() => hoverSegment(null)}
                                         onClick={
                                             onSegmentSelect === undefined
                                                 ? undefined
@@ -400,7 +463,7 @@ export default function TimelineBar({
                                     </span>{' '}
                                     · {segment.duration}
                                     {segment.kind === 'adjusted'
-                                        ? ' · manual time'
+                                        ? ` · ${t('manual time')}`
                                         : ''}
                                 </TooltipContent>
                             </Tooltip>
@@ -440,7 +503,7 @@ export default function TimelineBar({
                             )}
                             style={{ left: `${percent(hour)}%` }}
                         >
-                            {hourLabel(hour, timeFormat)}
+                            {hourLabel(hour, timeFormat, locale)}
                         </span>
                     ))}
                 </div>

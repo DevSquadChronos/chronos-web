@@ -7,7 +7,6 @@ namespace App\Actions\Dashboard;
 use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Enums\DashboardScope;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -49,7 +48,7 @@ class ResolveDashboardVisibility
 
     public function scopeFor(Organization $organization, User $actor): DashboardScope
     {
-        return match (OrganizationUser::roleSlugOf($organization, $actor)) {
+        return match ($actor->organizationRoleSlug($organization)) {
             DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN => DashboardScope::Organization,
             DefaultOrganizationRoles::MANAGER                                => DashboardScope::Projects,
             default                                                          => DashboardScope::Self,
