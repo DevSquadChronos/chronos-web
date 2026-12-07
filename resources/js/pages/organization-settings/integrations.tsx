@@ -22,9 +22,9 @@ import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
-import { store as storeMcpToken } from '@/routes/integrations/mcp';
 import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
 import type { Organization } from '@/types';
+import { store as storeMcpToken } from '@/routes/integrations/mcp';
 
 type OrganizationApiKey = {
     readonly connectedAt: string;

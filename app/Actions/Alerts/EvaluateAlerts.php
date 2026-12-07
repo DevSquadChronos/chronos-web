@@ -16,6 +16,7 @@ use App\Models\Alert;
 use App\Models\AlertNotification;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\AlertCrossing;
@@ -332,7 +333,7 @@ class EvaluateAlerts
             return [collect(), collect()];
         }
 
-        $projectMembers = DB::table('project_user')
+        $projectMembers = ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->whereIn('project_id', $scopedProjectIds)
             ->pluck('user_id')
