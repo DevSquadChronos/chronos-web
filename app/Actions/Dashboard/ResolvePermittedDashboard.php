@@ -14,8 +14,8 @@ class ResolvePermittedDashboard
     private const array DASHBOARDS = [
         'dashboard.company' => 'viewCompanyInsights',
         'dashboard.admin'   => 'viewAdminDashboard',
-        'dashboard.index'   => 'viewUserDashboard',
         'dashboard.team'    => 'viewTeamDashboard',
+        'dashboard.index'   => 'viewUserDashboard',
     ];
 
     public function handle(Organization $organization, User $user): string

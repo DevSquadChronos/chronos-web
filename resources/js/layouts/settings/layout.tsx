@@ -52,7 +52,7 @@ export default function SettingsLayout({
                 <TabsList
                     aria-label={t('Settings')}
                     variant="segment"
-                    className="max-w-full flex-wrap"
+                    className="max-w-full"
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger

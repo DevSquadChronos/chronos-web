@@ -22,6 +22,7 @@ type Props = {
     readonly period: DashboardPeriod;
     readonly window: Readonly<DashboardWindow>;
     readonly timezone: string;
+    readonly contextAction?: ReactNode;
     readonly children?: ReactNode;
 };
 
@@ -37,6 +38,7 @@ export default function DashboardHeader({
     period,
     window,
     timezone,
+    contextAction,
     children,
 }: Props) {
     const { t } = useTranslation();
@@ -45,7 +47,16 @@ export default function DashboardHeader({
         <div className="flex flex-col gap-5 font-sans">
             <PageHeader
                 title={title}
-                description={context}
+                description={
+                    contextAction ? (
+                        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {context}
+                            {contextAction}
+                        </span>
+                    ) : (
+                        context
+                    )
+                }
                 badges={
                     <DashboardSwitcher
                         current={current}
@@ -75,15 +86,15 @@ export default function DashboardHeader({
                 aria-label={t('Dashboard filters')}
                 className="flex flex-wrap items-start gap-3"
             >
-                <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-3 @min-[640px]:w-auto">
                     {children}
                 </div>
 
-                <div className="ms-auto flex min-w-0 flex-wrap items-center gap-3">
+                <div className="ms-auto flex w-full min-w-0 flex-wrap items-center gap-3 @min-[640px]:w-auto">
                     <TimezoneSelect
                         organization={organization}
                         timezone={timezone}
-                        className="h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden"
+                        className="h-10 w-full max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground @min-[640px]:w-52 [&>span>svg]:hidden"
                     />
                     <PeriodTabs
                         options={periodOptions}

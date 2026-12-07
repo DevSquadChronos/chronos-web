@@ -467,7 +467,6 @@
     "All people ({{count}})": "Todas las personas ({{count}})",
     "All people": "Todas las personas",
     "Remove {{name}}": "Quitar a {{name}}",
-    "No people match": "No hay personas que coincidan",
     "Project": "Proyecto",
     "All projects": "Todos los proyectos",
     "All roles": "Todos los roles",
@@ -1337,7 +1336,6 @@
     "Set target as": "Definir la meta como",
     "Total for the month": "Total del mes",
     "Turn optional features on or off for this organization": "Activa o desactiva funciones opcionales en esta organización",
-    "Your goal for each workday when a month has no separate target. Standard is 8h a day.": "Tu meta para cada día laborable cuando un mes no tiene una meta propia. El valor estándar es 8h por día.",
     "about {{duration}} per workday": "aproximadamente {{duration}} por día laborable",
     "{{count}} workdays_one": "{{count}} día laborable",
     "{{count}} workdays_other": "{{count}} días laborables",
@@ -1624,5 +1622,12 @@
     "Jira not synced yet": "Jira aún no se ha sincronizado",
     "Syncing Jira…": "Sincronizando Jira…",
     "Jira synced just now": "Jira sincronizado hace un momento",
-    "Jira synced {{ago}}": "Jira sincronizado {{ago}}"
+    "Jira synced {{ago}}": "Jira sincronizado {{ago}}",
+    "{{count}} people selected_one": "{{count}} persona seleccionada",
+    "{{count}} people selected_other": "{{count}} personas seleccionadas",
+    "Default target follows your Work hours again ({{duration}} a day)": "El objetivo predeterminado vuelve a seguir tus Horas de trabajo ({{duration}} al día)",
+    "Your goal for each workday when a month has no separate target.": "Tu objetivo para cada día laborable cuando un mes no tiene un objetivo propio.",
+    "Follow Work Hours Recommendation": "Seguir la recomendación de Horas de trabajo",
+    "Set by you, so it stays when your Work hours change. Work hours recommend {{duration}} a day.": "Definido por ti, así que se mantiene cuando cambian tus Horas de trabajo. Las Horas de trabajo recomiendan {{duration}} al día.",
+    "Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.": "Sigue tus Horas de trabajo: {{hours}}h a la semana en 5 días laborables, redondeadas hacia arriba a 30 minutos. Elige otro valor para definir el tuyo."
 }
