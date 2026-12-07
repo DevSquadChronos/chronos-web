@@ -20,6 +20,14 @@ class LlmsTxtController
         $lines = ["# {$name} documentation", '', "> Guides and reference for {$name}. Every page below is available as plain markdown.", ''];
 
         foreach ($docs->collections() as $collection) {
+            $line = "- [{$collection->title}](" . $collection->url() . ')';
+
+            $lines[] = $collection->description === null ? $line : "{$line}: {$collection->description}";
+        }
+
+        $lines[] = '';
+
+        foreach ($docs->collections() as $collection) {
             foreach ($collection->pages()->groupBy('sectionPosition') as $pages) {
                 $lines[] = "## {$collection->title}: " . $pages->first()->section;
                 $lines[] = '';

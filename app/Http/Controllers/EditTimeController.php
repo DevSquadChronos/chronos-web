@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\TimeEntries\CountScreenshotsOutsideEntry;
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
 use App\Actions\TimeEntries\OverwriteOverlappingEntries;
@@ -21,7 +22,7 @@ use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
 use App\Models\Organization;
 use App\Models\Project;
-use App\Models\Screenshot;
+use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -120,7 +121,7 @@ class EditTimeController
         return back();
     }
 
-    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite): RedirectResponse
+    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite, CountScreenshotsOutsideEntry $countScreenshotsOutsideEntry): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -140,7 +141,7 @@ class EditTimeController
             ]);
         });
 
-        $uncovered = $this->screenshotsOutsideRange($timeEntry);
+        $uncovered = $countScreenshotsOutsideEntry->handle($timeEntry);
 
         Inertia::flash('toast', $uncovered === 0
             ? ['type' => 'success', 'message' => __('Time entry updated.')]
@@ -265,7 +266,7 @@ class EditTimeController
         $projects = Project::query()
             ->select(['id', 'name'])
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $member->id)->select('project_id'))
+            ->whereIn('id', ProjectUser::query()->where('user_id', $member->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->with(['tasks' => fn($query) => $query->offered()->select(['id', 'project_id', 'title', 'jira_issue_key', 'is_from_jira'])->orderBy('title')])
             ->orderBy('name')
@@ -282,22 +283,6 @@ class EditTimeController
             ])
             ->values()
             ->all();
-    }
-
-    private function screenshotsOutsideRange(TimeEntry $entry): int
-    {
-        if ($entry->ended_at === null) {
-            return 0;
-        }
-
-        return Screenshot::query()
-            ->where('time_entry_id', $entry->id)
-            ->where(function ($query) use ($entry): void {
-                $query
-                    ->where('captured_at', '<', $entry->started_at)
-                    ->orWhere('captured_at', '>', $entry->ended_at);
-            })
-            ->count();
     }
 
     private function visibleTo(TimeEntriesBuilder $query, TimeSubjectDTO $subject): TimeEntriesBuilder

@@ -37,7 +37,7 @@ test('every pattern belongs to exactly one security type', function (): void {
     $grouped = collect(SecurityEventType::cases())
         ->flatMap(fn(SecurityEventType $type) => collect($type->patterns())->map(fn(SuspiciousActivityPattern $pattern) => [$pattern, $type]));
 
-    expect($grouped)->toHaveCount(count(SuspiciousActivityPattern::cases()));
+    expect($grouped)->toHaveSameSize(SuspiciousActivityPattern::cases());
 
     foreach ($grouped as [$pattern, $type]) {
         expect($pattern->securityType())->toBe($type);
