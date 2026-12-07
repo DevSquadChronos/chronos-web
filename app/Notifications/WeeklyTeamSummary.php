@@ -14,7 +14,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Queue;
-use Illuminate\Support\EncodedHtmlString;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -98,8 +97,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
                 'flagCounts'        => $this->flagCounts($flaggedRows),
                 'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
                 'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
-                    // The pipe entity must survive the mail's secured encoding, or it would split the table cell.
-                    'name'   => new EncodedHtmlString(str_replace('|', '&#124;', $row->name), doubleEncode: false),
+                    'name'   => str_replace('|', '\\|', $row->name),
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),
                     'flags'  => array_map(fn(TeamSummaryFlag $flag) => $flag->label(), $row->flags),
