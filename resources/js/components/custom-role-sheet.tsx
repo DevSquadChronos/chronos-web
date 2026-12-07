@@ -124,7 +124,7 @@ export default function CustomRoleSheet({
                             </Label>
                             <Input
                                 id="custom_role_name"
-                                maxLength={255}
+                                maxLength={50}
                                 placeholder="e.g. Manager, Team lead"
                                 value={draftName}
                                 onChange={(event) => {
