@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Eye, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -27,18 +28,6 @@ import {
 type ToolFilter = 'all' | 'read' | 'write';
 
 const allTools = mcpToolAreas.flatMap((area) => area.tools);
-
-const toolFilters: readonly { value: ToolFilter; label: string }[] = [
-    { value: 'all', label: `All · ${allTools.length}` },
-    {
-        value: 'read',
-        label: `Read only · ${allTools.filter((tool) => tool.type === 'read').length}`,
-    },
-    {
-        value: 'write',
-        label: `Makes changes · ${allTools.filter((tool) => tool.type === 'write').length}`,
-    },
-];
 
 function Section({
     title,
@@ -71,10 +60,14 @@ export function McpHowItWorks({
     readonly connected: boolean;
     readonly organizationName: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <Section
-            title="How it works"
-            lead="Your assistant talks to one Chronos endpoint. You sign in once, and every call runs as you, with the same permissions you have in the web app."
+            title={t('How it works')}
+            lead={t(
+                'Your assistant talks to one Chronos endpoint. You sign in once, and every call runs as you, with the same permissions you have in the web app.',
+            )}
         >
             <ol className="grid gap-4 @min-[768px]:grid-cols-5">
                 {mcpHowItWorks.map((step, position) => (
@@ -107,7 +100,7 @@ export function McpHowItWorks({
                         <p className="text-sm font-semibold">
                             {step.label}
                             {connected && (
-                                <span className="sr-only"> (done)</span>
+                                <span className="sr-only"> {t('(done)')}</span>
                             )}
                         </p>
                         <p className="text-xs text-pretty text-muted-foreground">
@@ -128,8 +121,29 @@ export function McpReference({
 }: {
     readonly tokenLifetimeDays: number;
 }) {
+    const { t } = useTranslation();
+
     const withTokenDays = (text: string) =>
         text.replace('{tokenDays}', String(tokenLifetimeDays));
+
+    const toolFilters: readonly { value: ToolFilter; label: string }[] = [
+        {
+            value: 'all',
+            label: t('All · {{total}}', { total: allTools.length }),
+        },
+        {
+            value: 'read',
+            label: t('Read only · {{total}}', {
+                total: allTools.filter((tool) => tool.type === 'read').length,
+            }),
+        },
+        {
+            value: 'write',
+            label: t('Makes changes · {{total}}', {
+                total: allTools.filter((tool) => tool.type === 'write').length,
+            }),
+        },
+    ];
 
     const [filter, setFilter] = useState<ToolFilter>('all');
     const areas = mcpToolAreas
@@ -144,8 +158,11 @@ export function McpReference({
     return (
         <>
             <Section
-                title="Your tools"
-                lead={`${allTools.length} tools, by area. Read tools return only what you already see in Chronos; write tools act on your own timer and entries.`}
+                title={t('Your tools')}
+                lead={t(
+                    '{{total}} tools, by area. Read tools return only what you already see in Chronos; write tools act on your own timer and entries.',
+                    { total: allTools.length },
+                )}
             >
                 <Tabs
                     value={filter}
@@ -153,7 +170,7 @@ export function McpReference({
                 >
                     <TabsList
                         variant="segment"
-                        aria-label="Tool type"
+                        aria-label={t('Tool type')}
                         className="max-w-full overflow-x-auto"
                     >
                         {toolFilters.map((option) => (
@@ -178,9 +195,9 @@ export function McpReference({
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Tool</TableHead>
-                                    <TableHead>What it does</TableHead>
-                                    <TableHead>Type</TableHead>
+                                    <TableHead>{t('Tool')}</TableHead>
+                                    <TableHead>{t('What it does')}</TableHead>
+                                    <TableHead>{t('Type')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -196,12 +213,12 @@ export function McpReference({
                                             {tool.type === 'read' ? (
                                                 <Badge variant="neutral">
                                                     <Eye aria-hidden />
-                                                    Read
+                                                    {t('Read')}
                                                 </Badge>
                                             ) : (
                                                 <Badge variant="primary">
                                                     <Pencil aria-hidden />
-                                                    Write
+                                                    {t('Write')}
                                                 </Badge>
                                             )}
                                         </TableCell>
@@ -214,8 +231,10 @@ export function McpReference({
             </Section>
 
             <Section
-                title="Limits and safety"
-                lead="What your assistant can and can’t do with your connection."
+                title={t('Limits and safety')}
+                lead={t(
+                    'What your assistant can and can’t do with your connection.',
+                )}
             >
                 <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-3">
                     {mcpLimits.map((limit) => (
@@ -242,8 +261,8 @@ export function McpReference({
             </Section>
 
             <Section
-                title="Troubleshooting"
-                lead="The usual fixes, in the order people need them."
+                title={t('Troubleshooting')}
+                lead={t('The usual fixes, in the order people need them.')}
             >
                 <Card>
                     <CardContent className="flex flex-col divide-y py-0">
