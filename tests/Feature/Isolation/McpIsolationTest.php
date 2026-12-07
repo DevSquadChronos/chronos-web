@@ -6,6 +6,8 @@ use App\Models\Project;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
+use function Pest\Laravel\actingAs;
+
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
@@ -33,6 +35,15 @@ test("an owner of one organization gets a 404 on another organization's mcp serv
     $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
 
     mcpRequest($organizationB, mcpTokenFor($ownerA, $organizationA), 'tools/list')->assertNotFound();
+});
+
+test("a member of one organization gets a 404 on another organization's ai assistants page", function (): void {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
+
+    actingAs($ownerA)
+        ->get(route('integrations.mcp.show', ['organization' => $organizationB->slug]))
+        ->assertNotFound();
 });
 
 test('an unknown organization slug is a 404', function (): void {
