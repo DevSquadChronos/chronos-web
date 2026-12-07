@@ -102,7 +102,7 @@ export function Combobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'justify-between font-normal',
-                        selectedOption === null && 'text-slate-400',
+                        selectedOption === null && 'text-muted-foreground',
                         className,
                     )}
                 >
@@ -283,7 +283,7 @@ export function MultiCombobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'justify-between font-normal',
-                        selectedOptions.length === 0 && 'text-slate-400',
+                        selectedOptions.length === 0 && 'text-muted-foreground',
                         className,
                     )}
                 >

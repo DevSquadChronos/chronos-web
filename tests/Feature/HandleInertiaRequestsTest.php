@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
@@ -185,6 +186,29 @@ test('can.organization.viewReports is true for owners, admins and managers and f
     'manager'   => [DefaultOrganizationRoles::MANAGER, true],
     'developer' => [DefaultOrganizationRoles::MEMBER, false],
 ]);
+
+test('can.createOrganization is true while organization creation has not been turned off', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', true));
+});
+
+test('can.createOrganization is false for every user once organization creation is turned off', function (): void {
+    $owner                      = User::factory()->withOrganization()->create();
+    $userWithoutAnyOrganization = User::factory()->create();
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    actingAs($owner)
+        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
+
+    actingAs($userWithoutAnyOrganization)
+        ->get(route('onboarding.organization.create'))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
+});
 
 test('shares the member language and the available languages', function (): void {
     $user = User::factory()->withOrganization()->speaking(Language::Pt)->create();

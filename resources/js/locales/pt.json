@@ -1603,5 +1603,7 @@
     "Your goal for each workday when a month has no separate target.": "Sua meta para cada dia útil quando um mês não tem meta própria.",
     "Follow Work Hours Recommendation": "Seguir a recomendação das Horas de trabalho",
     "Set by you, so it stays when your Work hours change. Work hours recommend {{duration}} a day.": "Definida por você, então continua igual quando suas Horas de trabalho mudam. As Horas de trabalho recomendam {{duration}} por dia.",
-    "Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.": "Segue suas Horas de trabalho: {{hours}}h por semana em 5 dias úteis, arredondadas para cima em 30 minutos. Escolha outro valor para definir a sua."
+    "Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.": "Segue suas Horas de trabalho: {{hours}}h por semana em 5 dias úteis, arredondadas para cima em 30 minutos. Escolha outro valor para definir a sua.",
+    "You own organizations that still have other members. Choose a new owner for each one. The member you choose becomes the organization's Owner, replacing their current role.": "Você é proprietário de organizações que ainda têm outros membros. Escolha um novo proprietário para cada uma. O membro escolhido passa a ser o Owner da organização, substituindo a função atual.",
+    "New owner of {{organization}}": "Novo proprietário de {{organization}}"
 }

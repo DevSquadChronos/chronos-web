@@ -1,12 +1,15 @@
 import { Head } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import DeleteUser from '@/components/delete-user';
+import type { OwnershipTransfer } from '@/components/delete-user';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function DangerZone({
     hasPassword,
+    ownershipTransfers,
 }: {
     readonly hasPassword: boolean;
+    readonly ownershipTransfers: ReadonlyArray<OwnershipTransfer>;
 }) {
     const { t } = useTranslation();
 
@@ -20,7 +23,10 @@ export default function DangerZone({
                 </h2>
 
                 <div className="mt-4">
-                    <DeleteUser hasPassword={hasPassword} />
+                    <DeleteUser
+                        hasPassword={hasPassword}
+                        ownershipTransfers={ownershipTransfers}
+                    />
                 </div>
             </CardContent>
         </Card>

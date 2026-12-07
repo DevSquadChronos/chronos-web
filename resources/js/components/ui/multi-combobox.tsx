@@ -88,7 +88,7 @@ export function MultiCombobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'w-full justify-between font-normal sm:w-48',
-                        value.length === 0 && 'text-slate-400',
+                        value.length === 0 && 'text-muted-foreground',
                         className,
                     )}
                 >
