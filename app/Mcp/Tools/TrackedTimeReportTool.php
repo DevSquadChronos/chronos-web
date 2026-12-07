@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('tracked-time-report')]
-#[Description('Tracked time for a period, grouped by person, project, task, day or week. Use it for questions like "who tracked the most hours last week", "how much time went into project X this month" or "how did our hours trend day by day". Only counts time the signed-in user is allowed to see. Durations are in seconds. totals.peopleCount is the number of people in scope, not the number who tracked time. Deactivated members and people who are no longer members are left out unless people_ids names them. idleSeconds and meetingSeconds are null unless include_idle is true with group_by "person" (periods of up to 7 days). Totals match the dashboards: they include paid time off (PTO), which also counts as manual time.')]
+#[Description('Tracked time for a period, grouped by person, project, task, day or week. Use it for questions like "who tracked the most hours last week", "how much time went into project X this month" or "how did our hours trend day by day". Only counts time the signed-in user is allowed to see. Durations are in seconds. totals.peopleCount is the number of people in scope, not the number who tracked time. Deactivated members and people who are no longer members are left out unless people_ids names them. idleSeconds and meetingSeconds are null unless include_idle is true with group_by "person". Totals match the dashboards: they include paid time off (PTO), which also counts as manual time.')]
 #[IsReadOnly]
 class TrackedTimeReportTool extends Tool
 {
@@ -47,10 +47,6 @@ class TrackedTimeReportTool extends Tool
         $query       = $this->resolveTimeQuery($request, $resolveTeamDashboardQuery, $canViewTeamTime);
         $groupBy     = (string) ($request->get('group_by') ?? 'person');
         $includeIdle = $groupBy === 'person' && (bool) $request->get('include_idle', false);
-
-        if ($includeIdle) {
-            $this->ensureIdleWindowIsAllowed($query);
-        }
 
         $rows = $aggregateTrackedTime->handle($query, $groupBy, $includeIdle);
 
@@ -108,7 +104,7 @@ class TrackedTimeReportTool extends Tool
                 ->enum(AggregateTrackedTime::GROUPS)
                 ->description('How to break the time down. "person" also returns manual time, absent workdays and, with include_idle, idle and meeting time. "task" returns at most 100 rows. Defaults to "person".'),
             'include_idle' => $schema->boolean()
-                ->description('Only with group_by "person", for periods of up to 7 days: also measure idle time (tracked time without keyboard or mouse activity, outside meeting apps) and meeting time (tracked time while a meeting app was in use). Slower on large teams. Defaults to false.'),
+                ->description('Only with group_by "person": also measure idle time (tracked time without keyboard or mouse activity, outside meeting apps) and meeting time (tracked time while a meeting app was in use). Defaults to false.'),
             ...$this->timeQuerySchema($schema),
         ];
     }

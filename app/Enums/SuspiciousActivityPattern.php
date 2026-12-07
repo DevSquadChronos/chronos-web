@@ -30,6 +30,27 @@ enum SuspiciousActivityPattern: string
         };
     }
 
+    /**
+     * A suspicious command takes the severity of the rule it matched; one with no known rule is medium.
+     */
+    public function severity(?SuspiciousCommandRule $rule): SecurityEventSeverity
+    {
+        return match ($this) {
+            self::SuspiciousCommand                        => $rule?->severity() ?? SecurityEventSeverity::Medium,
+            self::ExternalDevice, self::ArtificialActivity => SecurityEventSeverity::High,
+            self::GitRemoteChanged                         => SecurityEventSeverity::Low,
+        };
+    }
+
+    public function securityType(): SecurityEventType
+    {
+        return match ($this) {
+            self::SuspiciousCommand, self::GitRemoteChanged => SecurityEventType::Command,
+            self::ExternalDevice                            => SecurityEventType::Device,
+            self::ArtificialActivity                        => SecurityEventType::Pattern,
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

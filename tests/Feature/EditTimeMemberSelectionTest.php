@@ -586,3 +586,27 @@ test('a deactivated member empty day lists the not working stretch but cannot be
                 ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
         );
 });
+
+test('choosing a member and a day opens that member on that day without either in the url', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $project = editTimeProjectFor($organization, $member, 'Member Project');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($owner)
+        ->put(route('time.day.update', ['organization' => $organization->slug]), ['date' => '2026-09-15', 'member' => $member->id])
+        ->assertRedirect(editTimeUrl($organization))
+        ->assertSessionHas(ShowDayRequest::SESSION_KEY, '2026-09-15')
+        ->assertSessionHas(ShowDayRequest::SESSION_MEMBER_KEY, $member->id);
+
+    actingAs($owner)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15', ShowDayRequest::SESSION_MEMBER_KEY => $member->id])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('selectedMemberId', $member->id)
+            ->where('date', '2026-09-15')
+            ->has('entries.data', 1));
+});

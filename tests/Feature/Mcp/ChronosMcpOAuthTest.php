@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\McpOAuthConnection;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -92,6 +93,21 @@ test('registering has its own rate limit, apart from discovery and tokens', func
     getJson('/.well-known/oauth-authorization-server')->assertOk();
     postJson(route('passport.token'), ['grant_type' => 'refresh_token', 'client_id' => 'unknown', 'refresh_token' => 'unknown'])
         ->assertStatus(401);
+});
+
+test('the token endpoint limits each address even when the client id changes', function (): void {
+    foreach (range(1, 600) as $attempt) {
+        postJson(route('passport.token'), ['grant_type' => 'refresh_token', 'client_id' => "unknown-{$attempt}", 'refresh_token' => 'unknown'])
+            ->assertStatus(401);
+    }
+
+    postJson(route('passport.token'), ['grant_type' => 'refresh_token', 'client_id' => 'unknown-601', 'refresh_token' => 'unknown'])
+        ->assertTooManyRequests();
+});
+
+test('the token endpoint refuses a client id that is not text', function (): void {
+    postJson(route('passport.token'), ['grant_type' => 'refresh_token', 'client_id' => ['unknown'], 'refresh_token' => 'unknown'])
+        ->assertClientError();
 });
 
 test('the consent page names the assistant and where it sends the person back', function (): void {
@@ -337,17 +353,33 @@ test('each assistant picks its own organization', function (): void {
     mcpRequest($secondOrganization, connectMcpAssistant($owner)['accessToken'], 'tools/list')->assertOk();
 });
 
-test('a deactivated member loses the connection', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization);
-    $accessToken  = connectMcpAssistant($member)['accessToken'];
+test('a deactivated member loses the connection, and reactivating them does not bring it back', function (): void {
+    $owner             = User::factory()->withOrganization()->create();
+    $organization      = $owner->currentOrganization;
+    $member            = User::factory()->withOrganization()->create();
+    $otherOrganization = $member->currentOrganization;
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $accessToken      = connectMcpAssistant($member)['accessToken'];
+    $otherAccessToken = connectMcpAssistant($member, 'ChatGPT')['accessToken'];
 
     mcpRequest($organization, $accessToken, 'tools/list')->assertOk();
+    mcpRequest($otherOrganization, $otherAccessToken, 'tools/list')->assertOk();
 
-    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+    actingAs($owner)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
 
-    mcpRequest($organization, $accessToken, 'tools/list')->assertNotFound();
+    actingAs($owner)
+        ->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    app('auth')->forgetGuards();
+
+    mcpRequest($organization, $accessToken, 'tools/list')->assertUnauthorized();
+    mcpRequest($otherOrganization, $otherAccessToken, 'tools/list')->assertOk();
+
+    expect(McpOAuthConnection::query()->whereBelongsTo($member)->pluck('organization_id')->all())->toBe([$otherOrganization->id]);
 });
 
 test('an oauth token without the mcp scope is refused', function (): void {

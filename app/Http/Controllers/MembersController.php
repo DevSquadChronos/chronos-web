@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Mcp\RevokeMcpOAuthConnectionsInOrganization;
 use App\Actions\Mcp\RevokeMcpToken;
 use App\Actions\Members\GetMemberDetail;
 use App\Actions\Members\ListMemberGitRemoteEvents;
@@ -129,7 +130,7 @@ class MembersController
         ]);
     }
 
-    public function deactivate(User $user, RevokeMcpToken $revokeMcpToken): RedirectResponse
+    public function deactivate(User $user, RevokeMcpToken $revokeMcpToken, RevokeMcpOAuthConnectionsInOrganization $revokeMcpOAuthConnections): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -138,10 +139,11 @@ class MembersController
 
         $this->authorize('deactivateMember', [$organization, $membership]);
 
-        DB::transaction(function () use ($membership, $revokeMcpToken, $user, $organization): void {
+        DB::transaction(function () use ($membership, $revokeMcpToken, $revokeMcpOAuthConnections, $user, $organization): void {
             $membership->deactivate();
 
             $revokeMcpToken->handle($user, $organization);
+            $revokeMcpOAuthConnections->handle($user, $organization);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member deactivated.')]);
