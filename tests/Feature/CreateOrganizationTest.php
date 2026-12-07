@@ -102,3 +102,33 @@ test('a user can create an organization again once organization creation is turn
     expect(Organization::where('name', 'Acme Inc')->exists())->toBeTrue()
         ->and($user->ownedOrganizations()->count())->toBe(2);
 });
+
+test('an organization created without a timezone defaults to UTC', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', 'Acme Inc')->firstOrFail()->timezone)->toBe('UTC');
+});
+
+test('an organization can be created with a valid timezone', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => 'Acme Inc', 'timezone' => 'Asia/Tokyo'])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', 'Acme Inc')->firstOrFail()->timezone)->toBe('Asia/Tokyo');
+});
+
+test('an organization cannot be created with an invalid timezone', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => 'Acme Inc', 'timezone' => 'Not/AZone'])
+        ->assertSessionHasErrors('timezone');
+
+    expect(Organization::where('name', 'Acme Inc')->exists())->toBeFalse();
+});

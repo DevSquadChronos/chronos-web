@@ -26,6 +26,24 @@ test('the list returns the organizations the member actively belongs to', functi
     $response->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
 });
 
+test('each organization carries its timezone, falling back to utc when the stored one is invalid', function (): void {
+    $user = User::factory()->create();
+
+    $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
+    $atlas->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $atlas->users()->attach($user, ['role_id' => $atlas->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+
+    $borealis = Organization::factory()->create(['name' => 'Borealis']);
+    $borealis->forceFill(['timezone' => 'Mars/Olympus_Mons'])->save();
+    $borealis->users()->attach($user, ['role_id' => $borealis->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    $response->assertJsonPath('organizations.0.timezone', 'America/Sao_Paulo');
+    $response->assertJsonPath('organizations.1.timezone', 'UTC');
+});
+
 test('a deactivated membership is excluded from the list', function (): void {
     $user = User::factory()->create();
 

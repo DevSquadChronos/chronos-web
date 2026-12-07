@@ -8,16 +8,19 @@ use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use Illuminate\Support\Facades\DB;
 
 class ResolveDashboardVisibility
 {
-    public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
+    /**
+     * @param bool $ownTimeOnly Limits the actor to their own time whatever their role (for callers that check dashboard permissions themselves).
+     */
+    public function handle(Organization $organization, User $actor, bool $ownTimeOnly = false): DashboardVisibilityDTO
     {
-        $scope = $this->scopeFor($organization, $actor);
+        $scope = $ownTimeOnly ? DashboardScope::Self : $this->scopeFor($organization, $actor);
 
         if ($scope === DashboardScope::Organization) {
             return DashboardVisibilityDTO::full();
@@ -26,7 +29,7 @@ class ResolveDashboardVisibility
         $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($scope === DashboardScope::Projects) {
-            $userIds = DB::table('project_user')
+            $userIds = ProjectUser::query()
                 ->where('organization_id', $organization->id)
                 ->whereIn('project_id', $projectIds)
                 ->pluck('user_id')

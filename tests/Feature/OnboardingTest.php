@@ -96,3 +96,33 @@ test('users without an organization still reach the onboarding page while organi
             ->component('onboarding/organization')
             ->where('can.createOrganization', false));
 });
+
+test('onboarding defaults the organization timezone to UTC', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', 'Acme Inc')->firstOrFail()->timezone)->toBe('UTC');
+});
+
+test('onboarding accepts a valid timezone for the organization', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc', 'timezone' => 'Asia/Tokyo'])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', 'Acme Inc')->firstOrFail()->timezone)->toBe('Asia/Tokyo');
+});
+
+test('onboarding rejects an invalid timezone', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc', 'timezone' => 'Not/AZone'])
+        ->assertSessionHasErrors('timezone');
+
+    expect(Organization::where('name', 'Acme Inc')->exists())->toBeFalse();
+});

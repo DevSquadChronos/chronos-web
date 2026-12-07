@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
+use App\Actions\Mcp\CreateMcpToken;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntryAdjustmentAction;
@@ -20,6 +21,7 @@ use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
+use App\Notifications\WeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -28,7 +30,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
@@ -36,6 +40,7 @@ use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 use Tests\Concerns\InteractsWithTimeDoctor;
 
@@ -54,7 +59,10 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->beforeEach(fn() => Http::preventStrayRequests())
+    ->beforeEach(function (): void {
+        usePassportKeys();
+        Http::preventStrayRequests();
+    })
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();
@@ -208,6 +216,15 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
     return $user;
+}
+
+/** @return array{Organization, User, User} organization, approver (Manager), requester (Member) */
+function approvalFixture(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    return [$organization, activeMemberOf($organization, DefaultOrganizationRoles::MANAGER), activeMemberOf($organization)];
 }
 
 function taskReachableBy(Organization $organization, User $member): int
@@ -769,11 +786,12 @@ function reportsTrack(Organization $organization, User $user, Project $project, 
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
 }
 
-function reportsPto(Organization $organization, User $user, string $startedAt): void
+function reportsPto(Organization $organization, User $user, string $startedAt): TimeEntry
 {
-    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+    return $organization->run(fn() => TimeEntry::factory()->pto()->create([
         'user_id'    => $user->id,
         'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
+        'ended_at'   => CarbonImmutable::parse($startedAt, 'UTC')->addHours(8),
     ]));
 }
 
@@ -1068,6 +1086,215 @@ function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active =
 function runEvaluate(Organization $organization): int
 {
     return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
+}
+
+function mcpTokenFor(User $user, Organization $organization): string
+{
+    return app(CreateMcpToken::class)->handle($user, $organization)->plainTextToken;
+}
+
+/** @param array<string, mixed> $params */
+function mcpRequest(Organization $organization, ?string $token, string $method, array $params = []): TestResponse
+{
+    // The sanctum guard keeps the last user between requests of one test; each MCP call must authenticate its own token.
+    app('auth')->forgetGuards();
+
+    return postJson(
+        route('mcp.chronos', ['organization' => $organization->slug]),
+        ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params],
+        $token === null ? [] : ['Authorization' => "Bearer {$token}"],
+    );
+}
+
+/**
+ * @param array<string, mixed> $arguments
+ *
+ * @return array<string, mixed>
+ */
+function mcpTool(User $user, Organization $organization, string $tool, array $arguments = []): array
+{
+    $result = mcpRequest($organization, mcpTokenFor($user, $organization), 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+        ->assertOk()
+        ->json('result');
+
+    expect($result['isError'])->toBeFalse(json_encode($result['content'] ?? []) ?: '');
+
+    return $result['structuredContent'];
+}
+
+/**
+ * Passport signs tokens with an RSA key pair. Tests get one in memory instead
+ * of the storage/ files that `passport:keys` writes.
+ */
+function usePassportKeys(): void
+{
+    static $keys = null;
+
+    if ($keys === null) {
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $privateKey);
+        $keys = ['private' => $privateKey, 'public' => openssl_pkey_get_details($key)['key']];
+    }
+
+    config(['passport.private_key' => $keys['private'], 'passport.public_key' => $keys['public']]);
+}
+
+/**
+ * Connects an AI assistant the way claude.ai does: it registers itself, the
+ * person approves it on the consent page, and it trades the code for tokens
+ * with PKCE.
+ *
+ * @return array{clientId: string, accessToken: string, refreshToken: string}
+ */
+function connectMcpAssistant(User $user, string $clientName = 'Claude'): array
+{
+    $redirectUri = 'https://claude.ai/api/mcp/auth_callback';
+    $verifier    = Str::random(64);
+
+    $clientId = (string) postJson(route('mcp.oauth.register'), ['client_name' => $clientName, 'redirect_uris' => [$redirectUri]])
+        ->assertCreated()
+        ->json('client_id');
+
+    $authToken = actingAs($user)
+        ->get(route('passport.authorizations.authorize', [
+            'client_id'             => $clientId,
+            'redirect_uri'          => $redirectUri,
+            'response_type'         => 'code',
+            'scope'                 => 'mcp:use',
+            'state'                 => 'state-value',
+            'code_challenge'        => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ]))
+        ->assertOk()
+        ->inertiaProps('authToken');
+
+    $location = (string) actingAs($user)
+        ->post(route('passport.authorizations.approve'), ['auth_token' => $authToken])
+        ->assertRedirect()
+        ->headers->get('Location');
+
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+
+    expect($location)->toStartWith($redirectUri . '?')
+        ->and($query['state'] ?? null)->toBe('state-value');
+
+    app('auth')->forgetGuards();
+
+    $tokens = postJson(route('passport.token'), [
+        'grant_type'    => 'authorization_code',
+        'client_id'     => $clientId,
+        'redirect_uri'  => $redirectUri,
+        'code_verifier' => $verifier,
+        'code'          => $query['code'] ?? null,
+    ])->assertOk();
+
+    app('auth')->forgetGuards();
+
+    return [
+        'clientId'     => $clientId,
+        'accessToken'  => (string) $tokens->json('access_token'),
+        'refreshToken' => (string) $tokens->json('refresh_token'),
+    ];
+}
+
+/**
+ * An organization whose admin gets the weekly team summary, with the clock on
+ * Monday 2026-11-23 at the given local time (the summarised week is Nov 16–22).
+ *
+ * @return array{admin: User, organization: Organization, project: Project}
+ */
+function summaryOrganization(string $timezone = 'America/Sao_Paulo', string $now = '2026-11-23 07:00:00'): array
+{
+    test()->travelTo(CarbonImmutable::parse($now, $timezone));
+
+    $admin        = User::factory()->withOrganization(role: DefaultOrganizationRoles::ADMIN)->create(['name' => 'Ada Admin']);
+    $organization = $admin->currentOrganization;
+    $organization->update(['timezone' => $timezone]);
+
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $admin->id)
+        ->update(['created_at' => CarbonImmutable::parse('2026-01-05 09:00:00', $timezone)->utc()]);
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Apollo']));
+
+    return ['admin' => $admin, 'organization' => $organization, 'project' => $project];
+}
+
+function summaryMember(Organization $organization, string $name, string $role = DefaultOrganizationRoles::MEMBER, string $joinedOn = '2026-01-05'): User
+{
+    $user = activeMemberOf($organization, $role);
+    $user->update(['name' => $name]);
+
+    DB::table('organization_user')
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $user->id)
+        ->update(['created_at' => CarbonImmutable::parse($joinedOn . ' 09:00:00', $organization->resolvedTimezone())->utc()]);
+
+    return $user;
+}
+
+/** Tracks time, or with $manual adds it by hand the way CreateTimeEntry records it. */
+function summaryTrack(Organization $organization, User $user, Project $project, string $localStart, int $seconds, bool $manual = false): TimeEntry
+{
+    $startedAt = CarbonImmutable::parse($localStart, $organization->resolvedTimezone())->utc();
+    $entry     = userDashboardEntry($organization, $user, $startedAt, $seconds, ['project_id' => $project->id, 'manually_adjusted_at' => $manual ? now() : null]);
+
+    if ($manual) {
+        manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, [
+            'before' => [],
+            'after'  => manualTimeSnapshot($startedAt->toDateTimeString(), $startedAt->addSeconds($seconds)->toDateTimeString(), $project->id),
+        ], $startedAt->addSeconds($seconds)->toDateTimeString());
+    }
+
+    return $entry;
+}
+
+function summaryWorkWeek(Organization $organization, User $user, Project $project, int $secondsPerDay = 28800): void
+{
+    foreach (['16', '17', '18', '19', '20'] as $day) {
+        summaryTrack($organization, $user, $project, "2026-11-{$day} 09:00:00", $secondsPerDay);
+    }
+}
+
+function summaryPto(Organization $organization, User $user, string $localDate): void
+{
+    $startedAt = CarbonImmutable::parse($localDate . ' 09:00:00', $organization->resolvedTimezone())->utc();
+
+    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+        'user_id'    => $user->id,
+        'started_at' => $startedAt,
+        'ended_at'   => $startedAt->addHours(8),
+    ]));
+}
+
+function summarySend(): void
+{
+    test()->artisan('team-summaries:send')->assertSuccessful();
+}
+
+/** @return list<WeeklyTeamSummary> */
+function summariesSentTo(User $user): array
+{
+    /** @var list<WeeklyTeamSummary> $sent */
+    $sent = Notification::sent($user, WeeklyTeamSummary::class)->values()->all();
+
+    return $sent;
+}
+
+/** @return array<string, array{trackedSeconds: int, targetSeconds: int, flags: list<string>}> */
+function summaryRows(WeeklyTeamSummary $summary): array
+{
+    $rows = [];
+
+    foreach ($summary->rows as $row) {
+        $rows[$row->name] = [
+            'trackedSeconds' => $row->trackedSeconds,
+            'targetSeconds'  => $row->targetSeconds,
+            'flags'          => array_map(fn($flag) => $flag->value, $row->flags),
+        ];
+    }
+
+    return $rows;
 }
 
 function summarizeActivityUntil(Organization $organization, string $until): void

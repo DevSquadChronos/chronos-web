@@ -4,6 +4,7 @@ import {
     ArrowUpIcon,
     ArrowUpRightIcon,
     CheckIcon,
+    LockIcon,
     PencilIcon,
     Trash2Icon,
     XIcon,
@@ -22,6 +23,7 @@ import {
     addMinutesToClock,
     clockMinutes,
     clockToInstant,
+    formatMonthDay,
     formatTime,
 } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
@@ -72,6 +74,7 @@ export function TimeEntryReadRow({
     onEdit,
     onDelete,
 }: ReadProps) {
+    const isPto = entry.source === 'pto';
     const muted = entry.isRunning && 'text-muted-foreground';
     const startedLabel = formatTime(
         entry.startedAt,
@@ -83,8 +86,11 @@ export function TimeEntryReadRow({
         <Row
             data-entry-id={entry.id}
             data-adjusted={entry.isManuallyAdjusted || undefined}
+            data-pto={isPto || undefined}
             className={cn(
-                entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
+                isPto
+                    ? 'bg-timeline-pto/14'
+                    : entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
                 highlighted && 'ring-2 ring-ring ring-inset',
             )}
         >
@@ -117,7 +123,19 @@ export function TimeEntryReadRow({
             </Cell>
             <Cell>
                 {!canEdit && <span className="text-muted-foreground">—</span>}
-                {canEdit && (
+                {canEdit && isPto && (
+                    <div className="flex items-center justify-end">
+                        <span
+                            role="img"
+                            title="PTO is locked"
+                            aria-label="PTO is locked"
+                            className="inline-flex size-8 items-center justify-center text-muted-foreground"
+                        >
+                            <LockIcon className="size-4" />
+                        </span>
+                    </div>
+                )}
+                {canEdit && !isPto && (
                     <div className="flex items-center justify-end gap-1">
                         <Button
                             type="button"
@@ -216,9 +234,7 @@ export function CarriedOverReadRow({
         0,
         (Date.parse(row.endedAt) - Date.parse(dayStart)) / 1000,
     );
-    const previousLabel = new Date(
-        `${row.previousDate}T00:00:00`,
-    ).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const previousLabel = formatMonthDay(row.previousDate);
     const href = editRoute.url(
         { organization },
         {
@@ -246,9 +262,7 @@ export function CarriedOverReadRow({
             <Cell className="max-w-56 truncate">
                 <TruncatedText text={row.label} />
             </Cell>
-            <Cell className="not-italic">
-                <Badge variant="neutral">Continues from {previousLabel}</Badge>
-            </Cell>
+            <Cell>—</Cell>
             <Cell>—</Cell>
             <Cell>
                 <div className="flex items-center justify-end gap-1">

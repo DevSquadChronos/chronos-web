@@ -7,6 +7,7 @@ use App\Models\GitRemoteEvent;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\UsbDeviceEvent;
@@ -244,4 +245,41 @@ test('the projects list ignores product managers and tasks of another organizati
             ->where('projects.data.0.taskCount', 2)
             ->where('projects.data.0.doneTaskCount', 0)
             ->where('managerOptions', []));
+});
+
+test('the security page only lists and counts the current organization events', function (): void {
+    $owner           = User::factory()->withOrganization()->create();
+    $ownOrganization = $owner->currentOrganization;
+
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $own = $ownOrganization->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->at(now()->subHour())->create());
+    $otherOrganization->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->at(now()->subHour())->create());
+
+    actingAs($owner)
+        ->get(route('security.index', ['organization' => $ownOrganization->slug]))
+        ->assertInertia(fn($page) => $page
+            ->has('events.data', 1)
+            ->where('events.data.0.id', $own->id)
+            ->where('typeCounts.all', 1)
+            ->where('summary.open', 1)
+            ->where('people', [['value' => (string) $own->user_id, 'label' => $own->user->name]]));
+});
+
+test('the security export never includes another organization events', function (): void {
+    $owner           = User::factory()->withOrganization()->create();
+    $ownOrganization = $owner->currentOrganization;
+
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $ownOrganization->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->subject('OWN-DRIVE')->at(now()->subHour())->create());
+    $otherOrganization->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->subject('FOREIGN-DRIVE')->at(now()->subHour())->create());
+
+    $content = actingAs($owner)
+        ->get(route('security.export', ['organization' => $ownOrganization->slug]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($content)->toContain('OWN-DRIVE')
+        ->and($content)->not->toContain('FOREIGN-DRIVE');
 });

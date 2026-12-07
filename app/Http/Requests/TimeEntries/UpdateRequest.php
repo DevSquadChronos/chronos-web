@@ -8,6 +8,7 @@ use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use App\Http\Requests\TimeEntries\Concerns\ValidatesEntryWindow;
 use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class UpdateRequest extends FormRequest
@@ -24,6 +25,12 @@ class UpdateRequest extends FormRequest
     #[\Override]
     protected function failedAuthorization(): never
     {
+        $entry = $this->entry();
+
+        if ($entry->isPto() && $this->belongsToSubject($entry)) {
+            Gate::forUser($this->user())->inspect('update', $entry)->authorize();
+        }
+
         abort(404);
     }
 
@@ -58,8 +65,7 @@ class UpdateRequest extends FormRequest
                 return;
             }
 
-            $this->validateRange($validator, $entry);
-            $this->validateProjectAndTask($validator, $entry);
+            $this->validateEntry($validator, $entry);
         });
     }
 

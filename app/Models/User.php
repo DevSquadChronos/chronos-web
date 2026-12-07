@@ -24,7 +24,6 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -61,11 +60,14 @@ class User extends Authenticatable implements MustVerifyEmail
     use Notifiable;
     use TwoFactorAuthenticatable;
 
+    /**
+     * The user's own timezone, or the organization's when none is stored.
+     */
     public function resolvedTimezone(): string
     {
         return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
-            : 'UTC';
+            : tenant()->resolvedTimezone();
     }
 
     public function firstName(): string
@@ -151,15 +153,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->ownedOrganizations()
-            ->whereKey($organization)
-            ->exists();
+        return $this->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
     }
 
     /** @return array<int, int> */
     public function visibleProjectsIn(Organization $organization): array
     {
-        return DB::table('project_user')
+        return ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $this->id)
             ->pluck('project_id')

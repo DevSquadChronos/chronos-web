@@ -7,6 +7,7 @@ namespace App\Actions\Alerts;
 use App\Enums\AlertRecipient;
 use App\Models\Alert;
 use App\Models\Organization;
+use App\Models\ProjectUser;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ class ResolveAlertRecipients
     /** @return Collection<int, int> */
     private function managers(Alert $alert, Organization $organization, int $memberId): Collection
     {
-        $memberProjectIds = DB::table('project_user')
+        $memberProjectIds = ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $memberId)
             ->pluck('project_id');
@@ -52,8 +53,8 @@ class ResolveAlertRecipients
             return collect();
         }
 
-        /** @var Collection<int, int> $managerIds */
-        $managerIds = DB::table('project_user')
+        /** @var Collection<int, int> */
+        return ProjectUser::query()
             ->join('organization_user', 'organization_user.user_id', '=', 'project_user.user_id')
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->where('project_user.organization_id', $organization->id)
@@ -62,8 +63,6 @@ class ResolveAlertRecipients
             ->whereNull('organization_user.deactivated_at')
             ->where('roles.slug', DefaultOrganizationRoles::MANAGER)
             ->pluck('project_user.user_id');
-
-        return $managerIds;
     }
 
     /** @return Collection<int, int> */

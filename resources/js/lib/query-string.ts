@@ -18,6 +18,7 @@ export function updateQuery(
         preserveUrl?: boolean;
         onStart?: () => void;
         onFinish?: () => void;
+        onFailure?: () => void;
     },
 ) {
     const sameLocation = lastQuery?.pathname === window.location.pathname;
@@ -66,7 +67,21 @@ export function updateQuery(
         preserveUrl: options?.preserveUrl ?? false,
         onStart: options?.onStart,
         onFinish: options?.onFinish,
+        ...(options?.onFailure
+            ? {
+                  onHttpException: failWith(options.onFailure),
+                  onNetworkError: failWith(options.onFailure),
+              }
+            : {}),
     });
+}
+
+function failWith(onFailure: () => void) {
+    return () => {
+        onFailure();
+
+        return false;
+    };
 }
 
 export function nextSortDirection(current: SortDirection): SortDirection {

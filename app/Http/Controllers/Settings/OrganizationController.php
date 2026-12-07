@@ -34,15 +34,26 @@ class OrganizationController
         ]);
     }
 
-    public function dangerZone(): Response
+    public function dangerZone(Request $request): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         $this->authorize('delete', $organization);
 
+        /** @var User $owner */
+        $owner = $request->user();
+
         return Inertia::render('organization-settings/danger-zone', [
-            'organization' => new OrganizationResource($organization)->resolve(),
+            'organization'       => new OrganizationResource($organization)->resolve(),
+            'transferCandidates' => $organization->users()
+                ->wherePivotNull('deactivated_at')
+                ->whereKeyNot($owner->id)
+                ->orderBy('users.name')
+                ->get(['users.id', 'users.name', 'users.email'])
+                ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])
+                ->values(),
+            'hasPassword' => $owner->password !== null,
         ]);
     }
 

@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Users\RemoveUserAvatar;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,10 +21,14 @@ class ProfileController
 {
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail'   => $request->user() instanceof MustVerifyEmail,
-            'status'            => $request->session()->get('status'),
-            'hasUploadedAvatar' => !is_null($request->user()?->avatar_path),
+            'mustVerifyEmail'             => $user instanceof MustVerifyEmail,
+            'status'                      => $request->session()->get('status'),
+            'hasUploadedAvatar'           => !is_null($user?->avatar_path),
+            'canReceiveWeeklyTeamSummary' => $user !== null && $this->canReceiveWeeklyTeamSummary($user),
+            'weeklyTeamSummaryEnabled'    => $user?->preferences->weekly_team_summary_enabled ?? true,
         ]);
     }
 
@@ -61,5 +68,18 @@ class ProfileController
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /**
+     * Owners, admins and managers of any organization get the weekly team summary.
+     */
+    private function canReceiveWeeklyTeamSummary(User $user): bool
+    {
+        return DB::table('organization_user')
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->where('organization_user.user_id', $user->id)
+            ->whereNull('organization_user.deactivated_at')
+            ->whereIn('roles.slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER])
+            ->exists();
     }
 }

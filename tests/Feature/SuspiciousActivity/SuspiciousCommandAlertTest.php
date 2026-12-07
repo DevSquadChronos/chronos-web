@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\AlertNotificationKind;
+use App\Enums\SecurityEventStatus;
 use App\Events\AlertNotification;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
@@ -67,7 +68,7 @@ test('the alert names the member and the rule and never carries the command', fu
 
         return $alert->recipientId === $admin->id
             && $payload === [
-                'id'               => "suspicious-activity-event:{$eventId}",
+                'id'               => "suspicious-activity-event:{$eventId}:1",
                 'kind'             => AlertNotificationKind::SuspiciousCommand->value,
                 'title'            => 'Suspicious command detected',
                 'body'             => "{$member->name} ran a suspicious command: Shell history cleared or disabled.",
@@ -165,5 +166,25 @@ test('a command after the window or a late one opening an earlier event alerts a
 
     expect($eventIds)->toHaveCount(3)
         ->and(Event::dispatched(AlertNotification::class)->map(fn(array $arguments): string => $arguments[0]->id)->all())
-        ->toBe(array_map(fn(int $id): string => "suspicious-activity-event:{$id}", $eventIds));
+        ->toBe(array_map(fn(int $id): string => "suspicious-activity-event:{$id}:1", $eventIds));
+});
+
+test('a more severe command that reopens a dismissed event alerts again with a new alert id', function (): void {
+    $organization = Organization::factory()->create();
+    activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member = activeMemberOf($organization);
+
+    reportSuspiciousCommand($organization, $member);
+
+    $organization->run(fn() => SuspiciousActivityEvent::query()->sole()->forceFill(['status' => SecurityEventStatus::Dismissed])->save());
+
+    reportSuspiciousCommand($organization, $member, [
+        'occurred_at' => '2026-11-16T10:02:00+00:00',
+        'details'     => ['command' => 'sudo launchctl unload chronos', 'rule' => 'chronos_tampering'],
+    ]);
+
+    $eventId = $organization->run(fn(): int => SuspiciousActivityEvent::query()->sole()->id);
+
+    expect(Event::dispatched(AlertNotification::class)->map(fn(array $arguments): string => $arguments[0]->id)->all())
+        ->toBe(["suspicious-activity-event:{$eventId}:1", "suspicious-activity-event:{$eventId}:2"]);
 });
