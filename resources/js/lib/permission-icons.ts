@@ -9,6 +9,7 @@ import {
     ShieldAlert,
     ShieldCheck,
     UserRound,
+    UserRoundX,
     Users,
     Video,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import type { LucideIcon } from 'lucide-react';
 const PERMISSION_ICONS: Record<string, LucideIcon> = {
     'manage organization': Settings2,
     'manage members': Users,
+    'deactivate members': UserRoundX,
     'manage roles': ShieldCheck,
     'manage projects': FolderKanban,
     'manage alerts': BellRing,

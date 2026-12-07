@@ -40,6 +40,7 @@ class DefaultOrganizationRoles
                 'permissions' => [
                     OrganizationPermission::ManageOrganization,
                     OrganizationPermission::ManageMembers,
+                    OrganizationPermission::DeactivateMembers,
                     OrganizationPermission::ManageRoles,
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageAlerts,
