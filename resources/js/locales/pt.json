@@ -1571,7 +1571,7 @@
     "All · {{total}}": "Todas · {{total}}",
     "Read only · {{total}}": "Somente leitura · {{total}}",
     "Makes changes · {{total}}": "Faz alterações · {{total}}",
-    "{{total}} tools, by area. Read tools return only what you already see in Chronos; write tools act on your own timer and entries.": "{{total}} ferramentas, por área. As ferramentas de leitura retornam apenas o que você já vê no Chronos; as ferramentas de escrita agem no seu próprio cronômetro e nos seus lançamentos.",
+    "{{total}} tools, by area. Read tools return only what you already see in Chronos; write tools act on your own timer and entries.": "{{total}} ferramentas, por área. As ferramentas de leitura retornam apenas o que você já vê no Chronos; as ferramentas de escrita agem no seu próprio cronômetro e nos seus registros.",
     "Your tools": "Suas ferramentas",
     "Limits and safety": "Limites e segurança",
     "What your assistant can and can’t do with your connection.": "O que seu assistente pode e não pode fazer com a sua conexão.",
