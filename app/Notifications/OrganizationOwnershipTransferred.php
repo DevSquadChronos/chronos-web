@@ -6,7 +6,6 @@ namespace App\Notifications;
 
 use App\Enums\QueuePriority;
 use App\Models\Organization;
-use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,9 +19,10 @@ class OrganizationOwnershipTransferred extends Notification implements ShouldQue
 
     public function __construct(
         private readonly Organization $organization,
-        private readonly User $previousOwner,
-        private readonly User $newOwner,
+        private readonly string $previousOwnerName,
+        private readonly string $newOwnerName,
         private readonly bool $isNewOwner,
+        private readonly bool $previousOwnerDeletedAccount = false,
     ) {}
 
     /**
@@ -47,11 +47,12 @@ class OrganizationOwnershipTransferred extends Notification implements ShouldQue
         return new MailMessage()
             ->subject($subject)
             ->markdown('mail.organization-ownership-transferred', [
-                'organizationName'  => $this->organization->name,
-                'previousOwnerName' => $this->previousOwner->name,
-                'newOwnerName'      => $this->newOwner->name,
-                'isNewOwner'        => $this->isNewOwner,
-                'url'               => $this->organization->dashboardUrl(),
+                'organizationName'            => $this->organization->name,
+                'previousOwnerName'           => $this->previousOwnerName,
+                'newOwnerName'                => $this->newOwnerName,
+                'isNewOwner'                  => $this->isNewOwner,
+                'previousOwnerDeletedAccount' => $this->previousOwnerDeletedAccount,
+                'url'                         => $this->organization->dashboardUrl(),
             ]);
     }
 }

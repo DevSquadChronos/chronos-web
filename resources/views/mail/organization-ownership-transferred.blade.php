@@ -16,7 +16,11 @@
 
 {{ __('Hi :name,', ['name' => $newOwnerName]) }}
 
+@if ($previousOwnerDeletedAccount)
+<p>{{ __(':name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.', ['name' => $previousOwnerName, 'organization' => $organizationName]) }}</p>
+@else
 <p>{{ __(':name transferred ownership of :organization to you. You can now manage every setting of the organization, including transferring or deleting it.', ['name' => $previousOwnerName, 'organization' => $organizationName]) }}</p>
+@endif
 @else
 <h1>{{ __('You are now an Admin of :organization', ['organization' => $organizationName]) }}</h1>
 

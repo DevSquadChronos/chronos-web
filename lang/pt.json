@@ -552,5 +552,9 @@
     "MCP token created": "Token MCP criado",
     "MCP token revoked": "Token MCP revogado",
     "AI assistant disconnected": "Assistente de IA desconectado",
-    "an app on this computer": "um app neste computador"
+    "an app on this computer": "um app neste computador",
+    "Choose an active member to become the new owner of :organization.": "Escolha um membro ativo para ser o novo proprietário de :organization.",
+    "Choose a new owner for this organization.": "Escolha um novo proprietário para esta organização.",
+    "Choose an active member to become the new owner.": "Escolha um membro ativo para ser o novo proprietário.",
+    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name excluiu a conta do Chronos e escolheu você como novo proprietário de :organization. Agora você pode gerenciar todas as configurações da organização, incluindo transferi-la ou excluí-la."
 }

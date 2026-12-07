@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
+import type { TransferCandidate } from '@/components/organization-settings/transfer-ownership';
 import PasswordInput from '@/components/password-input';
 import {
     AlertDialog,
@@ -17,14 +18,29 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
-type Props = {
-    readonly hasPassword: boolean;
+export type OwnershipTransfer = {
+    organization: {
+        id: number;
+        name: string;
+    };
+    candidates: ReadonlyArray<TransferCandidate>;
 };
 
-export default function DeleteUser({ hasPassword }: Props) {
+type Props = {
+    readonly hasPassword: boolean;
+    readonly ownershipTransfers: ReadonlyArray<OwnershipTransfer>;
+};
+
+type DeleteUserForm = {
+    password: string;
+    new_owners: Record<string, string>;
+};
+
+export default function DeleteUser({ hasPassword, ownershipTransfers }: Props) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -36,21 +52,33 @@ export default function DeleteUser({ hasPassword }: Props) {
         errors,
         reset,
         clearErrors,
-    } = useForm({ password: '' });
+    } = useForm<DeleteUserForm>({ password: '', new_owners: {} });
+    const fieldErrors = errors as Record<string, string | undefined>;
 
     function handleOpenChange(next: boolean) {
         setOpen(next);
 
         if (!next) {
             clearErrors();
-            reset('password');
+            reset();
         }
+    }
+
+    function chooseNewOwner(organizationId: number, userId: string | null) {
+        setData('new_owners', {
+            ...data.new_owners,
+            [organizationId]: userId ?? '',
+        });
     }
 
     function submit() {
         destroy(ProfileController.destroy.url(), {
             preserveScroll: true,
-            onError: () => passwordInput.current?.focus(),
+            onError: (formErrors) => {
+                if (formErrors.password) {
+                    passwordInput.current?.focus();
+                }
+            },
             onSuccess: () => setOpen(false),
         });
     }
@@ -91,6 +119,100 @@ export default function DeleteUser({ hasPassword }: Props) {
                                   )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+
+                    {ownershipTransfers.length > 0 && (
+                        <div className="grid gap-3 rounded-2xl border border-border bg-secondary p-4">
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    "You own organizations that still have other members. Choose a new owner for each one. The member you choose becomes the organization's Owner, replacing their current role.",
+                                )}
+                            </p>
+
+                            <div className="grid max-h-72 gap-4 overflow-y-auto pr-1">
+                                {ownershipTransfers.map(
+                                    ({ organization, candidates }) => {
+                                        const fieldId = `new-owner-${organization.id}`;
+                                        const error =
+                                            fieldErrors[
+                                                `new_owners.${organization.id}`
+                                            ];
+
+                                        return (
+                                            <div
+                                                key={organization.id}
+                                                className="grid gap-2"
+                                            >
+                                                <Label
+                                                    htmlFor={fieldId}
+                                                    className="wrap-anywhere"
+                                                >
+                                                    {t(
+                                                        'New owner of {{organization}}',
+                                                        {
+                                                            organization:
+                                                                organization.name,
+                                                        },
+                                                    )}
+                                                </Label>
+                                                <Combobox
+                                                    id={fieldId}
+                                                    label={t(
+                                                        'New owner of {{organization}}',
+                                                        {
+                                                            organization:
+                                                                organization.name,
+                                                        },
+                                                    )}
+                                                    placeholder={t(
+                                                        'Select a member…',
+                                                    )}
+                                                    emptyText={t(
+                                                        'No members found.',
+                                                    )}
+                                                    value={
+                                                        data.new_owners[
+                                                            organization.id
+                                                        ] || null
+                                                    }
+                                                    groups={[
+                                                        {
+                                                            heading:
+                                                                t(
+                                                                    'Active members',
+                                                                ),
+                                                            options:
+                                                                candidates.map(
+                                                                    (
+                                                                        candidate,
+                                                                    ) => ({
+                                                                        value: String(
+                                                                            candidate.id,
+                                                                        ),
+                                                                        label: candidate.name,
+                                                                        description: `${candidate.role} · ${candidate.email}`,
+                                                                    }),
+                                                                ),
+                                                        },
+                                                    ]}
+                                                    onChange={(value) =>
+                                                        chooseNewOwner(
+                                                            organization.id,
+                                                            value,
+                                                        )
+                                                    }
+                                                    invalid={!!error}
+                                                    className="w-full"
+                                                    contentClassName="w-(--radix-popover-trigger-width)"
+                                                    modal
+                                                />
+                                                <InputError message={error} />
+                                            </div>
+                                        );
+                                    },
+                                )}
+                            </div>
+                        </div>
+                    )}
 
                     {hasPassword && (
                         <div className="grid gap-2">

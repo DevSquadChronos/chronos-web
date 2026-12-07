@@ -160,6 +160,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->where('roles.slug', DefaultOrganizationRoles::OWNER);
     }
 
+    /**
+     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
+     */
+    public function ownedOrganizationsRequiringTransfer(): BelongsToMany
+    {
+        return $this->ownedOrganizations()
+            ->wherePivotNull('deactivated_at')
+            ->whereExists(fn(QueryBuilder $query) => $query
+                ->from('organization_user as other_members')
+                ->whereColumn('other_members.organization_id', 'organizations.id')
+                ->where('other_members.user_id', '!=', $this->id)
+                ->whereNull('other_members.deactivated_at'));
+    }
+
     public function isOwnerOf(Organization $organization): bool
     {
         return $this->organizationRoleSlug($organization) === DefaultOrganizationRoles::OWNER;
