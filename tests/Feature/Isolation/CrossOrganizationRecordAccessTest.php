@@ -147,7 +147,7 @@ test('a role of another organization cannot be assigned to a member', function (
         ->patch(route('members.role.update', ['organization' => $a->slug, 'user' => $member->id]), ['role' => $other['role']->slug])
         ->assertSessionHasErrors('role');
 
-    expect(App\Models\OrganizationUser::roleSlugOf($a, $member))->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($member->organizationRoleSlug($a))->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('a usb event of another organization cannot receive files through an own organization', function (): void {

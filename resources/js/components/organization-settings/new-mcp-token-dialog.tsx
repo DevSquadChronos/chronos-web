@@ -27,10 +27,10 @@ export default function NewMcpTokenDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Create a new MCP token?</AlertDialogTitle>
+                    <AlertDialogTitle>Create a new token?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        The current token stops working immediately. Paste the
-                        new token into every AI assistant that uses it.
+                        The current token stops working right away. Paste the
+                        new one into every assistant that uses it.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
