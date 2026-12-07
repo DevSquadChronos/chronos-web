@@ -13,6 +13,7 @@ use App\Models\ActivitySlot;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -262,15 +263,12 @@ class AdminDashboardWidgets
      */
     private function memberIdsForProjects(array $projectIds): array
     {
-        /** @var array<int, int> $ids */
-        $ids = DB::table('project_user')
-            ->where('organization_id', tenant()?->getTenantKey())
+        /** @var array<int, int> */
+        return ProjectUser::query()
             ->whereIn('project_id', $projectIds)
             ->distinct()
             ->pluck('user_id')
             ->all();
-
-        return $ids;
     }
 
     /** @return array<int, array{date: string, hours: float}> */

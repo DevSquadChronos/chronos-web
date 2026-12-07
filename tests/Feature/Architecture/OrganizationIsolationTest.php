@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Models\GoogleCalendarConnection;
+use App\Models\McpOAuthConnection;
 use App\Models\MemberPreference;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -31,6 +32,7 @@ const UNSCOPED_MODELS = [
     OrganizationUser::class,
     SigningKey::class,
     GoogleCalendarConnection::class,
+    McpOAuthConnection::class,
     MemberPreference::class,
 ];
 
@@ -61,6 +63,7 @@ test('every organization data model is scoped to the current organization', func
 test('no model lets organization_id be mass assigned', function (): void {
     $assignable = collect(applicationModels())
         ->filter(fn(string $class) => in_array('organization_id', new $class()->getFillable(), true))
+        ->filter(fn(string $class) => new $class()->isFillable('organization_id'))
         ->values()
         ->all();
 

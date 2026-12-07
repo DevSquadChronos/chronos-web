@@ -26,7 +26,6 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -169,7 +168,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /** @return array<int, int> */
     public function visibleProjectsIn(Organization $organization): array
     {
-        return DB::table('project_user')
+        return ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $this->id)
             ->pluck('project_id')

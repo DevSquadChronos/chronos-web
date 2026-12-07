@@ -1,4 +1,5 @@
 import {
+    Bot,
     CalendarDays,
     GitBranch,
     KeyRound,
@@ -14,6 +15,7 @@ export type IntegrationId =
     | 'slack'
     | 'github'
     | 'external-api'
+    | 'ai-assistants'
     | 'time-doctor';
 
 export type Integration = {
@@ -42,6 +44,15 @@ export const externalApi: Integration = {
     comingSoon: false,
 };
 
+export const aiAssistants: Integration = {
+    id: 'ai-assistants',
+    name: 'AI assistants (MCP)',
+    description:
+        'Ask Claude, ChatGPT, Cursor or another MCP client about the time you can see in Chronos, or have it start, pause and edit your own time.',
+    icon: Bot,
+    comingSoon: false,
+};
+
 export const timeDoctor: Integration = {
     id: 'time-doctor',
     nameKey: 'Time Doctor',
@@ -54,6 +65,7 @@ export const timeDoctor: Integration = {
 export const integrations: readonly Integration[] = [
     jira,
     externalApi,
+    aiAssistants,
     timeDoctor,
     {
         id: 'google-calendar',
