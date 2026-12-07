@@ -7,6 +7,7 @@ namespace App\Http\Requests\TimeEntries;
 use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class DestroyRequest extends FormRequest
@@ -22,6 +23,12 @@ class DestroyRequest extends FormRequest
     #[\Override]
     protected function failedAuthorization(): never
     {
+        $entry = $this->entry();
+
+        if ($entry->isPto() && $this->belongsToSubject($entry)) {
+            Gate::forUser($this->user())->inspect('delete', $entry)->authorize();
+        }
+
         abort(404);
     }
 

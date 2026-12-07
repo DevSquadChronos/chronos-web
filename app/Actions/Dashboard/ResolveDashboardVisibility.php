@@ -15,9 +15,12 @@ use App\Support\DefaultOrganizationRoles;
 
 class ResolveDashboardVisibility
 {
-    public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
+    /**
+     * @param bool $ownTimeOnly Limits the actor to their own time whatever their role (for callers that check dashboard permissions themselves).
+     */
+    public function handle(Organization $organization, User $actor, bool $ownTimeOnly = false): DashboardVisibilityDTO
     {
-        $scope = $this->scopeFor($organization, $actor);
+        $scope = $ownTimeOnly ? DashboardScope::Self : $this->scopeFor($organization, $actor);
 
         if ($scope === DashboardScope::Organization) {
             return DashboardVisibilityDTO::full();

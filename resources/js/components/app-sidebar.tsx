@@ -10,7 +10,9 @@ import {
     LayoutGrid,
     Lock,
     MonitorPlay,
+    Plane,
     Settings,
+    ShieldAlert,
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -41,13 +43,17 @@ import { index as projectsIndex } from '@/routes/projects';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as screencastsIndex } from '@/routes/screencasts';
+import { index as securityIndex } from '@/routes/security';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
+import { index as timeOffIndex } from '@/routes/timeOff';
+import { index as timeOffApprovalsIndex } from '@/routes/timeOff/approvals';
 import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    securityOpenEvents: number | null;
     can: {
         organization: {
             manageRoles: boolean;
@@ -58,6 +64,9 @@ type PageProps = {
             deleteOrganization: boolean;
             manageIntegrations: boolean;
             viewReports: boolean;
+            viewSecurityEvents: boolean;
+            requestTimeOff: boolean;
+            approveTimeOff: boolean;
         };
     };
 };
@@ -71,6 +80,8 @@ type NavItem = {
     url: string;
     activeUrl?: string;
     icon: LucideIcon;
+    badge?: number;
+    badgeLabel?: string;
 };
 
 function settingsRoute(permissions: Permissions): OrganizationRoute {
@@ -81,7 +92,11 @@ function settingsRoute(permissions: Permissions): OrganizationRoute {
     return permissions.deleteOrganization ? dangerZone : integrationsIndex;
 }
 
-function buildNavItems(slug: string, permissions: Permissions): NavItem[] {
+function buildNavItems(
+    slug: string,
+    permissions: Permissions,
+    securityOpenEvents: number | null,
+): NavItem[] {
     const item = (
         title: string,
         route: OrganizationRoute,
@@ -89,7 +104,28 @@ function buildNavItems(slug: string, permissions: Permissions): NavItem[] {
     ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
 
     const gatedItems: readonly (readonly [boolean, NavItem])[] = [
+        [
+            permissions.requestTimeOff || permissions.approveTimeOff,
+            {
+                ...item(
+                    'Time off',
+                    permissions.requestTimeOff
+                        ? timeOffIndex
+                        : timeOffApprovalsIndex,
+                    Plane,
+                ),
+                activeUrl: timeOffIndex({ organization: slug }).url,
+            },
+        ],
         [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
+        [
+            permissions.viewSecurityEvents,
+            {
+                ...item('Security', securityIndex, ShieldAlert),
+                badge: securityOpenEvents ?? 0,
+                badgeLabel: 'open security events',
+            },
+        ],
         [permissions.manageRoles, item('Roles', rolesIndex, Lock)],
         [permissions.manageMembers, item('Members', membersIndex, Users)],
         [permissions.manageProjects, item('Projects', projectsIndex, Folder)],
@@ -115,14 +151,18 @@ function buildNavItems(slug: string, permissions: Permissions): NavItem[] {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { organizations, currentOrganizationId, can } =
+    const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
 
     const navMain = currentOrganization
-        ? buildNavItems(currentOrganization.slug, can.organization)
+        ? buildNavItems(
+              currentOrganization.slug,
+              can.organization,
+              securityOpenEvents,
+          )
         : [];
 
     return (

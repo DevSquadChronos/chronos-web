@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\SecurityEventSeverity;
 use App\Enums\SuspiciousActivityPattern;
 use App\Enums\UsbDeviceAction;
 use App\Models\MonitoringSetting;
@@ -314,9 +315,24 @@ test('a connected device is recorded as an external device suspicious activity e
         expect($event->pattern)->toBe(SuspiciousActivityPattern::ExternalDevice)
             ->and($event->user_id)->toBe($member->id)
             ->and($event->started_at->utc()->toIso8601String())->toBe('2026-10-05T17:03:12+00:00')
+            ->and($event->subject)->toBe('KINGSTON')
+            ->and($event->severity)->toBe(SecurityEventSeverity::High)
             ->and(SuspiciousActivityOccurrence::query()->sole()->client_event_id)->toBe($payload['client_event_id']);
     });
 });
+
+test('a connected device without a volume name is named by the next detail reported', function (array $overrides, string $subject): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), usbDeviceEventPayload($overrides))->assertCreated();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->sole()->subject)->toBe($subject));
+})->with([
+    'model'             => [['volume_name' => null], 'DataTraveler 3.0'],
+    'vendor'            => [['volume_name' => null, 'model' => null], 'Kingston'],
+    'device identifier' => [['volume_name' => null, 'model' => null, 'vendor' => null], 'disk4s1'],
+]);
 
 test('a removed device is not suspicious activity', function (): void {
     $organization = Organization::factory()->create();
@@ -351,4 +367,38 @@ test('a refused device report records no suspicious activity', function (): void
         ->assertForbidden();
 
     $organization->run(fn() => expect(SuspiciousActivityEvent::query()->count())->toBe(0));
+});
+
+test('the computer a device was connected to is kept with its suspicious activity', function (array $overrides, ?string $expected): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), usbDeviceEventPayload($overrides))->assertCreated();
+
+    $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->sole()->computer_name)->toBe($expected));
+})->with([
+    'reported'     => [['computer_name' => 'ROBERT-WIN-02'], 'ROBERT-WIN-02'],
+    'not reported' => [[], null],
+]);
+
+test('a computer name over 255 characters is rejected', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        usbDeviceEventsUrl($organization),
+        usbDeviceEventPayload(['computer_name' => str_repeat('a', 256)]),
+    )->assertUnprocessable()->assertJsonValidationErrors('computer_name');
+});
+
+test('a removed device report accepts a computer name without recording suspicious activity', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        usbDeviceEventsUrl($organization),
+        usbDeviceEventPayload(['action' => 'removed', 'file_snapshot_total' => null, 'file_snapshot_truncated' => null, 'computer_name' => 'ROBERT-WIN-02']),
+    )->assertCreated();
+
+    $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->count())->toBe(0));
 });

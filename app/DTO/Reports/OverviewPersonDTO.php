@@ -10,8 +10,10 @@ use App\Enums\ReportFlag;
 class OverviewPersonDTO
 {
     /**
+     * @param int $trackedSeconds Everything the person tracked, paid time off included.
+     * @param int $workedSeconds Tracked time without paid time off: the base of the idle, meeting and manual shares.
      * @param list<ReportFlag> $flags
-     * @param list<array{seconds: int, state: OverviewDayState}> $days
+     * @param list<array{seconds: int, ptoSeconds: int, state: OverviewDayState}> $days
      */
     public function __construct(
         public readonly int $userId,
@@ -19,6 +21,7 @@ class OverviewPersonDTO
         public readonly ?string $avatar,
         public readonly ?string $role,
         public readonly int $trackedSeconds,
+        public readonly int $workedSeconds,
         public readonly int $idleSeconds,
         public readonly int $meetingSeconds,
         public readonly int $manualSeconds,
@@ -30,21 +33,21 @@ class OverviewPersonDTO
 
     public function idlePercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->idleSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->idleSeconds / $this->workedSeconds * 100) : 0;
     }
 
     public function meetingPercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->meetingSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->meetingSeconds / $this->workedSeconds * 100) : 0;
     }
 
     public function manualPercent(): int
     {
-        return $this->trackedSeconds > 0 ? (int) round($this->manualSeconds / $this->trackedSeconds * 100) : 0;
+        return $this->workedSeconds > 0 ? (int) round($this->manualSeconds / $this->workedSeconds * 100) : 0;
     }
 
     /**
-     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, state: string}>}
+     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, ptoSeconds: int, state: string}>}
      */
     public function toArray(): array
     {
@@ -63,7 +66,7 @@ class OverviewPersonDTO
             'activityPercent' => $this->activityPercent,
             'expectedSeconds' => $this->expectedSeconds,
             'flags'           => array_map(fn(ReportFlag $flag) => $flag->value, $this->flags),
-            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'state' => $day['state']->value], $this->days),
+            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'ptoSeconds' => $day['ptoSeconds'], 'state' => $day['state']->value], $this->days),
         ];
     }
 }

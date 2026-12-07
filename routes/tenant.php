@@ -12,6 +12,7 @@ use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
 use App\Http\Controllers\CompanyDashboardOverworkUsersController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberReportsToController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
@@ -22,12 +23,18 @@ use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\SecurityEventsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
+use App\Http\Controllers\Settings\FeaturesController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
+use App\Http\Controllers\Settings\McpIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationOwnershipController;
+use App\Http\Controllers\Settings\OrganizationPtoRequestsController;
+use App\Http\Controllers\Settings\OrganizationTimezoneController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\Settings\TargetHoursController;
@@ -36,6 +43,8 @@ use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
 use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
+use App\Http\Controllers\TimeOffApprovalsController;
+use App\Http\Controllers\TimeOffController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +83,15 @@ Route::prefix('time')->as('time.')->group(function (): void {
     Route::delete('/entries/{timeEntry}', [EditTimeController::class, 'destroy'])->name('entries.destroy');
 });
 
+Route::prefix('time-off')->as('timeOff.')->group(function (): void {
+    Route::get('/', [TimeOffController::class, 'index'])->name('index');
+    Route::post('/', [TimeOffController::class, 'store'])->middleware('throttle:30,1')->name('store');
+    Route::get('/approvals', [TimeOffApprovalsController::class, 'index'])->name('approvals.index');
+    Route::post('/{ptoRequest}/cancel', [TimeOffController::class, 'cancel'])->name('cancel');
+    Route::post('/{ptoRequest}/approve', [TimeOffApprovalsController::class, 'approve'])->name('approve');
+    Route::post('/{ptoRequest}/decline', [TimeOffApprovalsController::class, 'decline'])->name('decline');
+});
+
 Route::prefix('screencasts')->as('screencasts.')->group(function (): void {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
@@ -85,7 +103,12 @@ Route::prefix('settings')->as('organization.')->group(function (): void {
     Route::put('/general', [OrganizationController::class, 'update'])->name('update');
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
     Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
+    Route::put('/ownership', [OrganizationOwnershipController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('ownership.update');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
+    Route::put('/timezone', [OrganizationTimezoneController::class, 'update'])->name('timezone.update');
+    Route::put('/pto-requests', [OrganizationPtoRequestsController::class, 'update'])->name('ptoRequests.update');
 });
 
 Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void {
@@ -95,6 +118,11 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function (): void
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
+});
+
+Route::prefix('settings/features')->as('features.')->group(function (): void {
+    Route::get('/', [FeaturesController::class, 'edit'])->name('edit');
+    Route::put('/', [FeaturesController::class, 'update'])->name('update');
 });
 
 Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void {
@@ -127,6 +155,9 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
+    Route::post('/mcp', [McpIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('mcp.store');
+    Route::delete('/mcp', [McpIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('mcp.destroy');
+    Route::delete('/mcp/connections/{client}', [McpIntegrationController::class, 'destroyConnection'])->whereUuid('client')->middleware('throttle:10,1')->name('mcp.connections.destroy');
 
     Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
         Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
@@ -170,6 +201,7 @@ Route::prefix('members')->as('members.')->group(function (): void {
     Route::get('/', [MembersController::class, 'index'])->name('index');
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
+    Route::patch('/{user}/reports-to', [MemberReportsToController::class, 'update'])->name('reports-to.update');
     Route::post('/{user}/deactivate', [MembersController::class, 'deactivate'])->name('deactivate');
     Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
 });
@@ -200,4 +232,10 @@ Route::prefix('alerts')->as('alerts.')->group(function (): void {
     Route::post('/{alert}/resume', [AlertsController::class, 'resume'])->name('resume');
     Route::post('/{alert}/duplicate', [AlertsController::class, 'duplicate'])->name('duplicate');
     Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('security')->as('security.')->group(function () {
+    Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
+    Route::get('/export', [SecurityEventsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::patch('/events/{event}', [SecurityEventsController::class, 'update'])->name('events.update');
 });
