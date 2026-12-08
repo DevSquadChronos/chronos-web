@@ -36,7 +36,7 @@ export default function Register({
 
     return (
         <>
-            <Head title={t('Register')} />
+            <Head title={t('Create an account')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -138,7 +138,7 @@ export default function Register({
 
                         <p className="text-center text-[13px] text-muted-foreground">
                             {t('Already have an account?')}{' '}
-                            <TextLink href={login()}>{t('Log in')}</TextLink>
+                            <TextLink href={login()}>{t('Sign in')}</TextLink>
                         </p>
                     </>
                 )}

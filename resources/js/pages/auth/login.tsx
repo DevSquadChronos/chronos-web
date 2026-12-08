@@ -61,7 +61,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
 
     return (
         <>
-            <Head title={t('Log in')} />
+            <Head title={t('Sign in')} />
 
             <Form
                 {...store.form()}

@@ -80,7 +80,7 @@ class InvitationController
 
         $invitation->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation cancelled.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation canceled.')]);
 
         return back();
     }
