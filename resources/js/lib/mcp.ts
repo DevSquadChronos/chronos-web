@@ -1,5 +1,5 @@
-import { Building2, CalendarRange, Gauge, PenLine, Timer } from 'lucide-react';
 import type { TFunction } from 'i18next';
+import { Building2, CalendarRange, Gauge, PenLine, Timer } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type McpStepValue = {
