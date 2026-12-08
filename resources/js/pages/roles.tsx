@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import DeleteRoleDialog from '@/components/delete-role-dialog';
 import PageHeader from '@/components/page-header';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -196,6 +197,7 @@ export default function Roles({ permissions, roles }: Props) {
                                 <TableHead key={role.value} className="w-40">
                                     <Input
                                         autoFocus
+                                        maxLength={50}
                                         value={draftName}
                                         onChange={(event) =>
                                             setDraftName(event.target.value)
@@ -223,40 +225,48 @@ export default function Roles({ permissions, roles }: Props) {
                             ) : (
                                 <TableHead
                                     key={role.value}
-                                    className="w-40 break-words whitespace-normal"
+                                    className="w-40 whitespace-normal"
                                 >
-                                    {can.organization.manageRoles &&
-                                    !role.isLocked ? (
-                                        <button
-                                            type="button"
-                                            className="cursor-pointer text-left underline decoration-white/50 decoration-dotted underline-offset-4"
-                                            onClick={() => {
-                                                setDraftName(role.label);
-                                                setEditingRoleId(role.id);
-                                            }}
-                                        >
-                                            {role.label}
-                                        </button>
-                                    ) : (
-                                        <span>{role.label}</span>
-                                    )}
-                                    {can.organization.manageRoles &&
-                                        !role.isDefault && (
+                                    <div className="flex items-center gap-1.5">
+                                        {can.organization.manageRoles &&
+                                        !role.isLocked ? (
                                             <button
                                                 type="button"
-                                                aria-label={t(
-                                                    'Delete {{name}}',
-                                                    { name: role.label },
-                                                )}
-                                                data-test="delete-role-button"
-                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-white/60 hover:text-danger-400"
-                                                onClick={() =>
-                                                    setDeletingRole(role)
-                                                }
+                                                className="min-w-0 cursor-pointer text-left underline decoration-white/50 decoration-dotted underline-offset-4"
+                                                onClick={() => {
+                                                    setDraftName(role.label);
+                                                    setEditingRoleId(role.id);
+                                                }}
                                             >
-                                                <Trash2 className="size-3.5" />
+                                                <TruncatedText
+                                                    text={role.label}
+                                                    className="line-clamp-2 break-words"
+                                                />
                                             </button>
+                                        ) : (
+                                            <TruncatedText
+                                                text={role.label}
+                                                className="line-clamp-2 min-w-0 break-words"
+                                            />
                                         )}
+                                        {can.organization.manageRoles &&
+                                            !role.isDefault && (
+                                                <button
+                                                    type="button"
+                                                    aria-label={t(
+                                                        'Delete {{name}}',
+                                                        { name: role.label },
+                                                    )}
+                                                    data-test="delete-role-button"
+                                                    className="inline-flex shrink-0 cursor-pointer text-white/60 hover:text-danger-400"
+                                                    onClick={() =>
+                                                        setDeletingRole(role)
+                                                    }
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            )}
+                                    </div>
                                 </TableHead>
                             ),
                         )}

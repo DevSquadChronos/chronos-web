@@ -1678,5 +1678,19 @@
     "Approvals": "Aprobaciones",
     "Configuration": "Configuración",
     "Header": "Encabezado",
-    "Prompt": "Prompt"
+    "Prompt": "Prompt",
+    "Log in": "Iniciar sesión",
+    "Register": "Registrarse",
+    "Log out": "Cerrar sesión",
+    "These organizations recognise your email domain. Choose the one you came for.": "Estas organizaciones reconocen el dominio de tu correo electrónico. Elige la que buscabas.",
+    "Search for a command to run...": "Busca un comando para ejecutar...",
+    "Search {{label}}...": "Buscar {{label}}...",
+    "Project...": "Proyecto...",
+    "Organization creation unavailable": "Creación de organizaciones no disponible",
+    "Creating organizations is currently unavailable. Ask your organization admin for an invite.": "La creación de organizaciones no está disponible por ahora. Pide una invitación al administrador de tu organización.",
+    "You are not part of an organization yet.": "Todavía no formas parte de ninguna organización.",
+    "Organization creation": "Creación de organizaciones",
+    "Control whether new organizations can be created on the platform": "Controla si se pueden crear nuevas organizaciones en la plataforma",
+    "Allow organization creation": "Permitir la creación de organizaciones",
+    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Cuando está desactivado, nadie puede crear una nueva organización. Las organizaciones existentes y sus miembros no se ven afectados."
 }

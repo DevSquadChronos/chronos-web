@@ -43,7 +43,7 @@ function authorizeUrl(array $overrides = []): string
         'state'                 => 'client-state-abc',
         'code_challenge'        => $challenge,
         'code_challenge_method' => 'S256',
-        'redirect_uri'          => config('services.dtt_app.callback_uri'),
+        'redirect_uri'          => config('services.chronos_app.callback_uri'),
         ...$overrides,
     ];
 
@@ -60,7 +60,7 @@ function issuedCodeEntry(string $code): ?array
 /** Pulls the `code` back out of the deep link the page hands to the desktop app. */
 function codeFromCallbackUrl(string $callbackUrl): string
 {
-    expect(Str::before($callbackUrl, '?'))->toBe(config('services.dtt_app.callback_uri'));
+    expect(Str::before($callbackUrl, '?'))->toBe(config('services.chronos_app.callback_uri'));
 
     parse_str((string) parse_url($callbackUrl, PHP_URL_QUERY), $query);
 
@@ -79,7 +79,7 @@ test('an authenticated verified member is handed a code and the callback deep li
             ->component('auth/desktop-authorized')
             ->where('email', 'member@example.com')
             ->where('error', null)
-            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'dtt-app://auth/callback?code=')),
+            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'chronos-app://auth/callback?code=')),
     );
 });
 
@@ -244,7 +244,7 @@ test('the issued code is bound to the user, the challenge and the redirect uri',
     expect(issuedCodeEntry($code))->toBe([
         'user_id'        => $user->id,
         'code_challenge' => $challenge,
-        'redirect_uri'   => config('services.dtt_app.callback_uri'),
+        'redirect_uri'   => config('services.chronos_app.callback_uri'),
     ]);
 });
 
@@ -281,7 +281,7 @@ test('an authorization request missing a required parameter is refused', functio
         'state'                 => 'client-state-abc',
         'code_challenge'        => pkcePair()[1],
         'code_challenge_method' => 'S256',
-        'redirect_uri'          => config('services.dtt_app.callback_uri'),
+        'redirect_uri'          => config('services.chronos_app.callback_uri'),
     ];
 
     unset($query[$missing]);
@@ -389,9 +389,10 @@ test('a redirect uri that is not the configured callback is refused', function (
 
     Cache::shouldNotHaveReceived('put');
 })->with([
-    'same scheme, other host'  => 'dtt-app://evil/callback',
-    'same scheme, other path'  => 'dtt-app://auth/callback-evil',
-    'configured uri as prefix' => 'dtt-app://auth/callback.evil.test',
+    'same scheme, other host'  => 'chronos-app://evil/callback',
+    'same scheme, other path'  => 'chronos-app://auth/callback-evil',
+    'configured uri as prefix' => 'chronos-app://auth/callback.evil.test',
     'http attacker origin'     => 'https://evil.test/callback',
+    'retired legacy scheme'    => 'dtt-app://auth/callback',
     'other scheme'             => 'evil-app://auth/callback',
 ]);

@@ -10,10 +10,14 @@ use App\Models\User;
 use App\Notifications\PtoRequestApproved;
 use App\Notifications\PtoRequestDeclined;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
+
+/** The dates these tests request are fixed, so the clock stays before them. */
+beforeEach(fn() => $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00')));
 
 const PERIOD_BATCH = '0b6f2c34-7d1a-4e3b-9c55-3f1d2a8e9b10';
 

@@ -70,8 +70,8 @@ test('an owner hands their organization to an active member and their account is
         ->assertRedirect('/');
 
     expect($owner->fresh())->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $newOwner))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $bystander))->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($newOwner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($bystander->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER)
         ->and(ownerCountOf($organization))->toBe(1);
 
     Notification::assertSentTo(
@@ -95,7 +95,7 @@ test('an owner cannot delete their account without choosing a new owner', functi
         ->assertSessionHasErrors("new_owners.{$organization->id}");
 
     expect($owner->fresh())->not->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+        ->and($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 
     Notification::assertNothingSent();
 });
@@ -120,7 +120,7 @@ test('an owner cannot pick an ineligible new owner', function (string $candidate
 
     expect($owner->fresh())->not->toBeNull()
         ->and(ownerCountOf($organization))->toBe(1)
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+        ->and($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 
     Notification::assertNothingSent();
 })->with(['self', 'deactivated', 'non-member']);
@@ -151,7 +151,7 @@ test('a user with nothing to hand over deletes their account without a transfer 
         ->and($organization->fresh())->not->toBeNull();
 
     if ($deactivated !== null) {
-        expect(OrganizationUser::roleSlugOf($organization, $deactivated))->toBe(DefaultOrganizationRoles::MEMBER);
+        expect($deactivated->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER);
     }
 
     Notification::assertNothingSent();
@@ -171,7 +171,7 @@ test('a new owner chosen for an organization the user does not own is ignored', 
         ->assertSessionHasNoErrors();
 
     expect($user->fresh())->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $member))->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($member->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER)
         ->and(ownerCountOf($organization))->toBe(1);
 });
 
@@ -189,8 +189,8 @@ test('the same person can receive several organizations and gets one email for e
         ])
         ->assertSessionHasNoErrors();
 
-    expect(OrganizationUser::roleSlugOf($first, $heir))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($second, $heir))->toBe(DefaultOrganizationRoles::OWNER)
+    expect($heir->fresh()->organizationRoleSlug($first))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($heir->fresh()->organizationRoleSlug($second))->toBe(DefaultOrganizationRoles::OWNER)
         ->and(ownerCountOf($first))->toBe(1)
         ->and(ownerCountOf($second))->toBe(1);
 
@@ -213,9 +213,9 @@ test('each organization goes to the person chosen for it', function (): void {
         ])
         ->assertSessionHasNoErrors();
 
-    expect(OrganizationUser::roleSlugOf($first, $firstHeir))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($second, $secondHeir))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($second, $firstHeir))->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($firstHeir->fresh()->organizationRoleSlug($first))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($secondHeir->fresh()->organizationRoleSlug($second))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($firstHeir->fresh()->organizationRoleSlug($second))->toBe(DefaultOrganizationRoles::MEMBER);
 
     Notification::assertSentToTimes($firstHeir, OrganizationOwnershipTransferred::class, 1);
     Notification::assertSentToTimes($secondHeir, OrganizationOwnershipTransferred::class, 1);
@@ -237,7 +237,7 @@ test('a missing choice for one of several organizations blocks every transfer', 
         ->assertSessionDoesntHaveErrors("new_owners.{$first->id}");
 
     expect($owner->fresh())->not->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($first, $heir))->toBe(DefaultOrganizationRoles::MEMBER);
+        ->and($heir->fresh()->organizationRoleSlug($first))->toBe(DefaultOrganizationRoles::MEMBER);
 
     Notification::assertNothingSent();
 });
@@ -255,7 +255,7 @@ test('a wrong password changes no ownership and sends no email', function (): vo
         ->assertSessionHasErrors('password');
 
     expect($owner->fresh())->not->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $heir))->toBe(DefaultOrganizationRoles::MEMBER);
+        ->and($heir->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MEMBER);
 
     Notification::assertNothingSent();
 });
@@ -272,8 +272,8 @@ test('a new owner deactivated before the deletion runs rolls everything back', f
     expect(fn() => app(DeleteAccount::class)->handle($owner, [$first->id => $heir->id, $second->id => $late->id]))
         ->toThrow(ValidationException::class)
         ->and($owner->fresh())->not->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($first, $heir))->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and(OrganizationUser::roleSlugOf($first, $owner))->toBe(DefaultOrganizationRoles::OWNER);
+        ->and($heir->fresh()->organizationRoleSlug($first))->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($owner->fresh()->organizationRoleSlug($first))->toBe(DefaultOrganizationRoles::OWNER);
 
     Notification::assertNothingSent();
 });
@@ -327,7 +327,7 @@ test('an owner without a password hands over and deletes without a password', fu
         ->assertRedirect('/');
 
     expect($owner->fresh())->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $heir))->toBe(DefaultOrganizationRoles::OWNER);
+        ->and($heir->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('an account cannot be deleted during an impersonation session', function (bool $isOwner): void {
@@ -344,7 +344,7 @@ test('an account cannot be deleted during an impersonation session', function (b
     expect($target->fresh())->not->toBeNull();
 
     if ($organization !== null) {
-        expect(OrganizationUser::roleSlugOf($organization, $target))->toBe(DefaultOrganizationRoles::OWNER);
+        expect($target->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
     }
 
     Notification::assertNothingSent();
