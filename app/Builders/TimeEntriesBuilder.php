@@ -7,6 +7,7 @@ namespace App\Builders;
 use App\Enums\TimeEntrySource;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,7 +22,7 @@ class TimeEntriesBuilder extends Builder
             ->where('user_id', $userId)
             ->where('started_at', '>=', $from->format($this->getModel()->getDateFormat()))
             ->where('started_at', '<', $to->format($this->getModel()->getDateFormat()))
-            ->orderBy('started_at')
+            ->oldest('started_at')
             ->orderBy('id');
     }
 
@@ -43,13 +44,32 @@ class TimeEntriesBuilder extends Builder
      */
     public function forPeopleBetween(array $userIds, CarbonInterface $from, CarbonInterface $to, ?array $projectIds = null): self
     {
+        return $this
+            ->whereIn('user_id', $userIds)
+            ->startedBetween($from, $to)
+            ->when(!is_null($projectIds), fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+    }
+
+    /**
+     * Entries that start at or after $from and before $to, compared in the model's own date format (with milliseconds).
+     */
+    public function startedBetween(CarbonInterface $from, CarbonInterface $to): self
+    {
         $format = $this->getModel()->getDateFormat();
 
         return $this
-            ->whereIn('user_id', $userIds)
             ->where('started_at', '>=', $from->format($format))
-            ->where('started_at', '<', $to->format($format))
-            ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+            ->where('started_at', '<', $to->format($format));
+    }
+
+    /**
+     * The member's PTO entries that start inside the local day beginning at $localDayStart.
+     */
+    public function ptoOnLocalDay(int $userId, CarbonImmutable $localDayStart): self
+    {
+        return $this
+            ->forPeopleBetween([$userId], $localDayStart->utc(), $localDayStart->addDay()->utc())
+            ->pto();
     }
 
     public function pto(): self
@@ -83,10 +103,10 @@ class TimeEntriesBuilder extends Builder
                 ->orWhere(fn(self $carried) => $carried
                     ->where('started_at', '<', $from->format($format))
                     ->where('ended_at', '>', $from->format($format))))
-            ->when($projectIds !== null, fn(self $query) => $query->where(fn(self $scoped) => $scoped
+            ->when(!is_null($projectIds), fn(self $query) => $query->where(fn(self $scoped) => $scoped
                 ->whereIn('project_id', $projectIds ?? [])
                 ->when($keepUnassigned, fn(self $unassigned) => $unassigned->orWhereNull('project_id'))))
-            ->orderBy('started_at')
+            ->oldest('started_at')
             ->orderBy('id');
     }
 

@@ -21,31 +21,31 @@ class InvitationAcceptController
     ): InertiaResponse | RedirectResponse {
         $invitation = OrganizationInvitation::query()->where('token', $token)->first();
 
-        if ($invitation === null || !$invitation->isPending()) {
+        if (is_null($invitation) || !$invitation->isPending()) {
             return Inertia::render('invitations/invalid');
         }
 
         $existingUser = User::firstWhere('email', $invitation->email);
         $authUser     = $request->user();
 
-        if ($existingUser !== null) {
-            if ($authUser !== null && $authUser->id === $existingUser->id) {
-                $accept->handle($invitation, $authUser);
+        if (is_null($existingUser)) {
+            $request->session()->put('pending_invitation_token', $invitation->token);
 
-                return to_route('home');
-            }
+            return to_route('register');
+        }
 
-            if ($authUser !== null) {
-                return Inertia::render('invitations/mismatch', ['email' => $invitation->email]);
-            }
-
+        if (is_null($authUser)) {
             $request->session()->put('pending_invitation_token', $invitation->token);
 
             return to_route('login');
         }
 
-        $request->session()->put('pending_invitation_token', $invitation->token);
+        if ($authUser->id !== $existingUser->id) {
+            return Inertia::render('invitations/mismatch', ['email' => $invitation->email]);
+        }
 
-        return to_route('register');
+        $accept->handle($invitation, $authUser);
+
+        return to_route('home');
     }
 }

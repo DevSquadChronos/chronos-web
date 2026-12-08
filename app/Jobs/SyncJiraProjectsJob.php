@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Actions\Jira\SyncJiraProjects;
 use App\Enums\JiraSyncStatus;
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use App\Models\JiraConnection;
 use App\Models\Organization;
@@ -32,7 +33,7 @@ class SyncJiraProjectsJob implements ShouldQueue
         private readonly Organization $organization,
         private readonly int $jiraConnectionId,
     ) {
-        $this->onConnection('redis-long-timeout');
+        $this->onConnection(QueueConnection::LongTimeout->value);
         $this->onQueue(QueuePriority::LongTimeout->value);
     }
 

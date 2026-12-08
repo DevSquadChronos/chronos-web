@@ -13,6 +13,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
@@ -29,14 +30,14 @@ class ResolveCompanyDashboardQuery
         $projectIds = $scopeUserIds = null;
 
         if ($viewer->isOwnerOf($organization)) {
-            $userIds = $roleSlug === null
+            $userIds = is_null($roleSlug)
                 ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
                 : $this->memberIds($organization, $roleSlug);
         } else {
             $reporting    = $this->reportingManagers($organization, $viewer);
             $projectIds   = $this->projectsOf($organization, [$viewer->id, ...$reporting]);
             $scopeUserIds = $this->managedPeople($organization, $viewer, $reporting, $projectIds, $window->previous()->from, $window->to);
-            $userIds      = $roleSlug === null ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug)));
+            $userIds      = is_null($roleSlug) ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug)));
         }
 
         return new CompanyDashboardQueryDTO(
@@ -118,11 +119,10 @@ class ResolveCompanyDashboardQuery
     {
         /** @var list<int> $userIds */
         $userIds = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
-            ->when($roleSlug !== null, fn($query) => $query
-                ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-                ->where('roles.organization_id', $organization->id)
-                ->where('roles.slug', $roleSlug))
+            ->inOrganization($organization)
+            ->when(!is_null($roleSlug), fn(Builder $query) => $query
+                ->withRoleSlug($roleSlug)
+                ->where('roles.organization_id', $organization->id))
             ->orderBy('organization_user.user_id')
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id) => (int) $id)

@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DateFormat;
 use App\Support\PtoHours;
 use App\Support\PtoMemberLock;
 use Carbon\CarbonImmutable;
@@ -79,7 +80,7 @@ class RequestPto
                 if ($seconds > $expected[0]) {
                     $errors['hours'] = __('You can take at most :hours hours off on :day.', [
                         'hours' => round($expected[0] / 3600, 2),
-                        'day'   => $this->formatDay($days[0], 'ddd, MMM D, YYYY'),
+                        'day'   => $this->formatDay($days[0], DateFormat::DAY_LABEL),
                     ]);
                 } else {
                     $expected[0] = $seconds;
@@ -139,7 +140,7 @@ class RequestPto
         $alreadyRequested = [];
 
         foreach ($days as $index => $day) {
-            $label = $this->formatDay($day, 'ddd, MMM D, YYYY');
+            $label = $this->formatDay($day, DateFormat::DAY_LABEL);
 
             $message = match (true) {
                 $day->toDateString() < $today->toDateString()   => __(':day is in the past.', ['day' => $label]),
@@ -149,8 +150,8 @@ class RequestPto
                 default                                         => null,
             };
 
-            if ($message !== null) {
-                $errors["dates.{$index}"] = $message;
+            if (!is_null($message)) {
+                $errors["dates.$index"] = $message;
             } elseif (in_array($dates[$index], $requested, true)) {
                 $alreadyRequested[] = $index;
             }
@@ -206,7 +207,7 @@ class RequestPto
         foreach ($indexes as $index) {
             $last = array_key_last($runs);
 
-            if ($last !== null && $runs[$last][1] === $index - 1) {
+            if (!is_null($last) && $runs[$last][1] === $index - 1) {
                 $runs[$last][1] = $index;
             } else {
                 $runs[] = [$index, $index];
@@ -217,7 +218,7 @@ class RequestPto
             [$first, $last] = $run;
 
             if ($first === $last) {
-                return $this->formatDay($days[$first], 'ddd, MMM D, YYYY');
+                return $this->formatDay($days[$first], DateFormat::DAY_LABEL);
             }
 
             return $this->formatDay($days[$first], 'MMM D, YYYY') . ' – ' . $this->formatDay($days[$last], 'MMM D, YYYY');

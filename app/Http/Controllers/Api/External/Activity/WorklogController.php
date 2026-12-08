@@ -13,14 +13,11 @@ class WorklogController
 {
     public function __invoke(WorklogRequest $request): AnonymousResourceCollection
     {
-        $format = new TimeEntry()->getDateFormat();
-
         $entries = TimeEntry::query()
             ->withLatestAdjustment()
             ->with(['project:id,name', 'task:id,title'])
             ->whereNotNull('ended_at')
-            ->where('started_at', '>=', $request->from()->format($format))
-            ->where('started_at', '<', $request->to()->format($format))
+            ->startedBetween($request->from(), $request->to())
             ->when($request->memberId(), fn($query, int $memberId) => $query->where('user_id', $memberId))
             ->orderBy('started_at')
             ->orderBy('id')

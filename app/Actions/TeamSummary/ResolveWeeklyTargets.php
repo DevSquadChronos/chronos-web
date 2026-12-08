@@ -5,12 +5,10 @@ declare(strict_types = 1);
 namespace App\Actions\TeamSummary;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
-use App\Enums\TargetHourMode;
 use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Support\TargetHours\DefaultDailyTarget;
-use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 
 /**
@@ -64,9 +62,8 @@ class ResolveWeeklyTargets
                     continue;
                 }
 
-                $target  = $monthTargets[$userId][$this->month($date)] ?? null;
-                $minutes = $target->target_minutes ?? $defaultMinutes;
-                $goal    = $minutes * CarbonImmutable::SECONDS_PER_MINUTE / ($target?->mode === TargetHourMode::MonthTotal ? WorkdaysInMonth::count($target->month) : 1);
+                $target = $monthTargets[$userId][$this->month($date)] ?? null;
+                $goal   = $target?->dailyGoalSeconds() ?? $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
 
                 $total += max(0.0, $goal - ($ptoSeconds[$userId][$date] ?? 0));
             }

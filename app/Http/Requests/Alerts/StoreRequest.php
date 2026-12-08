@@ -8,16 +8,18 @@ use App\Enums\AlertAudience;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertType;
 use App\Enums\Language;
+use App\Http\Requests\Concerns\ValidatesAlertTriggerOptions;
 use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\Project;
-use App\Support\AlertQaMode;
-use App\Support\AlertTriggerOptions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Override;
 
 class StoreRequest extends FormRequest
 {
+    use ValidatesAlertTriggerOptions;
+
     public function authorize(): bool
     {
         return $this->user()->can('create', Alert::class);
@@ -36,11 +38,11 @@ class StoreRequest extends FormRequest
         return [
             'name'                    => ['required', 'string', 'max:120'],
             'type'                    => ['required', Rule::enum(AlertType::class)],
-            'every_hours'             => ['exclude_unless:type,' . AlertType::Hourly->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS)],
+            'every_hours'             => ['exclude_unless:type,' . AlertType::Hourly->value, 'required', Rule::in($this->allowedEveryHours())],
             'thresholds'              => ['exclude_unless:type,' . AlertType::Estimate->value, 'required', 'array', 'min:1'],
-            'thresholds.*'            => ['integer', 'distinct', Rule::in(AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS)],
-            'idle_percent'            => ['exclude_unless:type,' . AlertType::Idle->value, 'required', 'integer', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS)],
-            'idle_after_hours'        => ['exclude_unless:type,' . AlertType::Idle->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS)],
+            'thresholds.*'            => ['integer', 'distinct', Rule::in($this->allowedThresholds())],
+            'idle_percent'            => ['exclude_unless:type,' . AlertType::Idle->value, 'required', 'integer', Rule::in($this->allowedIdlePercents())],
+            'idle_after_hours'        => ['exclude_unless:type,' . AlertType::Idle->value, 'required', Rule::in($this->allowedIdleAfterHours())],
             'project_ids'             => ['present', 'array', 'max:500'],
             'project_ids.*'           => ['integer', 'distinct', Rule::in($this->allowedProjectIds())],
             'audience'                => ['required', Rule::enum(AlertAudience::class)],
@@ -63,7 +65,7 @@ class StoreRequest extends FormRequest
     /**
      * Keeps only the Portuguese and Spanish variants that have text, so an alert without any stores none.
      */
-    #[\Override]
+    #[Override]
     protected function prepareForValidation(): void
     {
         foreach (['name_translations', 'message_translations'] as $key) {
@@ -91,7 +93,7 @@ class StoreRequest extends FormRequest
     }
 
     /** @return array<string, string> */
-    #[\Override]
+    #[Override]
     public function messages(): array
     {
         return [

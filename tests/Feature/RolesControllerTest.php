@@ -8,6 +8,7 @@ use App\Jobs\RefreshRolePermissionsJob;
 use App\Jobs\RefreshUsersPermissions;
 use App\Models\OrganizationUser;
 use App\Models\Role;
+use App\Models\RolePermission;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Queue;
@@ -31,6 +32,53 @@ test('a user with ManageRoles can create a custom role', function (): void {
     );
 
     expect($role->hasPermission(OrganizationPermission::ManageProjects))->toBeTrue();
+});
+
+test('a failed permission insert leaves no half-created role behind', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    RolePermission::creating(fn() => throw new RuntimeException('Permission storage unavailable.'));
+
+    $this->withoutExceptionHandling();
+
+    expect(fn() => actingAs($owner)->post(route('roles.store', ['organization' => $organization->slug]), [
+        'name'        => 'Team Lead',
+        'permissions' => [OrganizationPermission::ManageProjects->value],
+    ]))->toThrow(RuntimeException::class, 'Permission storage unavailable.')
+        ->and($organization->run(fn() => Role::query()->where('name', 'Team Lead')->exists()))->toBeFalse();
+});
+
+test('a repeated permission is rejected when creating a role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [
+                OrganizationPermission::ManageProjects->value,
+                OrganizationPermission::ManageProjects->value,
+            ],
+        ])
+        ->assertSessionHasErrors(['permissions.0', 'permissions.1']);
+
+    expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->exists()))->toBeFalse();
+});
+
+test('an unknown permission value is rejected when creating a role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [OrganizationPermission::ManageProjects->value, 'view every screencast'],
+        ])
+        ->assertSessionHasErrors('permissions.1')
+        ->assertSessionDoesntHaveErrors('permissions.0');
+
+    expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->exists()))->toBeFalse();
 });
 
 test('a user without ManageRoles cannot create a custom role', function (): void {

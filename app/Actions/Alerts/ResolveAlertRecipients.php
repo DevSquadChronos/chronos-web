@@ -7,10 +7,10 @@ namespace App\Actions\Alerts;
 use App\Enums\AlertRecipient;
 use App\Models\Alert;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\ProjectUser;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ResolveAlertRecipients
 {
@@ -54,28 +54,24 @@ class ResolveAlertRecipients
         }
 
         /** @var Collection<int, int> */
-        return ProjectUser::query()
-            ->join('organization_user', 'organization_user.user_id', '=', 'project_user.user_id')
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+        return OrganizationUser::query()
+            ->inOrganization($organization)
+            ->active()
+            ->withRoleSlug(DefaultOrganizationRoles::MANAGER)
+            ->join('project_user', 'project_user.user_id', '=', 'organization_user.user_id')
             ->where('project_user.organization_id', $organization->id)
             ->whereIn('project_user.project_id', $scopedProjectIds)
-            ->where('organization_user.organization_id', $organization->id)
-            ->whereNull('organization_user.deactivated_at')
-            ->where('roles.slug', DefaultOrganizationRoles::MANAGER)
             ->pluck('project_user.user_id');
     }
 
     /** @return Collection<int, int> */
     private function admins(Organization $organization): Collection
     {
-        /** @var Collection<int, int> $adminIds */
-        $adminIds = DB::table('organization_user')
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->where('organization_user.organization_id', $organization->id)
-            ->whereNull('organization_user.deactivated_at')
-            ->where('roles.slug', DefaultOrganizationRoles::ADMIN)
+        /** @var Collection<int, int> */
+        return OrganizationUser::query()
+            ->inOrganization($organization)
+            ->active()
+            ->withRoleSlug(DefaultOrganizationRoles::ADMIN)
             ->pluck('organization_user.user_id');
-
-        return $adminIds;
     }
 }

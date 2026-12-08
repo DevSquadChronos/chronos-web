@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\UsbDeviceAction;
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class StoreUsbVolumeFilesRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public const int MAX_ENTRIES_PER_REQUEST = 500;
 
     private ?UsbDeviceEvent $usbDeviceEvent = null;
@@ -67,14 +69,6 @@ class StoreUsbVolumeFilesRequest extends FormRequest
                 $validator->errors()->add('files', __('A file snapshot cannot hold more than :max entries.', ['max' => UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES]));
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function usbDeviceEvent(): UsbDeviceEvent

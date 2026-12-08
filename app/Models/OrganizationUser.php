@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\Arr;
+use Override;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use Stancl\Tenancy\Database\TenantScope;
@@ -29,11 +31,11 @@ class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
 
-    public const MIN_TARGET_MINUTES = 60;
+    public const int MIN_TARGET_MINUTES = 60;
 
-    public const MAX_TARGET_MINUTES = 720;
+    public const int MAX_TARGET_MINUTES = 720;
 
-    #[\Override]
+    #[Override]
     public $incrementing = true;
 
     protected static function booted(): void
@@ -85,7 +87,7 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function isDeactivated(): bool
     {
-        return $this->deactivated_at !== null;
+        return !is_null($this->deactivated_at);
     }
 
     public function deactivate(): void
@@ -127,7 +129,7 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     public function hasDismissedGetStarted(): bool
     {
-        return $this->get_started_dismissed_at !== null;
+        return !is_null($this->get_started_dismissed_at);
     }
 
     protected function casts(): array
@@ -152,15 +154,36 @@ class OrganizationUser extends Pivot implements AuditableContract
 
     /** @param Builder<OrganizationUser> $query */
     #[Scope]
+    protected function inOrganization(Builder $query, Organization $organization): void
+    {
+        $query->where($query->qualifyColumn('organization_id'), $organization->id);
+    }
+
+    /**
+     * Joins the member's role, which is per organization, and keeps the memberships whose role has one of the slugs.
+     *
+     * @param Builder<OrganizationUser> $query
+     * @param string|array<int, string> $slugs
+     */
+    #[Scope]
+    protected function withRoleSlug(Builder $query, string | array $slugs): void
+    {
+        $query
+            ->join('roles', 'roles.id', '=', $query->qualifyColumn('role_id'))
+            ->whereIn('roles.slug', Arr::wrap($slugs));
+    }
+
+    /** @param Builder<OrganizationUser> $query */
+    #[Scope]
     protected function active(Builder $query): void
     {
-        $query->whereNull('deactivated_at');
+        $query->whereNull($query->qualifyColumn('deactivated_at'));
     }
 
     /** @param Builder<OrganizationUser> $query */
     #[Scope]
     protected function deactivated(Builder $query): void
     {
-        $query->whereNotNull('deactivated_at');
+        $query->whereNotNull($query->qualifyColumn('deactivated_at'));
     }
 }

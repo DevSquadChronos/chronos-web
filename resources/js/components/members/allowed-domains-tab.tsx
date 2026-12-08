@@ -1,6 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { Globe, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
@@ -64,6 +64,8 @@ export default function AllowedDomainsTab({
     const [confirmingPublic, setConfirmingPublic] = useState(false);
     const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
+    const isOpeningCustomRoleSheet = useRef(false);
+    const defaultRoleTriggerRef = useRef<HTMLButtonElement>(null);
     const [creatingRole, setCreatingRole] = useState(false);
     const [createRoleErrors, setCreateRoleErrors] = useState<
         Partial<Record<string, string>>
@@ -77,6 +79,7 @@ export default function AllowedDomainsTab({
 
     function chooseRole(value: string) {
         if (value === 'custom') {
+            isOpeningCustomRoleSheet.current = true;
             setCreateRoleErrors({});
             setCustomRoleOpen(true);
 
@@ -238,6 +241,7 @@ export default function AllowedDomainsTab({
                                 onValueChange={chooseRole}
                             >
                                 <SelectTrigger
+                                    ref={defaultRoleTriggerRef}
                                     id="default_role"
                                     className="w-full"
                                     aria-invalid={!!form.errors.default_role}
@@ -246,7 +250,15 @@ export default function AllowedDomainsTab({
                                         placeholder={t('Select a role…')}
                                     />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent
+                                    onCloseAutoFocus={(event) => {
+                                        // Returning focus to the trigger would blur the custom role name field the sheet just focused, flagging it as empty before the user types.
+                                        if (isOpeningCustomRoleSheet.current) {
+                                            event.preventDefault();
+                                            isOpeningCustomRoleSheet.current = false;
+                                        }
+                                    }}
+                                >
                                     {selfJoinRoles.map((role) => (
                                         <SelectItem
                                             key={role.value}
@@ -281,6 +293,11 @@ export default function AllowedDomainsTab({
             <CustomRoleSheet
                 open={customRoleOpen}
                 onOpenChange={setCustomRoleOpen}
+                onCloseAutoFocus={(event) => {
+                    // The "Custom role…" option that opened this sheet no longer exists, so focus would fall back to the page body.
+                    event.preventDefault();
+                    defaultRoleTriggerRef.current?.focus();
+                }}
                 permissions={localizedPermissions}
                 name=""
                 permissionKeys={[]}

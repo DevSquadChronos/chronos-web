@@ -31,8 +31,7 @@ class StoreProjectMembersRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $validCount = $organization->users()
-                ->wherePivotNull('deactivated_at')
+            $validCount = $organization->activeUsers()
                 ->whereIn('users.id', $userIds)
                 ->count();
 

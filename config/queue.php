@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Enums\QueueConnection;
+
 return [
 
     /*
@@ -75,7 +77,7 @@ return [
             'after_commit' => false,
         ],
 
-        'redis-long-timeout' => [
+        QueueConnection::LongTimeout->value => [
             'driver'       => 'redis',
             'connection'   => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue'        => env('REDIS_QUEUE', 'default'),
