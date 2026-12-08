@@ -1607,5 +1607,12 @@
     "Set by you, so it stays when your Work hours change. Work hours recommend {{duration}} a day.": "Definida por você, então continua igual quando suas Horas de trabalho mudam. As Horas de trabalho recomendam {{duration}} por dia.",
     "Follows your Work hours: {{hours}}h a week over 5 workdays, rounded up to 30 minutes. Pick a different value to set your own.": "Segue suas Horas de trabalho: {{hours}}h por semana em 5 dias úteis, arredondadas para cima em 30 minutos. Escolha outro valor para definir a sua.",
     "You own organizations that still have other members. Choose a new owner for each one. The member you choose becomes the organization's Owner, replacing their current role.": "Você é proprietário de organizações que ainda têm outros membros. Escolha um novo proprietário para cada uma. O membro escolhido passa a ser o Owner da organização, substituindo a função atual.",
-    "New owner of {{organization}}": "Novo proprietário de {{organization}}"
+    "New owner of {{organization}}": "Novo proprietário de {{organization}}",
+    "Organization creation unavailable": "Criação de organizações indisponível",
+    "Creating organizations is currently unavailable. Ask your organization admin for an invite.": "A criação de organizações está indisponível no momento. Peça um convite ao administrador da sua organização.",
+    "You are not part of an organization yet.": "Você ainda não faz parte de nenhuma organização.",
+    "Organization creation": "Criação de organizações",
+    "Control whether new organizations can be created on the platform": "Controle se novas organizações podem ser criadas na plataforma",
+    "Allow organization creation": "Permitir a criação de organizações",
+    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Quando desativado, ninguém pode criar uma nova organização. As organizações existentes e seus membros não são afetados."
 }
