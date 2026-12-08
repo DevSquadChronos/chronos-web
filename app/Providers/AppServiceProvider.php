@@ -183,7 +183,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('desktop-token', function (Request $request) {
-            return Limit::perMinute(config()->integer('services.dtt_app.desktop_token_rate_limit'))->by($request->ip());
+            return Limit::perMinute(config()->integer('services.chronos_app.desktop_token_rate_limit'))->by($request->ip());
         });
 
         RateLimiter::for('mcp', function (Request $request) {
