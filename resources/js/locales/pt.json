@@ -799,6 +799,8 @@
     "Template": "Modelo",
     "Loading templates…": "Carregando modelos…",
     "Select a template": "Selecione um modelo",
+    "{{name}} ({{count}} tasks)_one": "{{name}} ({{count}} tarefa)",
+    "{{name}} ({{count}} tasks)_other": "{{name}} ({{count}} tarefas)",
     "This template has no tasks.": "Este modelo não tem tarefas.",
     "Could not load task templates. Please try again.": "Não foi possível carregar os modelos de tarefas. Tente novamente.",
     "Could not load this template's tasks. Please try again.": "Não foi possível carregar as tarefas deste modelo. Tente novamente.",

@@ -799,6 +799,8 @@
     "Template": "Plantilla",
     "Loading templates…": "Cargando plantillas…",
     "Select a template": "Selecciona una plantilla",
+    "{{name}} ({{count}} tasks)_one": "{{name}} ({{count}} tarea)",
+    "{{name}} ({{count}} tasks)_other": "{{name}} ({{count}} tareas)",
     "This template has no tasks.": "Esta plantilla no tiene tareas.",
     "Could not load task templates. Please try again.": "No se pudieron cargar las plantillas de tareas. Inténtalo de nuevo.",
     "Could not load this template's tasks. Please try again.": "No se pudieron cargar las tareas de esta plantilla. Inténtalo de nuevo.",

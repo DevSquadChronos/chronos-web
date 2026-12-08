@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -201,9 +202,9 @@ export default function TemplateTaskTab({
                                 }
                             >
                                 {selectedTemplate && (
-                                    <span className="truncate">
-                                        {selectedTemplate.name}
-                                    </span>
+                                    <TruncatedText
+                                        text={selectedTemplate.name}
+                                    />
                                 )}
                             </SelectValue>
                         </SelectTrigger>
@@ -215,11 +216,16 @@ export default function TemplateTaskTab({
                                 <SelectItem
                                     key={template.id}
                                     value={String(template.id)}
+                                    textValue={t('{{name}} ({{count}} tasks)', {
+                                        name: template.name,
+                                        count: template.taskCount,
+                                    })}
                                     className="*:[span]:last:w-full"
                                 >
-                                    <span className="line-clamp-2 min-w-0 break-words">
-                                        {template.name}
-                                    </span>
+                                    <TruncatedText
+                                        text={template.name}
+                                        className="line-clamp-2 min-w-0 break-words"
+                                    />
                                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                                         {t('{{count}} tasks', {
                                             count: template.taskCount,

@@ -20,6 +20,7 @@
     "{{count}} emails added_one": "{{count}} email added",
     "{{received}} of {{total}} items received_one": "{{received}} of {{total}} item received",
     "Add {{count}} members_one": "Add {{count}} member",
+    "{{name}} ({{count}} tasks)_one": "{{name}} ({{count}} task)",
     "{{count}} members_one": "{{count}} member",
     "{{count}} more members: {{names}}_one": "{{count}} more member: {{names}}",
     "more managers: {{names}}_one": "more manager: {{names}}",
