@@ -39,7 +39,7 @@ class DesktopTokenController
         }
 
         return response()->json([
-            'token'  => $user->createToken('dtt-app')->plainTextToken,
+            'token'  => $user->createToken('chronos-app')->plainTextToken,
             'member' => new MemberResource($user),
         ]);
     }
