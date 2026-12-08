@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { Combobox } from '@/components/ui/combobox';
 import UserAvatar from '@/components/user-avatar';
@@ -12,6 +14,8 @@ type Props = Readonly<{
     selectedMemberId: number;
     viewingSelf: boolean;
     onSelect: (memberId: number | null) => void;
+    className?: string;
+    triggerIcon?: ReactNode;
 }>;
 
 function toComboboxOption(member: EditTimeMember): ComboboxOption {
@@ -32,27 +36,32 @@ export default function MemberSelect({
     selectedMemberId,
     viewingSelf,
     onSelect,
+    className,
+    triggerIcon,
 }: Props) {
+    const { t } = useTranslation();
     const groups: ComboboxGroup[] = useMemo(
         () =>
             [
                 {
-                    heading: 'Active',
+                    heading: t('Active'),
                     options: members.active.map(toComboboxOption),
                 },
                 {
-                    heading: 'Deactivated',
+                    heading: t('Deactivated'),
                     options: members.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
-        [members],
+        [members, t],
     );
 
     return (
         <Combobox
-            label="Member"
-            allLabel="My own time"
+            label={t('Member')}
+            allLabel={t('My own time')}
             size="sm"
+            className={className}
+            triggerIcon={triggerIcon}
             value={viewingSelf ? null : String(selectedMemberId)}
             groups={groups}
             onChange={(value) =>

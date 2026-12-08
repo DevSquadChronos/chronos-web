@@ -1,26 +1,38 @@
+import { DEFAULT_LOCALE_TAG, formatDuration, formatNumber } from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,
     DashboardWindow,
 } from '@/types/dashboard';
 
-export function formatDashboardDuration(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
+export function formatDashboardDuration(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'dashboard');
+}
 
-    if (safe === 0) {
-        return '0m';
-    }
+export function formatHoursMinutes(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'full');
+}
 
-    if (safe < 60) {
-        return '<1m';
-    }
+/** Hours with one fixed decimal in the active language, e.g. "5.0h" or "3,5h". */
+export function formatHoursDecimal(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}h`;
+}
 
-    const hours = Math.floor(safe / 3600);
-    const minutes = Math.floor((safe % 3600) / 60);
-
-    return hours === 0
-        ? `${minutes}m`
-        : `${hours}h ${String(minutes).padStart(2, '0')}m`;
+/** Whole hours, or one decimal when needed, in the active language. */
+export function formatHoursShort(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { maximumFractionDigits: 1 })}h`;
 }
 
 export function formatPercent(part: number, total: number): string {
@@ -33,15 +45,25 @@ export function formatPercent(part: number, total: number): string {
     return percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-export const PERIOD_OPTIONS: readonly {
-    value: DashboardPeriod;
-    label: string;
-}[] = [
-    { value: 'today', label: 'Today' },
-    { value: 'yesterday', label: 'Yesterday' },
-    { value: '7d', label: 'Past 7 days' },
-    { value: '30d', label: 'Past 30 days' },
-    { value: 'range', label: 'Date range' },
+export type PeriodOption = {
+    readonly value: DashboardPeriod;
+    readonly labelKey: string;
+};
+
+export const PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'Today' },
+    { value: 'yesterday', labelKey: 'Yesterday' },
+    { value: '7d', labelKey: 'Past 7 days' },
+    { value: '30d', labelKey: 'Past 30 days' },
+    { value: 'range', labelKey: 'Date range' },
+];
+
+export const COMPANY_PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'Today' },
+    { value: 'week', labelKey: 'This week' },
+    { value: 'month', labelKey: 'This month' },
+    { value: '30d', labelKey: 'Last 30 days' },
+    { value: 'range', labelKey: 'Custom range' },
 ];
 
 export function dashboardPeriodQuery(
@@ -53,39 +75,50 @@ export function dashboardPeriodQuery(
         : { period };
 }
 
-const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-});
-
-function monthDayParts(date: string): { month: string; day: string } {
-    const parts = MONTH_DAY.formatToParts(new Date(`${date}T00:00:00Z`));
-
-    return {
-        month: parts.find((part) => part.type === 'month')?.value ?? '',
-        day: parts.find((part) => part.type === 'day')?.value ?? '',
-    };
+function utcDay(date: string): Date {
+    return new Date(`${date}T00:00:00Z`);
 }
 
 export function formatPeriodLabel(
     period: DashboardPeriod,
     window: Readonly<DashboardWindow>,
+    labels: Readonly<{ today: string; yesterday: string }>,
+    locale: string = DEFAULT_LOCALE_TAG,
 ): string {
-    const start = monthDayParts(window.startDate);
-    const end = monthDayParts(window.endDate);
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
 
     if (period === 'today' || period === 'yesterday') {
-        return `${period === 'today' ? 'Today' : 'Yesterday'} · ${end.month} ${end.day}`;
+        return `${period === 'today' ? labels.today : labels.yesterday} · ${monthDay.format(utcDay(window.endDate))}`;
     }
 
     if (window.isSingleDay) {
-        return `${end.month} ${end.day}`;
+        return monthDay.format(utcDay(window.endDate));
     }
 
-    return start.month === end.month
-        ? `${start.month} ${start.day} – ${end.day}`
-        : `${start.month} ${start.day} – ${end.month} ${end.day}`;
+    return monthDay.formatRange(
+        utcDay(window.startDate),
+        utcDay(window.endDate),
+    );
+}
+
+/** Short "Jan 5 – 11" style span for local-midnight dates in the active language. */
+export function formatDateSpan(
+    start: Date,
+    end: Date,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+    });
+
+    return start.getTime() === end.getTime()
+        ? monthDay.format(start)
+        : monthDay.formatRange(start, end);
 }
 
 export function screencastsPeriodQuery(
@@ -98,6 +131,21 @@ export function screencastsPeriodQuery(
               range_start: window.startDate,
               range_end: window.endDate,
           };
+}
+
+/**
+ * The Reports period query for a dashboard window. Reports and the dashboard use different period
+ * enums, so the exact window is forwarded as a date range (both cap it at 45 days) to land on the
+ * same dates the signal was measured over.
+ */
+export function reportsPeriodQuery(
+    window: Readonly<DashboardWindow>,
+): Record<string, string> {
+    return {
+        period: 'range',
+        start: window.startDate,
+        end: window.endDate,
+    };
 }
 
 export const SEGMENTED_LIST_CLASSES =
@@ -113,13 +161,18 @@ export const FEATURED_SURFACE_CLASSES =
     'border border-transparent [--featured-surface:var(--color-oxford)] [background:linear-gradient(180deg,rgb(255_255_255/0.06),transparent_40%)_padding-box,linear-gradient(var(--featured-surface),var(--featured-surface))_padding-box,linear-gradient(135deg,rgb(255_255_255/0.3),#8b6cff_55%,var(--color-electric))_border-box] dark:[--featured-surface:#0b1122]';
 
 export const TABLE_HEAD_BAND_CLASSES =
-    '[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]';
+    '[--band-end:var(--color-oxford)] [--band-glow:rgb(122_52_173/0.55)] [background:radial-gradient(60%_260%_at_0_0,var(--band-glow),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122] dark:[--band-glow:rgb(122_52_173/0.45)]';
+
+export const STATUS_TONE_CLASSES = {
+    warning: 'bg-[#fbf1dc] text-warning dark:bg-warning/14',
+    info: 'bg-[#e8edf8] text-[#2f4a8a] dark:bg-[#9fb4e8]/14 dark:text-[#9fb4e8]',
+    danger: 'bg-[#fbe9e7] text-destructive dark:bg-destructive/14',
+} as const;
 
 export const AVATAR_INITIALS_CLASSES =
     'bg-accent font-bold tracking-[0.02em] text-tekhelet dark:bg-accent dark:text-thistle';
 
 export const UNAVAILABLE_METRICS: {
-    readonly meetingSeconds: number;
     readonly productiveSeconds: number;
     readonly unproductiveSeconds: number;
     readonly mobileSeconds: number;
@@ -127,7 +180,6 @@ export const UNAVAILABLE_METRICS: {
     readonly topUnproductiveUsage: readonly DashboardUsageItem[];
     readonly topUnratedUsage: readonly DashboardUsageItem[];
 } = {
-    meetingSeconds: 0,
     productiveSeconds: 0,
     unproductiveSeconds: 0,
     mobileSeconds: 0,

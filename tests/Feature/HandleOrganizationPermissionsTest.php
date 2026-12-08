@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
-test('organizationRole returns the owner tenant role for an owner', function () {
+test('organizationRole returns the owner tenant role for an owner', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $role = $owner->organizationRole($owner->currentOrganization);
@@ -18,7 +18,7 @@ test('organizationRole returns the owner tenant role for an owner', function () 
         ->and($role->slug)->toBe(DefaultOrganizationRoles::OWNER);
 });
 
-test('organizationRole returns the tenant role for a non-owner member', function () {
+test('organizationRole returns the tenant role for a non-owner member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -31,14 +31,14 @@ test('organizationRole returns the tenant role for a non-owner member', function
         ->and($role->label())->toBe('Product Manager');
 });
 
-test('organizationRole returns null for a non-member', function () {
+test('organizationRole returns null for a non-member', function (): void {
     $organization = Organization::factory()->create();
     $stranger     = User::factory()->create();
 
     expect($stranger->organizationRole($organization))->toBeNull();
 });
 
-test('hasOrganizationPermission checks the mapped permissions for the member role', function () {
+test('hasOrganizationPermission checks the mapped permissions for the member role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -49,14 +49,14 @@ test('hasOrganizationPermission checks the mapped permissions for the member rol
         ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
-test('hasOrganizationPermission is false for a non-member', function () {
+test('hasOrganizationPermission is false for a non-member', function (): void {
     $organization = Organization::factory()->create();
     $stranger     = User::factory()->create();
 
     expect($stranger->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 });
 
-test('organizationRole memoizes the resolved role and issues no repeat queries', function () {
+test('organizationRole memoizes the resolved role and issues no repeat queries', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -64,7 +64,7 @@ test('organizationRole memoizes the resolved role and issues no repeat queries',
     $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $queryCount = 0;
-    DB::listen(function () use (&$queryCount) {
+    DB::listen(function () use (&$queryCount): void {
         $queryCount++;
     });
 
@@ -79,7 +79,7 @@ test('organizationRole memoizes the resolved role and issues no repeat queries',
         ->and($second)->toBe($first);
 });
 
-test('refreshOrganizationPermissions clears the memoized role', function () {
+test('refreshOrganizationPermissions clears the memoized role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -89,7 +89,7 @@ test('refreshOrganizationPermissions clears the memoized role', function () {
     $manager->organizationRole($organization);
 
     $queryCount = 0;
-    DB::listen(function () use (&$queryCount) {
+    DB::listen(function () use (&$queryCount): void {
         $queryCount++;
     });
 
@@ -101,7 +101,21 @@ test('refreshOrganizationPermissions clears the memoized role', function () {
         ->and($role->label())->toBe('Product Manager');
 });
 
-test('isOwnerOf still reflects the owner pivot role', function () {
+test('refreshOrganizationPermissions clears the memoized ownership and role slug', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    expect($owner->isOwnerOf($organization))->toBeTrue()
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
+
+    $organization->users()->updateExistingPivot($owner, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $owner->refreshOrganizationPermissions($organization);
+
+    expect($owner->isOwnerOf($organization))->toBeFalse()
+        ->and($owner->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::MANAGER);
+});
+
+test('isOwnerOf still reflects the owner pivot role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -112,7 +126,7 @@ test('isOwnerOf still reflects the owner pivot role', function () {
         ->and($member->isOwnerOf($organization))->toBeFalse();
 });
 
-test('organizationRole resolves the correct role when a user belongs to two organizations', function () {
+test('organizationRole resolves the correct role when a user belongs to two organizations', function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
 
@@ -132,7 +146,7 @@ test('organizationRole resolves the correct role when a user belongs to two orga
         ->and($roleInB->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue();
 });
 
-test('organizationRole returns null when the pivot points at a role of another organization', function () {
+test('organizationRole returns null when the pivot points at a role of another organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $other        = User::factory()->withOrganization()->create()->currentOrganization;
@@ -144,7 +158,7 @@ test('organizationRole returns null when the pivot points at a role of another o
         ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 });
 
-test('a member has the permissions of their role plus the user dashboard fallback', function () {
+test('a member has the permissions of their role plus the user dashboard fallback', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -159,13 +173,13 @@ test('a member has the permissions of their role plus the user dashboard fallbac
     }
 });
 
-test('an owner holds view team screencasts', function () {
+test('an owner holds view team screencasts', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect($owner->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
 });
 
-test('a member without the admin dashboard keeps the user dashboard even when it is revoked', function (string $role) {
+test('a member without the admin dashboard keeps the user dashboard even when it is revoked', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -178,7 +192,7 @@ test('a member without the admin dashboard keeps the user dashboard even when it
     'member'  => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('a custom role created without any dashboard still opens the user dashboard', function () {
+test('a custom role created without any dashboard still opens the user dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -190,7 +204,7 @@ test('a custom role created without any dashboard still opens the user dashboard
     expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeTrue();
 });
 
-test('a workspace admin can give up the user dashboard while they keep the admin one', function () {
+test('a workspace admin can give up the user dashboard while they keep the admin one', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
@@ -201,7 +215,7 @@ test('a workspace admin can give up the user dashboard while they keep the admin
         ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue();
 });
 
-test('a workspace admin who loses the admin dashboard falls back to the user dashboard', function () {
+test('a workspace admin who loses the admin dashboard falls back to the user dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
@@ -213,14 +227,14 @@ test('a workspace admin who loses the admin dashboard falls back to the user das
         ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeFalse();
 });
 
-test('a non-member is not given the user dashboard', function () {
+test('a non-member is not given the user dashboard', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $stranger = User::factory()->create();
 
     expect($stranger->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
 });
 
-test('a manager granted the admin dashboard keeps only the admin dashboard', function () {
+test('a manager granted the admin dashboard keeps only the admin dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -232,7 +246,53 @@ test('a manager granted the admin dashboard keeps only the admin dashboard', fun
         ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
 });
 
-test('a workspace admin granted the user and team dashboards still only gets the admin dashboard', function () {
+test('two custom roles with the same permissions are peers, so neither outranks the other', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$first, $second] = $organization->run(fn(): array => [
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead A', 'slug' => 'lead-a']),
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead B', 'slug' => 'lead-b']),
+    ]);
+
+    $memberWithFirst = User::factory()->create();
+    $organization->users()->attach($memberWithFirst, ['role_id' => $first->id]);
+
+    $memberWithSecond = User::factory()->create();
+    $organization->users()->attach($memberWithSecond, ['role_id' => $second->id]);
+
+    expect($memberWithFirst->outranksRole($organization, $second->fresh('rolePermissions')))->toBeFalse()
+        ->and($memberWithSecond->outranksRole($organization, $first->fresh('rolePermissions')))->toBeFalse();
+});
+
+test('a custom role outranks a role whose permissions are a strict subset of its own', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$lead, $helper] = $organization->run(fn(): array => [
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)->create(['name' => 'Lead', 'slug' => 'lead']),
+        Role::factory()->withPermissions(OrganizationPermission::ManageMembers)->create(['name' => 'Helper', 'slug' => 'helper']),
+    ]);
+
+    $leadMember = User::factory()->create();
+    $organization->users()->attach($leadMember, ['role_id' => $lead->id]);
+
+    $helperMember = User::factory()->create();
+    $organization->users()->attach($helperMember, ['role_id' => $helper->id]);
+
+    expect($leadMember->outranksRole($organization, $helper->fresh('rolePermissions')))->toBeTrue()
+        ->and($helperMember->outranksRole($organization, $lead->fresh('rolePermissions')))->toBeFalse();
+});
+
+test('nobody outranks the owner role, not even a workspace admin', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    expect($admin->outranksRole($organization, $owner->organizationRole($organization)))->toBeFalse();
+});
+
+test('a workspace admin granted the user and team dashboards still only gets the admin dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);

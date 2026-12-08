@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TrackingSessionStatus;
 use App\Enums\TrackingSubmissionStatus;
@@ -21,15 +22,18 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+// Payloads are built from now(); a second ticking between two of them would change the period start and create a new entry.
+beforeEach(fn() => $this->freezeSecond());
+
 function processDrain(Organization $organization, string $clientSessionId): void
 {
     $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)->handle());
 }
 
 /** @return array<string, mixed> */
-function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null): array
+function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null, ?CarbonImmutable $startedAt = null): array
 {
-    $startedAt = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
+    $startedAt ??= CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
     return [
         'client_session_id' => $clientSessionId,
@@ -82,7 +86,7 @@ function assertTrackingChangeNotified(User $member, Organization $organization, 
     );
 }
 
-test('a session submission records the session, its periods and their time entries', function () {
+test('a session submission records the session, its periods and their time entries', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -93,21 +97,20 @@ test('a session submission records the session, its periods and their time entri
 
     processDrain($organization, $clientId);
 
-    $organization->run(function () use ($submission, $clientId, $member) {
+    $organization->run(function () use ($submission, $clientId, $member): void {
         $session = TrackingSession::query()->forClientSession($clientId)->sole();
 
         expect($session->user_id)->toBe($member->id)
             ->and($session->status)->toBe(TrackingSessionStatus::Paused)
             ->and($session->duration_seconds)->toBe(25 * 60)
             ->and($session->periods()->count())->toBe(1)
-            ->and(TimeEntry::query()->count())->toBe(1);
-
-        expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
+            ->and(TimeEntry::query()->count())->toBe(1)
+            ->and($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
             ->and($submission->fresh()->processed_at)->not->toBeNull();
     });
 });
 
-test('an activity submission is recorded once even when the same capture arrives twice', function () {
+test('an activity submission is recorded once even when the same capture arrives twice', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -119,14 +122,37 @@ test('an activity submission is recorded once even when the same capture arrives
 
     processDrain($organization, $session->client_session_id);
 
-    $organization->run(function () use ($first, $second) {
+    $organization->run(function () use ($first, $second): void {
         expect(Activity::query()->count())->toBe(1)
             ->and($first->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
             ->and($second->fresh()->status)->toBe(TrackingSubmissionStatus::Processed);
     });
 });
 
-test('a time report adds to the unsynced elapsed time', function () {
+test('an activity submission with counts stores the keystrokes and mouse movements', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'keystrokes'                => 57,
+        'mouse_movements'           => 210,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(function (): void {
+        $activity = Activity::query()->sole();
+
+        expect($activity->keystrokes)->toBe(57)
+            ->and($activity->mouse_movements)->toBe(210);
+    });
+});
+
+test('a time report adds to the unsynced elapsed time', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -139,7 +165,7 @@ test('a time report adds to the unsynced elapsed time', function () {
     $organization->run(fn() => expect($session->fresh()->unsynced_elapsed_ms)->toBe(8000));
 });
 
-test('a processed submission is never applied again', function () {
+test('a processed submission is never applied again', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -152,7 +178,7 @@ test('a processed submission is never applied again', function () {
     $organization->run(fn() => expect($session->fresh()->unsynced_elapsed_ms)->toBe(5000));
 });
 
-test('an effect is rolled back together with its processed mark', function () {
+test('an effect is rolled back together with its processed mark', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -171,13 +197,13 @@ test('an effect is rolled back together with its processed mark', function () {
         TrackingSubmission::clearBootedModels();
     }
 
-    $organization->run(function () use ($session, $submission) {
+    $organization->run(function () use ($session, $submission): void {
         expect($session->fresh()->unsynced_elapsed_ms)->toBe(0)
             ->and($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Pending);
     });
 });
 
-test('submissions of one session apply in the order they were accepted', function () {
+test('submissions of one session apply in the order they were accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -195,7 +221,7 @@ test('submissions of one session apply in the order they were accepted', functio
     $organization->run(fn() => expect(TrackingSession::query()->forClientSession($clientId)->sole()->unsynced_elapsed_ms)->toBe(3000));
 });
 
-test('the latest of several updates to one session is the one that stays', function () {
+test('the latest of several updates to one session is the one that stays', function (): void {
     $this->freezeSecond();
 
     $organization = Organization::factory()->create();
@@ -208,7 +234,7 @@ test('the latest of several updates to one session is the one that stays', funct
 
     processDrain($organization, $clientId);
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId): void {
         $session = TrackingSession::query()->forClientSession($clientId)->sole();
 
         expect($session->status)->toBe(TrackingSessionStatus::Paused)
@@ -217,7 +243,7 @@ test('the latest of several updates to one session is the one that stays', funct
     });
 });
 
-test('a screenshot accepted right after its session is recorded against the period it falls in', function () {
+test('a screenshot accepted right after its session is recorded against the period it falls in', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization = Organization::factory()->create();
@@ -239,7 +265,7 @@ test('a screenshot accepted right after its session is recorded against the peri
 
     processDrain($organization, $clientId);
 
-    $organization->run(function () use ($captureId, $path) {
+    $organization->run(function () use ($captureId, $path): void {
         $screenshot = Screenshot::query()->where('client_id', $captureId)->sole();
 
         expect($screenshot->path)->toBe($path)
@@ -248,7 +274,67 @@ test('a screenshot accepted right after its session is recorded against the peri
     Storage::disk(config('filesystems.default'))->assertExists($path);
 });
 
-test('a screenshot that falls in no period fails and its stored image is removed', function () {
+/** @param array<int, array{minutesAgo: int, keystrokes: ?int, mouseMovements: ?int}> $samples */
+function processScreenshotAfterActivity(array $samples): Screenshot
+{
+    Storage::fake(config('filesystems.default'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $path         = 'org/screenshot/capture.png';
+
+    Storage::disk(config('filesystems.default'))->put($path, 'image');
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+
+    foreach ($samples as $sample) {
+        processSubmit($organization, $member, 'activity', $clientId, [
+            'mouse_activity_percent'    => 40,
+            'keyboard_activity_percent' => 20,
+            'keystrokes'                => $sample['keystrokes'],
+            'mouse_movements'           => $sample['mouseMovements'],
+            'captured_at'               => now()->subMinutes($sample['minutesAgo'])->startOfSecond()->toIso8601String(),
+        ]);
+    }
+
+    processSubmit($organization, $member, 'screenshot', $clientId, [
+        'client_id'     => $captureId = Str::uuid()->toString(),
+        'captured_at'   => now()->subMinutes(10)->startOfSecond()->toIso8601String(),
+        'display_index' => 0,
+        'disk'          => config('filesystems.default'),
+        'path'          => $path,
+    ]);
+
+    processDrain($organization, $clientId);
+
+    return $organization->run(fn(): Screenshot => Screenshot::query()->where('client_id', $captureId)->sole());
+}
+
+test('a screenshot sums the counts of the activity samples in its capture window', function (): void {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 25, 'keystrokes' => 1000, 'mouseMovements' => 1000],
+        ['minutesAgo' => 15, 'keystrokes' => 120, 'mouseMovements' => 300],
+        ['minutesAgo' => 12, 'keystrokes' => 80, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBe(200)
+        ->and($screenshot->mouse_movements)->toBe(300);
+});
+
+test('a screenshot whose window has no counted activity keeps null counts but still gets percentages', function (): void {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 15, 'keystrokes' => null, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBeNull()
+        ->and($screenshot->mouse_movements)->toBeNull()
+        ->and($screenshot->mouse_activity_percent)->toBe(40)
+        ->and($screenshot->keyboard_activity_percent)->toBe(20);
+});
+
+test('a screenshot that falls in no period fails and its stored image is removed', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization = Organization::factory()->create();
@@ -276,7 +362,7 @@ test('a screenshot that falls in no period fails and its stored image is removed
     Storage::disk(config('filesystems.default'))->assertMissing($path);
 });
 
-test('a submission aimed at another member session is refused instead of applied', function () {
+test('a submission aimed at another member session is refused instead of applied', function (): void {
     $organization = Organization::factory()->create();
     $owner        = activeMemberOf($organization);
     $intruder     = activeMemberOf($organization);
@@ -291,7 +377,7 @@ test('a submission aimed at another member session is refused instead of applied
         ->and($session->fresh()->unsynced_elapsed_ms)->toBe(0));
 });
 
-test('a member who left the organization after submitting is not recorded', function () {
+test('a member who left the organization after submitting is not recorded', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -306,7 +392,7 @@ test('a member who left the organization after submitting is not recorded', func
         ->and($session->fresh()->unsynced_elapsed_ms)->toBe(0));
 });
 
-test('a session on a task the member can no longer reach is not recorded', function () {
+test('a session on a task the member can no longer reach is not recorded', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -320,7 +406,7 @@ test('a session on a task the member can no longer reach is not recorded', funct
         ->and(TrackingSession::query()->count())->toBe(0));
 });
 
-test('a submission that keeps failing is marked failed and does not block the rest of its session', function () {
+test('a submission that keeps failing is marked failed and does not block the rest of its session', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -330,7 +416,7 @@ test('a submission that keeps failing is marked failed and does not block the re
 
     new ProcessTrackingSubmissions($organization->id, $session->client_session_id)->failed(new RuntimeException('Database went away.'));
 
-    $organization->run(function () use ($poison, $next, $session) {
+    $organization->run(function () use ($poison, $next, $session): void {
         expect($poison->fresh()->status)->toBe(TrackingSubmissionStatus::Failed)
             ->and($poison->fresh()->failure)->toBe('RuntimeException: Database went away.')
             ->and($next->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
@@ -338,13 +424,13 @@ test('a submission that keeps failing is marked failed and does not block the re
     });
 });
 
-test('a failure for an organization that no longer exists is ignored', function () {
+test('a failure for an organization that no longer exists is ignored', function (): void {
     new ProcessTrackingSubmissions(999_999, Str::uuid()->toString())->failed(new RuntimeException('Gone.'));
 
     expect(TrackingSubmission::query()->withoutGlobalScopes()->count())->toBe(0);
 });
 
-test('a first session submission notifies the member that an entry was created', function () {
+test('a first session submission notifies the member that an entry was created', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -359,26 +445,27 @@ test('a first session submission notifies the member that an entry was created',
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Created);
 });
 
-test('pausing a session notifies the member that its entry was updated', function () {
+test('pausing a session notifies the member that its entry was updated', function (): void {
     $this->freezeSecond();
 
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
 });
 
-test('dropping a period notifies the member that its entry was deleted', function () {
+test('dropping a period notifies the member that its entry was deleted', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -399,7 +486,7 @@ test('dropping a period notifies the member that its entry was deleted', functio
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });
 
-test('a submission that both adds and drops periods notifies once as updated', function () {
+test('a submission that both adds and drops periods notifies once as updated', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -417,7 +504,7 @@ test('a submission that both adds and drops periods notifies once as updated', f
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
 });
 
-test('a submission that changes several entries notifies once', function () {
+test('a submission that changes several entries notifies once', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -438,7 +525,7 @@ test('a submission that changes several entries notifies once', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(3));
 });
 
-test('resending an identical session does not notify', function () {
+test('resending an identical session does not notify', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -456,28 +543,29 @@ test('resending an identical session does not notify', function () {
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('a session whose only entry was manually adjusted does not notify', function () {
+test('a session whose only entry was manually adjusted does not notify', function (): void {
     $this->freezeSecond();
 
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     $organization->run(fn() => TimeEntry::query()->sole()->forceFill(['manually_adjusted_at' => now()])->save());
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('a session on a task the member cannot reach does not notify', function () {
+test('a session on a task the member cannot reach does not notify', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -492,7 +580,7 @@ test('a session on a task the member cannot reach does not notify', function () 
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('activity and time report submissions do not notify', function () {
+test('activity and time report submissions do not notify', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -507,7 +595,7 @@ test('activity and time report submissions do not notify', function () {
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('a session update rolled back with its processed mark does not notify', function () {
+test('a session update rolled back with its processed mark does not notify', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -533,7 +621,7 @@ test('a session update rolled back with its processed mark does not notify', fun
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
-test('a queued session on a jira task that a sync retired is still recorded', function () {
+test('a queued session on a jira task that a sync retired is still recorded', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -548,4 +636,53 @@ test('a queued session on a jira task that a sync retired is still recorded', fu
 
     $organization->run(fn() => expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
         ->and(TimeEntry::query()->where('task_id', $taskId)->count())->toBe(1));
+});
+
+test('an activity submission with a meeting app stores it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 0,
+        'keyboard_activity_percent' => 0,
+        'meeting_app'               => MeetingApp::SlackHuddle->value,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::SlackHuddle));
+});
+
+test('an activity submission queued before meeting apps existed stores none', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBeNull());
+});
+
+test('a second capture of the same minute does not replace the stored meeting app', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+    $capturedAt   = now()->startOfSecond()->toIso8601String();
+    $sample       = ['mouse_activity_percent' => 0, 'keyboard_activity_percent' => 0, 'captured_at' => $capturedAt];
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::Zoom->value]);
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::SlackHuddle->value]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->count())->toBe(1)
+        ->and(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::Zoom));
 });

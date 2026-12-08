@@ -36,7 +36,7 @@ class TeamDashboardWidgets
         };
     }
 
-    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, peopleCount: int, workingNowCount: int} */
+    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
     public function summary(TeamDashboardQueryDTO $query): array
     {
         return $this->teamDashboardPeople->summary($query);
@@ -65,7 +65,7 @@ class TeamDashboardWidgets
 
         $data = Screenshot::query()
             ->whereKey($this->latestScreenshotIdPerPerson($query, $peopleIds))
-            ->with(['timeEntry:id,user_id', 'timeEntry.user:id,name,avatar'])
+            ->with(['timeEntry:id,user_id', 'timeEntry.user:id,name,avatar,avatar_path'])
             ->orderByDesc('captured_at')
             ->orderBy('id')
             ->get()

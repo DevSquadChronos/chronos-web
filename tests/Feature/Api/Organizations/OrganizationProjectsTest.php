@@ -13,7 +13,7 @@ function organizationProjectsUrl(Organization | string $organization): string
     return "/api/organizations/{$slug}/projects";
 }
 
-test('it lists the live projects the caller belongs to by name', function () {
+test('it lists the live projects the caller belongs to by name', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -36,7 +36,7 @@ test('it lists the live projects the caller belongs to by name', function () {
     ]]);
 });
 
-test('archived projects and projects the caller is not on are left out', function () {
+test('archived projects and projects the caller is not on are left out', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -54,7 +54,7 @@ test('archived projects and projects the caller is not on are left out', functio
         ->assertExactJson(['projects' => [['id' => $live->id, 'name' => 'Live']]]);
 });
 
-test('a member without projects gets an empty list', function () {
+test('a member without projects gets an empty list', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -65,7 +65,7 @@ test('a member without projects gets an empty list', function () {
         ->assertExactJson(['projects' => []]);
 });
 
-test('a deactivated member is forbidden', function () {
+test('a deactivated member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -74,13 +74,13 @@ test('a deactivated member is forbidden', function () {
     $this->withHeaders(tokenHeaderFor($member))->getJson(organizationProjectsUrl($organization))->assertForbidden();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
 
     $this->getJson(organizationProjectsUrl($organization))->assertUnauthorized();
 });
 
-test('an unknown organization slug is not found', function () {
+test('an unknown organization slug is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 

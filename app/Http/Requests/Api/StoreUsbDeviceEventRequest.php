@@ -5,14 +5,17 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\UsbDeviceAction;
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\UsbDeviceEvent;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreUsbDeviceEventRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public function authorize(): bool
     {
         return $this->user()->can('store', [UsbDeviceEvent::class, $this->organization()]);
@@ -37,16 +40,9 @@ class StoreUsbDeviceEventRequest extends FormRequest
             'filesystem'              => ['nullable', 'string', 'max:50'],
             'file_snapshot_total'     => ['nullable', 'integer', 'between:0,' . UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES, $connectedOnly],
             'file_snapshot_truncated' => ['nullable', 'boolean', $connectedOnly],
-            'occurred_at'             => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'occurred_at'             => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
+            'computer_name'           => ['nullable', 'string', 'max:255'],
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function clientEventId(): string
@@ -54,9 +50,16 @@ class StoreUsbDeviceEventRequest extends FormRequest
         return $this->string('client_event_id')->toString();
     }
 
+    public function computerName(): ?string
+    {
+        $computerName = $this->validated('computer_name');
+
+        return is_string($computerName) && $computerName !== '' ? $computerName : null;
+    }
+
     public function occurredAt(): CarbonImmutable
     {
-        return $this->date('occurred_at', 'Y-m-d\TH:i:sP')->toImmutable()->utc();
+        return $this->date('occurred_at', DateFormat::ISO_8601_OFFSET)->toImmutable()->utc();
     }
 
     /**

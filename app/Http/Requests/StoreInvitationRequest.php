@@ -39,30 +39,37 @@ class StoreInvitationRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $this->validateRole($validator);
+            $this->validateRole($validator, $organization);
             $this->validateEmails($validator, $organization);
         });
     }
 
-    private function validateRole(Validator $validator): void
+    private function validateRole(Validator $validator, Organization $organization): void
     {
         $role = $this->input('role');
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             $validator->errors()->add(
                 'role',
-                'The Owner role cannot be assigned through an invitation.'
+                __('The Owner role cannot be assigned through an invitation.')
             );
 
             return;
         }
 
-        $roleExists = Role::query()
+        $assignedRole = Role::query()
+            ->with('rolePermissions')
             ->where('slug', $role)
-            ->exists();
+            ->first();
 
-        if (!$roleExists) {
-            $validator->errors()->add('role', 'The selected role is invalid.');
+        if (!$assignedRole instanceof Role) {
+            $validator->errors()->add('role', __('The selected role is invalid.'));
+
+            return;
+        }
+
+        if (!$this->user()->canAssignRole($organization, $assignedRole)) {
+            $validator->errors()->add('role', __('You cannot invite someone to a role with permissions you do not have.'));
         }
     }
 
@@ -70,33 +77,64 @@ class StoreInvitationRequest extends FormRequest
         Validator $validator,
         Organization $organization,
     ): void {
-        foreach ((array) $this->input('emails', []) as $index => $email) {
+        /** @var array<int|string, mixed> $emails */
+        $emails = (array) $this->input('emails', []);
+
+        $candidates = collect($emails)->filter(fn(mixed $email): bool => is_string($email))->values()->all();
+
+        if ($candidates === []) {
+            return;
+        }
+
+        $memberEmails = $this->lowercased(
+            $organization->users()->whereIn('users.email', $candidates)->pluck('users.email')->all()
+        );
+
+        $pendingEmails = $this->lowercased(
+            OrganizationInvitation::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('email', $candidates)
+                ->pending()
+                ->pluck('email')
+                ->all()
+        );
+
+        foreach ($emails as $index => $email) {
             if (!is_string($email)) {
                 continue;
             }
 
-            if ($organization->users()->where('users.email', $email)->exists()) {
+            $normalizedEmail = str($email)->lower()->toString();
+
+            if (isset($memberEmails[$normalizedEmail])) {
                 $validator->errors()->add(
-                    "emails.{$index}",
-                    'This person is already a member of the organization.'
+                    "emails.$index",
+                    __('This person is already a member of the organization.')
                 );
 
                 continue;
             }
 
-            $hasPendingInvitation = OrganizationInvitation::query()
-                ->where('organization_id', $organization->id)
-                ->where('email', $email)
-                ->whereNull('accepted_at')
-                ->where('expires_at', '>', now())
-                ->exists();
-
-            if ($hasPendingInvitation) {
+            if (isset($pendingEmails[$normalizedEmail])) {
                 $validator->errors()->add(
-                    "emails.{$index}",
-                    'There is already a pending invitation for this address.'
+                    "emails.$index",
+                    __('There is already a pending invitation for this address.')
                 );
             }
         }
+    }
+
+    /**
+     * Key the emails by their lowercase form, matching the database's case-insensitive comparison.
+     *
+     * @param  array<int, string>  $emails
+     * @return array<string, true>
+     */
+    private function lowercased(array $emails): array
+    {
+        return array_fill_keys(
+            collect($emails)->map(fn(string $email): string => str($email)->lower()->toString())->all(),
+            true,
+        );
     }
 }

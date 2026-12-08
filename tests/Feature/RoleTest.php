@@ -6,7 +6,7 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Role;
 
-test('a tenant role reports the permissions it was given', function () {
+test('a tenant role reports the permissions it was given', function (): void {
     $organization = Organization::factory()->create();
 
     $role = $organization->run(function () {
@@ -17,12 +17,12 @@ test('a tenant role reports the permissions it was given', function () {
         return Role::with('rolePermissions')->find($role->id);
     });
 
-    expect($role->label())->toBe('Editor');
-    expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($role->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
+    expect($role->label())->toBe('Editor')
+        ->and($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
+        ->and($role->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
-test('a role with no permissions has none', function () {
+test('a role with no permissions has none', function (): void {
     $organization = Organization::factory()->create();
 
     $role = $organization->run(function () {
@@ -36,7 +36,7 @@ test('a role with no permissions has none', function () {
     }
 });
 
-test('a factory role named like a built-in role gets a slug of its own', function (string $name) {
+test('a factory role named like a built-in role gets a slug of its own', function (string $name): void {
     $organization = Organization::factory()->create();
 
     $role = $organization->run(fn(): Role => Role::factory()->create(['name' => $name]));

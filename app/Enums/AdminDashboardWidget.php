@@ -10,6 +10,7 @@ enum AdminDashboardWidget: string
     case DailyAverage   = 'dailyAverage';
     case ActiveProjects = 'activeProjects';
     case Screenshots    = 'screenshots';
+    case IdleTime       = 'idleTime';
     case TeamMembers    = 'teamMembers';
     case HoursPerDay    = 'hoursPerDay';
     case TimeByProject  = 'timeByProject';
@@ -33,8 +34,8 @@ enum AdminDashboardWidget: string
     public function availableIn(DashboardScope $scope): bool
     {
         return match ($this) {
-            self::ActiveProjects, self::TeamMembers, self::TeamActivity                                       => $scope !== DashboardScope::Self,
-            self::TotalTracked, self::DailyAverage, self::Screenshots, self::HoursPerDay, self::TimeByProject => true,
+            self::ActiveProjects, self::TeamMembers, self::TeamActivity                                                       => $scope !== DashboardScope::Self,
+            self::TotalTracked, self::DailyAverage, self::Screenshots, self::IdleTime, self::HoursPerDay, self::TimeByProject => true,
         };
     }
 }

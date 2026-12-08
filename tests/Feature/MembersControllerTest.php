@@ -12,12 +12,13 @@ use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-test('a user with ManageMembers sees active members and pending invitations', function () {
+test('a user with ManageMembers sees active members and pending invitations', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -74,6 +75,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($members) => collect(collect($members)->firstWhere('role', 'Product Manager')['permissions'])->sort()->values()->all() === collect([
                         OrganizationPermission::ManageMembers->value,
                         OrganizationPermission::ManageTeamTime->value,
+                        OrganizationPermission::ApproveTimeOff->value,
                         OrganizationPermission::ViewTeamScreencasts->value,
                         OrganizationPermission::ViewTeamDashboard->value,
                         OrganizationPermission::ViewUserDashboard->value,
@@ -82,7 +84,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
         );
 });
 
-test('pending invitations expose a pending or expired status with the expiration date', function () {
+test('pending invitations expose a pending or expired status with the expiration date', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -111,7 +113,7 @@ test('pending invitations expose a pending or expired status with the expiration
         );
 });
 
-test('members can be filtered by search and role', function () {
+test('members can be filtered by search and role', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
     $organization = $owner->currentOrganization;
 
@@ -135,7 +137,7 @@ test('members can be filtered by search and role', function () {
         );
 });
 
-test('members can be sorted by joined date', function () {
+test('members can be sorted by joined date', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -172,7 +174,7 @@ test('members can be sorted by joined date', function () {
         );
 });
 
-test('pending invitations can be filtered by search (email or inviter name) and role', function () {
+test('pending invitations can be filtered by search (email or inviter name) and role', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
     $organization = $owner->currentOrganization;
 
@@ -206,7 +208,7 @@ test('pending invitations can be filtered by search (email or inviter name) and 
         ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'manager-invite@example.com'));
 });
 
-test('pending invitations can be filtered by status', function () {
+test('pending invitations can be filtered by status', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -237,7 +239,7 @@ test('pending invitations can be filtered by status', function () {
         ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 2));
 });
 
-test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {
+test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -249,7 +251,7 @@ test('canCreateRole is false for a user with ManageMembers but without ManageRol
         ->assertInertia(fn($page) => $page->where('canCreateRole', false));
 });
 
-test('canView reflects viewMemberDetail authorization for each member row', function () {
+test('canView reflects viewMemberDetail authorization for each member row', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
     $organization = $owner->currentOrganization;
 
@@ -289,7 +291,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
         );
 });
 
-test('a user without ManageMembers cannot view the members page', function () {
+test('a user without ManageMembers cannot view the members page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -301,7 +303,7 @@ test('a user without ManageMembers cannot view the members page', function () {
         ->assertForbidden();
 });
 
-test('the member detail page shows role, assignable roles, and the role permissions', function () {
+test('the member detail page shows role, assignable roles, and the role permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -325,7 +327,7 @@ test('the member detail page shows role, assignable roles, and the role permissi
         );
 });
 
-test('the per-member permission endpoint no longer exists', function () {
+test('the per-member permission endpoint no longer exists', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -338,7 +340,7 @@ test('the per-member permission endpoint no longer exists', function () {
     expect($member->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 });
 
-test('a role created from the members page is offered to invites and self-join domains', function () {
+test('a role created from the members page is offered to invites and self-join domains', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -360,7 +362,7 @@ test('a role created from the members page is offered to invites and self-join d
         );
 });
 
-test('a user without ManageRoles cannot view the member detail page', function () {
+test('a user without ManageRoles cannot view the member detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -375,7 +377,7 @@ test('a user without ManageRoles cannot view the member detail page', function (
         ->assertForbidden();
 });
 
-test('a user with ManageRoles can view but not edit an Owner\'s detail page', function () {
+test('a user with ManageRoles can view but not edit an Owner\'s detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -393,7 +395,7 @@ test('a user with ManageRoles can view but not edit an Owner\'s detail page', fu
         );
 });
 
-test('a user with ManageRoles can view but not edit their own detail page', function () {
+test('a user with ManageRoles can view but not edit their own detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -411,7 +413,7 @@ test('a user with ManageRoles can view but not edit their own detail page', func
         );
 });
 
-test('a user with ManageRoles can edit a regular member\'s detail page', function () {
+test('a user with ManageRoles can edit a regular member\'s detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -429,7 +431,7 @@ test('a user with ManageRoles can edit a regular member\'s detail page', functio
         );
 });
 
-test('the member detail page excludes the Owner role option when the viewer is an Owner', function () {
+test('the member detail page excludes the Owner role option when the viewer is an Owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -446,7 +448,7 @@ test('the member detail page excludes the Owner role option when the viewer is a
         );
 });
 
-test('the member detail page excludes the Owner role option for a non-Owner viewer with ManageRoles', function () {
+test('the member detail page excludes the Owner role option for a non-Owner viewer with ManageRoles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -466,7 +468,7 @@ test('the member detail page excludes the Owner role option for a non-Owner view
         );
 });
 
-test('the members list includes deactivated members by default', function () {
+test('the members list includes deactivated members by default', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -488,7 +490,7 @@ test('the members list includes deactivated members by default', function () {
         );
 });
 
-test('the members list can be explicitly scoped to all members', function () {
+test('the members list can be explicitly scoped to all members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -510,7 +512,7 @@ test('the members list can be explicitly scoped to all members', function () {
         );
 });
 
-test('the members list can be switched to the deactivated members', function () {
+test('the members list can be switched to the deactivated members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -530,7 +532,7 @@ test('the members list can be switched to the deactivated members', function () 
         );
 });
 
-test('the members list can be explicitly scoped to only active members', function () {
+test('the members list can be explicitly scoped to only active members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -552,7 +554,7 @@ test('the members list can be explicitly scoped to only active members', functio
         );
 });
 
-test('an unknown members status is rejected', function () {
+test('an unknown members status is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -561,7 +563,7 @@ test('an unknown members status is rejected', function () {
         ->assertSessionHasErrors('membersStatus');
 });
 
-test('the members list reports whether each member can be deactivated', function () {
+test('the members list reports whether each member can be deactivated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -578,7 +580,7 @@ test('the members list reports whether each member can be deactivated', function
         );
 });
 
-test('an owner is reported as not deactivatable', function () {
+test('an owner is reported as not deactivatable', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -593,6 +595,30 @@ test('an owner is reported as not deactivatable', function () {
                 ->where('members.data.0.id', $owner->id)
                 ->where('members.data.0.canDeactivate', false)
         );
+});
+
+test('a product manager is offered no deactivation for any member, while a workspace admin is', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin     = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $manager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $peer      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $canDeactivate = fn(User $viewer): array => collect(
+        actingAs($viewer)->get(route('members.index', ['organization' => $organization->slug]))->inertiaProps('members.data')
+    )->pluck('canDeactivate', 'id')->all();
+
+    expect($canDeactivate($manager))->toMatchArray(
+        array_fill_keys([$owner->id, $admin->id, $manager->id, $peer->id, $developer->id], false)
+    )->and($canDeactivate($admin))->toMatchArray([
+        $owner->id     => false,
+        $admin->id     => false,
+        $manager->id   => true,
+        $peer->id      => true,
+        $developer->id => true,
+    ]);
 });
 
 /**
@@ -631,7 +657,7 @@ function memberUsbDeviceEventsPayload(User $viewer, Organization $organization, 
     return $payload;
 }
 
-test('the member detail page opens on the roles and permissions tab by default', function () {
+test('the member detail page opens on the roles and permissions tab by default', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -643,7 +669,7 @@ test('the member detail page opens on the roles and permissions tab by default',
             ->missing('usbDeviceEvents'));
 });
 
-test('the member detail page keeps the usb devices tab selected', function () {
+test('the member detail page keeps the usb devices tab selected', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -652,7 +678,7 @@ test('the member detail page keeps the usb devices tab selected', function () {
         ->assertInertia(fn(Assert $page) => $page->where('tab', 'usb-devices'));
 });
 
-test('an unknown member detail tab is rejected', function () {
+test('an unknown member detail tab is rejected', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -660,7 +686,7 @@ test('an unknown member detail tab is rejected', function () {
         ->assertSessionHasErrors('tab');
 });
 
-test('a member with no usb events gets an empty list', function () {
+test('a member with no usb events gets an empty list', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $payload = memberUsbDeviceEventsPayload($owner, $organization, $member);
@@ -669,7 +695,7 @@ test('a member with no usb events gets an empty list', function () {
         ->and($payload['total'])->toBe(0);
 });
 
-test('the usb devices list shows only the member events newest first', function () {
+test('the usb devices list shows only the member events newest first', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
     $other                                                                    = activeMemberOf($organization);
 
@@ -688,7 +714,7 @@ test('the usb devices list shows only the member events newest first', function 
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$newer->id, $sameTimeLater->id, $older->id]);
 });
 
-test('each usb event exposes its device details without the volume uuid', function () {
+test('each usb event exposes its device details without the volume uuid', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(2, true)->create([
@@ -725,10 +751,10 @@ test('each usb event exposes its device details without the volume uuid', functi
     ]);
 });
 
-test('the usb event label falls back to the model and then to a generic name', function () {
+test('the usb event label falls back to the model and then to a generic name', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         UsbDeviceEvent::factory()->by($member)->create(['volume_name' => null, 'model' => 'Ultra Fit', 'occurred_at' => now()]);
         UsbDeviceEvent::factory()->by($member)->withoutDeviceDetails()->create(['occurred_at' => now()->subMinute()]);
     });
@@ -738,7 +764,7 @@ test('the usb event label falls back to the model and then to a generic name', f
     expect($labels)->toBe(['Ultra Fit', 'Unnamed device']);
 });
 
-test('the usb devices list is paginated', function () {
+test('the usb devices list is paginated', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->count(17)->create());
@@ -751,7 +777,7 @@ test('the usb devices list is paginated', function () {
         ->and($secondPage['data'])->toHaveCount(2);
 });
 
-test('a deactivated member keeps their usb history visible', function () {
+test('a deactivated member keeps their usb history visible', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->create());
@@ -760,7 +786,7 @@ test('a deactivated member keeps their usb history visible', function () {
     expect(memberUsbDeviceEventsPayload($owner, $organization, $member)['data'])->toHaveCount(1);
 });
 
-test('the files of a usb event are listed in the files sheet', function () {
+test('the files of a usb event are listed in the files sheet', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(function () use ($member) {
@@ -786,7 +812,7 @@ test('the files of a usb event are listed in the files sheet', function () {
             ->where('usbVolumeFiles.data.2.sizeBytes', 482_133));
 });
 
-test('the files sheet can be searched by name or path', function () {
+test('the files sheet can be searched by name or path', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(function () use ($member) {
@@ -806,7 +832,7 @@ test('the files sheet can be searched by name or path', function () {
             ->has('usbVolumeFiles.data', 2));
 });
 
-test('the files sheet treats like wildcards in the search literally', function () {
+test('the files sheet treats like wildcards in the search literally', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(function () use ($member) {
@@ -823,7 +849,7 @@ test('the files sheet treats like wildcards in the search literally', function (
         ->assertInertia(fn(Assert $page) => $page->has('usbVolumeFiles.data', 1));
 });
 
-test('the files sheet is paginated', function () {
+test('the files sheet is paginated', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(function () use ($member) {
@@ -841,7 +867,7 @@ test('the files sheet is paginated', function () {
             ->where('usbVolumeFiles.total', 55));
 });
 
-test('the files of another member usb event cannot be opened', function () {
+test('the files of another member usb event cannot be opened', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
     $other                                                                    = activeMemberOf($organization);
 
@@ -852,7 +878,7 @@ test('the files of another member usb event cannot be opened', function () {
         ->assertNotFound();
 });
 
-test('a user without ManageRoles cannot open the usb devices tab', function () {
+test('a user without ManageRoles cannot open the usb devices tab', function (): void {
     ['organization' => $organization, 'member' => $member] = memberDetailSetup();
     $viewer                                                = activeMemberOf($organization);
 
@@ -883,7 +909,7 @@ function memberGitRemoteEventsPayload(User $viewer, Organization $organization, 
     return $payload;
 }
 
-test('the git remotes list is deferred until it is requested', function () {
+test('the git remotes list is deferred until it is requested', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -892,7 +918,7 @@ test('the git remotes list is deferred until it is requested', function () {
         ->assertInertia(fn(Assert $page) => $page->missing('gitRemoteEvents'));
 });
 
-test('the member detail page keeps the git remotes tab selected', function () {
+test('the member detail page keeps the git remotes tab selected', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -901,7 +927,7 @@ test('the member detail page keeps the git remotes tab selected', function () {
         ->assertInertia(fn(Assert $page) => $page->where('tab', 'git-remotes'));
 });
 
-test('a member with no git remote events gets an empty list', function () {
+test('a member with no git remote events gets an empty list', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $payload = memberGitRemoteEventsPayload($owner, $organization, $member);
@@ -910,7 +936,7 @@ test('a member with no git remote events gets an empty list', function () {
         ->and($payload['total'])->toBe(0);
 });
 
-test('the git remotes list shows only the member events newest first', function () {
+test('the git remotes list shows only the member events newest first', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
     $other                                                                    = activeMemberOf($organization);
 
@@ -929,7 +955,7 @@ test('the git remotes list shows only the member events newest first', function 
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$newer->id, $sameTimeLater->id, $older->id]);
 });
 
-test('each git remote event exposes its repository, remote and urls', function () {
+test('each git remote event exposes its repository, remote and urls', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $event = $organization->run(fn() => GitRemoteEvent::factory()->by($member)->changed()->create([
@@ -955,7 +981,7 @@ test('each git remote event exposes its repository, remote and urls', function (
     ]);
 });
 
-test('an added git remote event has no previous url', function () {
+test('an added git remote event has no previous url', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $organization->run(fn() => GitRemoteEvent::factory()->by($member)->create());
@@ -963,7 +989,7 @@ test('an added git remote event has no previous url', function () {
     expect(memberGitRemoteEventsPayload($owner, $organization, $member)['data'][0]['previousUrl'])->toBeNull();
 });
 
-test('the git remotes list is paginated', function () {
+test('the git remotes list is paginated', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $organization->run(fn() => GitRemoteEvent::factory()->by($member)->count(17)->create());
@@ -976,7 +1002,7 @@ test('the git remotes list is paginated', function () {
         ->and($secondPage['data'])->toHaveCount(2);
 });
 
-test('an invalid git remotes page is rejected', function () {
+test('an invalid git remotes page is rejected', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
@@ -984,7 +1010,7 @@ test('an invalid git remotes page is rejected', function () {
         ->assertSessionHasErrors('gitPage');
 });
 
-test('a deactivated member keeps their git remote history visible', function () {
+test('a deactivated member keeps their git remote history visible', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     $organization->run(fn() => GitRemoteEvent::factory()->by($member)->create());
@@ -993,11 +1019,59 @@ test('a deactivated member keeps their git remote history visible', function () 
     expect(memberGitRemoteEventsPayload($owner, $organization, $member)['data'])->toHaveCount(1);
 });
 
-test('a user without ManageRoles cannot open the git remotes tab', function () {
+test('a user without ManageRoles cannot open the git remotes tab', function (): void {
     ['organization' => $organization, 'member' => $member] = memberDetailSetup();
     $viewer                                                = activeMemberOf($organization);
 
     actingAs($viewer)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'git-remotes']))
         ->assertForbidden();
+});
+
+test('the members listing issues the same number of queries regardless of how many members are listed', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $addMembers = function (int $count) use ($organization): void {
+        User::factory()->count($count)->create(['current_organization_id' => $organization->id])
+            ->each(fn(User $member) => $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]));
+    };
+
+    $countQueries = function () use ($owner, $organization): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        actingAs($owner)->get(route('members.index', ['organization' => $organization->slug]))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+
+    $addMembers(2);
+    $countQueries();
+    $queriesWithFewMembers = $countQueries();
+
+    $addMembers(12);
+    $countQueries();
+    $queriesWithManyMembers = $countQueries();
+
+    expect($queriesWithManyMembers)->toBe($queriesWithFewMembers);
+});
+
+test('a manager is only offered roles within the manager permissions for invites and self-join domains', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+
+    actingAs($manager)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page): void {
+            $props    = $page->toArray()['props'];
+            $expected = [DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER];
+
+            expect(collect($props['invitableRoles'])->pluck('value')->all())->toBe($expected)
+                ->and(collect($props['selfJoinRoles'])->pluck('value')->all())->toBe($expected);
+        });
 });

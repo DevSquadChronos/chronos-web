@@ -5,14 +5,17 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\GitRemoteAction;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\GitRemoteEvent;
-use App\Models\Organization;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreGitRemoteEventRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public function authorize(): bool
     {
         return $this->user()->can('store', [GitRemoteEvent::class, $this->organization()]);
@@ -30,16 +33,9 @@ class StoreGitRemoteEventRequest extends FormRequest
             'remote_name'     => ['required', 'string', 'max:255'],
             'url'             => ['required', 'string', 'max:2048'],
             'previous_url'    => ['nullable', 'string', 'max:2048', 'required_if:action,' . $changed, 'prohibited_unless:action,' . $changed, 'different:url'],
-            'occurred_at'     => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'occurred_at'     => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
+            'computer_name'   => ['nullable', 'string', 'max:255'],
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function clientEventId(): string
@@ -47,9 +43,16 @@ class StoreGitRemoteEventRequest extends FormRequest
         return $this->string('client_event_id')->toString();
     }
 
+    public function computerName(): ?string
+    {
+        $computerName = $this->validated('computer_name');
+
+        return is_string($computerName) && $computerName !== '' ? $computerName : null;
+    }
+
     public function occurredAt(): CarbonImmutable
     {
-        return $this->date('occurred_at', 'Y-m-d\TH:i:sP')->toImmutable()->utc();
+        return $this->date('occurred_at', DateFormat::ISO_8601_OFFSET)->toImmutable()->utc();
     }
 
     /**

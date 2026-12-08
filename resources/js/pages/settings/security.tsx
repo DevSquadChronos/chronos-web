@@ -1,28 +1,95 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import TwoFactorSetupCard from '@/components/two-factor-setup-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/security';
+import { home } from '@/routes';
 
 type Props = {
     readonly passwordRules: string;
     readonly hasPassword: boolean;
+    readonly twoFactorEnabled: boolean;
+    readonly twoFactorPending: boolean;
+    readonly requiredByOrganizations: readonly {
+        readonly name: string;
+        readonly slug: string;
+    }[];
 };
 
-export default function Security({ passwordRules, hasPassword }: Props) {
+function twoFactorBannerKey(enabled: boolean, many: boolean): string {
+    if (enabled) {
+        return many
+            ? 'Two-factor authentication is on, so you meet the requirement of these organizations:'
+            : 'Two-factor authentication is on, so you meet the requirement of this organization:';
+    }
+
+    return many
+        ? 'These organizations require two-factor authentication. Set it up below to keep access:'
+        : 'This organization requires two-factor authentication. Set it up below to keep access:';
+}
+
+export default function Security({
+    passwordRules,
+    hasPassword,
+    twoFactorEnabled,
+    twoFactorPending,
+    requiredByOrganizations,
+}: Props) {
+    const { t } = useTranslation();
+    const requiredByMany = requiredByOrganizations.length > 1;
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
     return (
         <>
-            <Head title="Security settings" />
+            <Head title={t('Security settings')} />
 
-            <h1 className="sr-only">Security settings</h1>
+            {requiredByOrganizations.length > 0 && (
+                <div
+                    role="status"
+                    className="mb-4 max-w-3xl rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                    data-test="two-factor-required-banner"
+                >
+                    <p>
+                        {t(
+                            twoFactorBannerKey(
+                                twoFactorEnabled,
+                                requiredByMany,
+                            ),
+                        )}
+                    </p>
+                    <ul className="mt-2 list-disc pl-5">
+                        {requiredByOrganizations.map((organization) => (
+                            <li key={organization.slug}>{organization.name}</li>
+                        ))}
+                    </ul>
+                    {twoFactorEnabled && (
+                        <p className="mt-2">
+                            <Link
+                                href={home()}
+                                className="font-medium underline"
+                            >
+                                {t('Continue')}
+                            </Link>
+                        </p>
+                    )}
+                </div>
+            )}
+
+            <div className="mb-4 max-w-3xl">
+                <TwoFactorSetupCard
+                    enabled={twoFactorEnabled}
+                    pending={twoFactorPending}
+                    requiredByOrganization={requiredByOrganizations.length > 0}
+                    passwordConfirmationRequired={hasPassword}
+                />
+            </div>
 
             <Form
                 {...SecurityController.update.form()}
@@ -55,20 +122,24 @@ export default function Security({ passwordRules, hasPassword }: Props) {
                                         variant="small"
                                         title={
                                             hasPassword
-                                                ? 'Update password'
-                                                : 'Set a password'
+                                                ? t('Update password')
+                                                : t('Set a password')
                                         }
                                         description={
                                             hasPassword
-                                                ? 'Ensure your account is using a long, random password to stay secure'
-                                                : "Your account was created with Google and doesn't have a password yet. Set one below to also be able to log in with a password."
+                                                ? t(
+                                                      'Ensure your account is using a long, random password to stay secure',
+                                                  )
+                                                : t(
+                                                      "Your account was created with Google and doesn't have a password yet. Set one below to also be able to log in with a password.",
+                                                  )
                                         }
                                     />
 
                                     {hasPassword && (
                                         <div className="grid gap-2">
                                             <Label htmlFor="current_password">
-                                                Current password
+                                                {t('Current password')}
                                             </Label>
 
                                             <PasswordInput
@@ -77,7 +148,9 @@ export default function Security({ passwordRules, hasPassword }: Props) {
                                                 name="current_password"
                                                 className="mt-1 block w-full"
                                                 autoComplete="current-password"
-                                                placeholder="Current password"
+                                                placeholder={t(
+                                                    'Current password',
+                                                )}
                                             />
 
                                             <InputError
@@ -90,7 +163,7 @@ export default function Security({ passwordRules, hasPassword }: Props) {
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="password">
-                                            New password
+                                            {t('New password')}
                                         </Label>
 
                                         <PasswordInput
@@ -99,7 +172,7 @@ export default function Security({ passwordRules, hasPassword }: Props) {
                                             name="password"
                                             className="mt-1 block w-full"
                                             autoComplete="new-password"
-                                            placeholder="New password"
+                                            placeholder={t('New password')}
                                             passwordrules={passwordRules}
                                         />
 
@@ -108,7 +181,7 @@ export default function Security({ passwordRules, hasPassword }: Props) {
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="password_confirmation">
-                                            Confirm password
+                                            {t('Confirm password')}
                                         </Label>
 
                                         <PasswordInput
@@ -116,7 +189,7 @@ export default function Security({ passwordRules, hasPassword }: Props) {
                                             name="password_confirmation"
                                             className="mt-1 block w-full"
                                             autoComplete="new-password"
-                                            placeholder="Confirm password"
+                                            placeholder={t('Confirm password')}
                                             passwordrules={passwordRules}
                                         />
 
@@ -135,7 +208,7 @@ export default function Security({ passwordRules, hasPassword }: Props) {
                                 disabled={processing}
                                 data-test="update-password-button"
                             >
-                                Save
+                                {t('Save')}{' '}
                             </Button>
                         </div>
                     </>
@@ -144,12 +217,3 @@ export default function Security({ passwordRules, hasPassword }: Props) {
         </>
     );
 }
-
-Security.layout = {
-    breadcrumbs: [
-        {
-            title: 'Security settings',
-            href: edit(),
-        },
-    ],
-};

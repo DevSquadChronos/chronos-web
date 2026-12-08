@@ -13,11 +13,11 @@ function timelineLocal(string $dateTime): CarbonImmutable
     return CarbonImmutable::parse($dateTime, 'America/Sao_Paulo');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('a day with no entries has no bands and no start or finish', function () {
+test('a day with no entries has no bands and no start or finish', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 
     userDashboardEntry($user->currentOrganization, $user, timelineLocal('2026-10-06 09:00'), 600);
@@ -29,7 +29,7 @@ test('a day with no entries has no bands and no start or finish', function () {
     ]);
 });
 
-test('each day carries its tracked seconds', function () {
+test('each day carries its tracked seconds', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
@@ -39,7 +39,7 @@ test('each day carries its tracked seconds', function () {
     expect(userDashboardSlot($user, 'timeline')['days'][0]['trackedSeconds'])->toBe(3600 + 1200);
 });
 
-test('bands are the closed entries of the day ordered by start, labelled with the project', function () {
+test('bands are the closed entries of the day ordered by start, labelled with the project', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
@@ -58,6 +58,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
             'startedAt'          => '2026-10-07T11:00:00.000Z',
             'endedAt'            => '2026-10-07T12:00:00.000Z',
             'isManuallyAdjusted' => false,
+            'isPto'              => false,
             'label'              => 'Chronos',
         ],
         [
@@ -65,6 +66,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
             'startedAt'          => '2026-10-07T13:00:00.000Z',
             'endedAt'            => '2026-10-07T13:30:00.000Z',
             'isManuallyAdjusted' => true,
+            'isPto'              => false,
             'label'              => 'Chronos',
         ],
     ])
@@ -73,7 +75,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
         ->and($day['finishedAt'])->toBe('2026-10-07T13:30:00.000Z');
 });
 
-test('the day readout uses the latest end, not the end of the last started entry', function () {
+test('the day readout uses the latest end, not the end of the last started entry', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
@@ -86,7 +88,7 @@ test('the day readout uses the latest end, not the end of the last started entry
         ->and($day['finishedAt'])->toBe('2026-10-07T15:00:00.000Z');
 });
 
-test('an entry belongs to the local day it starts on', function () {
+test('an entry belongs to the local day it starts on', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 

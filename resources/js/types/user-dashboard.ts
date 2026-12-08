@@ -25,6 +25,7 @@ export type UserDashboardSummary = {
     dailyAverageSeconds: number;
     manualSeconds: number;
     idleSeconds: number;
+    meetingSeconds: number;
 };
 
 export type UserDashboardTimelineBand = TimelineBand & { label: string };

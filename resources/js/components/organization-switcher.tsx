@@ -1,8 +1,9 @@
 'use client';
 
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import CreateOrganizationDialog from '@/components/create-organization-dialog';
 import {
@@ -36,11 +37,13 @@ function initialsOf(name: string): string {
 export function OrganizationSwitcher({
     organizations,
     currentOrganizationId,
-}: {
+}: Readonly<{
     organizations: Organization[];
     currentOrganizationId: number | null;
-}) {
+}>) {
     const { isMobile } = useSidebar();
+    const { can } = usePage().props;
+    const { t } = useTranslation();
     const [createOpen, setCreateOpen] = useState(false);
     const activeOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -58,10 +61,15 @@ export function OrganizationSwitcher({
                         <SidebarMenuButton
                             size="lg"
                             variant="card"
-                            aria-label={`Switch organization, current ${activeOrganization.name}`}
+                            aria-label={t(
+                                'Switch organization, current {{name}}',
+                                {
+                                    name: activeOrganization.name,
+                                },
+                            )}
                             className="h-11 gap-2.5 border-transparent bg-sidebar-selected py-0 pr-2.5 pl-[5px] text-sidebar-accent-foreground group-data-[collapsible=icon]:h-11! group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:pl-[5px]! hover:bg-white/20 data-[state=open]:bg-white/20"
                         >
-                            <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">
+                            <span className="flex size-7.5 shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">
                                 {initialsOf(activeOrganization.name)}
                             </span>
                             <span className="flex-1 truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
@@ -77,7 +85,7 @@ export function OrganizationSwitcher({
                         sideOffset={4}
                     >
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
-                            Organizations
+                            {t('Organizations')}
                         </DropdownMenuLabel>
                         <div className="space-y-0.5">
                             {organizations.map((organization) => {
@@ -137,27 +145,33 @@ export function OrganizationSwitcher({
                                 );
                             })}
                         </div>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            className="gap-2 p-2"
-                            onSelect={(event) => event.preventDefault()}
-                            onClick={() => setCreateOpen(true)}
-                        >
-                            <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                                <Plus className="size-4" />
-                            </div>
-                            <div className="font-medium text-muted-foreground">
-                                Add organization
-                            </div>
-                        </DropdownMenuItem>
+                        {can.createOrganization && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    className="gap-2 p-2"
+                                    onSelect={(event) => event.preventDefault()}
+                                    onClick={() => setCreateOpen(true)}
+                                >
+                                    <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+                                        <Plus className="size-4" />
+                                    </div>
+                                    <div className="font-medium text-muted-foreground">
+                                        {t('Add organization')}
+                                    </div>
+                                </DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
 
-            <CreateOrganizationDialog
-                open={createOpen}
-                onOpenChange={setCreateOpen}
-            />
+            {can.createOrganization && (
+                <CreateOrganizationDialog
+                    open={createOpen}
+                    onOpenChange={setCreateOpen}
+                />
+            )}
         </SidebarMenu>
     );
 }

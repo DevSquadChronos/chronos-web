@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE_TAG } from '@/lib/format';
 import type { DashboardRange } from '@/types/admin-dashboard';
 
 export type ResolvedDateRange = {
@@ -6,53 +7,27 @@ export type ResolvedDateRange = {
     readonly label: string;
 };
 
-const MONTH_ABBREVIATIONS = [
-    'JAN',
-    'FEB',
-    'MAR',
-    'APR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AUG',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DEC',
-];
+const formatDay = (date: Date, locale: string): string =>
+    new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+    }).format(date);
 
-const formatDay = (date: Date): string =>
-    `${MONTH_ABBREVIATIONS[date.getMonth()]} ${date.getDate()}`;
-
-const MONTH_ABBREVIATIONS_TITLECASE = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-];
-
-const formatMonthDay = (date: Date): string =>
-    `${MONTH_ABBREVIATIONS_TITLECASE[date.getMonth()]} ${date.getDate()}`;
-
-export function formatRangeLabel(start: Date, end: Date): string {
-    if (start.getMonth() === end.getMonth()) {
-        return `${formatMonthDay(start)} – ${end.getDate()}`;
-    }
-
-    return `${formatMonthDay(start)} – ${formatMonthDay(end)}`;
+export function formatRangeLabel(
+    start: Date,
+    end: Date,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+    }).formatRange(start, end);
 }
 
 export function resolveDateRange(
     range: DashboardRange,
     today: Date = new Date(),
+    locale: string = DEFAULT_LOCALE_TAG,
 ): ResolvedDateRange {
     const endDate = new Date(
         today.getFullYear(),
@@ -66,6 +41,8 @@ export function resolveDateRange(
     return {
         startDate,
         endDate,
-        label: `${formatDay(startDate)} — ${formatDay(endDate)}`,
+        label: `${formatDay(startDate, locale)} — ${formatDay(endDate, locale)}`.toLocaleUpperCase(
+            locale,
+        ),
     } as const;
 }

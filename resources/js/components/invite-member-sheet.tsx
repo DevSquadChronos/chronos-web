@@ -1,9 +1,11 @@
 import { Form, router } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
+import { localizePermissions } from '@/components/members/permission-copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
 import { store as storeRole } from '@/routes/roles';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const EMAIL_SPLIT_PATTERN = /[,;\s]+/;
 
 type RoleOption = {
@@ -60,12 +62,22 @@ export default function InviteMemberSheet({
     roles,
     permissions,
     canCreateRole,
-}: Props) {
+}: Readonly<Props>) {
+    const { t } = useTranslation();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const [emailChips, setEmailChips] = useState<string[]>([]);
     const [draftEmail, setDraftEmail] = useState('');
     const [emailError, setEmailError] = useState<string | null>(null);
+    const [emailsError, setEmailsError] = useState<string | undefined>(
+        undefined,
+    );
     const [selectedRole, setSelectedRole] = useState<string>('');
     const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
+    const isOpeningCustomRoleSheet = useRef(false);
+    const roleTriggerRef = useRef<HTMLButtonElement>(null);
+    const [hasEditedEmails, setHasEditedEmails] = useState(false);
     const [creatingRole, setCreatingRole] = useState(false);
     const [createRoleErrors, setCreateRoleErrors] = useState<
         Partial<Record<string, string>>
@@ -75,6 +87,8 @@ export default function InviteMemberSheet({
         setEmailChips([]);
         setDraftEmail('');
         setEmailError(null);
+        setEmailsError(undefined);
+        setHasEditedEmails(false);
         setSelectedRole('');
         setCustomRoleDialogOpen(false);
         setCreateRoleErrors({});
@@ -123,7 +137,11 @@ export default function InviteMemberSheet({
         }
 
         if (!EMAIL_PATTERN.test(value)) {
-            setEmailError(`"${value}" is not a valid email address.`);
+            setEmailError(
+                t('"{{email}}" is not a valid email address.', {
+                    email: value,
+                }),
+            );
 
             return false;
         }
@@ -133,13 +151,16 @@ export default function InviteMemberSheet({
                 (email) => email.toLowerCase() === value.toLowerCase(),
             )
         ) {
-            setEmailError(`${value} has already been added.`);
+            setEmailError(
+                t('{{email}} has already been added.', { email: value }),
+            );
 
             return false;
         }
 
         setEmailChips((chips) => [...chips, value]);
         setEmailError(null);
+        setEmailsError(undefined);
 
         return true;
     }
@@ -163,6 +184,7 @@ export default function InviteMemberSheet({
     function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
         setDraftEmail(event.target.value);
         setEmailError(null);
+        setHasEditedEmails(true);
     }
 
     function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
@@ -177,22 +199,25 @@ export default function InviteMemberSheet({
         }
 
         event.preventDefault();
+        setHasEditedEmails(true);
         tokens.forEach((token) => commitEmail(token));
         setDraftEmail('');
     }
 
     function removeEmailChip(email: string) {
         setEmailChips((chips) => chips.filter((chip) => chip !== email));
+        setHasEditedEmails(true);
     }
 
     return (
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Invite members</SheetTitle>
+                    <SheetTitle>{t('Invite members')}</SheetTitle>
                     <SheetDescription>
-                        Invite one or more people by email. They'll all get the
-                        access you choose below.
+                        {t(
+                            "Invite one or more people by email. They'll all get the access you choose below.",
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -210,7 +235,7 @@ export default function InviteMemberSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="email_chip_input">
-                                        Email addresses
+                                        {t('Email addresses')}
                                     </Label>
                                     <div className="flex">
                                         <Input
@@ -221,6 +246,19 @@ export default function InviteMemberSheet({
                                             onChange={handleInputChange}
                                             onKeyDown={handleInputKeyDown}
                                             onPaste={handlePaste}
+                                            onBlur={() => {
+                                                if (
+                                                    hasEditedEmails &&
+                                                    !draftEmail.trim() &&
+                                                    emailChips.length === 0
+                                                ) {
+                                                    setEmailsError(
+                                                        t(
+                                                            'Add at least one email address.',
+                                                        ),
+                                                    );
+                                                }
+                                            }}
                                             aria-invalid={!!emailError}
                                             className="rounded-r-none focus-visible:z-10"
                                         />
@@ -231,12 +269,13 @@ export default function InviteMemberSheet({
                                             onClick={handleAddClick}
                                         >
                                             <Plus />
-                                            Add
+                                            {t('Add')}
                                         </Button>
                                     </div>
                                     <InputError
                                         message={emailError ?? undefined}
                                     />
+                                    <InputError message={emailsError} />
 
                                     {emailChips.length > 0 && (
                                         <div className="flex flex-wrap gap-2">
@@ -273,7 +312,10 @@ export default function InviteMemberSheet({
                                                         >
                                                             <X className="size-3" />
                                                             <span className="sr-only">
-                                                                Remove {email}
+                                                                {t(
+                                                                    'Remove {{email}}',
+                                                                    { email },
+                                                                )}
                                                             </span>
                                                         </button>
                                                     </Badge>
@@ -295,7 +337,10 @@ export default function InviteMemberSheet({
                                                 key={email}
                                                 className="text-sm text-destructive"
                                             >
-                                                {email}: {message}
+                                                {t('{{email}}: {{message}}', {
+                                                    email,
+                                                    message,
+                                                })}
                                             </p>
                                         );
                                     })}
@@ -304,13 +349,14 @@ export default function InviteMemberSheet({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="role">Role</Label>
+                                    <Label htmlFor="role">{t('Role')}</Label>
                                     <Select
                                         name="role"
                                         required
                                         value={selectedRole}
                                         onValueChange={(value) => {
                                             if (value === 'custom') {
+                                                isOpeningCustomRoleSheet.current = true;
                                                 setCreateRoleErrors({});
                                                 setCustomRoleDialogOpen(true);
 
@@ -321,13 +367,28 @@ export default function InviteMemberSheet({
                                         }}
                                     >
                                         <SelectTrigger
+                                            ref={roleTriggerRef}
                                             id="role"
                                             className="w-full"
                                             aria-invalid={!!errors.role}
                                         >
-                                            <SelectValue placeholder="Select a role…" />
+                                            <SelectValue
+                                                placeholder={t(
+                                                    'Select a role…',
+                                                )}
+                                            />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            onCloseAutoFocus={(event) => {
+                                                // Returning focus to the trigger would blur the custom role name field the sheet just focused, flagging it as empty before the user types.
+                                                if (
+                                                    isOpeningCustomRoleSheet.current
+                                                ) {
+                                                    event.preventDefault();
+                                                    isOpeningCustomRoleSheet.current = false;
+                                                }
+                                            }}
+                                        >
                                             {roles.map((role) => (
                                                 <SelectItem
                                                     key={role.value}
@@ -338,7 +399,7 @@ export default function InviteMemberSheet({
                                             ))}
                                             {canCreateRole && (
                                                 <SelectItem value="custom">
-                                                    Custom role…
+                                                    {t('Custom role…')}
                                                 </SelectItem>
                                             )}
                                         </SelectContent>
@@ -349,7 +410,12 @@ export default function InviteMemberSheet({
                                 <CustomRoleSheet
                                     open={customRoleDialogOpen}
                                     onOpenChange={setCustomRoleDialogOpen}
-                                    permissions={permissions}
+                                    onCloseAutoFocus={(event) => {
+                                        // The "Custom role…" option that opened this sheet no longer exists, so focus would fall back to the page body.
+                                        event.preventDefault();
+                                        roleTriggerRef.current?.focus();
+                                    }}
+                                    permissions={localizedPermissions}
                                     name=""
                                     permissionKeys={[]}
                                     errors={createRoleErrors}
@@ -360,8 +426,9 @@ export default function InviteMemberSheet({
 
                             <SheetFooter className="sm:justify-between">
                                 <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                                    {emailChips.length} email
-                                    {emailChips.length === 1 ? '' : 's'} added
+                                    {t('{{count}} emails added', {
+                                        count: emailChips.length,
+                                    })}
                                 </p>
                                 <div className="flex gap-3">
                                     <Button
@@ -369,14 +436,14 @@ export default function InviteMemberSheet({
                                         variant="outline-neutral"
                                         onClick={() => handleOpenChange(false)}
                                     >
-                                        Cancel
+                                        {t('Cancel')}
                                     </Button>
                                     <Button
                                         type="submit"
                                         disabled={emailChips.length === 0}
                                     >
                                         {processing && <Spinner />}
-                                        Send invitation
+                                        {t('Send invitation')}
                                     </Button>
                                 </div>
                             </SheetFooter>

@@ -1,35 +1,34 @@
 import { Head } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import DeleteUser from '@/components/delete-user';
+import type { OwnershipTransfer } from '@/components/delete-user';
 import { Card, CardContent } from '@/components/ui/card';
-import { dangerZone } from '@/routes/profile';
 
 export default function DangerZone({
     hasPassword,
+    ownershipTransfers,
 }: {
     readonly hasPassword: boolean;
+    readonly ownershipTransfers: ReadonlyArray<OwnershipTransfer>;
 }) {
+    const { t } = useTranslation();
+
     return (
         <Card className="max-w-3xl border-danger-200 dark:border-danger-600">
             <CardContent>
-                <Head title="Danger zone" />
+                <Head title={t('Danger zone')} />
 
-                <h1 className="text-base font-medium text-danger-600 dark:text-danger-300">
-                    Danger zone
-                </h1>
+                <h2 className="text-base font-medium text-danger-600 dark:text-danger-300">
+                    {t('Danger zone')}
+                </h2>
 
                 <div className="mt-4">
-                    <DeleteUser hasPassword={hasPassword} />
+                    <DeleteUser
+                        hasPassword={hasPassword}
+                        ownershipTransfers={ownershipTransfers}
+                    />
                 </div>
             </CardContent>
         </Card>
     );
 }
-
-DangerZone.layout = {
-    breadcrumbs: [
-        {
-            title: 'Danger zone',
-            href: dangerZone(),
-        },
-    ],
-};

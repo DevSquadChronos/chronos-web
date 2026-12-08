@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { AlertFormOptions, AlertTypeValue } from '@/types/alerts';
 
@@ -8,10 +9,12 @@ type Props = {
 };
 
 export default function AlertTypeField({ value, options, onChange }: Props) {
+    const { t } = useTranslation();
+
     return (
         <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm font-medium text-foreground">
-                Type
+                {t('Type')}
             </legend>
             {options.map((option) => (
                 <label

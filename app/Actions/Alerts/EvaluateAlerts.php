@@ -10,22 +10,34 @@ use App\Enums\AlertAudience;
 use App\Enums\AlertNotificationKind;
 use App\Enums\AlertType;
 use App\Enums\DashboardPeriod;
+use App\Enums\Language;
 use App\Enums\TrackingSessionStatus;
 use App\Events\AlertNotification as AlertNotificationEvent;
 use App\Models\Alert;
 use App\Models\AlertNotification;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\AlertCrossing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class EvaluateAlerts
 {
+    /** Limits the desktop app enforces on the alert payload. */
+    private const int MAX_TITLE_LENGTH = 256;
+
+    private const int MAX_BODY_LENGTH = 1024;
+
     private int $dispatched = 0;
+
+    /** @var array<int, Language> Recipient languages already read during this run. */
+    private array $languages = [];
 
     public function __construct(
         private readonly FillAlertMessage $fillMessage,
@@ -36,6 +48,7 @@ class EvaluateAlerts
     public function handle(): int
     {
         $this->dispatched = 0;
+        $this->languages  = [];
 
         Alert::query()->active()->get()->each(fn(Alert $alert) => $this->evaluate($alert));
 
@@ -52,6 +65,10 @@ class EvaluateAlerts
 
         /** @var Collection<int, User> $members */
         $members = User::query()->whereKey($memberIds)->get()->keyBy('id');
+
+        foreach ($members as $member) {
+            $this->languages[$member->id] = $member->language;
+        }
 
         match ($alert->type) {
             AlertType::Hourly   => $this->evaluateHourly($alert, $memberIds, $projectIds, $members),
@@ -101,20 +118,19 @@ class EvaluateAlerts
 
             $this->recordSilently($alert, $memberId, AlertNotificationKind::HoursOnTask, $earlierKeys, $task->id);
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'  => (string) $members->get($memberId)->name,
                 'task'    => $task->title,
-                'project' => (string) $task->project->name,
+                'project' => $task->project->name,
                 'hours'   => (int) round($current * $everySeconds),
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::HoursOnTask,
                 crossingKey: $latestKey,
-                title: $alert->name,
-                body: $body,
+                context: $context,
                 taskId: $task->id,
             ));
         }
@@ -122,12 +138,12 @@ class EvaluateAlerts
 
     private function hourlyKey(Task $task, int $multiple, float $everySeconds): string
     {
-        return "t{$task->id}:sec:" . (int) round($multiple * $everySeconds);
+        return "t$task->id:sec:" . (int) round($multiple * $everySeconds);
     }
 
     private function estimateKey(Task $task, int $threshold): string
     {
-        return "t{$task->id}:th:{$threshold}";
+        return "t$task->id:th:$threshold";
     }
 
     /**
@@ -153,7 +169,7 @@ class EvaluateAlerts
         foreach ($totals as $row) {
             $task = $taskMap->get((int) $row->task_id);
 
-            if (!$task instanceof Task || $task->estimate_seconds === null || $task->estimate_seconds <= 0) {
+            if (!$task instanceof Task || is_null($task->estimate_seconds) || $task->estimate_seconds <= 0) {
                 continue;
             }
 
@@ -162,7 +178,7 @@ class EvaluateAlerts
             $reached = $thresholds->filter(fn(int $threshold): bool => $threshold <= $percent)->values();
             $latest  = $reached->last();
 
-            if ($latest === null) {
+            if (is_null($latest)) {
                 continue;
             }
 
@@ -177,22 +193,21 @@ class EvaluateAlerts
 
             $this->recordSilently($alert, $memberId, AlertNotificationKind::TaskEstimate, $earlierKeys, $task->id);
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'   => (string) $members->get($memberId)->name,
                 'task'     => $task->title,
-                'project'  => (string) $task->project->name,
+                'project'  => $task->project->name,
                 'percent'  => $latest,
                 'estimate' => (int) $task->estimate_seconds,
                 'tracked'  => (int) $row->total,
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::TaskEstimate,
                 crossingKey: $latestKey,
-                title: $alert->name,
-                body: $body,
+                context: $context,
                 taskId: $task->id,
             ));
         }
@@ -209,6 +224,10 @@ class EvaluateAlerts
         $thresholdPercent    = (int) $alert->idle_percent;
         $scopedProjectFilter = $alert->project_ids === [] ? null : $projectIds->all();
 
+        $timezone = tenant()->resolvedTimezone();
+        $today    = CarbonImmutable::now($timezone)->toDateString();
+        $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
+
         foreach ($memberIds as $memberId) {
             $member = $members->get($memberId);
 
@@ -216,13 +235,9 @@ class EvaluateAlerts
                 continue;
             }
 
-            $timezone = $member->resolvedTimezone();
-            $today    = CarbonImmutable::now($timezone)->toDateString();
-            $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
-
-            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter);
-            $tracked  = $measured[$memberId]['trackedSeconds'] ?? 0;
-            $idle     = $measured[$memberId]['idleSeconds'] ?? 0;
+            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
+            $tracked  = data_get($measured, "{$memberId}.trackedSeconds", 0);
+            $idle     = data_get($measured, "{$memberId}.idleSeconds", 0);
 
             if ($tracked <= 0 || $tracked < $afterSeconds) {
                 continue;
@@ -232,23 +247,22 @@ class EvaluateAlerts
                 continue;
             }
 
-            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:{$today}", null)) {
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:$today", null)) {
                 continue;
             }
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'  => (string) $member->name,
                 'idle'    => (int) round($idle / $tracked * 100),
                 'tracked' => $tracked,
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::IdleTime,
-                crossingKey: "day:{$today}",
-                title: $alert->name,
-                body: $body,
+                crossingKey: "day:$today",
+                context: $context,
             ));
         }
     }
@@ -274,7 +288,7 @@ class EvaluateAlerts
             ->get();
 
         foreach ($persisted as $row) {
-            $totals["{$row->user_id}:{$row->task_id}"] = (int) $row->total;
+            $totals["$row->user_id:$row->task_id"] = (int) $row->total;
         }
 
         $live = DB::table('tracking_sessions')
@@ -288,18 +302,16 @@ class EvaluateAlerts
             ->get();
 
         foreach ($live as $row) {
-            $key          = "{$row->user_id}:{$row->task_id}";
-            $totals[$key] = ($totals[$key] ?? 0) + intdiv((int) $row->unsynced_ms, 1000);
+            $key          = "$row->user_id:$row->task_id";
+            $totals[$key] = data_get($totals, $key, 0) + intdiv((int) $row->unsynced_ms, 1000);
         }
 
-        /** @var Collection<int, object{user_id: int, task_id: int, total: int}> $result */
-        $result = collect($totals)->map(function (int $total, string $key): object {
+        /** @var Collection<int, object{user_id: int, task_id: int, total: int}> */
+        return collect($totals)->map(function (int $total, string $key): object {
             [$userId, $taskId] = explode(':', $key);
 
             return (object) ['user_id' => (int) $userId, 'task_id' => (int) $taskId, 'total' => $total];
         })->values();
-
-        return $result;
     }
 
     /**
@@ -332,7 +344,7 @@ class EvaluateAlerts
             return [collect(), collect()];
         }
 
-        $projectMembers = DB::table('project_user')
+        $projectMembers = ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->whereIn('project_id', $scopedProjectIds)
             ->pluck('user_id')
@@ -340,9 +352,9 @@ class EvaluateAlerts
             ->unique();
 
         /** @var Collection<int, int> $roleByMember */
-        $roleByMember = DB::table('organization_user')
-            ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
+        $roleByMember = OrganizationUser::query()
+            ->inOrganization($organization)
+            ->active()
             ->pluck('role_id', 'user_id')
             ->map(fn(mixed $id) => (int) $id);
 
@@ -402,29 +414,49 @@ class EvaluateAlerts
 
     private function dispatch(AlertCrossing $crossing): void
     {
-        $slug = $this->organization()->slug;
+        $slug       = $this->organization()->slug;
+        $recipients = $this->resolveRecipients->handle($crossing->alert, $crossing->memberId);
 
-        $this->resolveRecipients->handle($crossing->alert, $crossing->memberId)
-            ->each(function (int $recipientId) use ($crossing, $slug): void {
-                event(new AlertNotificationEvent(
-                    recipientId: $recipientId,
-                    id: $crossing->payloadId(),
-                    kind: $crossing->kind,
-                    title: $crossing->title,
-                    body: $crossing->body,
-                    organizationSlug: $slug,
-                    taskId: $crossing->taskId,
-                ));
+        $this->rememberLanguages($recipients);
 
-                $this->dispatched++;
-            });
+        $recipients->each(function (int $recipientId) use ($crossing, $slug): void {
+            $language = $this->languages[$recipientId] ?? Language::default();
+
+            event(new AlertNotificationEvent(
+                recipientId: $recipientId,
+                id: $crossing->payloadId($language),
+                kind: $crossing->kind,
+                title: Str::limit($crossing->alert->nameFor($language), self::MAX_TITLE_LENGTH, ''),
+                body: Str::limit($this->fillMessage->handle($crossing->alert, $crossing->context, $language), self::MAX_BODY_LENGTH, ''),
+                organizationSlug: $slug,
+                taskId: $crossing->taskId,
+            ));
+
+            $this->dispatched++;
+        });
+    }
+
+    /**
+     * Reads only the languages not seen yet, so a run queries a recipient once however many alerts reach them.
+     *
+     * @param Collection<int, int> $userIds
+     */
+    private function rememberLanguages(Collection $userIds): void
+    {
+        $missing = $userIds->reject(fn(int $userId): bool => isset($this->languages[$userId]));
+
+        if ($missing->isEmpty()) {
+            return;
+        }
+
+        foreach (User::query()->whereKey($missing)->get(['id', 'language']) as $user) {
+            $this->languages[$user->id] = $user->language;
+        }
     }
 
     private function organization(): Organization
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization;
+        /** @var Organization */
+        return tenant();
     }
 }

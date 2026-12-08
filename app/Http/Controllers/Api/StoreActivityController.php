@@ -24,6 +24,9 @@ class StoreActivityController
             [
                 'mouse_activity_percent'    => $request->mouseActivityPercent(),
                 'keyboard_activity_percent' => $request->keyboardActivityPercent(),
+                'keystrokes'                => $request->keystrokes(),
+                'mouse_movements'           => $request->mouseMovements(),
+                'meeting_app'               => $request->meetingApp()?->value,
                 'captured_at'               => $request->capturedAt()->toIso8601String(),
             ],
         );

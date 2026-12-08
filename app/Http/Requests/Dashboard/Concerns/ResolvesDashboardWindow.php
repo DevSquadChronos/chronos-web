@@ -35,11 +35,11 @@ trait ResolvesDashboardWindow
             $end   = CarbonImmutable::parse($this->string('end')->toString());
 
             if ((int) $start->diffInDays($end) + 1 > self::MAX_RANGE_DAYS) {
-                $validator->errors()->add('end', 'The range cannot span more than 45 days.');
+                $validator->errors()->add('end', __('The window cannot span more than :days days.', ['days' => self::MAX_RANGE_DAYS]));
             }
 
             if ($end->toDateString() > CarbonImmutable::now($this->timezone())->toDateString()) {
-                $validator->errors()->add('end', 'The range cannot end in the future.');
+                $validator->errors()->add('end', __('The range cannot end in the future.'));
             }
         });
     }
@@ -68,6 +68,8 @@ trait ResolvesDashboardWindow
             DashboardPeriod::Yesterday  => [$today->subDay()->toDateString(), $today->subDay()->toDateString()],
             DashboardPeriod::Past7Days  => [$today->subDays(6)->toDateString(), $today->toDateString()],
             DashboardPeriod::Past30Days => [$today->subDays(29)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisWeek   => [$today->startOfWeek(CarbonImmutable::MONDAY)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisMonth  => [$today->startOfMonth()->toDateString(), $today->toDateString()],
             DashboardPeriod::Range      => [$this->string('start')->toString(), $this->string('end')->toString()],
         };
 

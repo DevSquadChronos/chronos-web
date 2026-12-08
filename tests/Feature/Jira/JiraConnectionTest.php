@@ -8,10 +8,10 @@ use App\Models\JiraTask;
 use App\Models\Organization;
 use Illuminate\Support\Facades\DB;
 
-test('a stale running sync is one still running after 600 seconds', function () {
+test('a stale running sync is one still running after 600 seconds', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $idle    = JiraConnection::factory()->create();
         $running = JiraConnection::factory()->syncing()->make();
 
@@ -25,10 +25,10 @@ test('a stale running sync is one still running after 600 seconds', function () 
     });
 });
 
-test('deleting a connection removes its projects and tasks', function () {
+test('deleting a connection removes its projects and tasks', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->create();
         $project    = JiraProject::factory()->for($connection)->create();
         JiraTask::factory()->for($project)->count(2)->create();
@@ -40,10 +40,10 @@ test('deleting a connection removes its projects and tasks', function () {
     });
 });
 
-test('tokens are stored encrypted and never serialized', function () {
+test('tokens are stored encrypted and never serialized', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->create([
             'access_token'  => 'plain-access',
             'refresh_token' => 'plain-refresh',

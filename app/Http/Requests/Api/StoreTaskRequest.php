@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +12,8 @@ use Illuminate\Validation\Validator;
 
 class StoreTaskRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public const string PROJECT_UNAVAILABLE_MESSAGE = 'The selected project is not available.';
 
     private ?Project $project = null;
@@ -41,17 +43,9 @@ class StoreTaskRequest extends FormRequest
             }
 
             if (!$this->project() instanceof Project) {
-                $validator->errors()->add('project_id', self::PROJECT_UNAVAILABLE_MESSAGE);
+                $validator->errors()->add('project_id', __(self::PROJECT_UNAVAILABLE_MESSAGE));
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /**
@@ -72,10 +66,10 @@ class StoreTaskRequest extends FormRequest
     }
 
     /**
-     * The caller's current calendar day in their own timezone.
+     * The current calendar day in UTC.
      */
     public function today(): string
     {
-        return CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
+        return CarbonImmutable::now('UTC')->toDateString();
     }
 }

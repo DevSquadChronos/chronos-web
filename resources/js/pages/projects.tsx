@@ -1,6 +1,8 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import PageHeader from '@/components/page-header';
 import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
 import CreateProjectSheet from '@/components/projects/create-project-sheet';
 import EditProjectSheet from '@/components/projects/edit-project-sheet';
@@ -8,9 +10,9 @@ import ProjectsEmptyState from '@/components/projects/projects-empty-state';
 import ProjectsFilterBar from '@/components/projects/projects-filter-bar';
 import ProjectsTable from '@/components/projects/projects-table';
 import RestoreProjectDialog from '@/components/projects/restore-project-dialog';
-import TabCount from '@/components/tab-count';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
 import type { Organization } from '@/types';
 import type { PersonOption } from '@/types/members';
@@ -22,11 +24,15 @@ import type {
     ProjectTab,
 } from '@/types/projects';
 
+const SEGMENT_TRIGGER_CLASSES =
+    'h-8 flex-none rounded-lg px-3 py-0 text-[13px]/[13px] font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:shadow-none data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white';
+
 type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly counts: ProjectCounts;
     readonly memberOptions: PersonOption[];
+    readonly managerOptions: PersonOption[];
 };
 
 type PageProps = {
@@ -39,7 +45,10 @@ export default function Projects({
     filters,
     counts,
     memberOptions,
+    managerOptions,
 }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const [createOpen, setCreateOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [editing, setEditing] = useState<Project | null>(null);
@@ -68,7 +77,7 @@ export default function Projects({
     }
 
     function updateFilter(
-        key: 'search' | 'members' | 'tab',
+        key: 'search' | 'members' | 'manager' | 'tab',
         value: string | string[] | null,
     ) {
         updateQuery({ [key]: value }, 'page', [
@@ -76,6 +85,7 @@ export default function Projects({
             'filters',
             'counts',
             'memberOptions',
+            'managerOptions',
         ]);
     }
 
@@ -83,24 +93,27 @@ export default function Projects({
 
     return (
         <>
-            <Head title="Projects" />
+            <Head title={t('Projects')} />
 
-            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Projects</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {counts.active} active · {counts.archived} archived
-                    </p>
-                </div>
-
-                <Button
-                    onClick={() => setCreateOpen(true)}
-                    className="w-full @min-[1024px]:w-fit"
-                >
-                    <Plus />
-                    New project
-                </Button>
-            </div>
+            <PageHeader
+                title={t('Projects')}
+                description={t('{{active}} · {{archived}}', {
+                    active: t('{{formatted}} active', {
+                        count: counts.active,
+                        formatted: number(counts.active),
+                    }),
+                    archived: t('{{formatted}} archived', {
+                        count: counts.archived,
+                        formatted: number(counts.archived),
+                    }),
+                })}
+                actions={
+                    <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <Plus />
+                        {t('New project')}
+                    </Button>
+                }
+            />
 
             {isEmptyOrganization ? (
                 <ProjectsEmptyState onCreate={() => setCreateOpen(true)} />
@@ -111,27 +124,34 @@ export default function Projects({
                         onValueChange={(value) =>
                             updateFilter('tab', value as ProjectTab)
                         }
-                        className="gap-[18px]"
+                        className="gap-5"
                     >
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <TabsList>
-                                <TabsTrigger value="all">
-                                    All
-                                    <TabCount count={counts.all} />
+                            <TabsList className="h-[42px]! gap-0.5 overflow-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card">
+                                <TabsTrigger
+                                    value="all"
+                                    className={SEGMENT_TRIGGER_CLASSES}
+                                >
+                                    {t('All')}
                                 </TabsTrigger>
-                                <TabsTrigger value="active">
-                                    Active
-                                    <TabCount count={counts.active} />
+                                <TabsTrigger
+                                    value="active"
+                                    className={SEGMENT_TRIGGER_CLASSES}
+                                >
+                                    {t('Active')}
                                 </TabsTrigger>
-                                <TabsTrigger value="archived">
-                                    Archived
-                                    <TabCount count={counts.archived} />
+                                <TabsTrigger
+                                    value="archived"
+                                    className={SEGMENT_TRIGGER_CLASSES}
+                                >
+                                    {t('Archived')}
                                 </TabsTrigger>
                             </TabsList>
 
                             <ProjectsFilterBar
                                 filters={filters}
                                 memberOptions={memberOptions}
+                                managerOptions={managerOptions}
                                 onFilterChange={updateFilter}
                             />
                         </div>

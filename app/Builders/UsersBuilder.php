@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\MemberStatus;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
@@ -15,7 +16,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 class UsersBuilder extends Builder
 {
-    public function forOrganizationMembersListing(?string $search, ?string $role, ?string $status, ?string $sortDirection): self
+    public function forOrganizationMembersListing(?string $search, ?string $role, ?MemberStatus $status, ?string $sortDirection): self
     {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
@@ -23,9 +24,9 @@ class UsersBuilder extends Builder
             ->when($search, fn(self $query, string $search) => $query->search($search))
             ->when($role, fn(self $query, string $role) => $query->whereIn('organization_user.role_id', Role::query()->select('id')->where('slug', $role)))
             ->when(
-                $status !== 'all',
+                $status !== MemberStatus::All,
                 fn(self $query) => $query->when(
-                    $status === 'deactivated',
+                    $status === MemberStatus::Deactivated,
                     fn(self $query) => $query->whereNotNull('organization_user.deactivated_at'),
                     fn(self $query) => $query->whereNull('organization_user.deactivated_at')
                 )

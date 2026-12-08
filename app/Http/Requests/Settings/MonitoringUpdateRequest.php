@@ -4,14 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Settings;
 
-use App\Enums\IdleReminder;
-use App\Enums\ScreenshotInterval;
+use App\Http\Requests\Concerns\ValidatesMonitoringSettings;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class MonitoringUpdateRequest extends FormRequest
 {
+    use ValidatesMonitoringSettings;
+
     public function authorize(): bool
     {
         /** @var Organization $organization */
@@ -26,12 +26,7 @@ class MonitoringUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'screenshot_capture'             => ['required', 'boolean'],
-            'blur_screenshots'               => ['required', 'boolean'],
-            'screenshot_interval_minutes'    => ['required', Rule::enum(ScreenshotInterval::class)],
-            'idle_reminder_minutes'          => ['required', Rule::enum(IdleReminder::class)],
-            'usb_monitoring'                 => ['required', 'boolean'],
-            'git_remote_monitoring'          => ['required', 'boolean'],
+            ...$this->monitoringSettingsRules(['required']),
             'members_can_delete_screenshots' => ['required', 'boolean'],
         ];
     }

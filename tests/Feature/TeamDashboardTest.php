@@ -14,7 +14,7 @@ use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
-test('managers open the team dashboard', function () {
+test('managers open the team dashboard', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
 
     actingAs($user)
@@ -23,22 +23,23 @@ test('managers open the team dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
 
-test('owners and workspace admins are sent from the team dashboard to the admin dashboard', function (string $role) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+test('owners are sent from the team dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination): void {
+    $user     = User::factory()->withOrganization(role: $role)->create();
+    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
-        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
+        ->assertRedirect($expected);
 
     actingAs($user)
         ->get(teamDashboardExportUrl($user->currentOrganization))
-        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
+        ->assertRedirect($expected);
 })->with([
-    DefaultOrganizationRoles::OWNER,
-    DefaultOrganizationRoles::ADMIN,
+    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
+    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
 ]);
 
-test('a member is sent to their user dashboard and receives none of the team data', function (string $role) {
+test('a member is sent to their user dashboard and receives none of the team data', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -52,7 +53,7 @@ test('a member is sent to their user dashboard and receives none of the team dat
     'member' => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('a member granted the team dashboard permission opens it scoped to themselves', function () {
+test('a member granted the team dashboard permission opens it scoped to themselves', function (): void {
     $member = User::factory()
         ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
         ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
@@ -66,7 +67,7 @@ test('a member granted the team dashboard permission opens it scoped to themselv
             ->where('scope', 'self'));
 });
 
-test('a manager whose team dashboard permission is revoked is sent to their user dashboard', function () {
+test('a manager whose team dashboard permission is revoked is sent to their user dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -82,7 +83,7 @@ test('a manager whose team dashboard permission is revoked is sent to their user
         ->assertRedirect(userDashboardUrl($organization));
 });
 
-test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function () {
+test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 02:00:00', 'UTC'));
 
     $lead = teamLead([
@@ -115,7 +116,7 @@ test('the page sends the period, the window in the viewer timezone, the scope, t
             ->where('canViewTeamScreencasts', false));
 });
 
-test('a viewer without a stored timezone is reported so the browser can save one', function () {
+test('a viewer without a stored timezone is reported so the browser can save one', function (): void {
     $lead = teamLead(['timezone' => null]);
 
     actingAs($lead)
@@ -123,7 +124,7 @@ test('a viewer without a stored timezone is reported so the browser can save one
         ->assertInertia(fn(Assert $page) => $page->where('hasStoredTimezone', false));
 });
 
-test('the scope follows the viewer role', function (string $role, string $scope) {
+test('the scope follows the viewer role', function (string $role, string $scope): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
@@ -133,7 +134,7 @@ test('the scope follows the viewer role', function (string $role, string $scope)
     'manager' => [DefaultOrganizationRoles::MANAGER, 'projects'],
 ]);
 
-test('the people sections share one deferred group and the others each get their own', function () {
+test('the people sections share one deferred group and the others each get their own', function (): void {
     $lead = teamLead();
     activeMemberOf($lead->currentOrganization);
 
@@ -155,7 +156,7 @@ test('the people sections share one deferred group and the others each get their
     }
 });
 
-test('recent screencasts are only offered to a viewer who may see team screencasts', function () {
+test('recent screencasts are only offered to a viewer who may see team screencasts', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     activeMemberOf($organization);
@@ -175,12 +176,12 @@ test('recent screencasts are only offered to a viewer who may see team screencas
         ->and($withoutPermission['deferredProps'])->not->toHaveKey('recentScreencasts');
 });
 
-test('a section whose resolver throws is rescued while the others still resolve', function () {
+test('a section whose resolver throws is rescued while the others still resolve', function (): void {
     $lead = teamLead();
 
     Exceptions::fake();
 
-    $this->partialMock(RankTrackedTime::class, function (MockInterface $mock) {
+    $this->partialMock(RankTrackedTime::class, function (MockInterface $mock): void {
         $mock->shouldReceive('tasks')->andThrow(new RuntimeException('section exploded'));
     });
 
@@ -204,7 +205,7 @@ test('a section whose resolver throws is rescued while the others still resolve'
     Exceptions::assertReported(RuntimeException::class);
 });
 
-test('the team dashboard does not rewrite asset urls to the tenant asset route', function () {
+test('the team dashboard does not rewrite asset urls to the tenant asset route', function (): void {
     app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
 
     $lead = teamLead();
@@ -214,4 +215,28 @@ test('the team dashboard does not rewrite asset urls to the tenant asset route',
         ->assertOk()
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
+});
+
+test('an owner of another organization cannot open this organization team dashboard', function (): void {
+    $owner    = User::factory()->withOrganization()->create();
+    $stranger = User::factory()->withOrganization()->create();
+
+    actingAs($stranger)
+        ->get(teamDashboardUrl($owner->currentOrganization))
+        ->assertNotFound();
+});
+
+test('a member granted the team dashboard counts their own paid time off, like on their user dashboard', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
+
+    $member = User::factory()
+        ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
+        ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
+        ->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-06 09:00', 'UTC'), 1800);
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-05 09:00', 'UTC'), 28800, ['project_id' => null]);
+
+    expect(teamDashboardSlot($member, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(30600);
 });

@@ -1,11 +1,13 @@
 import { Head, usePage } from '@inertiajs/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InviteMemberSheet from '@/components/invite-member-sheet';
 import ActiveMembersTable from '@/components/members/active-members-table';
 import AllowedDomainsTab from '@/components/members/allowed-domains-tab';
 import MembersFilterBar from '@/components/members/members-filter-bar';
 import PendingInvitationsTable from '@/components/members/pending-invitations-table';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -61,6 +63,7 @@ export default function Members({
     selfJoinRoles,
     canManageAllowedDomains,
 }: Props) {
+    const { t } = useTranslation();
     const [inviteOpen, setInviteOpen] = useState(false);
     const [tab, setTab] = useState<MembersTab>(membersFilters.status);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -139,41 +142,36 @@ export default function Members({
 
     return (
         <>
-            <Head title="Members" />
+            <Head title={t('Members')} />
 
-            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Members</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        People in your organization, and invitations waiting to
-                        be accepted.
-                    </p>
-                </div>
+            <PageHeader
+                title={t('Members')}
+                description={t(
+                    'People in your organization, and invitations waiting to be accepted.',
+                )}
+                actions={
+                    <Button size="sm" onClick={() => setInviteOpen(true)}>
+                        <UserRoundPlus />
+                        {t('Invite Members')}
+                    </Button>
+                }
+            />
 
-                <Button
-                    onClick={() => setInviteOpen(true)}
-                    className="w-full @min-[1024px]:w-fit"
-                >
-                    <UserRoundPlus />
-                    Invite Members
-                </Button>
-            </div>
-
-            <Tabs
-                value={tab}
-                onValueChange={handleTabChange}
-                className="gap-[18px]"
-            >
+            <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList>
-                        <TabsTrigger value="all">All</TabsTrigger>
-                        <TabsTrigger value="active">Active</TabsTrigger>
-                        <TabsTrigger value="pending">Pending</TabsTrigger>
+                    <TabsList variant="segment">
+                        <TabsTrigger value="all">{t('All')}</TabsTrigger>
+                        <TabsTrigger value="active">{t('Active')}</TabsTrigger>
+                        <TabsTrigger value="pending">
+                            {t('Pending')}
+                        </TabsTrigger>
                         <TabsTrigger value="deactivated">
-                            Deactivated
+                            {t('Deactivated')}
                         </TabsTrigger>
                         {canManageAllowedDomains && (
-                            <TabsTrigger value="domains">Self-join</TabsTrigger>
+                            <TabsTrigger value="domains">
+                                {t('Self-join')}
+                            </TabsTrigger>
                         )}
                     </TabsList>
 
@@ -181,7 +179,9 @@ export default function Members({
                         <MembersFilterBar
                             searchValue={pendingSearch}
                             onSearchChange={setPendingSearch}
-                            searchPlaceholder="Search by email or invited by"
+                            searchPlaceholder={t(
+                                'Search by email or invited by',
+                            )}
                             roleValue={pendingFilters.role}
                             onRoleChange={setPendingRole}
                             roles={roles}
@@ -193,7 +193,7 @@ export default function Members({
                             <MembersFilterBar
                                 searchValue={membersSearch}
                                 onSearchChange={setMembersSearch}
-                                searchPlaceholder="Search by name or email"
+                                searchPlaceholder={t('Search by name or email')}
                                 roleValue={membersFilters.role}
                                 onRoleChange={setMembersRole}
                                 roles={roles}

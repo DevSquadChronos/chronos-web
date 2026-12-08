@@ -1,11 +1,13 @@
 import { router } from '@inertiajs/react';
 import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import OverwriteTimeDialog from '@/components/time/overwrite-time-dialog';
 import {
+    CarriedOverReadRow,
     Cell,
     INTERVAL_ERRORS_ID,
     NotWorkingReadRow,
@@ -13,18 +15,27 @@ import {
     TimeEntryReadRow,
 } from '@/components/time/time-entry-row';
 import type { EntryDraft } from '@/components/time/time-entry-row';
+import {
+    Table,
+    TableBody,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import {
     clockToInstant,
     formatClock,
     localDateOf,
     todayIn,
 } from '@/lib/time-entries';
-import { cn } from '@/lib/utils';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
+    CarriedOverRow,
     EditTimeProjectOption,
     NotWorkingRow as GapRow,
     EditTimeSummary,
@@ -33,9 +44,6 @@ import type {
 } from '@/types/time-entries';
 
 const ONLY = ['entries', 'notWorking'];
-
-const HEAD_CLASSES =
-    'px-3 text-left text-xs font-bold tracking-[0.08em] whitespace-nowrap text-white uppercase first:pl-6 last:pr-6';
 
 const ERROR_ORDER = [
     'started_at',
@@ -66,6 +74,7 @@ function IntervalErrors({
 }: {
     readonly errors: Readonly<Record<string, string>>;
 }) {
+    const { t } = useTranslation();
     const message = firstMessage(errors);
     const banner = useRef<HTMLDivElement>(null);
 
@@ -91,7 +100,9 @@ function IntervalErrors({
         >
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="font-semibold">Fix this interval before saving</p>
+                <p className="font-semibold">
+                    {t('Fix this interval before saving')}
+                </p>
                 <p className="text-pretty">{message}</p>
             </div>
         </div>
@@ -154,7 +165,8 @@ function instantFor(
 
 /**
  * Closed intervals the new times would overwrite. A running interval is left
- * out on purpose: the server refuses to overwrite it and explains why.
+ * out on purpose: the server refuses to overwrite it and explains why. PTO is
+ * never overwritten: tracked time sits alongside it, so it is not a conflict.
  */
 function overlappedBands(
     timeline: readonly TimelineBand[],
@@ -172,6 +184,7 @@ function overlappedBands(
     return timeline.filter(
         (band) =>
             band.id !== ignoringId &&
+            !band.isPto &&
             Date.parse(band.startedAt) < end &&
             (band.endedAt === null || Date.parse(band.endedAt) > start),
     );
@@ -187,7 +200,9 @@ function freeAround(
     date: string,
     timezone: string,
 ): { earliest?: string; latest?: string } {
-    const others = timeline.filter((band) => band.id !== entry.id);
+    const others = timeline.filter(
+        (band) => band.id !== entry.id && !band.isPto,
+    );
 
     const previousEnd = others.reduce<string | null>(
         (latest, band) =>
@@ -262,9 +277,15 @@ function freshAddDraft(): EntryDraft {
     };
 }
 
+export type EditRequest = {
+    readonly entryId: number;
+    readonly nonce: number;
+};
+
 type Props = {
     readonly entries: Paginator<EntryRow>;
     readonly notWorking: readonly GapRow[];
+    readonly carriedOver: CarriedOverRow | null;
     readonly timeline: readonly TimelineBand[];
     readonly summary: Readonly<EditTimeSummary>;
     readonly projects: readonly EditTimeProjectOption[];
@@ -272,6 +293,8 @@ type Props = {
     readonly date: string;
     readonly timezone: string;
     readonly highlightedEntryId: number | null;
+    readonly hoveredEntryId?: number | null;
+    readonly editRequest?: EditRequest | null;
     readonly canEdit: boolean;
     readonly readOnlyReason: string | null;
     readonly memberId: number | null;
@@ -280,6 +303,7 @@ type Props = {
 export default function TimeEntriesTable({
     entries,
     notWorking,
+    carriedOver,
     timeline,
     summary,
     projects,
@@ -287,10 +311,14 @@ export default function TimeEntriesTable({
     date,
     timezone,
     highlightedEntryId,
+    hoveredEntryId = null,
+    editRequest = null,
     canEdit,
     readOnlyReason,
     memberId,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [editingId, setEditingId] = useState<number | null>(null);
     const [fillingGap, setFillingGap] = useState<GapRow | null>(null);
     const [pendingOverwrite, setPendingOverwrite] =
@@ -305,7 +333,7 @@ export default function TimeEntriesTable({
     const [addDraft, setAddDraft] = useState(freshAddDraft);
     const limitToNowIn = date === todayIn(timezone) ? timezone : undefined;
     const [previousTimeline, setPreviousTimeline] = useState(timeline);
-    const container = useRef<HTMLDivElement>(null);
+    const container = useRef<HTMLTableElement>(null);
 
     if (timeline !== previousTimeline) {
         setPreviousTimeline(timeline);
@@ -387,6 +415,10 @@ export default function TimeEntriesTable({
 
     const startEditing = useCallback(
         (entry: EntryRow) => {
+            if (entry.source === 'pto') {
+                return;
+            }
+
             setFillingGap(null);
             setEditingId(entry.id);
             setAddDraft(freshAddDraft());
@@ -394,7 +426,8 @@ export default function TimeEntriesTable({
             setDraft({
                 startedClock: formatClock(entry.startedAt, timezone),
                 endedClock: formatClock(entry.endedAt, timezone),
-                projectId: String(entry.project.id),
+                projectId:
+                    entry.project === null ? null : String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
                 newTaskTitle: null,
                 reason: entry.reason ?? '',
@@ -409,6 +442,21 @@ export default function TimeEntriesTable({
         setDraft(null);
         setErrors({});
     }, []);
+
+    const [handledEditRequest, setHandledEditRequest] = useState(editRequest);
+
+    if (editRequest !== handledEditRequest) {
+        setHandledEditRequest(editRequest);
+
+        const requested =
+            editRequest === null || !canEdit
+                ? undefined
+                : tracked.find((entry) => entry.id === editRequest.entryId);
+
+        if (requested !== undefined && !requested.isRunning) {
+            startEditing(requested);
+        }
+    }
 
     const changeDraft = useCallback((next: EntryDraft) => {
         setDraft(next);
@@ -448,10 +496,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: 'Enter a valid time.' }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: 'Enter a valid time.' }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -490,7 +538,7 @@ export default function TimeEntriesTable({
                 );
             });
         },
-        [date, guardOverwrite, memberId, organization, timezone],
+        [date, guardOverwrite, memberId, organization, t, timezone],
     );
 
     const confirmAdding = useCallback(() => {
@@ -529,10 +577,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: 'Enter a valid time.' }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: 'Enter a valid time.' }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -586,6 +634,7 @@ export default function TimeEntriesTable({
             guardOverwrite,
             memberId,
             organization,
+            t,
             timezone,
         ],
     );
@@ -609,14 +658,14 @@ export default function TimeEntriesTable({
                         toast.error(
                             failures.version ??
                                 failures.reason ??
-                                'The entry could not be removed.',
+                                t('The entry could not be removed.'),
                         );
                     },
                     onFinish: () => setProcessing(false),
                 },
             );
         },
-        [memberId, organization],
+        [memberId, organization, t],
     );
 
     useEffect(() => {
@@ -628,6 +677,16 @@ export default function TimeEntriesTable({
             .querySelector(`[data-entry-id="${highlightedEntryId}"]`)
             ?.scrollIntoView({ block: 'center' });
     }, [highlightedEntryId]);
+
+    useEffect(() => {
+        if (editingId === null || editRequest?.entryId !== editingId) {
+            return;
+        }
+
+        container.current
+            ?.querySelector('[data-editing-row]')
+            ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, [editingId, editRequest]);
 
     const editingEntry =
         tracked.find((entry) => entry.id === editingId) ?? null;
@@ -658,180 +717,161 @@ export default function TimeEntriesTable({
         <>
             <IntervalErrors errors={errors} />
 
-            <div
-                ref={container}
-                className="overflow-hidden rounded-2xl border border-border bg-card"
-            >
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[1040px] table-fixed">
-                        <caption className="sr-only">Intervals</caption>
-                        <colgroup>
-                            <col className="w-[150px]" />
-                            <col className="w-[150px]" />
-                            <col className="w-[96px]" />
-                            <col />
-                            <col />
-                            <col />
-                            <col className="w-[168px]" />
-                        </colgroup>
-                        <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
-                            <tr className="h-11">
-                                <th
-                                    scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
-                                >
-                                    Started
-                                </th>
-                                <th
-                                    scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
-                                >
-                                    Ended
-                                </th>
-                                <th
-                                    scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
-                                >
-                                    Total
-                                </th>
-                                <th scope="col" className={HEAD_CLASSES}>
-                                    Project
-                                </th>
-                                <th scope="col" className={HEAD_CLASSES}>
-                                    Task
-                                </th>
-                                <th scope="col" className={HEAD_CLASSES}>
-                                    Reason
-                                </th>
-                                <th scope="col" className={HEAD_CLASSES}>
-                                    <span className="sr-only">Actions</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="[&>tr:nth-child(even):not([data-adjusted])]:bg-muted/45 dark:[&>tr:nth-child(even):not([data-adjusted])]:bg-white/[0.025]">
-                            {canEdit &&
-                                editingId === null &&
-                                fillingGap === null && (
-                                    <TimeEntryEditRow
-                                        isAddRow
-                                        limitToNowIn={limitToNowIn}
-                                        draft={addDraft}
-                                        projects={projects}
-                                        errors={errors}
-                                        processing={processing}
-                                        startedSuggestion={
-                                            suggestedStart || undefined
-                                        }
-                                        onChange={changeAddDraft}
-                                        onCancel={resetAdding}
-                                        onConfirm={confirmAdding}
-                                    />
-                                )}
+            <Table ref={container} className="min-w-[1040px] table-fixed">
+                <caption className="sr-only">{t('Intervals')}</caption>
+                <colgroup>
+                    <col className="w-[150px]" />
+                    <col className="w-[150px]" />
+                    <col className="w-[96px]" />
+                    <col />
+                    <col />
+                    <col />
+                    <col className="w-[168px]" />
+                </colgroup>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="text-right">
+                            {t('Started')}
+                        </TableHead>
+                        <TableHead className="text-right">
+                            {t('Ended')}
+                        </TableHead>
+                        <TableHead className="text-right">
+                            {t('Total')}
+                        </TableHead>
+                        <TableHead>{t('Project')}</TableHead>
+                        <TableHead>{t('Task')}</TableHead>
+                        <TableHead>{t('Reason')}</TableHead>
+                        <TableHead>
+                            <span className="sr-only">{t('Actions')}</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody className="[&>tr:nth-child(even):not([data-adjusted])]:bg-muted/45 dark:[&>tr:nth-child(even):not([data-adjusted])]:bg-white/[0.025]">
+                    {canEdit && editingId === null && fillingGap === null && (
+                        <TimeEntryEditRow
+                            isAddRow
+                            limitToNowIn={limitToNowIn}
+                            draft={addDraft}
+                            projects={projects}
+                            errors={errors}
+                            processing={processing}
+                            startedSuggestion={suggestedStart || undefined}
+                            onChange={changeAddDraft}
+                            onCancel={resetAdding}
+                            onConfirm={confirmAdding}
+                        />
+                    )}
 
-                            {!canEdit && rows.length === 0 && (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="h-24 text-center text-sm text-muted-foreground"
-                                    >
-                                        Nothing was tracked on this day.
-                                    </td>
-                                </tr>
-                            )}
+                    {carriedOver !== null && (
+                        <CarriedOverReadRow
+                            row={carriedOver}
+                            date={date}
+                            timezone={timezone}
+                            organization={organization}
+                            memberId={memberId}
+                        />
+                    )}
 
-                            {rows.map((row, index) => {
-                                if (row.kind === 'notWorking') {
-                                    const gap = row.gap;
+                    {!canEdit && rows.length === 0 && carriedOver === null && (
+                        <tr>
+                            <td
+                                colSpan={7}
+                                className="h-24 text-center text-sm text-muted-foreground"
+                            >
+                                {t('Nothing was tracked on this day.')}
+                            </td>
+                        </tr>
+                    )}
 
-                                    return fillingGap?.startedAt ===
-                                        gap.startedAt && draft !== null ? (
-                                        <TimeEntryEditRow
-                                            key={`gap-${gap.startedAt}`}
-                                            limitToNowIn={limitToNowIn}
-                                            earliest={clockOnDay(
-                                                gap.startedAt,
-                                                date,
-                                                timezone,
-                                            )}
-                                            latest={clockOnDay(
-                                                gap.endedAt,
-                                                date,
-                                                timezone,
-                                            )}
-                                            {...workedNeighbors(rows, index)}
-                                            draft={draft}
-                                            projects={projects}
-                                            errors={errors}
-                                            processing={processing}
-                                            onChange={changeDraft}
-                                            onCancel={cancelEditing}
-                                            onConfirm={confirmFillingGap}
-                                        />
-                                    ) : (
-                                        <NotWorkingReadRow
-                                            key={`gap-${gap.startedAt}`}
-                                            gap={gap}
-                                            timezone={timezone}
-                                            canEdit={canEdit}
-                                            onEdit={() => startFillingGap(gap)}
-                                        />
-                                    );
+                    {rows.map((row, index) => {
+                        if (row.kind === 'notWorking') {
+                            const gap = row.gap;
+
+                            return fillingGap?.startedAt === gap.startedAt &&
+                                draft !== null ? (
+                                <TimeEntryEditRow
+                                    key={`gap-${gap.startedAt}`}
+                                    limitToNowIn={limitToNowIn}
+                                    earliest={clockOnDay(
+                                        gap.startedAt,
+                                        date,
+                                        timezone,
+                                    )}
+                                    latest={clockOnDay(
+                                        gap.endedAt,
+                                        date,
+                                        timezone,
+                                    )}
+                                    {...workedNeighbors(rows, index)}
+                                    draft={draft}
+                                    projects={projects}
+                                    errors={errors}
+                                    processing={processing}
+                                    onChange={changeDraft}
+                                    onCancel={cancelEditing}
+                                    onConfirm={confirmFillingGap}
+                                />
+                            ) : (
+                                <NotWorkingReadRow
+                                    key={`gap-${gap.startedAt}`}
+                                    gap={gap}
+                                    timezone={timezone}
+                                    canEdit={canEdit}
+                                    onEdit={() => startFillingGap(gap)}
+                                />
+                            );
+                        }
+
+                        const entry = row.entry;
+
+                        return entry.id === editingId && draft !== null ? (
+                            <TimeEntryEditRow
+                                key={entry.id}
+                                limitToNowIn={limitToNowIn}
+                                {...freeAround(entry, timeline, date, timezone)}
+                                {...workedNeighbors(rows, index)}
+                                currentProject={entry.project}
+                                currentTask={entry.task}
+                                draft={draft}
+                                projects={projects}
+                                errors={errors}
+                                processing={processing}
+                                onChange={changeDraft}
+                                onCancel={cancelEditing}
+                                onConfirm={() => confirmEditing(entry)}
+                            />
+                        ) : (
+                            <TimeEntryReadRow
+                                key={entry.id}
+                                entry={entry}
+                                timezone={timezone}
+                                highlighted={
+                                    entry.id === highlightedEntryId ||
+                                    entry.id === hoveredEntryId
                                 }
-
-                                const entry = row.entry;
-
-                                return entry.id === editingId &&
-                                    draft !== null ? (
-                                    <TimeEntryEditRow
-                                        key={entry.id}
-                                        limitToNowIn={limitToNowIn}
-                                        {...freeAround(
-                                            entry,
-                                            timeline,
-                                            date,
-                                            timezone,
-                                        )}
-                                        {...workedNeighbors(rows, index)}
-                                        currentTask={entry.task}
-                                        draft={draft}
-                                        projects={projects}
-                                        errors={errors}
-                                        processing={processing}
-                                        onChange={changeDraft}
-                                        onCancel={cancelEditing}
-                                        onConfirm={() => confirmEditing(entry)}
-                                    />
-                                ) : (
-                                    <TimeEntryReadRow
-                                        key={entry.id}
-                                        entry={entry}
-                                        timezone={timezone}
-                                        highlighted={
-                                            entry.id === highlightedEntryId
-                                        }
-                                        canEdit={canEdit}
-                                        onEdit={() => startEditing(entry)}
-                                        onDelete={() => setPendingDelete(entry)}
-                                    />
-                                );
-                            })}
-                        </tbody>
-                        {timeline.length > 0 && (
-                            <tfoot>
-                                <tr className="h-11 border-t border-input bg-thistle/30 text-sm font-extrabold text-foreground dark:bg-white/[0.06]">
-                                    <Cell colSpan={2}>Total</Cell>
-                                    <Cell className="text-right tabular-nums">
-                                        {formatDashboardDuration(
-                                            summary.trackedSeconds,
-                                        )}
-                                    </Cell>
-                                    <Cell colSpan={4} />
-                                </tr>
-                            </tfoot>
-                        )}
-                    </table>
-                </div>
-            </div>
+                                canEdit={canEdit}
+                                onEdit={() => startEditing(entry)}
+                                onDelete={() => setPendingDelete(entry)}
+                            />
+                        );
+                    })}
+                </TableBody>
+                {timeline.length > 0 && (
+                    <TableFooter>
+                        <TableRow className="h-11 bg-thistle/30 text-sm font-extrabold text-foreground dark:bg-white/[0.06]">
+                            <Cell colSpan={2}>{t('Total')}</Cell>
+                            <Cell className="text-right tabular-nums">
+                                {formatDashboardDuration(
+                                    summary.trackedSeconds,
+                                    locale,
+                                )}
+                            </Cell>
+                            <Cell colSpan={4} />
+                        </TableRow>
+                    </TableFooter>
+                )}
+            </Table>
 
             <PaginationFooter paginator={entries} only={ONLY} />
 

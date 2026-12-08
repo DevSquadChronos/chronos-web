@@ -4,33 +4,36 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
 use App\DTO\Dashboard\TeamPersonStatsDTO;
-use App\Enums\TrackingSessionStatus;
-use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
-use App\Models\TrackingSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class TeamDashboardPeople
 {
-    public const int LIVE_WINDOW_MINUTES = 5;
-
     public const int IDLE_ALERT_PERCENT = 30;
 
-    public function __construct(private readonly MeasureTrackedTime $measureTrackedTime) {}
+    public function __construct(
+        private readonly MeasureTrackedTime $measureTrackedTime,
+        private readonly ResolveWorkingNow $resolveWorkingNow,
+    ) {}
 
-    /** @return Collection<int, TeamPersonStatsDTO> */
-    public function stats(TeamDashboardQueryDTO $query): Collection
+    /**
+     * @param bool $withIdle Skips the activity measurement when false; idleSeconds and meetingSeconds are then 0.
+     *
+     * @return Collection<int, TeamPersonStatsDTO>
+     */
+    public function stats(TeamDashboardQueryDTO $query, bool $withIdle = true): Collection
     {
-        return once(fn() => $this->resolveStats($query));
+        return once(fn() => $this->resolveStats($query, $withIdle));
     }
 
-    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, peopleCount: int, workingNowCount: int} */
+    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
     public function summary(TeamDashboardQueryDTO $query): array
     {
         $stats = $this->stats($query);
@@ -39,12 +42,13 @@ class TeamDashboardPeople
             'trackedSeconds'  => (int) $stats->sum('trackedSeconds'),
             'manualSeconds'   => (int) $stats->sum('manualSeconds'),
             'idleSeconds'     => (int) $stats->sum('idleSeconds'),
+            'meetingSeconds'  => (int) $stats->sum('meetingSeconds'),
             'peopleCount'     => count($query->peopleIds),
             'workingNowCount' => $stats->where('isWorkingNow', true)->count(),
         ];
     }
 
-    /** @return array{rows: array<int, array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}>} */
+    /** @return array{rows: array<int, array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}>} */
     public function comparePeople(TeamDashboardQueryDTO $query): array
     {
         return ['rows' => $this->stats($query)->map(fn(TeamPersonStatsDTO $person) => $person->toArray())->all()];
@@ -87,7 +91,7 @@ class TeamDashboardPeople
     }
 
     /** @return Collection<int, TeamPersonStatsDTO> */
-    private function resolveStats(TeamDashboardQueryDTO $query): Collection
+    private function resolveStats(TeamDashboardQueryDTO $query, bool $withIdle): Collection
     {
         if ($query->peopleIds === []) {
             return collect();
@@ -96,15 +100,15 @@ class TeamDashboardPeople
         /** @var Organization $organization */
         $organization = tenant();
 
-        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds);
-        $workingNow = $this->workingNowIds($query->peopleIds);
+        $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds, withActivity: $withIdle);
+        $workingNow = $this->resolveWorkingNow->handle($query->peopleIds);
         $workdays   = $query->window->endedWorkdays();
         $workedDays = $this->workedDays($query->peopleIds, $workdays);
 
         return $organization->users()
             ->whereIn('users.id', $query->peopleIds)
             ->orderBy('name')
-            ->get(['users.id', 'users.name', 'users.avatar'])
+            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path'])
             ->map(function (User $person) use ($measured, $workingNow, $workdays, $workedDays, $query) {
                 /** @var OrganizationUser $membership */
                 $membership = $person->pivot;
@@ -118,6 +122,7 @@ class TeamDashboardPeople
                     trackedSeconds: $measured[$person->id]['trackedSeconds'],
                     manualSeconds: $measured[$person->id]['manualSeconds'],
                     idleSeconds: $measured[$person->id]['idleSeconds'],
+                    meetingSeconds: $measured[$person->id]['meetingSeconds'],
                     daysAbsent: $this->daysAbsent($workdays, $workedDays[$person->id] ?? [], $membership->created_at?->setTimezone($query->window->timezone)->toDateString()),
                 );
             })
@@ -135,21 +140,14 @@ class TeamDashboardPeople
             return [];
         }
 
-        $format   = new TimeEntry()->getDateFormat();
-        $bindings = [];
-
-        foreach ($workdays as $workday) {
-            $bindings[] = $workday['from']->format($format);
-            $bindings[] = $workday['to']->format($format);
-            $bindings[] = $workday['date'];
-        }
+        [$workdayCase, $bindings] = DashboardWindowDTO::dayCase($workdays, 'started_at', new TimeEntry()->getDateFormat());
 
         /** @var array<int, array<int, string>> $workedDays */
         $workedDays = TimeEntry::query()
             ->forPeopleBetween($userIds, $workdays[0]['from'], array_last($workdays)['to'])
             ->where('tracked_seconds', '>', 0)
             ->toBase()
-            ->selectRaw('user_id, CASE' . str_repeat(' WHEN started_at >= ? AND started_at < ? THEN ?', count($workdays)) . ' END as workday', $bindings)
+            ->selectRaw("user_id, {$workdayCase} as workday", $bindings)
             ->groupBy('user_id', 'workday')
             ->get()
             ->filter(fn(object $row) => $row->workday !== null)
@@ -170,37 +168,5 @@ class TeamDashboardPeople
             $workdays,
             fn(array $workday) => ($joinedDate === null || $workday['date'] >= $joinedDate) && !in_array($workday['date'], $workedDates, true),
         ));
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     * @return array<int, int>
-     */
-    private function workingNowIds(array $userIds): array
-    {
-        $since = now()->subMinutes(self::LIVE_WINDOW_MINUTES);
-
-        $running = TrackingSession::query()
-            ->whereIn('user_id', $userIds)
-            ->where('status', TrackingSessionStatus::Running)
-            ->get(['id', 'user_id', 'updated_at']);
-
-        if ($running->isEmpty()) {
-            return [];
-        }
-
-        $recentlyActive = Activity::query()
-            ->whereIn('tracking_session_id', $running->modelKeys())
-            ->where('captured_at', '>=', $since->format(new Activity()->getDateFormat()))
-            ->distinct()
-            ->pluck('tracking_session_id')
-            ->all();
-
-        return $running
-            ->filter(fn(TrackingSession $session) => $session->updated_at?->gte($since) || in_array($session->id, $recentlyActive, true))
-            ->pluck('user_id')
-            ->unique()
-            ->values()
-            ->all();
     }
 }

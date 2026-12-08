@@ -5,14 +5,20 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\Screencasts\RestoreScreencasts;
+use App\Actions\Screencasts\SummarizeCaptures;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Enums\OrganizationPermission;
+use App\Enums\ScreencastTab;
 use App\Http\Requests\DeleteScreencastsRequest;
+use App\Http\Requests\RestoreScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
 use App\Http\Resources\CaptureResource;
 use App\Models\Organization;
 use App\Models\Screenshot;
+use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +29,7 @@ class ScreencastsController
 {
     use AuthorizesRequests;
 
-    public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
+    public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers, SummarizeCaptures $summarizeCaptures): Response
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -39,49 +45,67 @@ class ScreencastsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $timezone                = $request->timezone();
-        [$rangeStart, $rangeEnd] = $request->resolvedRange($timezone);
+        $timezone                    = $request->timezone();
+        [$rangeStart, $rangeEnd]     = $request->resolvedRange($timezone);
+        [$captureStart, $captureEnd] = $request->captureRange($timezone);
 
         $tab = $request->tab();
 
-        $members = $this->memberOptions($resolveVisibleMembers, $organization, $actor);
+        $summary = $summarizeCaptures->handle($subject, $captureStart, $captureEnd, $timezone);
 
-        $inRange = Screenshot::query()
-            ->whereHas('timeEntry', fn($query) => $query
-                ->where('user_id', $subject->member->id)
-                ->when(
-                    $subject->restrictsProjects(),
-                    fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []),
-                ))
-            ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
-
-        $captures = $inRange->clone()
-            ->with('timeEntry')
-            ->when($tab === 'low_activity', fn($query) => $query->lowActivity())
+        $captures = Screenshot::query()
+            ->select([
+                'id', 'time_entry_id', 'captured_at', 'display_index', 'disk', 'path', 'thumbnail_path',
+                'keyboard_activity_percent', 'mouse_activity_percent', 'duration_seconds', 'keystrokes', 'mouse_movements',
+            ])
+            ->capturedBy($subject->member->id, $subject->projectIds)
+            ->capturedBetween($captureStart, $captureEnd)
+            ->with('timeEntry:id,user_id,project_id,started_at,ended_at,tracked_seconds')
+            ->when($tab === ScreencastTab::LowActivity, fn(Builder $query) => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
             ->orderBy('id')
-            ->paginate(60, ['*'], 'page', (int) $request->integer('page', 1))
+            ->paginate(60, pageName: 'page', page: $request->integer('page', 1), total: $tab === ScreencastTab::LowActivity ? $summary['lowActivity'] : $summary['all'])
             ->withQueryString();
 
         return Inertia::render('screencasts/index', [
-            'members'                  => $members,
+            'members'                  => fn(): ?array => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
+            'memberName'               => $subject->member->name,
             'selectedMemberId'         => $subject->member->id,
             'viewerId'                 => $actor->id,
             'viewingSelf'              => $subject->isSelf,
             'canDeleteForViewedMember' => $subject->canWrite && $this->canDeleteCaptures($actor, $captures->first()),
-            'view'                     => $request->view(),
+            'view'                     => $request->view()->value,
             'rangeStart'               => $rangeStart->setTimezone($timezone)->toDateString(),
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
+            'timeWindow'               => $request->timeWindow(),
             'maxRangeDays'             => 45,
-            'tab'                      => $tab,
+            'tab'                      => $tab->value,
             'filterCounts'             => [
-                'all'         => $inRange->count(),
-                'lowActivity' => $inRange->clone()->lowActivity()->count(),
+                'all'         => $summary['all'],
+                'lowActivity' => $summary['lowActivity'],
             ],
-            'captures'          => $captures->through(fn(Screenshot $screenshot): array => new CaptureResource($screenshot)->resolve()),
+            'trackedSeconds' => (int) TimeEntry::query()
+                ->where('user_id', $subject->member->id)
+                ->where('started_at', '>=', $rangeStart)
+                ->where('started_at', '<', $rangeEnd)
+                ->when($subject->restrictsProjects(), fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []))
+                ->sum('tracked_seconds'),
+            'activityPeaks' => $summary['peaks'],
+            'captures'      => $captures->through(function (Screenshot $screenshot) use ($rangeStart, $rangeEnd): array {
+                $resource = new CaptureResource($screenshot);
+
+                return [
+                    ...$resource->resolve(),
+                    'imageUrl'                => $resource->imageUrl(),
+                    'timeEntryId'             => $screenshot->time_entry_id,
+                    'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
+                    'timeEntryRunning'        => $screenshot->timeEntry->isRunning(),
+                    'timeEntryInPeriod'       => $screenshot->timeEntry->started_at->gte($rangeStart) && $screenshot->timeEntry->started_at->lt($rangeEnd),
+                ];
+            }),
             'timezone'          => $timezone,
-            'hasStoredTimezone' => $actor->timezone !== null,
+            'hasStoredTimezone' => !is_null($actor->timezone),
         ]);
     }
 
@@ -90,7 +114,30 @@ class ScreencastsController
         /** @var User $actor */
         $actor = $request->user();
 
-        $deleteScreencasts->handle($actor, $request->subjectMember(), $request->array('ids'));
+        /** @var array<int, int> $ids */
+        $ids = $request->validated('ids');
+
+        Inertia::flash('screencastsDeleted', $deleteScreencasts->handle($actor, $request->subjectMember(), $ids));
+
+        return back();
+    }
+
+    public function restore(RestoreScreencastsRequest $request, RestoreScreencasts $restoreScreencasts): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        /** @var array<int, int> $ids */
+        $ids = $request->validated('ids');
+
+        $count = $restoreScreencasts->handle($actor, $request->subjectMember(), $ids);
+
+        if ($count > 0) {
+            Inertia::flash('toast', [
+                'type'    => 'success',
+                'message' => trans_choice('{1} :count screencast restored.|[2,*] :count screencasts restored.', $count, ['count' => $count]),
+            ]);
+        }
 
         return back();
     }
@@ -118,17 +165,17 @@ class ScreencastsController
             'id'            => $member->id,
             'name'          => $member->name,
             'avatar'        => $member->avatar,
-            'isDeactivated' => $member->pivot->deactivated_at !== null,
+            'isDeactivated' => !is_null($member->pivot->deactivated_at),
         ];
 
         return [
             'active' => $visible
-                ->filter(fn(User $member): bool => $member->pivot->deactivated_at === null)
+                ->filter(fn(User $member): bool => is_null($member->pivot->deactivated_at))
                 ->map($toOption)
                 ->values()
                 ->all(),
             'deactivated' => $visible
-                ->filter(fn(User $member): bool => $member->pivot->deactivated_at !== null)
+                ->filter(fn(User $member): bool => !is_null($member->pivot->deactivated_at))
                 ->map($toOption)
                 ->values()
                 ->all(),

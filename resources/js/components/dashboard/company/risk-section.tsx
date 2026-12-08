@@ -1,0 +1,147 @@
+import { usePage } from '@inertiajs/react';
+import type { LucideIcon } from 'lucide-react';
+import { Activity, ChevronRight, Cpu, Terminal, Usb } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
+import { SkeletonBlock } from '@/components/dashboard/section-card';
+import DashboardWidget from '@/components/dashboard-widget';
+import { Card } from '@/components/ui/card';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
+import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import NeedsAttentionCard from './needs-attention-card';
+import NotAvailableYet from './not-available-yet';
+import SecurityItemsCard from './security-items-card';
+
+type Props = {
+    readonly organization: string;
+    readonly query: Record<string, string>;
+};
+
+type RiskCardProps = {
+    readonly icon: LucideIcon;
+    readonly label: string;
+    readonly children: React.ReactNode;
+};
+
+function RiskCardHeader({
+    icon: Icon,
+    label,
+}: Readonly<{ icon: LucideIcon; label: string }>) {
+    return (
+        <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <Icon className="size-4" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-semibold text-foreground">{label}</p>
+        </div>
+    );
+}
+
+function RiskCard({ icon, label, children }: RiskCardProps) {
+    return (
+        <Card className={`${SECTION_CARD_CLASSES} gap-4 p-5`}>
+            <RiskCardHeader icon={icon} label={label} />
+            {children}
+        </Card>
+    );
+}
+
+function ExternalDevicesCount() {
+    const { number } = useFormat();
+    const { risk } = usePage<CompanyDashboardPageProps>().props;
+
+    return risk === undefined ? null : (
+        <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
+            {number(risk.externalDevices.count)}
+        </p>
+    );
+}
+
+function ExternalDevicesCard({ organization, query }: Props) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button
+                        type="button"
+                        onClick={() => setOpen(true)}
+                        className={`${SECTION_CARD_CLASSES} group relative gap-4 p-5 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+                    >
+                        <ChevronRight
+                            className="absolute top-4 right-4 size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground"
+                            aria-hidden="true"
+                        />
+                        <RiskCardHeader
+                            icon={Usb}
+                            label={t('External devices connected')}
+                        />
+                        <DashboardWidget
+                            slot="risk"
+                            fallback={<SkeletonBlock className="h-8 w-12" />}
+                        >
+                            <ExternalDevicesCount />
+                        </DashboardWidget>
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                    {t(
+                        'People who connected an external storage device in this period. Click to see who.',
+                    )}
+                </TooltipContent>
+            </Tooltip>
+
+            {open && (
+                <ItemUsersSheet
+                    fetchUrl={externalDeviceUsers.url(
+                        { organization },
+                        { query },
+                    )}
+                    title={t('Needs attention')}
+                    subtitle={t('connected an external device')}
+                    onClose={() => setOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
+export default function RiskSection({ organization, query }: Props) {
+    const { t } = useTranslation();
+
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
+                <ExternalDevicesCard
+                    organization={organization}
+                    query={query}
+                />
+                <RiskCard icon={Terminal} label={t('Suspicious commands')}>
+                    <NotAvailableYet compact className="self-start" />
+                </RiskCard>
+                <RiskCard icon={Cpu} label={t('Agent coverage')}>
+                    <NotAvailableYet compact className="self-start" />
+                </RiskCard>
+                <RiskCard
+                    icon={Activity}
+                    label={t('Suspicious activity patterns')}
+                >
+                    <NotAvailableYet compact className="self-start" />
+                </RiskCard>
+            </div>
+
+            <SecurityItemsCard />
+            <NeedsAttentionCard organization={organization} />
+        </div>
+    );
+}

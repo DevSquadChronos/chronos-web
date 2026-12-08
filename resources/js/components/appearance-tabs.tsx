@@ -1,20 +1,32 @@
 import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { HTMLAttributes } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
+
+const activeTabClasses: Record<Appearance, string> = {
+    light: '[html[data-appearance=light]_&]:bg-white [html[data-appearance=light]_&]:text-foreground [html[data-appearance=light]_&]:shadow-xs dark:[html[data-appearance=light]_&]:bg-slate-700 dark:[html[data-appearance=light]_&]:text-slate-100',
+    dark: '[html[data-appearance=dark]_&]:bg-white [html[data-appearance=dark]_&]:text-foreground [html[data-appearance=dark]_&]:shadow-xs dark:[html[data-appearance=dark]_&]:bg-slate-700 dark:[html[data-appearance=dark]_&]:text-slate-100',
+    system: '[html[data-appearance=system]_&]:bg-white [html[data-appearance=system]_&]:text-foreground [html[data-appearance=system]_&]:shadow-xs dark:[html[data-appearance=system]_&]:bg-slate-700 dark:[html[data-appearance=system]_&]:text-slate-100',
+};
 
 export default function AppearanceToggleTab({
     className = '',
     ...props
 }: Readonly<HTMLAttributes<HTMLDivElement>>) {
-    const { appearance, updateAppearance } = useAppearance();
+    const { updateAppearance } = useAppearance();
+    const { t } = useTranslation();
 
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Light' },
-        { value: 'dark', icon: Moon, label: 'Dark' },
-        { value: 'system', icon: Monitor, label: 'System' },
+        { value: 'light', icon: Sun, label: t('Light') },
+        { value: 'dark', icon: Moon, label: t('Dark') },
+        {
+            value: 'system',
+            icon: Monitor,
+            label: t('System'),
+        },
     ];
 
     return (
@@ -28,16 +40,16 @@ export default function AppearanceToggleTab({
             {tabs.map(({ value, icon: Icon, label }) => (
                 <button
                     key={value}
+                    type="button"
+                    title={label}
+                    aria-label={label}
                     onClick={() => updateAppearance(value)}
                     className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-slate-700 dark:text-slate-100'
-                            : 'text-slate-500 hover:bg-slate-200/60 hover:text-black dark:text-slate-400 dark:hover:bg-slate-700/60',
+                        'flex items-center rounded-md px-2.5 py-1.5 text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-black dark:text-slate-400 dark:hover:bg-slate-700/60',
+                        activeTabClasses[value],
                     )}
                 >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
+                    <Icon aria-hidden="true" className="h-4 w-4" />
                 </button>
             ))}
         </div>

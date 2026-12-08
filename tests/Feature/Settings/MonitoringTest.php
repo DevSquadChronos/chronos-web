@@ -37,7 +37,7 @@ function monitoringPayload(array $overrides = []): array
     ], $overrides);
 }
 
-test('the monitoring settings page is displayed for the owner', function () {
+test('the monitoring settings page is displayed for the owner', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -46,7 +46,7 @@ test('the monitoring settings page is displayed for the owner', function () {
         ->assertInertia(fn(Assert $page) => $page->component('organization-settings/monitoring'));
 });
 
-test('an organization with no saved row resolves to the system defaults', function () {
+test('an organization with no saved row resolves to the system defaults', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -69,7 +69,7 @@ test('an organization with no saved row resolves to the system defaults', functi
         );
 });
 
-test('an owner can save every monitoring setting', function () {
+test('an owner can save every monitoring setting', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -87,7 +87,7 @@ test('an owner can save every monitoring setting', function () {
         ->and($resolved['membersCanDeleteScreenshots'])->toBeTrue();
 });
 
-test('saving twice updates the same row instead of creating a second', function () {
+test('saving twice updates the same row instead of creating a second', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $url          = route('monitoring.update', ['organization' => $organization->slug]);
@@ -106,7 +106,7 @@ test('saving twice updates the same row instead of creating a second', function 
     expect($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes);
 });
 
-test('the database refuses a second organization scope row', function () {
+test('the database refuses a second organization scope row', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -119,17 +119,16 @@ test('the database refuses a second organization scope row', function () {
         'updated_at'         => now(),
     ];
 
-    $organization->run(function () use ($row) {
+    $organization->run(function () use ($row): void {
         DB::table('monitoring_settings')->insert($row());
 
         expect(fn() => DB::table('monitoring_settings')->insert($row()))
-            ->toThrow(QueryException::class);
-
-        expect(DB::table('monitoring_settings')->count())->toBe(1);
+            ->toThrow(QueryException::class)
+            ->and(DB::table('monitoring_settings')->count())->toBe(1);
     });
 });
 
-test('turning screenshot capture off keeps the submitted blur and interval values', function () {
+test('turning screenshot capture off keeps the submitted blur and interval values', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -146,7 +145,7 @@ test('turning screenshot capture off keeps the submitted blur and interval value
         ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes);
 });
 
-test('a screenshot interval outside the allowed set is refused', function (mixed $interval) {
+test('a screenshot interval outside the allowed set is refused', function (mixed $interval): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -165,7 +164,7 @@ test('a screenshot interval outside the allowed set is refused', function (mixed
     'negative'      => -5,
 ]);
 
-test('an idle reminder outside the allowed set is refused', function (mixed $idle) {
+test('an idle reminder outside the allowed set is refused', function (mixed $idle): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -183,7 +182,7 @@ test('an idle reminder outside the allowed set is refused', function (mixed $idl
     'zero'         => 0,
 ]);
 
-test('every allowed screenshot interval is accepted', function (ScreenshotInterval $interval) {
+test('every allowed screenshot interval is accepted', function (ScreenshotInterval $interval): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -197,7 +196,7 @@ test('every allowed screenshot interval is accepted', function (ScreenshotInterv
         ->toBe($interval);
 })->with(ScreenshotInterval::cases());
 
-test('every allowed idle reminder is accepted', function (IdleReminder $idle) {
+test('every allowed idle reminder is accepted', function (IdleReminder $idle): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -211,7 +210,7 @@ test('every allowed idle reminder is accepted', function (IdleReminder $idle) {
         ->toBe($idle);
 })->with(IdleReminder::cases());
 
-test('every monitoring setting is required', function (string $field) {
+test('every monitoring setting is required', function (string $field): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -231,7 +230,7 @@ test('every monitoring setting is required', function (string $field) {
     'members_can_delete_screenshots',
 ]);
 
-test('a member who is not the owner cannot view or change monitoring settings', function (string $role) {
+test('a member who is not the owner cannot view or change monitoring settings', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -252,7 +251,7 @@ test('a member who is not the owner cannot view or change monitoring settings', 
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('holding ManageOrganization is enough to reach monitoring settings', function () {
+test('holding ManageOrganization is enough to reach monitoring settings', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -264,7 +263,7 @@ test('holding ManageOrganization is enough to reach monitoring settings', functi
         ->and($owner->can('updateMonitoring', $organization))->toBeTrue();
 });
 
-test('a member holding only ManageOrganization can view and update monitoring settings', function () {
+test('a member holding only ManageOrganization can view and update monitoring settings', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -302,7 +301,7 @@ function roleOverridePayload(array $overrides = []): array
     ], $overrides);
 }
 
-test('a role with no override resolves exactly like the organization', function () {
+test('a role with no override resolves exactly like the organization', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -310,7 +309,7 @@ test('a role with no override resolves exactly like the organization', function 
         ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload())
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
 
         $withRole    = new ResolveMonitoringSettings()->handle($role);
@@ -320,7 +319,7 @@ test('a role with no override resolves exactly like the organization', function 
     });
 });
 
-test('a field set on a role wins over the organization', function () {
+test('a field set on a role wins over the organization', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -339,7 +338,7 @@ test('a field set on a role wins over the organization', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         $resolved = new ResolveMonitoringSettings()->handle($role);
 
         expect($resolved['blurScreenshots'])->toBeTrue()
@@ -347,7 +346,7 @@ test('a field set on a role wins over the organization', function () {
     });
 });
 
-test('a field left inheriting on a role follows the organization when it later changes', function () {
+test('a field left inheriting on a role follows the organization when it later changes', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -370,7 +369,7 @@ test('a field left inheriting on a role follows the organization when it later c
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         $resolved = new ResolveMonitoringSettings()->handle($role);
 
         expect($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes)
@@ -378,7 +377,7 @@ test('a field left inheriting on a role follows the organization when it later c
     });
 });
 
-test('an override on one role does not affect another role', function () {
+test('an override on one role does not affect another role', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -399,13 +398,13 @@ test('an override on one role does not affect another role', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($member, $manager) {
+    $organization->run(function () use ($member, $manager): void {
         expect(new ResolveMonitoringSettings()->handle($member)['blurScreenshots'])->toBeTrue()
             ->and(new ResolveMonitoringSettings()->handle($manager)['blurScreenshots'])->toBeFalse();
     });
 });
 
-test('the screenshot deletion policy always comes from the organization', function () {
+test('the screenshot deletion policy always comes from the organization', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -423,12 +422,12 @@ test('the screenshot deletion policy always comes from the organization', functi
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         expect(new ResolveMonitoringSettings()->handle($role)['membersCanDeleteScreenshots'])->toBeTrue();
     });
 });
 
-test('only the fields explicitly set become overrides', function () {
+test('only the fields explicitly set become overrides', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -439,7 +438,7 @@ test('only the fields explicitly set become overrides', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         $override = MonitoringSetting::forRole($role);
 
         expect($override)->not->toBeNull()
@@ -450,7 +449,7 @@ test('only the fields explicitly set become overrides', function () {
     });
 });
 
-test('setting every field back to inherit removes the role override row', function () {
+test('setting every field back to inherit removes the role override row', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -462,13 +461,13 @@ test('setting every field back to inherit removes the role override row', functi
 
     actingAs($user)->put($url, roleOverridePayload())->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         expect(MonitoringSetting::forRole($role))->toBeNull()
             ->and(MonitoringSetting::query()->count())->toBe(0);
     });
 });
 
-test('a role override outside the allowed sets is refused', function (string $field, mixed $value) {
+test('a role override outside the allowed sets is refused', function (string $field, mixed $value): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -488,7 +487,7 @@ test('a role override outside the allowed sets is refused', function (string $fi
     'idle an hour'        => ['idle_reminder_minutes', 60],
 ]);
 
-test('an omitted field is refused rather than read as inherit', function (string $field) {
+test('an omitted field is refused rather than read as inherit', function (string $field): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -508,7 +507,7 @@ test('an omitted field is refused rather than read as inherit', function (string
     'git_remote_monitoring',
 ]);
 
-test('a member who is not the owner cannot override a role', function (string $role) {
+test('a member who is not the owner cannot override a role', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $target       = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
@@ -528,7 +527,7 @@ test('a member who is not the owner cannot override a role', function (string $r
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('a role id that does not exist in this organization is refused with not found', function () {
+test('a role id that does not exist in this organization is refused with not found', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -539,7 +538,7 @@ test('a role id that does not exist in this organization is refused with not fou
         ->assertNotFound();
 });
 
-test('a role override in one organization never reaches another organization roles', function () {
+test('a role override in one organization never reaches another organization roles', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;
 
@@ -563,7 +562,7 @@ test('a role override in one organization never reaches another organization rol
     $second->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 });
 
-test('the monitoring page lists every role with its effective settings and overrides', function () {
+test('the monitoring page lists every role with its effective settings and overrides', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -585,7 +584,7 @@ test('the monitoring page lists every role with its effective settings and overr
 
     actingAs($user)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
-        ->assertInertia(function (Assert $page) use ($roleCount, $role) {
+        ->assertInertia(function (Assert $page) use ($roleCount, $role): void {
             $page->has('roles', $roleCount);
 
             $roles      = collect($page->toArray()['props']['roles']);
@@ -636,7 +635,7 @@ function developerRole(Organization $organization): Role
     return $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
 }
 
-test('a member with no override resolves exactly like their role', function () {
+test('a member with no override resolves exactly like their role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -648,14 +647,14 @@ test('a member with no override resolves exactly like their role', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         $resolver = new ResolveMonitoringSettings();
 
         expect($resolver->handle($role, $member))->toEqual($resolver->handle($role));
     });
 });
 
-test('member values beat role and organization values field by field', function () {
+test('member values beat role and organization values field by field', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -683,7 +682,7 @@ test('member values beat role and organization values field by field', function 
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         $resolved = new ResolveMonitoringSettings()->handle($role, $member);
 
         expect($resolved['idleReminder'])->toBe(IdleReminder::FifteenMinutes)
@@ -693,7 +692,7 @@ test('member values beat role and organization values field by field', function 
     });
 });
 
-test('overriding one member leaves another member of the same role alone', function () {
+test('overriding one member leaves another member of the same role alone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $first        = memberOf($organization);
@@ -706,7 +705,7 @@ test('overriding one member leaves another member of the same role alone', funct
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $first, $second) {
+    $organization->run(function () use ($role, $first, $second): void {
         $resolver = new ResolveMonitoringSettings();
 
         expect($resolver->handle($role, $first)['blurScreenshots'])->toBeTrue()
@@ -714,7 +713,7 @@ test('overriding one member leaves another member of the same role alone', funct
     });
 });
 
-test('each field reports the layer that supplied it', function () {
+test('each field reports the layer that supplied it', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -732,7 +731,7 @@ test('each field reports the layer that supplied it', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
         expect($sources['blurScreenshots'])->toBe(MonitoringLayer::Member)
@@ -742,13 +741,13 @@ test('each field reports the layer that supplied it', function () {
     });
 });
 
-test('with nothing set anywhere every source is the organization', function () {
+test('with nothing set anywhere every source is the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
     $role         = developerRole($organization);
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
         expect($sources['screenshotCapture'])->toBe(MonitoringLayer::Organization)
@@ -758,7 +757,7 @@ test('with nothing set anywhere every source is the organization', function () {
     });
 });
 
-test('only the fields explicitly set become member overrides', function () {
+test('only the fields explicitly set become member overrides', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -769,7 +768,7 @@ test('only the fields explicitly set become member overrides', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $override = MonitoringSetting::forUser($member);
 
         expect($override)->not->toBeNull()
@@ -779,7 +778,7 @@ test('only the fields explicitly set become member overrides', function () {
     });
 });
 
-test('setting every member field back to inherit removes the row', function () {
+test('setting every member field back to inherit removes the row', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -794,7 +793,7 @@ test('setting every member field back to inherit removes the row', function () {
     $organization->run(fn() => expect(MonitoringSetting::forUser($member))->toBeNull());
 });
 
-test('a user who is not a member of the organization cannot be overridden', function () {
+test('a user who is not a member of the organization cannot be overridden', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -809,7 +808,7 @@ test('a user who is not a member of the organization cannot be overridden', func
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 });
 
-test('a member who is not the owner cannot override another member', function (string $role) {
+test('a member who is not the owner cannot override another member', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -832,7 +831,7 @@ test('a member who is not the owner cannot override another member', function (s
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('the monitoring member list is paginated', function () {
+test('the monitoring member list is paginated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -858,7 +857,7 @@ test('the monitoring member list is paginated', function () {
     expect(memberMonitoringRows($secondPage))->toHaveCount(5);
 });
 
-test('the monitoring member list can be searched by name or email', function (string $field) {
+test('the monitoring member list can be searched by name or email', function (string $field): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -884,7 +883,7 @@ test('the monitoring member list can be searched by name or email', function (st
         ->and($rows[0]['id'])->toBe($needle->id);
 })->with(['name', 'email']);
 
-test('a search that matches nobody returns an empty member list', function () {
+test('a search that matches nobody returns an empty member list', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -900,7 +899,7 @@ test('a search that matches nobody returns an empty member list', function () {
     expect(memberMonitoringRows($response))->toBeEmpty();
 });
 
-test('the member search never reaches across organizations', function () {
+test('the member search never reaches across organizations', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -916,7 +915,7 @@ test('the member search never reaches across organizations', function () {
     expect(collect(memberMonitoringRows($response))->pluck('id'))->not->toContain($stranger->id);
 });
 
-test('a member override outside the allowed sets is refused', function (string $field, mixed $value) {
+test('a member override outside the allowed sets is refused', function (string $field, mixed $value): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -934,7 +933,7 @@ test('a member override outside the allowed sets is refused', function (string $
     'idle four minutes'      => ['idle_reminder_minutes', 4],
 ]);
 
-test('an omitted member field is refused rather than read as inherit', function () {
+test('an omitted member field is refused rather than read as inherit', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -947,7 +946,7 @@ test('an omitted member field is refused rather than read as inherit', function 
         ->assertSessionHasErrors('blur_screenshots');
 });
 
-test('the same user holds independent monitoring overrides in two organizations', function () {
+test('the same user holds independent monitoring overrides in two organizations', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $first  = $owner->currentOrganization;
     $member = memberOf($first);
@@ -969,7 +968,7 @@ test('the same user holds independent monitoring overrides in two organizations'
     $second->run(fn() => expect(MonitoringSetting::forUser($member))->toBeNull());
 });
 
-test('the monitoring page exposes each member with effective values and sources', function () {
+test('the monitoring page exposes each member with effective values and sources', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -992,7 +991,7 @@ test('the monitoring page exposes each member with effective values and sources'
         ->and($row['overrides']['screenshotInterval'])->toBeNull();
 });
 
-test('inheritedFrom reports the layer under the member override, not the member', function () {
+test('inheritedFrom reports the layer under the member override, not the member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1022,7 +1021,7 @@ test('inheritedFrom reports the layer under the member override, not the member'
         ->and($row['inheritedFrom']['blurScreenshots'])->toBe(MonitoringLayer::Organization->value);
 });
 
-test('clearing a role removes its override row and restores inheritance', function () {
+test('clearing a role removes its override row and restores inheritance', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1049,7 +1048,7 @@ test('clearing a role removes its override row and restores inheritance', functi
         ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
         ->assertRedirect($from);
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         expect(MonitoringSetting::forRole($role))->toBeNull();
 
         $resolver = new ResolveMonitoringSettings();
@@ -1058,7 +1057,7 @@ test('clearing a role removes its override row and restores inheritance', functi
     });
 });
 
-test('a cleared role keeps following the organization when it changes later', function () {
+test('a cleared role keeps following the organization when it changes later', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1079,7 +1078,7 @@ test('a cleared role keeps following the organization when it changes later', fu
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role) {
+    $organization->run(function () use ($role): void {
         $resolver = new ResolveMonitoringSettings();
 
         expect($resolver->handle($role)['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes)
@@ -1087,7 +1086,7 @@ test('a cleared role keeps following the organization when it changes later', fu
     });
 });
 
-test('clearing a member removes their override row and restores inheritance', function () {
+test('clearing a member removes their override row and restores inheritance', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1103,7 +1102,7 @@ test('clearing a member removes their override row and restores inheritance', fu
         ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         expect(MonitoringSetting::forUser($member))->toBeNull();
 
         $resolver = new ResolveMonitoringSettings();
@@ -1112,7 +1111,7 @@ test('clearing a member removes their override row and restores inheritance', fu
     });
 });
 
-test('clearing a role leaves its members own overrides intact', function () {
+test('clearing a role leaves its members own overrides intact', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1134,14 +1133,14 @@ test('clearing a role leaves its members own overrides intact', function () {
         ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         expect(MonitoringSetting::forRole($role))->toBeNull()
             ->and(MonitoringSetting::forUser($member))->not->toBeNull()
             ->and(new ResolveMonitoringSettings()->handle($role, $member)['blurScreenshots'])->toBeTrue();
     });
 });
 
-test('clearing a member leaves their role overrides intact', function () {
+test('clearing a member leaves their role overrides intact', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1163,14 +1162,14 @@ test('clearing a member leaves their role overrides intact', function () {
         ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         expect(MonitoringSetting::forRole($role))->not->toBeNull()
             ->and(new ResolveMonitoringSettings()->handle($role, $member)['screenshotInterval'])
             ->toBe(ScreenshotInterval::FifteenMinutes);
     });
 });
 
-test('clearing twice is a no-op rather than an error', function () {
+test('clearing twice is a no-op rather than an error', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1182,7 +1181,7 @@ test('clearing twice is a no-op rather than an error', function () {
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 });
 
-test('clearing a member override is refused for a user who is not a member', function () {
+test('clearing a member override is refused for a user who is not a member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1193,7 +1192,7 @@ test('clearing a member override is refused for a user who is not a member', fun
         ->assertNotFound();
 });
 
-test('clearing a role override is refused for a role id that does not exist here', function () {
+test('clearing a role override is refused for a role id that does not exist here', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1202,7 +1201,7 @@ test('clearing a role override is refused for a role id that does not exist here
         ->assertNotFound();
 });
 
-test('clearing overrides on both layers is refused for anyone but the owner', function (string $role) {
+test('clearing overrides on both layers is refused for anyone but the owner', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1222,7 +1221,7 @@ test('clearing overrides on both layers is refused for anyone but the owner', fu
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('clearing a member override returns to the section the owner was on', function () {
+test('clearing a member override returns to the section the owner was on', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1238,7 +1237,7 @@ test('clearing a member override returns to the section the owner was on', funct
         ->assertRedirect($from);
 });
 
-test('a role exposes the values it would fall back to', function () {
+test('a role exposes the values it would fall back to', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1257,7 +1256,7 @@ test('a role exposes the values it would fall back to', function () {
 
     actingAs($owner)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
-        ->assertInertia(function (Assert $page) use ($role) {
+        ->assertInertia(function (Assert $page) use ($role): void {
             $roles     = collect($page->toArray()['props']['roles']);
             $developer = $roles->firstWhere('id', $role->id);
 
@@ -1266,7 +1265,7 @@ test('a role exposes the values it would fall back to', function () {
         });
 });
 
-test('a member falls back to their role rather than the organization', function () {
+test('a member falls back to their role rather than the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1299,7 +1298,7 @@ test('a member falls back to their role rather than the organization', function 
         ->and($row['inherited']['screenshotInterval'])->toBe(ScreenshotInterval::TenMinutes->value);
 });
 
-test('monitoring settings are isolated per organization', function () {
+test('monitoring settings are isolated per organization', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;
 
@@ -1327,7 +1326,7 @@ test('monitoring settings are isolated per organization', function () {
         ->toBe(ScreenshotInterval::FifteenMinutes);
 });
 
-test('the monitoring page lists every member of the organization with their role', function () {
+test('the monitoring page lists every member of the organization with their role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1345,7 +1344,7 @@ test('the monitoring page lists every member of the organization with their role
         ->and($row['overrides']['screenshotCapture'])->toBeNull();
 });
 
-test('the monitoring page does not list members of another organization', function () {
+test('the monitoring page does not list members of another organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1358,7 +1357,7 @@ test('the monitoring page does not list members of another organization', functi
     expect(collect(memberMonitoringRows($response))->pluck('id'))->not->toContain($stranger->id);
 });
 
-test('the member detail page carries no monitoring data', function () {
+test('the member detail page carries no monitoring data', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1369,7 +1368,7 @@ test('the member detail page carries no monitoring data', function () {
         ->assertInertia(fn(Assert $page) => $page->missing('monitoring'));
 });
 
-test('the monitoring page defaults to the organization section', function () {
+test('the monitoring page defaults to the organization section', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1379,7 +1378,7 @@ test('the monitoring page defaults to the organization section', function () {
         ->assertInertia(fn(Assert $page) => $page->where('section', MonitoringSection::Organization->value));
 });
 
-test('the monitoring page opens on the requested section', function (MonitoringSection $section) {
+test('the monitoring page opens on the requested section', function (MonitoringSection $section): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1389,7 +1388,7 @@ test('the monitoring page opens on the requested section', function (MonitoringS
         ->assertInertia(fn(Assert $page) => $page->where('section', $section->value));
 })->with(MonitoringSection::cases());
 
-test('an unknown monitoring section is refused', function () {
+test('an unknown monitoring section is refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1398,7 +1397,7 @@ test('an unknown monitoring section is refused', function () {
         ->assertSessionHasErrors('section');
 });
 
-test('saving a role override returns to the section the owner was on', function () {
+test('saving a role override returns to the section the owner was on', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1417,7 +1416,7 @@ test('saving a role override returns to the section the owner was on', function 
         ->assertRedirect($from);
 });
 
-test('saving a member override returns to the section the owner was on', function () {
+test('saving a member override returns to the section the owner was on', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1436,7 +1435,7 @@ test('saving a member override returns to the section the owner was on', functio
         ->assertRedirect($from);
 });
 
-test('usb monitoring is on by default on the monitoring page', function () {
+test('usb monitoring is on by default on the monitoring page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1454,7 +1453,7 @@ test('usb monitoring is on by default on the monitoring page', function () {
         ->and($row['inherited']['usbMonitoring'])->toBeTrue();
 });
 
-test('an owner can turn usb monitoring off for the organization', function () {
+test('an owner can turn usb monitoring off for the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1469,7 +1468,7 @@ test('an owner can turn usb monitoring off for the organization', function () {
         ->assertInertia(fn(Assert $page) => $page->where('settings.usbMonitoring', false));
 });
 
-test('usb monitoring must be a boolean', function () {
+test('usb monitoring must be a boolean', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1478,7 +1477,7 @@ test('usb monitoring must be a boolean', function () {
         ->assertSessionHasErrors('usb_monitoring');
 });
 
-test('a role can override usb monitoring and report it on the monitoring page', function () {
+test('a role can override usb monitoring and report it on the monitoring page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1493,7 +1492,7 @@ test('a role can override usb monitoring and report it on the monitoring page', 
 
     actingAs($owner)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
-        ->assertInertia(function (Assert $page) use ($role) {
+        ->assertInertia(function (Assert $page) use ($role): void {
             $row = collect($page->toArray()['props']['roles'])->firstWhere('id', $role->id);
 
             expect($row['effective']['usbMonitoring'])->toBeFalse()
@@ -1501,7 +1500,7 @@ test('a role can override usb monitoring and report it on the monitoring page', 
         });
 });
 
-test('a member override on usb monitoring beats the role and reports its sources', function () {
+test('a member override on usb monitoring beats the role and reports its sources', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1531,13 +1530,13 @@ test('a member override on usb monitoring beats the role and reports its sources
         ->and($row['inherited']['usbMonitoring'])->toBeFalse();
 });
 
-test('clearing role and member overrides also clears usb monitoring', function () {
+test('clearing role and member overrides also clears usb monitoring', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
     $role         = developerRole($organization);
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         MonitoringSetting::storeForRole($role, ['usb_monitoring' => false]);
         MonitoringSetting::storeForUser($member, ['usb_monitoring' => false]);
     });
@@ -1550,13 +1549,13 @@ test('clearing role and member overrides also clears usb monitoring', function (
         ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         expect(MonitoringSetting::forRole($role))->toBeNull()
             ->and(MonitoringSetting::forUser($member))->toBeNull();
     });
 });
 
-test('a member who is not the owner cannot change usb monitoring', function () {
+test('a member who is not the owner cannot change usb monitoring', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1568,7 +1567,7 @@ test('a member who is not the owner cannot change usb monitoring', function () {
     expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['usbMonitoring'])->toBeTrue();
 });
 
-test('git remote monitoring is on by default on the monitoring page', function () {
+test('git remote monitoring is on by default on the monitoring page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1586,7 +1585,7 @@ test('git remote monitoring is on by default on the monitoring page', function (
         ->and($row['inherited']['gitRemoteMonitoring'])->toBeTrue();
 });
 
-test('an owner can turn git remote monitoring off for the organization', function () {
+test('an owner can turn git remote monitoring off for the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1601,7 +1600,7 @@ test('an owner can turn git remote monitoring off for the organization', functio
         ->assertInertia(fn(Assert $page) => $page->where('settings.gitRemoteMonitoring', false));
 });
 
-test('git remote monitoring must be a boolean', function () {
+test('git remote monitoring must be a boolean', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1610,7 +1609,7 @@ test('git remote monitoring must be a boolean', function () {
         ->assertSessionHasErrors('git_remote_monitoring');
 });
 
-test('a role can override git remote monitoring and report it on the monitoring page', function () {
+test('a role can override git remote monitoring and report it on the monitoring page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = developerRole($organization);
@@ -1625,7 +1624,7 @@ test('a role can override git remote monitoring and report it on the monitoring 
 
     actingAs($owner)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
-        ->assertInertia(function (Assert $page) use ($role) {
+        ->assertInertia(function (Assert $page) use ($role): void {
             $row = collect($page->toArray()['props']['roles'])->firstWhere('id', $role->id);
 
             expect($row['effective']['gitRemoteMonitoring'])->toBeFalse()
@@ -1633,7 +1632,7 @@ test('a role can override git remote monitoring and report it on the monitoring 
         });
 });
 
-test('a member override on git remote monitoring beats the role and reports its sources', function () {
+test('a member override on git remote monitoring beats the role and reports its sources', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1663,13 +1662,13 @@ test('a member override on git remote monitoring beats the role and reports its 
         ->and($row['inherited']['gitRemoteMonitoring'])->toBeFalse();
 });
 
-test('clearing role and member overrides also clears git remote monitoring', function () {
+test('clearing role and member overrides also clears git remote monitoring', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
     $role         = developerRole($organization);
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         MonitoringSetting::storeForRole($role, ['git_remote_monitoring' => false]);
         MonitoringSetting::storeForUser($member, ['git_remote_monitoring' => false]);
     });
@@ -1682,13 +1681,13 @@ test('clearing role and member overrides also clears git remote monitoring', fun
         ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($role, $member) {
+    $organization->run(function () use ($role, $member): void {
         expect(MonitoringSetting::forRole($role))->toBeNull()
             ->and(MonitoringSetting::forUser($member))->toBeNull();
     });
 });
 
-test('a member who is not the owner cannot change git remote monitoring', function () {
+test('a member who is not the owner cannot change git remote monitoring', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
@@ -1698,4 +1697,105 @@ test('a member who is not the owner cannot change git remote monitoring', functi
         ->assertForbidden();
 
     expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['gitRemoteMonitoring'])->toBeTrue();
+});
+
+test('a monitoring member row carries the uploaded icon instead of the google photo', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    giveUploadedIcon($member);
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug]))->assertOk(),
+        $member,
+    );
+
+    expectUploadedIcon($row['avatar']);
+});
+
+test('the monitoring page runs a constant number of queries regardless of member count', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $visit = fn() => capturedQueries(fn() => actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk());
+
+    $visit();
+    $baseline = $visit();
+
+    foreach (range(1, 8) as $ignored) {
+        memberOf($organization);
+    }
+
+    $queries = $visit();
+
+    expect($queries)->toHaveSameSize($baseline)
+        ->and(queriesTouching($queries, 'monitoring_settings'))->toBe(1);
+});
+
+test('preloading only some members still resolves every member correctly', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $preloaded    = memberOf($organization);
+    $outside      = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $organization->run(function () use ($preloaded, $outside, $role): void {
+        MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
+        MonitoringSetting::storeForRole($role, ['blur_screenshots' => true]);
+        MonitoringSetting::storeForUser($preloaded, ['idle_reminder_minutes' => IdleReminder::ThreeMinutes->value]);
+        MonitoringSetting::storeForUser($outside, ['idle_reminder_minutes' => IdleReminder::TenMinutes->value]);
+
+        $plain   = new ResolveMonitoringSettings();
+        $partial = new ResolveMonitoringSettings()->preload([$preloaded->id]);
+
+        $preloadedQueries = capturedQueries(fn() => $partial->handle($role, $preloaded) && $partial->sources($role, $preloaded));
+        $outsideQueries   = capturedQueries(fn() => $partial->handle($role, $outside));
+
+        expect($preloadedQueries)->toBeEmpty()
+            ->and($outsideQueries)->not->toBeEmpty()
+            ->and($partial->handle($role, $preloaded))->toEqual($plain->handle($role, $preloaded))
+            ->and($partial->handle($role, $outside))->toEqual($plain->handle($role, $outside))
+            ->and($partial->handle($role, $outside)['idleReminder'])->toBe(IdleReminder::TenMinutes)
+            ->and($partial->sources($role, $outside))->toEqual($plain->sources($role, $outside));
+    });
+});
+
+test('the screenshot deletion policy ignores a value stored on a role or member override', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $resolved = $organization->run(function () use ($role, $member): array {
+        MonitoringSetting::storeForOrganization([...monitoringPayload(), 'members_can_delete_screenshots' => false]);
+        MonitoringSetting::storeForRole($role, ['members_can_delete_screenshots' => true]);
+        MonitoringSetting::storeForUser($member, ['members_can_delete_screenshots' => true]);
+
+        return new ResolveMonitoringSettings()->handle($role, $member);
+    });
+
+    expect($resolved['membersCanDeleteScreenshots'])->toBeFalse();
+});
+
+test('a false override wins instead of falling back to the layer below', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $resolved = $organization->run(function () use ($role, $member): array {
+        MonitoringSetting::storeForOrganization(monitoringPayload([
+            'screenshot_capture'    => true,
+            'usb_monitoring'        => true,
+            'git_remote_monitoring' => true,
+        ]));
+        MonitoringSetting::storeForRole($role, roleOverridePayload(['git_remote_monitoring' => false, 'usb_monitoring' => true]));
+        MonitoringSetting::storeForUser($member, roleOverridePayload(['screenshot_capture' => false, 'usb_monitoring' => false]));
+
+        return new ResolveMonitoringSettings()->handle($role, $member);
+    });
+
+    expect($resolved['screenshotCapture'])->toBeFalse()
+        ->and($resolved['usbMonitoring'])->toBeFalse()
+        ->and($resolved['gitRemoteMonitoring'])->toBeFalse();
 });

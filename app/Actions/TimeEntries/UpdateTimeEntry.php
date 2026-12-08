@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\TimeEntries;
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Enums\TimeEntrySource;
 use App\Events\TimeEntryChanged;
 use App\Models\Organization;
 use App\Models\Task;
@@ -25,7 +26,7 @@ class UpdateTimeEntry
      * @param array{
      *     started_at: CarbonImmutable,
      *     ended_at: CarbonImmutable,
-     *     project_id: int,
+     *     project_id: ?int,
      *     task_id: ?int,
      *     new_task_title: ?string,
      *     reason: string
@@ -42,6 +43,7 @@ class UpdateTimeEntry
             $entry->fill([
                 'project_id'           => $attributes['project_id'],
                 'task_id'              => $this->resolveTask->handle($attributes['project_id'], $attributes['task_id'], $attributes['new_task_title']),
+                'source'               => TimeEntrySource::Manual,
                 'started_at'           => $attributes['started_at'],
                 'ended_at'             => $attributes['ended_at'],
                 'captured_seconds'     => $seconds,

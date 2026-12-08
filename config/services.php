@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+$desktopScheme = env('DTT_APP_SCHEME', 'chronos-app');
+
 return [
 
     /*
@@ -31,10 +33,10 @@ return [
     ],
 
     'google' => [
-        'client_id'     => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect'      => env('GOOGLE_REDIRECT_URI'),
-        'app_redirect'  => env('GOOGLE_APP_REDIRECT_URI'),
+        'client_id'         => env('GOOGLE_CLIENT_ID'),
+        'client_secret'     => env('GOOGLE_CLIENT_SECRET'),
+        'redirect'          => env('GOOGLE_REDIRECT_URI'),
+        'calendar_redirect' => env('GOOGLE_CALENDAR_REDIRECT_URI'),
     ],
 
     'atlassian' => [
@@ -43,14 +45,28 @@ return [
         'redirect'      => env('ATLASSIAN_REDIRECT_URI'),
     ],
 
-    'dtt_app' => [
-        'callback_uri' => env('DTT_APP_CALLBACK_URI', 'dtt-app://auth/callback'),
-        'launch_uri'   => env('DTT_APP_LAUNCH_URI', 'dtt-app://open'),
+    'chronos_app' => [
+        'scheme'       => $desktopScheme,
+        'callback_uri' => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
+        'launch_uri'   => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
         'download_url' => env('DTT_APP_DOWNLOAD_URL'),
         'rate_limits'  => [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
             'sync' => (int) (env('DTT_APP_SYNC_RATE_LIMIT') ?: 300),
         ],
+        'desktop_token_rate_limit' => (int) (env('DTT_APP_DESKTOP_TOKEN_RATE_LIMIT') ?: 10),
+    ],
+
+    'api' => [
+        'rate_limit' => (int) (env('API_RATE_LIMIT') ?: 60),
+    ],
+
+    'external_api' => [
+        'rate_limit' => (int) (env('EXTERNAL_API_RATE_LIMIT') ?: 600),
+    ],
+
+    'time_doctor' => [
+        'base_url' => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
     ],
 
     'slack' => [

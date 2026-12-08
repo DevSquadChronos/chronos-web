@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\UsbDeviceAction;
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class StoreUsbVolumeFilesRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public const int MAX_ENTRIES_PER_REQUEST = 500;
 
     private ?UsbDeviceEvent $usbDeviceEvent = null;
@@ -53,7 +55,7 @@ class StoreUsbVolumeFilesRequest extends FormRequest
             $event = $this->usbDeviceEvent();
 
             if ($event->action !== UsbDeviceAction::Connected) {
-                $validator->errors()->add('files', 'Files can only be attached to a connected event.');
+                $validator->errors()->add('files', __('Files can only be attached to a connected event.'));
 
                 return;
             }
@@ -64,17 +66,9 @@ class StoreUsbVolumeFilesRequest extends FormRequest
             $storedTotal   = $event->files()->count();
 
             if ($storedTotal + count($incomingHashes) - $alreadyStored > UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES) {
-                $validator->errors()->add('files', 'A file snapshot cannot hold more than ' . UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES . ' entries.');
+                $validator->errors()->add('files', __('A file snapshot cannot hold more than :max entries.', ['max' => UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES]));
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function usbDeviceEvent(): UsbDeviceEvent

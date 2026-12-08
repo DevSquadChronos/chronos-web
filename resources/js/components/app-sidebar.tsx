@@ -3,35 +3,34 @@
 import { usePage } from '@inertiajs/react';
 import {
     BellRing,
+    ChartColumn,
     ClipboardList,
     Clock,
     Folder,
     LayoutGrid,
     Lock,
-    Moon,
     MonitorPlay,
+    Plane,
     Settings,
-    Sun,
+    ShieldAlert,
     Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { OrganizationSwitcher } from '@/components/organization-switcher';
+import { ThemeSwitch } from '@/components/theme-switch';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
     SidebarRail,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { useAppearance } from '@/hooks/use-appearance';
 import { index as alertsIndex } from '@/routes/alerts';
 import dashboard from '@/routes/dashboard';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -41,15 +40,20 @@ import {
     edit as organizationSettings,
 } from '@/routes/organization';
 import { index as projectsIndex } from '@/routes/projects';
+import { index as reportsIndex } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as screencastsIndex } from '@/routes/screencasts';
+import { index as securityIndex } from '@/routes/security';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
+import { index as timeOffIndex } from '@/routes/timeOff';
+import { index as timeOffApprovalsIndex } from '@/routes/timeOff/approvals';
 import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    securityOpenEvents: number | null;
     can: {
         organization: {
             manageRoles: boolean;
@@ -59,118 +63,129 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             manageIntegrations: boolean;
+            viewReports: boolean;
+            viewCompanyInsights: boolean;
+            viewAdminDashboard: boolean;
+            viewTeamDashboard: boolean;
+            viewUserDashboard: boolean;
+            viewSecurityEvents: boolean;
+            requestTimeOff: boolean;
+            approveTimeOff: boolean;
         };
     };
 };
 
+type Permissions = PageProps['can']['organization'];
+
+type OrganizationRoute = (args: { organization: string }) => { url: string };
+
+type NavItem = {
+    titleKey: string;
+    url: string;
+    activeUrl?: string;
+    icon: LucideIcon;
+    badge?: number;
+    textKey?: string;
+};
+
+function settingsRoute(permissions: Permissions): OrganizationRoute {
+    if (permissions.manageOrganization) {
+        return organizationSettings;
+    }
+
+    return permissions.deleteOrganization ? dangerZone : integrationsIndex;
+}
+
+function dashboardRoute(permissions: Permissions): OrganizationRoute {
+    if (permissions.viewCompanyInsights) {
+        return dashboard.company;
+    }
+
+    if (permissions.viewAdminDashboard) {
+        return dashboard.admin;
+    }
+
+    return permissions.viewTeamDashboard ? dashboard.team : dashboard.index;
+}
+
+function buildNavItems(
+    slug: string,
+    permissions: Permissions,
+    securityOpenEvents: number | null,
+): NavItem[] {
+    const item = (
+        titleKey: string,
+        route: OrganizationRoute,
+        icon: LucideIcon,
+    ): NavItem => ({
+        titleKey,
+        url: route({ organization: slug }).url,
+        icon,
+    });
+
+    const gatedItems: readonly (readonly [boolean, NavItem])[] = [
+        [
+            permissions.requestTimeOff || permissions.approveTimeOff,
+            {
+                ...item(
+                    'Time off',
+                    permissions.requestTimeOff
+                        ? timeOffIndex
+                        : timeOffApprovalsIndex,
+                    Plane,
+                ),
+                activeUrl: timeOffIndex({ organization: slug }).url,
+            },
+        ],
+        [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
+        [
+            permissions.viewSecurityEvents,
+            {
+                ...item('Security', securityIndex, ShieldAlert),
+                badge: securityOpenEvents ?? 0,
+                textKey: 'open security events',
+            },
+        ],
+        [permissions.manageRoles, item('Roles', rolesIndex, Lock)],
+        [permissions.manageMembers, item('Members', membersIndex, Users)],
+        [permissions.manageProjects, item('Projects', projectsIndex, Folder)],
+        [
+            permissions.manageProjects,
+            item('Task Templates', taskTemplatesIndex, ClipboardList),
+        ],
+        [permissions.manageAlerts, item('Alerts', alertsIndex, BellRing)],
+    ];
+
+    return [
+        {
+            ...item('Dashboard', dashboardRoute(permissions), LayoutGrid),
+            activeUrl: dashboard.index({ organization: slug }).url,
+        },
+        item('Screencasts', screencastsIndex, MonitorPlay),
+        item('Edit time', editTime, Clock),
+        ...gatedItems
+            .filter(([isAllowed]) => isAllowed)
+            .map(([, navItem]) => navItem),
+        {
+            ...item('Settings', settingsRoute(permissions), Settings),
+            activeUrl: `/${slug}/settings`,
+        },
+    ];
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { organizations, currentOrganizationId, can } =
+    const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
-    const { resolvedAppearance, updateAppearance } = useAppearance();
-    const isDark = resolvedAppearance === 'dark';
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
 
-    const settingsHome = can.organization.manageOrganization
-        ? organizationSettings
-        : can.organization.deleteOrganization
-          ? dangerZone
-          : integrationsIndex;
-
     const navMain = currentOrganization
-        ? [
-              {
-                  title: 'Dashboard',
-                  url: dashboard.index({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: LayoutGrid,
-              },
-              {
-                  title: 'Screencasts',
-                  url: screencastsIndex({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: MonitorPlay,
-              },
-              {
-                  title: 'Edit time',
-                  url: editTime({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: Clock,
-              },
-              ...(can.organization.manageRoles
-                  ? [
-                        {
-                            title: 'Roles',
-                            url: rolesIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Lock,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageMembers
-                  ? [
-                        {
-                            title: 'Members',
-                            url: membersIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Users,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageProjects
-                  ? [
-                        {
-                            title: 'Projects',
-                            url: projectsIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Folder,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageProjects
-                  ? [
-                        {
-                            title: 'Task Templates',
-                            url: taskTemplatesIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: ClipboardList,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageAlerts
-                  ? [
-                        {
-                            title: 'Alerts',
-                            url: alertsIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: BellRing,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageOrganization ||
-              can.organization.deleteOrganization ||
-              can.organization.manageIntegrations
-                  ? [
-                        {
-                            title: 'Settings',
-                            url: settingsHome({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            activeUrl: `/${currentOrganization.slug}/settings`,
-                            icon: Settings,
-                        },
-                    ]
-                  : []),
-          ]
+        ? buildNavItems(
+              currentOrganization.slug,
+              can.organization,
+              securityOpenEvents,
+          )
         : [];
 
     return (
@@ -198,22 +213,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <NavMain items={navMain} />
             </SidebarContent>
             <SidebarFooter className="relative mx-3 mb-3 gap-3 border-t border-sidebar-rule px-0 pt-3 pb-0">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            variant="nav"
-                            className="h-10 text-sidebar-muted"
-                            tooltip={isDark ? 'Light mode' : 'Dark mode'}
-                            aria-pressed={isDark}
-                            onClick={() =>
-                                updateAppearance(isDark ? 'light' : 'dark')
-                            }
-                        >
-                            {isDark ? <Sun /> : <Moon />}
-                            <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <ThemeSwitch />
                 <NavUser role={currentOrganization?.role} />
             </SidebarFooter>
             <SidebarRail />

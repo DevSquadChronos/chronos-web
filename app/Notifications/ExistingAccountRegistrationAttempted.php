@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -25,10 +26,11 @@ class ExistingAccountRegistrationAttempted extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return new MailMessage()
-            ->subject('Someone tried to register with your email')
-            ->line('Someone just tried to create an account using this email address, which is already registered.')
-            ->line('If that was you, you can log in or reset your password below.')
-            ->action('Log in', route('login'))
-            ->line('If you did not attempt this, no action is needed — your account is safe.');
+            ->subject(__('Someone tried to register with your email'))
+            ->markdown('mail.existing-account', [
+                'firstName' => $notifiable instanceof User ? $notifiable->firstName() : '',
+                'loginUrl'  => route('login'),
+                'resetUrl'  => route('password.request'),
+            ]);
     }
 }

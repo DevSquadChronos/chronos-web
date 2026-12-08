@@ -7,7 +7,7 @@ use App\Models\Organization;
 use App\Models\SigningKey;
 use App\Models\TrackingSession;
 
-test('after rotation the old key id is outdated and the new key validates', function () {
+test('after rotation the old key id is outdated and the new key validates', function (): void {
     config(['signing.enforce' => true]);
 
     $organization = Organization::factory()->create();
@@ -33,13 +33,13 @@ test('after rotation the old key id is outdated and the new key validates', func
 
     $newKey = $this->withHeaders(tokenHeaderFor($member))->getJson('/api/auth/signing-key')->assertOk()->json();
 
-    expect($newKey['key_id'])->not->toBe($oldKey['key_id']);
-    expect($newKey['key'])->not->toBe($oldKey['key']);
+    expect($newKey['key_id'])->not->toBe($oldKey['key_id'])
+        ->and($newKey['key'])->not->toBe($oldKey['key']);
 
     $send(SigningKey::factory()->make(['key_id' => $newKey['key_id'], 'key' => $newKey['key']]))->assertAccepted();
 });
 
-test('rotating a user without a key does nothing', function () {
+test('rotating a user without a key does nothing', function (): void {
     $user = App\Models\User::factory()->create();
 
     app(RotateSigningKey::class)->handle($user);
@@ -47,12 +47,12 @@ test('rotating a user without a key does nothing', function () {
     expect(SigningKey::query()->count())->toBe(0);
 });
 
-test('rotating one user leaves other users keys untouched', function () {
+test('rotating one user leaves other users keys untouched', function (): void {
     $alice = SigningKey::factory()->create();
     $bruno = SigningKey::factory()->create();
 
     app(RotateSigningKey::class)->handle($alice->user);
 
-    expect(SigningKey::query()->whereKey($alice->id)->exists())->toBeFalse();
-    expect(SigningKey::query()->whereKey($bruno->id)->exists())->toBeTrue();
+    expect(SigningKey::query()->whereKey($alice->id)->exists())->toBeFalse()
+        ->and(SigningKey::query()->whereKey($bruno->id)->exists())->toBeTrue();
 });

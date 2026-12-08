@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Rules\Iso8601Instant;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class ListTasksRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_WINDOW_SECONDS = 172800;
 
     public function authorize(): bool
@@ -40,12 +42,12 @@ class ListTasksRequest extends FormRequest
 
             $window = $this->trackedWindow();
 
-            if ($window === null) {
+            if (is_null($window)) {
                 return;
             }
 
             if ($window['from']->diffInSeconds($window['to']) > self::MAX_WINDOW_SECONDS) {
-                $validator->errors()->add('to', 'The window cannot span more than 48 hours.');
+                $validator->errors()->add('to', __('The window cannot span more than :hours hours.', ['hours' => intdiv(self::MAX_WINDOW_SECONDS, 3600)]));
             }
         });
     }
@@ -54,18 +56,10 @@ class ListTasksRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'from.required_with' => 'The window must report when it starts.',
-            'to.required_with'   => 'The window must report when it ends.',
-            'to.after'           => 'The window must end after it starts.',
+            'from.required_with' => __('The window must report when it starts.'),
+            'to.required_with'   => __('The window must report when it ends.'),
+            'to.after'           => __('The window must end after it starts.'),
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /** @return ?array{from: CarbonInterface, to: CarbonInterface} */
@@ -82,10 +76,10 @@ class ListTasksRequest extends FormRequest
     }
 
     /**
-     * The caller's current calendar day in their own timezone.
+     * The current calendar day in UTC.
      */
     public function today(): string
     {
-        return CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
+        return CarbonImmutable::now('UTC')->toDateString();
     }
 }

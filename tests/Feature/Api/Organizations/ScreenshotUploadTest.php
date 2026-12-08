@@ -41,7 +41,7 @@ function newClientId(): string
     return (string) Str::uuid();
 }
 
-test('a successful upload persists the file and creates a screenshot for the open period', function () {
+test('a successful upload persists the file and creates a screenshot for the open period', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization                                = Organization::factory()->create();
@@ -62,19 +62,21 @@ test('a successful upload persists the file and creates a screenshot for the ope
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($clientId, $period) {
+    $organization->run(function () use ($clientId, $period, $member): void {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
-        expect($screenshot->tracking_session_period_id)->toBe($period->id);
-        expect($screenshot->time_entry_id)->toBe($period->time_entry_id);
-        expect($screenshot->disk)->toBe(config('filesystems.default'));
-        expect($screenshot->display_index)->toBe(0);
+        expect($screenshot->tracking_session_period_id)->toBe($period->id)
+            ->and($screenshot->time_entry_id)->toBe($period->time_entry_id)
+            ->and($screenshot->user_id)->toBe($member->id)
+            ->and($screenshot->disk)->toBe(config('filesystems.default'))
+            ->and($screenshot->display_index)->toBe(0)
+            ->and($screenshot->thumbnail_path)->toEndWith('.webp');
 
-        Storage::disk(config('filesystems.default'))->assertExists($screenshot->path);
+        Storage::disk(config('filesystems.default'))->assertExists([$screenshot->path, $screenshot->thumbnail_path]);
     });
 });
 
-test('a capture outside every tracking period is accepted, then discarded without an error', function () {
+test('a capture outside every tracking period is accepted, then discarded without an error', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -93,7 +95,7 @@ test('a capture outside every tracking period is accepted, then discarded withou
 
     $response->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Screenshot::query()->count())->toBe(0);
 
         $submission = TrackingSubmission::query()->sole();
@@ -104,7 +106,7 @@ test('a capture outside every tracking period is accepted, then discarded withou
     });
 });
 
-test('a session belonging to another organization member is refused', function () {
+test('a session belonging to another organization member is refused', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -127,7 +129,7 @@ test('a session belonging to another organization member is refused', function (
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
 });
 
-test('an unknown client session id is refused', function () {
+test('an unknown client session id is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -144,7 +146,7 @@ test('an unknown client session id is refused', function () {
     $response->assertStatus(403);
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
     ['session' => $session] = openTrackingPeriodFor($organization, $member);
@@ -162,7 +164,7 @@ test('an unauthenticated request is refused', function () {
     $response->assertStatus(401);
 });
 
-test('a file with an unsupported type is rejected', function () {
+test('a file with an unsupported type is rejected', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -183,7 +185,7 @@ test('a file with an unsupported type is rejected', function () {
     $response->assertJsonValidationErrors('image');
 });
 
-test('a file larger than the allowed size is rejected', function () {
+test('a file larger than the allowed size is rejected', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -204,7 +206,7 @@ test('a file larger than the allowed size is rejected', function () {
     $response->assertJsonValidationErrors('image');
 });
 
-test('resending the same client_id updates the existing row instead of duplicating it (DTT-103)', function () {
+test('resending the same client_id updates the existing row instead of duplicating it (DTT-103)', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -239,14 +241,14 @@ test('resending the same client_id updates the existing row instead of duplicati
 
     $second->assertAccepted();
 
-    $organization->run(function () use ($clientId, $firstScreenshotId) {
-        expect(Screenshot::query()->count())->toBe(1);
-        expect(Screenshot::query()->where('client_id', $clientId)->count())->toBe(1);
-        expect(Screenshot::query()->where('client_id', $clientId)->sole()->id)->toBe($firstScreenshotId);
+    $organization->run(function () use ($clientId, $firstScreenshotId): void {
+        expect(Screenshot::query()->count())->toBe(1)
+            ->and(Screenshot::query()->where('client_id', $clientId)->count())->toBe(1)
+            ->and(Screenshot::query()->where('client_id', $clientId)->sole()->id)->toBe($firstScreenshotId);
     });
 });
 
-test('two uploads with different client_ids create two separate rows, even with identical metadata (DTT-103)', function () {
+test('two uploads with different client_ids create two separate rows, even with identical metadata (DTT-103)', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -272,7 +274,7 @@ test('two uploads with different client_ids create two separate rows, even with 
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(2));
 });
 
-test('a malformed client_id is rejected without creating a row (DTT-103)', function () {
+test('a malformed client_id is rejected without creating a row (DTT-103)', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -295,7 +297,7 @@ test('a malformed client_id is rejected without creating a row (DTT-103)', funct
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
 });
 
-test('an upload without a client_id is rejected (DTT-103)', function () {
+test('an upload without a client_id is rejected (DTT-103)', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -317,7 +319,7 @@ test('an upload without a client_id is rejected (DTT-103)', function () {
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
 });
 
-test('the keyboard and mouse activity percentages are averaged from activity rows within the capture window', function () {
+test('the keyboard and mouse activity percentages are averaged from activity rows within the capture window', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization                                = Organization::factory()->create();
@@ -326,7 +328,7 @@ test('the keyboard and mouse activity percentages are averaged from activity row
 
     $capturedAt = now();
 
-    $organization->run(function () use ($session, $capturedAt) {
+    $organization->run(function () use ($session, $capturedAt): void {
         Activity::factory()->create([
             'tracking_session_id'       => $session->id,
             'captured_at'               => $capturedAt->copy()->subMinutes(2),
@@ -355,7 +357,7 @@ test('the keyboard and mouse activity percentages are averaged from activity row
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId): void {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBe(70)
@@ -363,7 +365,7 @@ test('the keyboard and mouse activity percentages are averaged from activity row
     });
 });
 
-test('the activity split is null when no activity rows fall within the capture window', function () {
+test('the activity split is null when no activity rows fall within the capture window', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -384,7 +386,7 @@ test('the activity split is null when no activity rows fall within the capture w
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId): void {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBeNull()

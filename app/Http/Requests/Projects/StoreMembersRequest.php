@@ -37,13 +37,12 @@ class StoreMembersRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $validCount = $organization->users()
-                ->wherePivotNull('deactivated_at')
+            $validCount = $organization->activeUsers()
                 ->whereIn('users.id', $userIds)
                 ->count();
 
             if ($validCount !== count($userIds)) {
-                $validator->errors()->add('user_ids', 'One or more selected members are not part of this workspace.');
+                $validator->errors()->add('user_ids', __('One or more selected members are not part of this workspace.'));
             }
         });
     }
@@ -57,9 +56,7 @@ class StoreMembersRequest extends FormRequest
 
     private function project(): Project
     {
-        /** @var Project $project */
-        $project = $this->route('project');
-
-        return $project;
+        /** @var Project */
+        return $this->route('project');
     }
 }

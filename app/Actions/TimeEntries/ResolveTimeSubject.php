@@ -7,7 +7,6 @@ namespace App\Actions\TimeEntries;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Collection;
@@ -48,7 +47,7 @@ class ResolveTimeSubject
     /** @return ?array<int, int> */
     private function projectRestrictionFor(Organization $organization, User $actor): ?array
     {
-        $role = OrganizationUser::roleSlugOf($organization, $actor);
+        $role = $actor->organizationRoleSlug($organization);
 
         return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
             ? null

@@ -3,6 +3,7 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import {
     Collapsible,
@@ -12,6 +13,7 @@ import {
 import {
     SidebarGroup,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarMenuSub,
@@ -29,18 +31,21 @@ export function NavMain({
     className,
 }: {
     items: {
-        title: string;
+        titleKey: string;
         url: string;
         activeUrl?: string;
         icon?: LucideIcon;
+        badge?: number;
+        textKey?: string;
         items?: {
-            title: string;
+            titleKey: string;
             url: string;
         }[];
     }[];
     className?: string;
 }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTranslation();
 
     return (
         <SidebarGroup className={cn('px-3 py-0.5', className)}>
@@ -50,9 +55,11 @@ export function NavMain({
                         item.activeUrl ?? item.url,
                     );
 
+                    const title = t(item.titleKey);
+
                     return item.items?.length ? (
                         <Collapsible
-                            key={item.title}
+                            key={item.titleKey}
                             asChild
                             defaultOpen={isActive}
                             className="group/collapsible"
@@ -61,10 +68,10 @@ export function NavMain({
                                 <CollapsibleTrigger asChild>
                                     <SidebarMenuButton
                                         className="h-10"
-                                        tooltip={item.title}
+                                        tooltip={title}
                                     >
                                         {item.icon && <item.icon />}
-                                        <span>{item.title}</span>
+                                        <span>{title}</span>
                                         <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                                     </SidebarMenuButton>
                                 </CollapsibleTrigger>
@@ -72,7 +79,7 @@ export function NavMain({
                                     <SidebarMenuSub>
                                         {item.items.map((subItem) => (
                                             <SidebarMenuSubItem
-                                                key={subItem.title}
+                                                key={subItem.titleKey}
                                             >
                                                 <SidebarMenuSubButton
                                                     asChild
@@ -82,7 +89,9 @@ export function NavMain({
                                                 >
                                                     <a href={subItem.url}>
                                                         <span>
-                                                            {subItem.title}
+                                                            {t(
+                                                                subItem.titleKey,
+                                                            )}
                                                         </span>
                                                     </a>
                                                 </SidebarMenuSubButton>
@@ -93,7 +102,7 @@ export function NavMain({
                             </SidebarMenuItem>
                         </Collapsible>
                     ) : (
-                        <SidebarMenuItem key={item.title}>
+                        <SidebarMenuItem key={item.titleKey}>
                             {isActive ? (
                                 <span
                                     aria-hidden="true"
@@ -105,16 +114,27 @@ export function NavMain({
                                 variant="nav"
                                 className="h-10"
                                 tooltip={{
-                                    children: item.title,
+                                    children: title,
                                     className: NAV_TOOLTIP_CLASSES,
                                 }}
                                 isActive={isActive}
                             >
                                 <Link href={item.url}>
                                     {item.icon && <item.icon />}
-                                    <span>{item.title}</span>
+                                    <span>{title}</span>
+                                    {item.badge && item.textKey ? (
+                                        <span className="sr-only">{`, ${item.badge} ${t(item.textKey)}`}</span>
+                                    ) : null}
                                 </Link>
                             </SidebarMenuButton>
+                            {item.badge ? (
+                                <SidebarMenuBadge
+                                    aria-hidden="true"
+                                    className="right-2.5 rounded-full bg-white/20 px-1.5 font-semibold text-white peer-data-[size=default]/menu-button:top-2.5"
+                                >
+                                    {item.badge > 99 ? '99+' : item.badge}
+                                </SidebarMenuBadge>
+                            ) : null}
                         </SidebarMenuItem>
                     );
                 })}

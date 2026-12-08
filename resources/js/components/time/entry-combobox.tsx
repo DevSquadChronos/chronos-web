@@ -1,5 +1,7 @@
 import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import TruncatedText from '@/components/truncated-text';
 import {
     Command,
     CommandEmpty,
@@ -46,6 +48,7 @@ export default function EntryCombobox({
     invalid = false,
     ariaLabel,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const portalContainer = usePortalContainer();
@@ -74,14 +77,13 @@ export default function EntryCombobox({
                     aria-invalid={invalid}
                     className="select h-10 w-full min-w-0 text-left"
                 >
-                    <span
+                    <TruncatedText
+                        text={selected?.label ?? placeholder}
                         className={cn(
                             'truncate',
                             selected === null && 'text-muted-foreground',
                         )}
-                    >
-                        {selected?.label ?? placeholder}
-                    </span>
+                    />
                     <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </button>
             </PopoverTrigger>
@@ -96,6 +98,7 @@ export default function EntryCombobox({
                         placeholder={placeholder}
                         value={search}
                         onValueChange={setSearch}
+                        maxLength={255}
                     />
                     <CommandList>
                         {!canCreate && <CommandEmpty>{emptyText}</CommandEmpty>}
@@ -119,7 +122,7 @@ export default function EntryCombobox({
                                                 : 'opacity-0',
                                         )}
                                     />
-                                    {option.label}
+                                    <TruncatedText text={option.label} />
                                 </CommandItem>
                             ))}
                         </CommandGroup>
@@ -135,8 +138,12 @@ export default function EntryCombobox({
                                     }}
                                 >
                                     <PlusIcon className="size-4" />
-                                    {createLabel?.(trimmed) ??
-                                        `Create "${trimmed}"`}
+                                    <span className="truncate">
+                                        {createLabel?.(trimmed) ??
+                                            t('Create "{{value}}"', {
+                                                value: trimmed,
+                                            })}
+                                    </span>
                                 </CommandItem>
                             </CommandGroup>
                         )}

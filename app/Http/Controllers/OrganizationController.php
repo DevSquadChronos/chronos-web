@@ -4,29 +4,25 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Organizations\CreateOrganization;
 use App\Http\Requests\OrganizationStoreRequest;
-use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class OrganizationController
 {
-    public function __invoke(OrganizationStoreRequest $request): RedirectResponse
+    public function __invoke(OrganizationStoreRequest $request, CreateOrganization $createOrganization): RedirectResponse
     {
-        $user         = $request->user();
-        $organization = null;
+        /** @var User $user */
+        $user = $request->user();
 
         try {
-            DB::transaction(function () use ($request, $user, &$organization): void {
-                $organization = Organization::create($request->validated());
-
-                $organization->addOwner($user);
-            });
+            $organization = $createOrganization->handle($request->validated(), $user);
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withErrors(['name' => 'We could not create your organization. Please try again.']);
+            return back()->withErrors(['name' => __('We could not create your organization. Please try again.')]);
         }
 
         return redirect($organization->dashboardUrl());

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import {
     AlertDialog,
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export default function DeleteOrganization({ organization }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const nameInput = useRef<HTMLInputElement>(null);
     const {
@@ -57,12 +59,15 @@ export default function DeleteOrganization({ organization }: Props) {
     }
 
     return (
-        <div className="flex h-[100px] shrink-0 items-center justify-between gap-4 self-stretch">
+        <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
-                <p className="text-sm font-medium">Delete this organization</p>
+                <p className="text-sm font-medium">
+                    {t('Delete this organization')}
+                </p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Permanently removes members, projects, tasks, tracked hours
-                    and screenshots. This can&apos;t be undone.
+                    {t(
+                        "Permanently removes members, projects, tasks, tracked hours and screenshots. This can't be undone.",
+                    )}
                 </p>
             </div>
 
@@ -74,36 +79,43 @@ export default function DeleteOrganization({ organization }: Props) {
                         data-test="delete-organization-button"
                     >
                         <Trash2 />
-                        Delete organization
+                        {t('Delete organization')}
                     </Button>
                 </AlertDialogTrigger>
 
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle className="wrap-anywhere">
-                            Delete {organization.name}?
+                            {t('Delete {{name}}?', {
+                                name: organization.name,
+                            })}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action is permanent and cannot be undone. The
-                            following will be removed:
+                            {t(
+                                'This action is permanent and cannot be undone. The following will be removed:',
+                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
                     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                        <li>Members</li>
-                        <li>Projects</li>
-                        <li>Tasks</li>
-                        <li>Tracked time</li>
-                        <li>Screenshots</li>
+                        <li>{t('Members')}</li>
+                        <li>{t('Projects')}</li>
+                        <li>{t('Tasks')}</li>
+                        <li>{t('Tracked time')}</li>
+                        <li>{t('Screenshots')}</li>
                     </ul>
 
                     <p className="text-sm wrap-anywhere text-muted-foreground">
-                        Type <strong>{organization.name}</strong> to confirm.
+                        <Trans
+                            i18nKey="Type <strong>{{name}}</strong> to confirm."
+                            values={{ name: organization.name }}
+                            components={{ strong: <strong /> }}
+                        />
                     </p>
 
                     <div className="grid gap-2">
                         <Label htmlFor="name" className="sr-only">
-                            Organization name
+                            {t('Organization name')}
                         </Label>
                         <Input
                             id="name"
@@ -125,7 +137,7 @@ export default function DeleteOrganization({ organization }: Props) {
                     </div>
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             variant="danger"
                             data-test="confirm-delete-organization-button"
@@ -135,7 +147,7 @@ export default function DeleteOrganization({ organization }: Props) {
                             }}
                         >
                             {processing && <Spinner />}
-                            Delete organization
+                            {t('Delete organization')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

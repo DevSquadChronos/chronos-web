@@ -5,15 +5,14 @@ declare(strict_types = 1);
 namespace App\Actions\Projects;
 
 use App\Models\Project;
+use App\Models\ProjectUser;
 use App\Models\User;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class AttachProjectMemberPreviews
 {
     /** @param array<int, Project> $projects */
-    public function handle(array $projects, int $previewLimit = 5): void
+    public function handle(array $projects): void
     {
         $projectIds = collect($projects)->pluck('id');
 
@@ -22,17 +21,12 @@ class AttachProjectMemberPreviews
         }
 
         /** @var Collection<int, Collection<int, object{project_id: int, user_id: int}>> $membersByProject */
-        $membersByProject = DB::query()
+        $membersByProject = ProjectUser::query()
             ->select(['project_id', 'user_id'])
-            ->fromSub(
-                fn(QueryBuilder $query) => $query
-                    ->from('project_user')
-                    ->select('project_id', 'user_id')
-                    ->selectRaw('row_number() over (partition by project_id order by created_at, id) as rn')
-                    ->whereIn('project_id', $projectIds),
-                'ranked'
-            )
-            ->where('rn', '<=', $previewLimit)
+            ->whereIn('project_id', $projectIds)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->toBase()
             ->get()
             ->groupBy('project_id');
 
@@ -40,7 +34,7 @@ class AttachProjectMemberPreviews
 
         if ($membersByProject->isNotEmpty()) {
             $users = User::query()
-                ->select(['id', 'name', 'avatar'])
+                ->select(['id', 'name', 'avatar', 'avatar_path'])
                 ->whereIn('id', $membersByProject->flatMap(fn(Collection $rows) => $rows->pluck('user_id')))
                 ->get()
                 ->keyBy('id');
@@ -52,7 +46,7 @@ class AttachProjectMemberPreviews
 
             $project->setAttribute(
                 'members_preview',
-                $rows->map(fn(object $row) => $users->get($row->user_id))
+                $rows->map(fn(object $row): ?User => $users->get($row->user_id))
                     ->filter()
                     ->values()
             );

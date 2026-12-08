@@ -1,9 +1,12 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import DeleteRoleDialog from '@/components/delete-role-dialog';
+import PageHeader from '@/components/page-header';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -51,6 +54,7 @@ type PageProps = {
 };
 
 export default function Roles({ permissions, roles }: Props) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -110,7 +114,7 @@ export default function Roles({ permissions, roles }: Props) {
             {
                 preserveScroll: true,
                 onError: (errors) => {
-                    toast.error(errors.name ?? 'Could not update the role.');
+                    toast.error(errors.name ?? t('Could not update the role.'));
                 },
             },
         );
@@ -137,24 +141,26 @@ export default function Roles({ permissions, roles }: Props) {
 
     return (
         <>
-            <Head title="Role permissions" />
+            <Head title={t('Role permissions')} />
 
-            <div className="flex flex-col gap-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold tracking-[-0.5px] text-slate-900 dark:text-slate-50">
-                        Roles
-                    </h1>
-                    <p className="pt-0.5 text-sm text-slate-400">
-                        See what each role can do in your organization
-                    </p>
-                </div>
-                {can.organization.manageRoles && (
-                    <Button type="button" onClick={openCreateRoleDialog}>
-                        <Plus />
-                        Create Role
-                    </Button>
+            <PageHeader
+                title={t('Roles')}
+                description={t(
+                    'See what each role can do in your organization',
                 )}
-            </div>
+                actions={
+                    can.organization.manageRoles && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={openCreateRoleDialog}
+                        >
+                            <Plus />
+                            {t('Create Role')}
+                        </Button>
+                    )
+                }
+            />
 
             <CustomRoleSheet
                 open={createRoleDialogOpen}
@@ -183,12 +189,15 @@ export default function Roles({ permissions, roles }: Props) {
             <Table className="table-fixed">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-62">Permission</TableHead>
+                        <TableHead className="w-62">
+                            {t('Permission')}
+                        </TableHead>
                         {roles.map((role) =>
                             editingRoleId === role.id ? (
                                 <TableHead key={role.value} className="w-40">
                                     <Input
                                         autoFocus
+                                        maxLength={50}
                                         value={draftName}
                                         onChange={(event) =>
                                             setDraftName(event.target.value)
@@ -216,43 +225,48 @@ export default function Roles({ permissions, roles }: Props) {
                             ) : (
                                 <TableHead
                                     key={role.value}
-                                    className="w-40 break-words whitespace-normal"
+                                    className="w-40 whitespace-normal"
                                 >
-                                    <span
-                                        className={
-                                            !role.isLocked &&
-                                            can.organization.manageRoles
-                                                ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
-                                                : undefined
-                                        }
-                                        onClick={() => {
-                                            if (
-                                                !can.organization.manageRoles ||
-                                                role.isLocked
-                                            ) {
-                                                return;
-                                            }
-
-                                            setDraftName(role.label);
-                                            setEditingRoleId(role.id);
-                                        }}
-                                    >
-                                        {role.label}
-                                    </span>
-                                    {can.organization.manageRoles &&
-                                        !role.isDefault && (
+                                    <div className="flex items-center gap-1.5">
+                                        {can.organization.manageRoles &&
+                                        !role.isLocked ? (
                                             <button
                                                 type="button"
-                                                aria-label={`Delete ${role.label}`}
-                                                data-test="delete-role-button"
-                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-slate-400 hover:text-danger-500"
-                                                onClick={() =>
-                                                    setDeletingRole(role)
-                                                }
+                                                className="min-w-0 cursor-pointer text-left underline decoration-white/50 decoration-dotted underline-offset-4"
+                                                onClick={() => {
+                                                    setDraftName(role.label);
+                                                    setEditingRoleId(role.id);
+                                                }}
                                             >
-                                                <Trash2 className="size-3.5" />
+                                                <TruncatedText
+                                                    text={role.label}
+                                                    className="line-clamp-2 break-words"
+                                                />
                                             </button>
+                                        ) : (
+                                            <TruncatedText
+                                                text={role.label}
+                                                className="line-clamp-2 min-w-0 break-words"
+                                            />
                                         )}
+                                        {can.organization.manageRoles &&
+                                            !role.isDefault && (
+                                                <button
+                                                    type="button"
+                                                    aria-label={t(
+                                                        'Delete {{name}}',
+                                                        { name: role.label },
+                                                    )}
+                                                    data-test="delete-role-button"
+                                                    className="inline-flex shrink-0 cursor-pointer text-white/60 hover:text-danger-400"
+                                                    onClick={() =>
+                                                        setDeletingRole(role)
+                                                    }
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            )}
+                                    </div>
                                 </TableHead>
                             ),
                         )}
@@ -299,9 +313,9 @@ export default function Roles({ permissions, roles }: Props) {
                             colSpan={roles.length + 1}
                             className="text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Owner permissions are fixed. Owners and workspace
-                            admins always see the admin dashboard, and never the
-                            user or team dashboard.
+                            {t(
+                                'Owner permissions are fixed. Owners and workspace admins always see the admin dashboard, and never the user or team dashboard.',
+                            )}
                         </TableCell>
                     </TableRow>
                 </TableBody>

@@ -1,14 +1,19 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
+import PageHeader from '@/components/page-header';
 import DatePicker from '@/components/time/date-picker';
 import MemberSelect from '@/components/time/member-select';
 import TimeEntriesTable from '@/components/time/time-entries-table';
+import type { EditRequest } from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Card } from '@/components/ui/card';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
-import { EDIT_TIME_FORMAT, shiftDate, todayIn } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { shiftDate, timeFormatFor, todayIn } from '@/lib/time-entries';
+import { edit as editRoute } from '@/routes/time';
 import dayRoute from '@/routes/time/day';
 import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
@@ -21,10 +26,6 @@ type PageProps = {
 const STEPPER_BUTTON_CLASSES =
     'flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 
-function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
 export default function EditTime({
     date,
     timezone,
@@ -32,9 +33,9 @@ export default function EditTime({
     summary,
     entries,
     notWorking,
+    carriedOver,
     timeline,
     projects,
-    hasStoredTimezone,
     members,
     selectedMemberId,
     viewerId,
@@ -42,15 +43,15 @@ export default function EditTime({
     canEdit,
     readOnlyReason,
 }: Readonly<EditTimePageProps>) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const [hoveredEntryId, setHoveredEntryId] = useState<number | null>(null);
+    const [editRequest, setEditRequest] = useState<EditRequest | null>(null);
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
-    );
-
-    useAutoSaveTimezone(
-        organization?.slug ?? '',
-        hasStoredTimezone || !viewingSelf,
     );
 
     if (organization === undefined) {
@@ -75,6 +76,45 @@ export default function EditTime({
         );
     };
 
+    const requestEdit = (entryId: number) => {
+        setEditRequest((previous) => ({
+            entryId,
+            nonce: (previous?.nonce ?? 0) + 1,
+        }));
+    };
+
+    const editFromTimeline = (entryId: number) => {
+        if (
+            timeline.some((band) => band.id === entryId && band.isPto) ||
+            (carriedOver?.id === entryId && carriedOver.isPto)
+        ) {
+            return;
+        }
+
+        if (entries.data.some((entry) => entry.id === entryId)) {
+            requestEdit(entryId);
+
+            return;
+        }
+
+        router.get(
+            editRoute.url(
+                { organization: organization.slug },
+                {
+                    query: viewingSelf
+                        ? { entry: entryId }
+                        : { entry: entryId, member: selectedMemberId },
+                },
+            ),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => requestEdit(entryId),
+            },
+        );
+    };
+
     const selectedMember = members
         ? [...members.active, ...members.deactivated].find(
               (candidate) => candidate.id === selectedMemberId,
@@ -84,41 +124,48 @@ export default function EditTime({
     const isToday = date >= todayIn(timezone);
 
     const adjustedCount = timeline.filter(
-        (band) => band.isManuallyAdjusted,
+        (band) => band.isManuallyAdjusted && !band.isPto,
     ).length;
 
     const intervalsSubtitle = [
-        plural(timeline.length, 'interval'),
-        ...(adjustedCount > 0 ? [`${adjustedCount} adjusted`] : []),
-        ...(EDIT_TIME_FORMAT === '24h' ? ['times in 24h'] : []),
+        t('{{count}} intervals', { count: timeline.length }),
+        ...(adjustedCount > 0
+            ? [t('{{count}} adjusted', { count: adjustedCount })]
+            : []),
+        ...(timeFormat === '24h' ? [t('times in 24h')] : []),
     ].join(' · ');
 
     return (
         <>
-            <Head title="Edit time" />
+            <Head title={t('Edit time')} />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
-                <header className="flex min-w-0 flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                        Edit time
-                    </h1>
-                    <p className="text-sm/5 font-medium text-pretty text-muted-foreground">
-                        {!viewingSelf && selectedMember !== undefined
-                            ? `Viewing ${selectedMember.name}'s day. Edited rows are marked as adjusted.`
-                            : 'Review the day, then fix or add intervals. Edited rows are marked as adjusted.'}
-                    </p>
-                </header>
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title={t('Edit time')}
+                    description={
+                        !viewingSelf && selectedMember !== undefined
+                            ? t(
+                                  "Viewing {{name}}'s day. Edited rows are marked as adjusted.",
+                                  {
+                                      name: selectedMember.name,
+                                  },
+                              )
+                            : t(
+                                  'Review the day, then fix or add intervals. Edited rows are marked as adjusted.',
+                              )
+                    }
+                />
 
                 <div
                     role="toolbar"
-                    aria-label="Day controls"
+                    aria-label={t('Day controls')}
                     className="flex flex-wrap items-center gap-3"
                 >
                     <div className="flex min-w-0 flex-wrap items-center gap-3">
                         <button
                             type="button"
                             onClick={() => goToDay(shiftDate(date, -1))}
-                            aria-label="Previous day"
+                            aria-label={t('Previous day')}
                             className={STEPPER_BUTTON_CLASSES}
                         >
                             <ChevronLeftIcon className="size-4" />
@@ -134,7 +181,7 @@ export default function EditTime({
                             type="button"
                             onClick={() => goToDay(shiftDate(date, 1))}
                             disabled={isToday}
-                            aria-label="Next day"
+                            aria-label={t('Next day')}
                             className={STEPPER_BUTTON_CLASSES}
                         >
                             <ChevronRightIcon className="size-4" />
@@ -170,7 +217,10 @@ export default function EditTime({
                             bands: timeline,
                         }}
                         timezone={timezone}
-                        timeFormat={EDIT_TIME_FORMAT}
+                        timeFormat={timeFormat}
+                        carriedOver={carriedOver}
+                        onSegmentHover={setHoveredEntryId}
+                        onSegmentSelect={canEdit ? editFromTimeline : undefined}
                         fullDay
                     />
                 </Card>
@@ -184,7 +234,7 @@ export default function EditTime({
                             id="intervals-heading"
                             className="mb-0.5 text-xl/tight font-extrabold tracking-[-0.02em] text-foreground"
                         >
-                            Intervals
+                            {t('Intervals')}
                         </h2>
                         <p className="text-sm text-body">{intervalsSubtitle}</p>
                     </div>
@@ -192,6 +242,7 @@ export default function EditTime({
                     <TimeEntriesTable
                         entries={entries}
                         notWorking={notWorking}
+                        carriedOver={carriedOver}
                         timeline={timeline}
                         summary={summary}
                         projects={projects}
@@ -199,8 +250,16 @@ export default function EditTime({
                         date={date}
                         timezone={timezone}
                         highlightedEntryId={highlightedEntryId}
+                        hoveredEntryId={hoveredEntryId}
+                        editRequest={editRequest}
                         canEdit={canEdit}
-                        readOnlyReason={readOnlyReason}
+                        readOnlyReason={
+                            readOnlyReason === null
+                                ? null
+                                : t(
+                                      'This member has been deactivated. Their time can only be reviewed.',
+                                  )
+                        }
                         memberId={viewingSelf ? null : selectedMemberId}
                     />
 
@@ -211,28 +270,27 @@ export default function EditTime({
     );
 }
 
-EditTime.layout = { fullWidth: true, scene: true };
+EditTime.layout = { scene: true };
 
 const SHORTCUTS = [
-    { keys: '↑ ↓', action: 'Move between entries' },
-    { keys: 'E', action: 'Edit the focused entry' },
-    { keys: 'Enter', action: 'Save the entry being edited' },
-    { keys: 'Esc', action: 'Discard the edit' },
-];
+    { keys: '↑ ↓', labelKey: 'Move between entries' },
+    { keys: 'E', labelKey: 'Edit the focused entry' },
+    { keys: 'Enter', labelKey: 'Save the entry being edited' },
+    { keys: 'Esc', labelKey: 'Discard the edit' },
+] as const;
 
 function ShortcutLegend() {
+    const { t } = useTranslation();
+
     return (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-muted-foreground">
-            <span className="font-semibold">Keyboard</span>
+            <span className="font-semibold">{t('Keyboard')}</span>
             {SHORTCUTS.map((shortcut) => (
-                <span
-                    key={shortcut.action}
-                    className="flex items-center gap-1.5"
-                >
+                <span key={shortcut.keys} className="flex items-center gap-1.5">
                     <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground">
                         {shortcut.keys}
                     </kbd>
-                    {shortcut.action}
+                    {t(shortcut.labelKey)}
                 </span>
             ))}
         </div>

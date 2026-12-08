@@ -1,6 +1,8 @@
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import { ChevronRight, Ellipsis, Plug, RefreshCw, Unplug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import DisconnectJiraDialog from '@/components/organization-settings/disconnect-jira-dialog';
@@ -15,13 +17,10 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
+import { useFormat } from '@/lib/format';
 import { jira as jiraIntegration } from '@/lib/integrations';
-import {
-    formatTimeOfDay,
-    localDateOf,
-    resolveBrowserTimezone,
-    todayIn,
-} from '@/lib/time-entries';
+import { formatTimeOfDay, localDateOf, todayIn } from '@/lib/time-entries';
+import { resolveBrowserTimezone } from '@/lib/timezones';
 import { formatOccurredAt } from '@/lib/usb-devices';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { sync } from '@/routes/integrations/jira';
@@ -39,53 +38,26 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-function lastSyncLabel(jira: JiraConnectionProps): string {
-    if (jira.syncStatus === 'running') {
-        return 'Syncing…';
-    }
-
-    if (jira.lastSyncedAt === null) {
-        return '—';
-    }
-
-    const timezone = resolveBrowserTimezone();
-
-    if (localDateOf(jira.lastSyncedAt, timezone) === todayIn(timezone)) {
-        return `Today at ${formatTimeOfDay(jira.lastSyncedAt, timezone)}`;
-    }
-
-    return formatOccurredAt(jira.lastSyncedAt);
-}
-
-function connectedByLabel(jira: JiraConnectionProps): string {
-    const connectedOn = new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-    }).format(new Date(jira.connectedAt));
-
-    return jira.connectedBy === null
-        ? connectedOn
-        : `${jira.connectedBy} · ${connectedOn}`;
-}
-
 function syncCompleteMessage(
     previousLastSyncedAt: string | null,
     projects: JiraProjectRow[],
+    t: TFunction,
 ): string {
     if (previousLastSyncedAt === null) {
-        return projects.length === 1
-            ? 'Jira connected · 1 project synced'
-            : `Jira connected · ${projects.length} projects synced`;
+        return t('Jira connected · {{count}} projects synced', {
+            count: projects.length,
+        });
     }
 
     const newProjects = projects.filter((project) => project.isNew).length;
 
     if (newProjects === 0) {
-        return 'Sync complete · no new projects';
+        return t('Sync complete · no new projects');
     }
 
-    return newProjects === 1
-        ? 'Sync complete · 1 new project, unlinked'
-        : `Sync complete · ${newProjects} new projects, unlinked`;
+    return t('Sync complete · {{count}} new projects, unlinked', {
+        count: newProjects,
+    });
 }
 
 export default function JiraIntegration({
@@ -93,6 +65,8 @@ export default function JiraIntegration({
     jiraProjects,
     chronosProjects,
 }: Readonly<JiraIntegrationPageProps>) {
+    const { t } = useTranslation();
+    const { date, locale } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -159,17 +133,53 @@ export default function JiraIntegration({
 
         if (jira.syncStatus === 'completed') {
             toast.success(
-                syncCompleteMessage(previous.lastSyncedAt, jiraProjects),
+                syncCompleteMessage(previous.lastSyncedAt, jiraProjects, t),
             );
         }
 
         if (jira.syncStatus === 'failed' && jira.lastSyncError !== null) {
-            toast.error(jira.lastSyncError);
+            toast.error(t('Sync failed. Try again.'));
         }
-    }, [jira, jiraProjects]);
+    }, [jira, jiraProjects, t]);
 
     if (!currentOrganization) {
         return null;
+    }
+
+    function lastSyncLabel(connection: JiraConnectionProps): string {
+        if (connection.syncStatus === 'running') {
+            return t('Syncing…');
+        }
+
+        if (connection.lastSyncedAt === null) {
+            return '—';
+        }
+
+        const timezone = resolveBrowserTimezone();
+
+        if (
+            localDateOf(connection.lastSyncedAt, timezone) === todayIn(timezone)
+        ) {
+            return t('Today at {{time}}', {
+                time: formatTimeOfDay(
+                    connection.lastSyncedAt,
+                    timezone,
+                    locale,
+                ),
+            });
+        }
+
+        return formatOccurredAt(connection.lastSyncedAt, locale);
+    }
+
+    function connectedByLabel(connection: JiraConnectionProps): string {
+        const connectedOn = date(connection.connectedAt, {
+            dateStyle: 'medium',
+        });
+
+        return connection.connectedBy === null
+            ? connectedOn
+            : `${connection.connectedBy} · ${connectedOn}`;
     }
 
     const Icon = jiraIntegration.icon;
@@ -235,10 +245,10 @@ export default function JiraIntegration({
 
     return (
         <>
-            <Head title={jiraIntegration.name} />
+            <Head title={t(jiraIntegration.nameKey)} />
 
             <div className="flex flex-col gap-4">
-                <nav aria-label="Breadcrumb">
+                <nav aria-label={t('Breadcrumb')}>
                     <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <li>
                             <Link
@@ -247,7 +257,7 @@ export default function JiraIntegration({
                                 })}
                                 className="hover:text-foreground"
                             >
-                                Integrations
+                                {t('Integrations')}{' '}
                             </Link>
                         </li>
                         <li aria-hidden>
@@ -258,7 +268,7 @@ export default function JiraIntegration({
                                 aria-current="page"
                                 className="text-foreground"
                             >
-                                {jiraIntegration.name}
+                                {t(jiraIntegration.nameKey)}
                             </span>
                         </li>
                     </ol>
@@ -273,19 +283,21 @@ export default function JiraIntegration({
 
                             <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
                                 <div className="flex items-center gap-2">
-                                    <h1 className="font-semibold">
-                                        {jiraIntegration.name}
-                                    </h1>
+                                    <h2 className="font-semibold">
+                                        {t(jiraIntegration.nameKey)}
+                                    </h2>
                                     {jira ? (
-                                        <Badge variant="green">Connected</Badge>
+                                        <Badge variant="green">
+                                            {t('Connected')}
+                                        </Badge>
                                     ) : (
                                         <Badge variant="neutral">
-                                            Not connected
+                                            {t('Not connected')}
                                         </Badge>
                                     )}
                                 </div>
                                 <p className="text-sm text-pretty text-muted-foreground">
-                                    {jiraIntegration.description}
+                                    {t(jiraIntegration.descriptionKey)}
                                 </p>
                             </div>
 
@@ -304,7 +316,9 @@ export default function JiraIntegration({
                                                     : undefined
                                             }
                                         />
-                                        {syncing ? 'Syncing…' : 'Sync now'}
+                                        {syncing
+                                            ? t('Syncing…')
+                                            : t('Sync now')}
                                     </Button>
 
                                     <DropdownMenu>
@@ -313,7 +327,7 @@ export default function JiraIntegration({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label="Jira actions"
+                                                aria-label={t('Jira actions')}
                                             >
                                                 <Ellipsis />
                                             </Button>
@@ -326,7 +340,7 @@ export default function JiraIntegration({
                                                 }
                                             >
                                                 <Unplug />
-                                                Disconnect
+                                                {t('Disconnect')}{' '}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -339,8 +353,8 @@ export default function JiraIntegration({
                                 >
                                     {connecting ? <Spinner /> : <Plug />}
                                     {connecting
-                                        ? 'Connecting…'
-                                        : 'Connect Jira'}
+                                        ? t('Connecting…')
+                                        : t('Connect Jira')}
                                 </Button>
                             )}
                         </div>
@@ -349,7 +363,7 @@ export default function JiraIntegration({
                             <dl className="grid gap-4 border-t pt-6 text-sm @min-[640px]:grid-cols-3">
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Jira site
+                                        {t('Jira site')}{' '}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {jira.site}
@@ -357,7 +371,7 @@ export default function JiraIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Connected by
+                                        {t('Connected by')}{' '}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {connectedByLabel(jira)}
@@ -365,7 +379,7 @@ export default function JiraIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Last sync
+                                        {t('Last sync')}{' '}
                                     </dt>
                                     <dd className="font-medium">
                                         {lastSyncLabel(jira)}

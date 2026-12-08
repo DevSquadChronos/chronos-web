@@ -19,8 +19,12 @@ class OrganizationResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'name' => $this->name,
-            'slug' => $this->slug,
+            'name'                  => $this->name,
+            'slug'                  => $this->slug,
+            'requireTwoFactor'      => $this->requiresTwoFactor(),
+            'timezone'              => $this->resolvedTimezone(),
+            'allowPtoRequests'      => $this->allowsPtoRequests(),
+            'timeOffAllowanceHours' => $this->time_off_allowance_hours === null ? null : (float) $this->time_off_allowance_hours,
         ];
     }
 }

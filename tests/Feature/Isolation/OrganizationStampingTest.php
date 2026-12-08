@@ -6,9 +6,12 @@ use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
 use App\Models\Task;
 use App\Models\TaskPin;
 use App\Models\TaskTemplate;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\UsbDeviceEvent;
@@ -20,7 +23,7 @@ use function Pest\Laravel\actingAs;
 
 use Stancl\Tenancy\Database\TenantScope;
 
-test('records created through the app are stamped with the current organization', function () {
+test('records created through the app are stamped with the current organization', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
@@ -40,7 +43,7 @@ test('records created through the app are stamped with the current organization'
         ->and(TimeEntryAdjustment::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
 
-test('names unique within an organization can repeat in another one', function (string $route, array $payload) {
+test('names unique within an organization can repeat in another one', function (string $route, array $payload): void {
     $owner      = User::factory()->withOrganization()->create();
     $otherOwner = User::factory()->withOrganization()->create();
 
@@ -58,7 +61,7 @@ test('names unique within an organization can repeat in another one', function (
     'task template' => ['task-templates.store', ['name' => 'Shared name', 'tasks' => [['title' => 'First']]]],
 ]);
 
-test('usb device events reported by the desktop app are stamped with the route organization', function () {
+test('usb device events reported by the desktop app are stamped with the route organization', function (): void {
     $a      = Organization::factory()->create();
     $b      = Organization::factory()->create();
     $member = activeMemberOf($a);
@@ -74,7 +77,7 @@ test('usb device events reported by the desktop app are stamped with the route o
     expect(UsbDeviceEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
 
-test('git remote events reported by the desktop app are stamped with the route organization', function () {
+test('git remote events reported by the desktop app are stamped with the route organization', function (): void {
     $a      = Organization::factory()->create();
     $b      = Organization::factory()->create();
     $member = activeMemberOf($a);
@@ -92,7 +95,23 @@ test('git remote events reported by the desktop app are stamped with the route o
     expect(GitRemoteEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
 
-test('tasks created from the desktop app are stamped with the route organization, along with their pin', function () {
+test('suspicious activity reported by the desktop app is stamped with the route organization', function (): void {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/suspicious-activity-events", [
+        'client_event_id' => Str::uuid()->toString(),
+        'pattern'         => 'artificial_activity',
+        'occurred_at'     => now()->toIso8601String(),
+        'organization_id' => $b->id,
+    ])->assertAccepted();
+
+    expect(SuspiciousActivityEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id)
+        ->and(SuspiciousActivityOccurrence::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('tasks created from the desktop app are stamped with the route organization, along with their pin', function (): void {
     $a      = Organization::factory()->create();
     $b      = Organization::factory()->create();
     $member = activeMemberOf($a);
@@ -108,4 +127,24 @@ test('tasks created from the desktop app are stamped with the route organization
 
     expect(Task::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id)
         ->and(TaskPin::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('timeboxes set from the desktop app are stamped with the route organization', function (): void {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $project = $a->run(fn(): Project => Project::factory()->create());
+    attachToProject($a, $project, $member);
+    $task = $a->run(fn(): Task => Task::factory()->create(['project_id' => $project->id]));
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/tasks/{$task->id}/timebox", [
+        'limit_seconds'     => 10800,
+        'counts'            => 'today',
+        'on_limit'          => 'notify',
+        'warn_before_limit' => true,
+        'organization_id'   => $b->id,
+    ])->assertCreated();
+
+    expect(Timebox::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });

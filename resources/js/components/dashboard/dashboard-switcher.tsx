@@ -1,16 +1,14 @@
-import { Link, usePage } from '@inertiajs/react';
-import { cn } from '@/lib/utils';
+import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
+import PageTabs from '@/components/page-tabs';
 import {
+    admin as adminDashboard,
+    company as companyDashboard,
     index as userDashboard,
     team as teamDashboard,
 } from '@/routes/dashboard';
 
-export type DashboardKind = 'user' | 'team';
-
-const OPTIONS: readonly { kind: DashboardKind; label: string }[] = [
-    { kind: 'user', label: 'User' },
-    { kind: 'team', label: 'Team' },
-];
+export type DashboardKind = 'company' | 'admin' | 'user' | 'team';
 
 type Props = {
     readonly current: DashboardKind;
@@ -23,44 +21,52 @@ export default function DashboardSwitcher({
     organization,
     query = {},
 }: Props) {
+    const { t } = useTranslation();
     const { can } = usePage().props;
-    const canSwitch =
-        can.organization.viewUserDashboard &&
-        can.organization.viewTeamDashboard;
 
-    const href = (kind: DashboardKind) =>
-        kind === 'user'
-            ? userDashboard.url({ organization }, { query })
-            : teamDashboard.url({ organization }, { query });
-
-    if (!canSwitch) {
-        return null;
-    }
+    const options: readonly {
+        kind: DashboardKind;
+        labelKey: string;
+        allowed: boolean;
+        href: string;
+    }[] = [
+        {
+            kind: 'company',
+            labelKey: 'Company',
+            allowed: can.organization.viewCompanyInsights,
+            href: companyDashboard.url({ organization }),
+        },
+        {
+            kind: 'admin',
+            labelKey: 'Admin',
+            allowed: can.organization.viewAdminDashboard,
+            href: adminDashboard.url({ organization }),
+        },
+        {
+            kind: 'team',
+            labelKey: 'Team',
+            allowed: can.organization.viewTeamDashboard,
+            href: teamDashboard.url({ organization }, { query }),
+        },
+        {
+            kind: 'user',
+            labelKey: 'User',
+            allowed: can.organization.viewUserDashboard,
+            href: userDashboard.url({ organization }, { query }),
+        },
+    ];
 
     return (
-        <nav
-            aria-label="Dashboard"
-            className="flex h-[42px] shrink-0 items-center gap-0.5 rounded-2xl border border-input bg-card p-1"
-        >
-            {OPTIONS.map((option) => {
-                const isCurrent = option.kind === current;
-
-                return (
-                    <Link
-                        key={option.kind}
-                        href={href(option.kind)}
-                        aria-current={isCurrent ? 'page' : undefined}
-                        className={cn(
-                            'flex h-8 items-center rounded-lg px-3.5 text-[13px]/[18px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                            isCurrent
-                                ? 'bg-accent font-semibold text-brand'
-                                : 'font-medium text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        {option.label}
-                    </Link>
-                );
-            })}
-        </nav>
+        <PageTabs
+            label={t('Dashboard')}
+            tabs={options
+                .filter((option) => option.allowed)
+                .map(({ kind, labelKey, href }) => ({
+                    key: kind,
+                    label: t(labelKey),
+                    href,
+                }))}
+            current={current}
+        />
     );
 }

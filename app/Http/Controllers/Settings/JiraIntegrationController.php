@@ -47,6 +47,7 @@ class JiraIntegrationController
                 $connection?->jiraProjects()->orderByRaw('project_id is null desc')->orderBy('name')->get(['id', 'project_id', 'key', 'name', 'is_new', 'hours_per_point']) ?? [],
             )->resolve(),
             'chronosProjects' => $connection === null ? [] : Project::query()
+                ->withoutCalendar()
                 ->orderBy('name')
                 ->get(['id', 'name', 'archived_at'])
                 ->map(fn(Project $project) => ['id' => $project->id, 'name' => $project->name, 'archived' => $project->isArchived()])
@@ -132,7 +133,7 @@ class JiraIntegrationController
     {
         $jiraProject->update(['hours_per_point' => $request->hoursPerPoint()]);
 
-        $syncLinkedJiraTasks->handle($jiraProject->jiraConnection);
+        $syncLinkedJiraTasks->handle($jiraProject->jiraConnection, [$jiraProject->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Hours per story point updated.')]);
 

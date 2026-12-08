@@ -39,7 +39,7 @@ function expectNothingCreated(): void
         ->and(DB::table('task_pins')->count())->toBe(0);
 }
 
-test('creating a task returns it as a pinned task list row', function () {
+test('creating a task returns it as a pinned task list row', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member, ['name' => 'Chronos']);
@@ -53,17 +53,20 @@ test('creating a task returns it as a pinned task list row', function () {
 
     $response->assertCreated();
     $response->assertExactJson(['task' => [
-        'id'                    => $task->id,
-        'title'                 => 'Write release notes',
-        'jira_key'              => null,
-        'project'               => ['id' => $project->id, 'name' => 'Chronos'],
-        'tracked_seconds_today' => 0,
-        'pinned_today'          => true,
-        'requested_by'          => ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar],
+        'id'                       => $task->id,
+        'title'                    => 'Write release notes',
+        'jira_key'                 => null,
+        'project'                  => ['id' => $project->id, 'name' => 'Chronos'],
+        'tracked_seconds_today'    => 0,
+        'tracked_seconds_all_time' => 0,
+        'pinned_today'             => true,
+        'requested_by'             => ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar],
+        'timebox'                  => null,
+        'calendar_event_id'        => null,
     ]]);
 });
 
-test('the created task is a regular custom task requested by the caller', function (array $extra, ?string $expectedDescription) {
+test('the created task is a regular custom task requested by the caller', function (array $extra, ?string $expectedDescription): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -89,7 +92,7 @@ test('the created task is a regular custom task requested by the caller', functi
     'without a description' => [[], null],
 ]);
 
-test('client supplied ownership and jira fields are ignored', function () {
+test('client supplied ownership and jira fields are ignored', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
@@ -112,12 +115,13 @@ test('client supplied ownership and jira fields are ignored', function () {
         ->and($task->is_ad_hoc)->toBeFalse();
 });
 
-test('the created task is pinned to the local day of the caller', function (?string $timezone, string $expectedDay) {
+test('the created task is pinned to the utc day, whatever the organization timezone', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-13 02:30:00', 'UTC'));
 
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => $timezone])->save();
+    $organization->forceFill(['timezone' => $timezone])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
     $project = liveProjectFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(storeTaskUrl($organization), [
@@ -133,11 +137,11 @@ test('the created task is pinned to the local day of the caller', function (?str
         ->and((int) $pin->organization_id)->toBe($organization->id)
         ->and((string) $pin->pinned_on)->toBe($expectedDay);
 })->with([
-    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
-    'no timezone falls back to utc'         => [null, '2026-10-13'],
+    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-13'],
+    'utc'                                   => ['UTC', '2026-10-13'],
 ]);
 
-test('the created task shows up in the task list, pinned only on its creation day', function () {
+test('the created task shows up in the task list, pinned only on its creation day', function (): void {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -163,7 +167,7 @@ test('the created task shows up in the task list, pinned only on its creation da
         ->assertJsonPath('tasks.0.pinned_today', false);
 });
 
-test('the created task appears in the admin project task list', function () {
+test('the created task appears in the admin project task list', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -178,7 +182,7 @@ test('the created task appears in the admin project task list', function () {
     expect($titles)->toBe(['Visible to admins']);
 });
 
-test('the name is trimmed before saving', function () {
+test('the name is trimmed before saving', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -191,7 +195,7 @@ test('the name is trimmed before saving', function () {
     expect(Task::query()->withoutGlobalScopes()->sole()->title)->toBe('Fix bug');
 });
 
-test('duplicate names in the same project are allowed', function () {
+test('duplicate names in the same project are allowed', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -206,7 +210,7 @@ test('duplicate names in the same project are allowed', function () {
     expect(DB::table('tasks')->where('title', 'Same name')->count())->toBe(2);
 });
 
-test('a custom task can be created in a project with jira tasks', function () {
+test('a custom task can be created in a project with jira tasks', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -227,12 +231,12 @@ test('a custom task can be created in a project with jira tasks', function () {
     expect($created->jira_issue_id)->toBeNull();
 });
 
-test('creating a task never touches logged time or a running session', function () {
+test('creating a task never touches logged time or a running session', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
 
-    $organization->run(function () use ($member, $project) {
+    $organization->run(function () use ($member, $project): void {
         $task = Task::factory()->create(['project_id' => $project->id]);
 
         TimeEntry::factory()->forUser($member->id)->create([
@@ -255,7 +259,7 @@ test('creating a task never touches logged time or a running session', function 
         ->and(DB::table('tracking_sessions')->get()->toArray())->toEqual($sessionsBefore);
 });
 
-test('a failed pin leaves no task behind', function () {
+test('a failed pin leaves no task behind', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -272,7 +276,7 @@ test('a failed pin leaves no task behind', function () {
     expectNothingCreated();
 });
 
-test('invalid input is rejected and nothing is created', function (Closure $payload, string $field) {
+test('invalid input is rejected and nothing is created', function (Closure $payload, string $field): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -297,7 +301,7 @@ test('invalid input is rejected and nothing is created', function (Closure $payl
     'project not an integer'   => [fn() => ['title' => 'Task', 'project_id' => 'abc'], 'project_id'],
 ]);
 
-test('a project the caller cannot use is rejected with the same message', function (Closure $makeProjectId) {
+test('a project the caller cannot use is rejected with the same message', function (Closure $makeProjectId): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -315,7 +319,7 @@ test('a project the caller cannot use is rejected with the same message', functi
     'project the caller has not joined' => [fn(Organization $organization) => $organization->run(fn() => Project::factory()->create())->id],
 ]);
 
-test('a deactivated member is forbidden', function () {
+test('a deactivated member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -330,7 +334,7 @@ test('a deactivated member is forbidden', function () {
     expectNothingCreated();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
@@ -343,7 +347,7 @@ test('an unauthenticated request is refused', function () {
     expectNothingCreated();
 });
 
-test('an unknown organization slug is not found', function () {
+test('an unknown organization slug is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);

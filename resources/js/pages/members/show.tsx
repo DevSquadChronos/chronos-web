@@ -1,11 +1,17 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
+import { localizePermissions } from '@/components/members/permission-copy';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
+import { PageTitle } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
+import { Combobox } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -17,9 +23,11 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex, show } from '@/routes/members';
+import { update as updateReportsTo } from '@/routes/members/reports-to';
 import { update as updateRole } from '@/routes/members/role';
 import type { Organization } from '@/types';
 import type {
@@ -53,12 +61,32 @@ type Permission = {
 
 type LockedReason = 'owner' | 'self' | null;
 
+type ReportingLineMember = {
+    readonly id: number;
+    readonly name: string;
+};
+
+type ReportingLine =
+    | { readonly enabled: false }
+    | {
+          readonly enabled: true;
+          readonly isProductManager: boolean;
+          readonly canEdit: boolean;
+          readonly reportsTo: ReportingLineMember | null;
+          readonly options: readonly {
+              readonly value: number;
+              readonly label: string;
+          }[];
+          readonly directReports: readonly ReportingLineMember[];
+      };
+
 type Props = {
     readonly member: Member;
     readonly canEdit: boolean;
     readonly lockedReason: LockedReason;
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
+    readonly reportingLine: ReportingLine;
     readonly tab: MemberDetailTab;
     readonly usbDeviceEvents?: Paginator<UsbDeviceEvent>;
     readonly usbVolumeFiles: Paginator<UsbVolumeFile> | null;
@@ -71,26 +99,28 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const LOCKED_REASON_MESSAGES: Record<Exclude<LockedReason, null>, string> = {
-    owner: "An Owner's role and permissions cannot be changed.",
-    self: 'You cannot change your own role or permissions.',
-};
-
 export default function MemberShow({
     member,
     canEdit,
     lockedReason,
     roles,
     permissions,
+    reportingLine,
     tab: initialTab,
     usbDeviceEvents,
     usbVolumeFiles,
     filesSearch,
     gitRemoteEvents,
 }: Props) {
+    const { t } = useTranslation();
+    const { date, number } = useFormat();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
+    const [reportsToError, setReportsToError] = useState<string | null>(null);
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -112,6 +142,31 @@ export default function MemberShow({
             }),
             { role },
             { preserveScroll: true },
+        );
+    }
+
+    function changeReportsTo(value: string | null) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.patch(
+            updateReportsTo.url({
+                organization: currentOrganization.slug,
+                user: member.id,
+            }),
+            { reports_to: value === null ? null : Number(value) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setReportsToError(null),
+                onError: (errors) => {
+                    const message =
+                        errors.reports_to ??
+                        t('Could not update the reporting line.');
+                    setReportsToError(message);
+                    toast.error(message);
+                },
+            },
         );
     }
 
@@ -170,7 +225,7 @@ export default function MemberShow({
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    Back to members
+                    {t('Back to members')}
                 </Link>
             )}
 
@@ -183,16 +238,20 @@ export default function MemberShow({
                             fallbackClassName="text-base"
                         />
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-2xl font-bold">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <PageTitle className="text-2xl font-bold tracking-normal">
                                     {member.name}
-                                </h1>
+                                </PageTitle>
                                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                                     {roleLabel}
                                 </span>
                                 {member.deactivatedAt && (
                                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                        {`Deactivated ${member.deactivatedAt}`}
+                                        {t('Deactivated {{date}}', {
+                                            date: date(member.deactivatedAt, {
+                                                dateStyle: 'medium',
+                                            }),
+                                        })}
                                     </span>
                                 )}
                             </div>
@@ -207,10 +266,14 @@ export default function MemberShow({
             <Tabs value={tab} onValueChange={changeTab} className="gap-[18px]">
                 <TabsList>
                     <TabsTrigger value="roles-permissions">
-                        Roles &amp; Permissions
+                        {t('Roles & Permissions')}
                     </TabsTrigger>
-                    <TabsTrigger value="usb-devices">USB Devices</TabsTrigger>
-                    <TabsTrigger value="git-remotes">Git Remotes</TabsTrigger>
+                    <TabsTrigger value="usb-devices">
+                        {t('USB Devices')}
+                    </TabsTrigger>
+                    <TabsTrigger value="git-remotes">
+                        {t('Git Remotes')}
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="roles-permissions">
@@ -219,12 +282,18 @@ export default function MemberShow({
                             {!canEdit && lockedReason && (
                                 <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
                                     <Lock className="size-4 shrink-0" />
-                                    {LOCKED_REASON_MESSAGES[lockedReason]}
+                                    {lockedReason === 'owner'
+                                        ? t(
+                                              "An Owner's role and permissions cannot be changed.",
+                                          )
+                                        : t(
+                                              'You cannot change your own role or permissions.',
+                                          )}
                                 </div>
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="role">Assign role</Label>
+                                <Label htmlFor="role">{t('Assign role')}</Label>
                                 <Select
                                     value={member.role}
                                     onValueChange={changeRole}
@@ -248,21 +317,99 @@ export default function MemberShow({
                                     </SelectContent>
                                 </Select>
                                 <p className="text-sm text-muted-foreground">
-                                    Changes what {member.name.split(' ')[0]} can
-                                    do across the organization.
+                                    {t(
+                                        'Changes what {{name}} can do across the organization.',
+                                        {
+                                            name: member.name.split(' ')[0],
+                                        },
+                                    )}
                                 </p>
                             </div>
+
+                            {reportingLine.enabled && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="reports-to">
+                                        {t('Reports to')}
+                                    </Label>
+                                    <Combobox
+                                        label={t('Reports to')}
+                                        allLabel={t('No one')}
+                                        value={
+                                            reportingLine.reportsTo
+                                                ? String(
+                                                      reportingLine.reportsTo
+                                                          .id,
+                                                  )
+                                                : null
+                                        }
+                                        groups={[
+                                            {
+                                                heading: t('Product Managers'),
+                                                options:
+                                                    reportingLine.options.map(
+                                                        (option) => ({
+                                                            value: String(
+                                                                option.value,
+                                                            ),
+                                                            label: option.label,
+                                                        }),
+                                                    ),
+                                            },
+                                        ]}
+                                        onChange={changeReportsTo}
+                                        disabled={!reportingLine.canEdit}
+                                        chevronDown
+                                        className="w-full max-w-sm"
+                                    />
+                                    <InputError
+                                        message={reportsToError ?? undefined}
+                                    />
+                                    <p className="text-sm text-muted-foreground">
+                                        {t(
+                                            'The Product Manager {{name}} reports to.',
+                                            {
+                                                name: member.name.split(' ')[0],
+                                            },
+                                        )}
+                                    </p>
+                                    {reportingLine.directReports.length > 0 && (
+                                        <div className="mt-2">
+                                            <p className="text-sm font-medium text-foreground">
+                                                {t('Direct reports')}
+                                            </p>
+                                            <ul className="mt-1 space-y-1">
+                                                {reportingLine.directReports.map(
+                                                    (report) => (
+                                                        <li
+                                                            key={report.id}
+                                                            className="text-sm text-muted-foreground"
+                                                        >
+                                                            {report.name}
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             <Separator />
 
                             <div>
                                 <Heading
                                     variant="small"
-                                    title="Permissions"
-                                    description={`${grantedCount} of ${permissions.length} granted`}
+                                    title={t('Permissions')}
+                                    description={t(
+                                        '{{granted}} of {{total}} granted',
+                                        {
+                                            granted: number(grantedCount),
+                                            total: number(permissions.length),
+                                        },
+                                    )}
                                 />
                                 <div className="mt-2 space-y-1">
-                                    {permissions.map((permission) => {
+                                    {localizedPermissions.map((permission) => {
                                         const Icon = getPermissionIcon(
                                             permission.key,
                                         );
@@ -307,7 +454,7 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            Granted
+                                                            {t('Granted')}
                                                         </span>
                                                     </>
                                                 ) : (
@@ -317,7 +464,7 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            Not granted
+                                                            {t('Not granted')}
                                                         </span>
                                                     </>
                                                 )}

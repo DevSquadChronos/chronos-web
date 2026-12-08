@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageRoles can view the roles page', function () {
+test('a user with ManageRoles can view the roles page', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -20,11 +20,19 @@ test('a user with ManageRoles can view the roles page', function () {
             fn(Assert $page) => $page
                 ->component('roles')
                 ->has('permissions', count(OrganizationPermission::cases()))
+                ->where(
+                    'permissions',
+                    fn($permissions) => collect($permissions)->contains([
+                        'key'         => 'deactivate members',
+                        'label'       => 'Deactivate members',
+                        'description' => 'Deactivate and reactivate members',
+                    ])
+                )
                 ->has('roles', 4)
         );
 });
 
-test('roles are ordered owner, admin, manager, member, then custom roles', function () {
+test('roles are ordered owner, admin, manager, member, then custom roles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -50,7 +58,7 @@ test('roles are ordered owner, admin, manager, member, then custom roles', funct
         );
 });
 
-test('a user without ManageRoles cannot view the roles page', function () {
+test('a user without ManageRoles cannot view the roles page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -62,7 +70,7 @@ test('a user without ManageRoles cannot view the roles page', function () {
         ->assertForbidden();
 });
 
-test('the roles matrix reflects the real permission mapping', function () {
+test('the roles matrix reflects the real permission mapping', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -88,7 +96,7 @@ test('the roles matrix reflects the real permission mapping', function () {
         );
 });
 
-test('the roles matrix locks the dashboards of owners and workspace admins only', function () {
+test('the roles matrix locks the dashboards of owners and workspace admins only', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $locked = [

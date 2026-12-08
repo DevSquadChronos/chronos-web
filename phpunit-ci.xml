@@ -33,7 +33,7 @@
         <server name="SCOUT_DRIVER" value="null"/>
         <server name="TESTS_SKIP_LONG" value="false"/>
         <server name="SCOUT_PREFIX" value="ci_"/>
-        <server name="PENNANT_STORE" value="array"/>
+        <server name="TIME_DOCTOR_BASE_URL" value="https://td.test"/>
         <server name="PULSE_ENABLED" value="false"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
         <server name="DS_SIDECAR_ENABLED" value="false"/>

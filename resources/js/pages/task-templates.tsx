@@ -1,6 +1,8 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import PageHeader from '@/components/page-header';
 import CreateTaskTemplateSheet from '@/components/task-templates/create-task-template-sheet';
 import TaskTemplatesTable from '@/components/task-templates/task-templates-table';
 import { Button } from '@/components/ui/button';
@@ -22,6 +24,7 @@ type PageProps = {
 };
 
 export default function TaskTemplates({ taskTemplates, filters }: Props) {
+    const { t } = useTranslation();
     const [createOpen, setCreateOpen] = useState(false);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -30,24 +33,20 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
 
     return (
         <>
-            <Head title="Task Templates" />
+            <Head title={t('Task Templates')} />
 
-            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Task Templates</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        Reusable sets of tasks you can apply to any project.
-                    </p>
-                </div>
-
-                <Button
-                    onClick={() => setCreateOpen(true)}
-                    className="w-full @min-[1024px]:w-fit"
-                >
-                    <Plus />
-                    New template
-                </Button>
-            </div>
+            <PageHeader
+                title={t('Task Templates')}
+                description={t(
+                    'Reusable sets of tasks you can apply to any project.',
+                )}
+                actions={
+                    <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <Plus />
+                        {t('New template')}
+                    </Button>
+                }
+            />
 
             {currentOrganization && (
                 <TaskTemplatesTable

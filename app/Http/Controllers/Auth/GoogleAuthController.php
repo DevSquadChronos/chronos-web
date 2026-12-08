@@ -17,7 +17,11 @@ use Throwable;
 
 class GoogleAuthController
 {
-    public function __construct(private readonly ResolveGoogleUser $resolveGoogleUser) {}
+    public function __construct(
+        private readonly ResolveGoogleUser $resolveGoogleUser,
+        private readonly CompletePendingInvitation $completePendingInvitation,
+        private readonly SelfJoinOffer $selfJoinOffer,
+    ) {}
 
     public function redirect(Request $request): RedirectResponse
     {
@@ -48,7 +52,7 @@ class GoogleAuthController
         }
 
         try {
-            $user = $this->resolveGoogleUser->handle($googleUser, createIfMissing: true);
+            $user = $this->resolveGoogleUser->handle($googleUser);
         } catch (Throwable $e) {
             report($e);
 
@@ -59,24 +63,39 @@ class GoogleAuthController
             return $this->failed($intent);
         }
 
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            return $this->challengeTwoFactor($user);
+        }
+
         Auth::login($user, remember: true);
 
-        if (app(CompletePendingInvitation::class)->handle($request, $user)) {
+        if ($this->completePendingInvitation->handle($request, $user)) {
             return redirect()->intended(route('home', absolute: false));
         }
 
-        if (app(SelfJoinOffer::class)->existsFor($user)) {
+        if ($this->selfJoinOffer->existsFor($user)) {
             return redirect()->route('join.create');
         }
 
         return redirect()->intended(route('home', absolute: false));
     }
 
+    private function challengeTwoFactor(User $user): RedirectResponse
+    {
+        if ($this->selfJoinOffer->existsFor($user)) {
+            session(['url.intended' => route('join.create')]);
+        }
+
+        session(['login.id' => $user->getKey(), 'login.remember' => true]);
+
+        return redirect()->route('two-factor.login');
+    }
+
     private function failed(string $intent): RedirectResponse
     {
         return redirect()->route($intent)->with(
             'status',
-            "We couldn't complete Google sign-in. Please try again.",
+            __("We couldn't complete Google sign-in. Please try again."),
         );
     }
 }

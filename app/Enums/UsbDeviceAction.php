@@ -12,8 +12,8 @@ enum UsbDeviceAction: string
     public function label(): string
     {
         return match ($this) {
-            self::Connected => 'Connected',
-            self::Removed   => 'Removed',
+            self::Connected => __('Connected'),
+            self::Removed   => __('Removed'),
         };
     }
 }

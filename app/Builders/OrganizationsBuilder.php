@@ -7,7 +7,6 @@ namespace App\Builders;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 
 /**
  * @extends Builder<Organization>
@@ -27,10 +26,9 @@ class OrganizationsBuilder extends Builder
             )
             ->whereDoesntHave(
                 'invitations',
-                fn(Builder $query) => $query
-                    ->whereRaw('LOWER(email) = ?', [Str::lower($user->email)])
-                    ->whereNull('accepted_at')
-                    ->where('expires_at', '>', now()),
+                fn(OrganizationInvitationsBuilder $query) => $query
+                    ->whereRaw('LOWER(email) = ?', [str()->lower($user->email)])
+                    ->pending(),
             );
     }
 }

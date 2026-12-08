@@ -32,6 +32,7 @@ function seedUserDashboardOrganization(Organization $organization, User $user, s
 
         foreach (range(1, $idleSamples) as $minute) {
             Activity::factory()->forSession($session)->idle()->at($startedAt->addMinutes($minute))->create();
+            Activity::factory()->forSession($session)->idle()->inMeeting()->at($startedAt->addMinutes(4 + $minute))->create();
         }
 
         return Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => $startedAt->addMinutes(5)])->id;
@@ -40,11 +41,11 @@ function seedUserDashboardOrganization(Organization $organization, User $user, s
     return ['project' => $project, 'task' => $task, 'entryId' => $entry->id, 'screenshotId' => $screenshotId];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('the user dashboard of one organization shows none of the user data from another', function () {
+test('the user dashboard of one organization shows none of the user data from another', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $a    = $user->currentOrganization;
     $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;
@@ -57,24 +58,18 @@ test('the user dashboard of one organization shows none of the user data from an
     $summary = userDashboardSlot($user, 'summary', organization: $a);
 
     expect($summary['trackedSeconds'])->toBe(600)
-        ->and($summary['idleSeconds'])->toBe(60);
+        ->and($summary['idleSeconds'])->toBe(60)
+        ->and($summary['meetingSeconds'])->toBe(60);
 
     $bands = userDashboardSlot($user, 'timeline', organization: $a)['days'][0]['bands'];
 
-    expect(array_column($bands, 'id'))->toBe([$own['entryId']]);
-
-    expect(array_column(userDashboardSlot($user, 'recentScreencasts', organization: $a)['data'], 'id'))
-        ->toBe([$own['screenshotId']])
-        ->not->toContain($other['screenshotId']);
-
-    expect(array_column(userDashboardSlot($user, 'topProjects', organization: $a)['slices'], 'label'))
-        ->toBe(['Alpha project']);
-
-    expect(array_column(userDashboardSlot($user, 'topTasks', organization: $a)['tasks'], 'title'))
-        ->toBe(['Alpha task']);
+    expect(array_column($bands, 'id'))->toBe([$own['entryId']])
+        ->and(array_column(userDashboardSlot($user, 'recentScreencasts', organization: $a)['data'], 'id'))->toBe([$own['screenshotId']])->not->toContain($other['screenshotId'])
+        ->and(array_column(userDashboardSlot($user, 'topProjects', organization: $a)['slices'], 'label'))->toBe(['Alpha project'])
+        ->and(array_column(userDashboardSlot($user, 'topTasks', organization: $a)['tasks'], 'title'))->toBe(['Alpha task']);
 });
 
-test('the export of one organization holds none of the user rows from another', function () {
+test('the export of one organization holds none of the user rows from another', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $a    = $user->currentOrganization;
     $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;
@@ -91,7 +86,7 @@ test('the export of one organization holds none of the user rows from another', 
         ->and($content)->not->toContain('Bravo');
 });
 
-test('the viewer role and projects come from the current organization only', function () {
+test('the viewer role and projects come from the current organization only', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $a    = $user->currentOrganization;
     $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;

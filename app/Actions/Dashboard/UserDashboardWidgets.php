@@ -40,7 +40,7 @@ class UserDashboardWidgets
         };
     }
 
-    /** @return array{trackedSeconds: int, weekSeconds: int, dailyAverageSeconds: int, manualSeconds: int, idleSeconds: int} */
+    /** @return array{trackedSeconds: int, weekSeconds: int, dailyAverageSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int} */
     public function summary(User $user, DashboardWindowDTO $window): array
     {
         $today     = CarbonImmutable::now($window->timezone)->startOfDay();
@@ -70,6 +70,7 @@ class UserDashboardWidgets
             'dailyAverageSeconds' => $trackedDays === 0 ? 0 : intdiv($measured['trackedSeconds'], $trackedDays),
             'manualSeconds'       => $measured['manualSeconds'],
             'idleSeconds'         => $measured['idleSeconds'],
+            'meetingSeconds'      => $measured['meetingSeconds'],
         ];
     }
 
@@ -79,7 +80,7 @@ class UserDashboardWidgets
      *     startedAt: ?string,
      *     finishedAt: ?string,
      *     trackedSeconds: int,
-     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
      * }>}
      */
     public function timeline(User $user, DashboardWindowDTO $window): array
@@ -89,7 +90,7 @@ class UserDashboardWidgets
             ->with('project:id,name')
             ->orderBy('started_at')
             ->orderBy('id')
-            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at'])
+            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source'])
             ->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
 
         return [
@@ -141,7 +142,7 @@ class UserDashboardWidgets
      *     startedAt: ?string,
      *     finishedAt: ?string,
      *     trackedSeconds: int,
-     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
      * }
      */
     private function timelineDay(string $date, EloquentCollection $entries): array
@@ -159,7 +160,8 @@ class UserDashboardWidgets
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $endedAt->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
-                'label'              => $entry->project->name,
+                'isPto'              => $entry->isPto(),
+                'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
 

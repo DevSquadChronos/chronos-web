@@ -1,6 +1,7 @@
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Command,
@@ -15,12 +16,14 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import TruncatedText from '@/components/truncated-text';
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = {
     value: string;
     label: string;
+    description?: string;
     icon?: ReactNode;
 };
 
@@ -31,29 +34,44 @@ export type ComboboxGroup = {
 
 export type ComboboxProps = Readonly<{
     label: string;
-    allLabel: string;
+    /** Label of the option that clears the value; leave it out when a value is required. */
+    allLabel?: string;
     placeholder?: string;
     emptyText?: string;
     value: string | null;
     groups: ComboboxGroup[];
     onChange: (value: string | null) => void;
     className?: string;
+    contentClassName?: string;
     size?: 'default' | 'sm';
+    triggerIcon?: ReactNode;
     disabled?: boolean;
+    chevronDown?: boolean;
+    id?: string;
+    invalid?: boolean;
+    /** Set inside a modal dialog, whose scroll lock otherwise blocks wheel scrolling of the list. */
+    modal?: boolean;
 }>;
 
 export function Combobox({
     label,
     allLabel,
-    placeholder = allLabel,
-    emptyText = 'No results found.',
+    placeholder = allLabel ?? '',
+    emptyText,
     value,
     groups,
     onChange,
     className,
+    contentClassName,
     size = 'default',
+    triggerIcon,
     disabled,
+    chevronDown = false,
+    id,
+    invalid,
+    modal,
 }: ComboboxProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -68,10 +86,12 @@ export function Combobox({
     );
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen} modal={modal}>
             <PopoverTrigger asChild>
                 <button
+                    id={id}
                     type="button"
+                    aria-invalid={invalid || undefined}
                     data-slot="select-trigger"
                     data-size={size}
                     role="combobox"
@@ -82,46 +102,58 @@ export function Combobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'justify-between font-normal',
-                        selectedOption === null && 'text-slate-400',
+                        selectedOption === null && 'text-muted-foreground',
                         className,
                     )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
-                        {selectedOption?.icon}
-                        <span className="truncate">
-                            {selectedOption?.label ?? placeholder}
-                        </span>
+                        {triggerIcon ?? selectedOption?.icon}
+                        <TruncatedText
+                            text={selectedOption?.label ?? placeholder}
+                            />
                     </span>
-                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    {chevronDown ? (
+                        <ChevronDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    ) : (
+                        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    )}
                 </button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-56 p-0"
+                className={cn('w-56 p-0', contentClassName)}
                 align="start"
                 container={portalContainer}
             >
                 <Command>
-                    <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
+                    <CommandInput
+                        placeholder={t('Search {{label}}…', {
+                            label: label.toLowerCase(),
+                        })}
+                    />
                     <CommandList>
-                        <CommandEmpty>{emptyText}</CommandEmpty>
-                        <CommandGroup>
-                            <CommandItem
-                                className="flex items-center justify-between"
-                                value={allLabel}
-                                onSelect={() => {
-                                    onChange(null);
-                                    setOpen(false);
-                                }}
-                            >
-                                {allLabel}
-                                <CheckIcon
-                                    className={cn(
-                                        'ml-2 size-4 shrink-0',
-                                        value === null ? 'opacity-100' : 'opacity-0',
-                                    )}
-                                />
-                            </CommandItem>
-                        </CommandGroup>
+                        <CommandEmpty>
+                            {emptyText ?? t('No results found.')}
+                        </CommandEmpty>
+                        {allLabel !== undefined && (
+                            <CommandGroup>
+                                <CommandItem
+                                    className="flex items-center justify-between"
+                                    value={allLabel}
+                                    onSelect={() => {
+                                        onChange(null);
+                                        setOpen(false);
+                                    }}
+                                >
+                                    {allLabel}
+                                    <CheckIcon
+                                        className={cn(
+                                            'ml-2 size-4 shrink-0',
+                                            value === null ? 'opacity-100' : 'opacity-0',
+                                        )}
+                                    />
+                                </CommandItem>
+                            </CommandGroup>
+                        )}
                         {groups.map((group) => (
                             <CommandGroup key={group.heading} heading={group.heading}>
                                 {group.options.map((option) => (
@@ -129,7 +161,11 @@ export function Combobox({
                                         className="flex items-center justify-between gap-2"
                                         key={option.value}
                                         value={option.value}
-                                        keywords={[option.label]}
+                                        keywords={
+                                            option.description === undefined
+                                                ? [option.label]
+                                                : [option.label, option.description]
+                                        }
                                         onSelect={() => {
                                             onChange(option.value);
                                             setOpen(false);
@@ -137,9 +173,14 @@ export function Combobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <div className="flex min-w-0 flex-col">
+                                                <TruncatedText text={option.label} />
+                                                {option.description === undefined ? null : (
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {option.description}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <CheckIcon
@@ -180,6 +221,7 @@ export function MultiCombobox({
     className,
     size = 'default',
 }: MultiComboboxProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
     const [localValue, setLocalValue] = useState(value);
@@ -223,7 +265,9 @@ export function MultiCombobox({
             ? placeholder
             : selectedOptions.length === 1
               ? selectedOptions[0].label
-              : `${selectedOptions.length} selected`;
+              : t('{{count}} selected', {
+                    count: selectedOptions.length,
+                });
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -239,11 +283,11 @@ export function MultiCombobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'justify-between font-normal',
-                        selectedOptions.length === 0 && 'text-slate-400',
+                        selectedOptions.length === 0 && 'text-muted-foreground',
                         className,
                     )}
                 >
-                    <span className="truncate">{triggerLabel}</span>
+                    <TruncatedText text={triggerLabel} />
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
@@ -253,9 +297,15 @@ export function MultiCombobox({
                 container={portalContainer}
             >
                 <Command>
-                    <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
+                    <CommandInput
+                        placeholder={t('Search {{label}}…', {
+                            label: label.toLowerCase(),
+                        })}
+                    />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>
+                            {t('No results found.')}
+                        </CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => (
                                 <CommandItem
@@ -272,7 +322,7 @@ export function MultiCombobox({
                                         className="pointer-events-none"
                                     />
                                     {option.icon}
-                                    <span className="truncate">{option.label}</span>
+                                    <TruncatedText text={option.label} />
                                 </CommandItem>
                             ))}
                         </CommandGroup>

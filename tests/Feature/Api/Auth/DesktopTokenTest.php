@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Http\Resources\Api\Auth\MemberResource;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ function seedDesktopCode(User $user, ?string $redirectUri = null): array
         [
             'user_id'        => $user->id,
             'code_challenge' => $challenge,
-            'redirect_uri'   => $redirectUri ?? config('services.dtt_app.callback_uri'),
+            'redirect_uri'   => $redirectUri ?? config('services.chronos_app.callback_uri'),
         ],
         now()->addMinutes(2),
     );
@@ -34,7 +35,7 @@ function seedDesktopCode(User $user, ?string $redirectUri = null): array
     return [$code, $verifier];
 }
 
-test('a fresh code and its matching verifier return a token and the member', function () {
+test('a fresh code and its matching verifier return a token and the member', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -47,11 +48,11 @@ test('a fresh code and its matching verifier return a token and the member', fun
     $response->assertOk();
     $response->assertJsonStructure(['token', 'member' => ['id', 'email', 'name']]);
 
-    expect($response->json('member.email'))->toBe('member@example.com');
-    expect($response->json('token'))->toBeString()->not->toBeEmpty();
+    expect($response->json('member.email'))->toBe('member@example.com')
+        ->and($response->json('token'))->toBeString()->not->toBeEmpty();
 });
 
-test('the issued token is a dtt-app sanctum token, exactly like the legacy flows', function () {
+test('the issued token is a chronos sanctum token', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -63,32 +64,27 @@ test('the issued token is a dtt-app sanctum token, exactly like the legacy flows
 
     $token = PersonalAccessToken::query()
         ->where('tokenable_id', $user->id)
-        ->where('name', 'dtt-app')
+        ->where('name', 'chronos-app')
         ->first();
 
     expect($token)->not->toBeNull();
 });
 
-test('the response shape matches the legacy password login byte for byte', function () {
+test('the response carries the token and the member resource', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     [$code, $verifier] = seedDesktopCode($user);
 
-    $desktop = $this->postJson('/api/auth/desktop/token', [
+    $response = $this->postJson('/api/auth/desktop/token', [
         'code'          => $code,
         'code_verifier' => $verifier,
     ]);
 
-    $legacy = $this->postJson('/api/auth/login', [
-        'email'    => 'member@example.com',
-        'password' => 'password',
-    ]);
-
-    expect(array_keys($desktop->json()))->toBe(array_keys($legacy->json()));
-    expect($desktop->json('member'))->toBe($legacy->json('member'));
+    expect(array_keys($response->json()))->toBe(['token', 'member'])
+        ->and($response->json('member'))->toBe(MemberResource::make($user)->resolve());
 });
 
-test('exchanging the same code twice fails the second attempt', function () {
+test('exchanging the same code twice fails the second attempt', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -103,7 +99,7 @@ test('exchanging the same code twice fails the second attempt', function () {
     $second->assertExactJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('a code older than two minutes fails with invalid_or_expired_code', function () {
+test('a code older than two minutes fails with invalid_or_expired_code', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -119,7 +115,7 @@ test('a code older than two minutes fails with invalid_or_expired_code', functio
     $response->assertExactJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('a code that was never issued fails with invalid_or_expired_code', function () {
+test('a code that was never issued fails with invalid_or_expired_code', function (): void {
     $response = $this->postJson('/api/auth/desktop/token', [
         'code'          => 'never-issued-code',
         'code_verifier' => Str::random(64),
@@ -129,7 +125,7 @@ test('a code that was never issued fails with invalid_or_expired_code', function
     $response->assertExactJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('a valid code with the wrong verifier issues no token', function () {
+test('a valid code with the wrong verifier issues no token', function (): void {
     $user = User::factory()->create();
 
     [$code] = seedDesktopCode($user);
@@ -145,7 +141,7 @@ test('a valid code with the wrong verifier issues no token', function () {
     expect(PersonalAccessToken::query()->where('tokenable_id', $user->id)->exists())->toBeFalse();
 });
 
-test('a wrong verifier burns the code, so the correct verifier cannot retry', function () {
+test('a wrong verifier burns the code, so the correct verifier cannot retry', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -164,7 +160,7 @@ test('a wrong verifier burns the code, so the correct verifier cannot retry', fu
     $retry->assertExactJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('a missing code_verifier is a validation error and consumes nothing', function () {
+test('a missing code_verifier is a validation error and consumes nothing', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -179,7 +175,7 @@ test('a missing code_verifier is a validation error and consumes nothing', funct
     ])->assertOk();
 });
 
-test('a malformed code_verifier is refused before the code is consumed', function () {
+test('a malformed code_verifier is refused before the code is consumed', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -195,7 +191,7 @@ test('a malformed code_verifier is refused before the code is consumed', functio
     ])->assertOk();
 });
 
-test('the eleventh attempt in a minute is throttled', function () {
+test('the eleventh attempt in a minute is throttled', function (): void {
     for ($attempt = 1; $attempt <= 10; $attempt++) {
         $this->postJson('/api/auth/desktop/token', [
             'code'          => 'never-issued-code',

@@ -6,11 +6,10 @@ namespace App\Actions\TimeEntries;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
+use App\Models\ProjectUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 class ResolveVisibleMembers
 {
@@ -24,7 +23,7 @@ class ResolveVisibleMembers
             return null;
         }
 
-        $role = OrganizationUser::roleSlugOf($organization, $actor);
+        $role = $actor->organizationRoleSlug($organization);
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             return $this->members($organization);
@@ -71,8 +70,8 @@ class ResolveVisibleMembers
     {
         $projectIds = $actor->visibleProjectsIn($organization);
 
-        /** @var array<int, int> $peers */
-        $peers = DB::table('project_user')
+        /** @var array<int, int> */
+        return ProjectUser::query()
             ->where('organization_id', $organization->id)
             ->whereIn('project_id', $projectIds)
             ->pluck('user_id')
@@ -80,7 +79,5 @@ class ResolveVisibleMembers
             ->unique()
             ->values()
             ->all();
-
-        return $peers;
     }
 }

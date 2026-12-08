@@ -11,6 +11,7 @@ use Database\Factories\TrackingSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -43,6 +44,12 @@ class TrackingSession extends Model
     public function totalTrackedSeconds(): int
     {
         return $this->duration_seconds + intdiv($this->unsynced_elapsed_ms, 1000);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /** @return HasMany<TrackingSessionPeriod, $this> */

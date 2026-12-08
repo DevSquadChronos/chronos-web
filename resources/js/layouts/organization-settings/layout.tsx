@@ -1,11 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
+import { useTranslation } from 'react-i18next';
+import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { edit as editFeatures } from '@/routes/features';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
+import { edit as editTargetHours } from '@/routes/targetHours';
+import { edit as editWorkHours } from '@/routes/workHours';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -16,7 +20,8 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
-            manageIntegrations: boolean;
+            manageWorkHours: boolean;
+            manageFeatures: boolean;
         };
     };
 };
@@ -25,6 +30,7 @@ export default function OrganizationSettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -39,22 +45,37 @@ export default function OrganizationSettingsLayout({
 
     const tabs = [
         {
-            title: 'General',
+            title: t('General'),
             href: editGeneral(args),
             visible: can.organization.manageOrganization,
         },
         {
-            title: 'Monitoring',
+            title: t('Monitoring'),
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
         },
         {
-            title: 'Integrations',
-            href: integrationsIndex(args),
-            visible: can.organization.manageIntegrations,
+            title: t('Work hours'),
+            href: editWorkHours(args),
+            visible: can.organization.manageWorkHours,
         },
         {
-            title: 'Danger zone',
+            title: t('Target hours'),
+            href: editTargetHours(args),
+            visible: true,
+        },
+        {
+            title: t('Integrations'),
+            href: integrationsIndex(args),
+            visible: true,
+        },
+        {
+            title: t('Features'),
+            href: editFeatures(args),
+            visible: can.organization.manageFeatures,
+        },
+        {
+            title: t('Danger zone'),
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
         },
@@ -64,16 +85,23 @@ export default function OrganizationSettingsLayout({
         .url;
 
     return (
-        <div className="px-4 py-6">
-            <Heading
-                title="Settings"
-                description={`How ${currentOrganization.name} behaves for everyone in it`}
+        <div className="flex flex-col gap-4">
+            <PageHeader
+                title={t('Settings')}
+                description={
+                    activeTab === editTargetHours(args).url
+                        ? t('Your personal workday goals in this organization')
+                        : t('How {{name}} behaves for everyone in it', {
+                              name: currentOrganization.name,
+                          })
+                }
             />
 
-            <Tabs value={activeTab ?? ''} className="mb-6">
+            <Tabs value={activeTab ?? ''}>
                 <TabsList
-                    aria-label="Organization settings"
-                    className="max-w-full flex-wrap"
+                    aria-label={t('Organization settings')}
+                    variant="segment"
+                    className="max-w-full"
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger

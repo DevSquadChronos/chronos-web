@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\TargetHours;
+
+use App\Models\MonthlyHourTarget;
+use App\Models\Organization;
+use App\Models\OrganizationUser;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+class ResolveDailyGoal
+{
+    /** @return array{date: string, timezone: string, goalSecondsNumerator: int, goalSecondsDenominator: int, displayMinutes: int} */
+    public function handle(User $user, Organization $organization): array
+    {
+        $timezone   = $user->resolvedTimezone();
+        $today      = CarbonImmutable::now($timezone);
+        $membership = OrganizationUser::query()
+            ->forMember($organization, $user)
+            ->active()
+            ->firstOrFail();
+        $target = MonthlyHourTarget::query()
+            ->forUserMonth($user, $today->startOfMonth()->toDateString())
+            ->first();
+
+        $defaultMinutes = $membership->dailyTargetMinutes($organization);
+        $numerator      = $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
+        $denominator    = 1;
+
+        if (!is_null($target)) {
+            $numerator   = $target->target_minutes * CarbonImmutable::SECONDS_PER_MINUTE;
+            $denominator = $target->workdayDivisor();
+        }
+
+        return [
+            'date'                   => $today->toDateString(),
+            'timezone'               => $timezone,
+            'goalSecondsNumerator'   => $numerator,
+            'goalSecondsDenominator' => $denominator,
+            'displayMinutes'         => (int) round($numerator / $denominator / CarbonImmutable::SECONDS_PER_MINUTE),
+        ];
+    }
+}

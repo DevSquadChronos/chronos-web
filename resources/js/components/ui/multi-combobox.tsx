@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComboboxGroup } from '@/components/ui/combobox';
 import {
     Command,
@@ -14,6 +15,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import TruncatedText from '@/components/truncated-text';
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
@@ -28,10 +30,6 @@ export type MultiComboboxProps = Readonly<{
     selectedLabel?: (count: number) => string;
 }>;
 
-function defaultSelectedLabel(count: number): string {
-    return `${count} selected`;
-}
-
 export function MultiCombobox({
     label,
     allLabel,
@@ -40,8 +38,9 @@ export function MultiCombobox({
     onChange,
     className,
     size = 'default',
-    selectedLabel = defaultSelectedLabel,
+    selectedLabel,
 }: MultiComboboxProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -62,8 +61,10 @@ export function MultiCombobox({
             );
         }
 
-        return selectedLabel(value.length);
-    }, [allLabel, allOptions, selectedLabel, value]);
+        return selectedLabel
+            ? selectedLabel(value.length)
+            : t('{{count}} selected', { count: value.length });
+    }, [allLabel, allOptions, selectedLabel, value, t]);
 
     const toggle = (optionValue: string): void => {
         onChange(
@@ -87,11 +88,11 @@ export function MultiCombobox({
                         'select',
                         size === 'sm' && 'select-sm',
                         'w-full justify-between font-normal sm:w-48',
-                        value.length === 0 && 'text-slate-400',
+                        value.length === 0 && 'text-muted-foreground',
                         className,
                     )}
                 >
-                    <span className="truncate">{triggerLabel}</span>
+                    <TruncatedText text={triggerLabel} />
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
@@ -102,10 +103,14 @@ export function MultiCombobox({
             >
                 <Command>
                     <CommandInput
-                        placeholder={`Search ${label.toLowerCase()}...`}
+                        placeholder={t('Search {{label}}…', {
+                            label: label.toLowerCase(),
+                        })}
                     />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>
+                            {t('No results found.')}
+                        </CommandEmpty>
                         <CommandGroup>
                             <CommandItem
                                 className="flex items-center justify-between"
@@ -140,9 +145,7 @@ export function MultiCombobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <TruncatedText text={option.label} />
                                         </div>
 
                                         <CheckIcon

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -20,6 +21,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import UserAvatar from '@/components/user-avatar';
 import { update as updateMemberMonitoring } from '@/routes/monitoring/members';
 import type {
     MemberMonitoringRow,
@@ -54,6 +56,7 @@ export default function MemberMonitoringSheet({
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     const { data, setData, transform, put, processing, errors, reset } =
@@ -70,35 +73,44 @@ export default function MemberMonitoringSheet({
             ),
         });
 
-    const layerName = (layer: MonitoringLayer) =>
-        layer === 'role' && member.roleName ? member.roleName : 'organization';
+    const inheritLabel = (layer: MonitoringLayer, value: string): string =>
+        layer === 'role' && member.roleName
+            ? t('Inherit from {{role}} ({{value}})', {
+                  role: member.roleName,
+                  value,
+              })
+            : t('Inherit from organization ({{value}})', { value });
 
     const optionLabel = (options: readonly MonitoringOption[], value: number) =>
         options.find((item) => item.value === value)?.label ?? String(value);
 
     const booleanOptions = [
-        { value: 'true', label: 'On' },
-        { value: 'false', label: 'Off' },
+        { value: 'true', label: t('On') },
+        { value: 'false', label: t('Off') },
     ];
 
     const fields = [
         {
             key: 'screenshot_capture' as const,
-            label: 'Screenshot capture',
+            label: t('Screenshot capture'),
             inheritedFrom: member.inheritedFrom.screenshotCapture,
-            inheritedLabel: member.inherited.screenshotCapture ? 'On' : 'Off',
+            inheritedLabel: member.inherited.screenshotCapture
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'blur_screenshots' as const,
-            label: 'Blur screenshots',
+            label: t('Blur screenshots'),
             inheritedFrom: member.inheritedFrom.blurScreenshots,
-            inheritedLabel: member.inherited.blurScreenshots ? 'On' : 'Off',
+            inheritedLabel: member.inherited.blurScreenshots
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'screenshot_interval_minutes' as const,
-            label: 'Screenshot interval',
+            label: t('Screenshot interval'),
             inheritedFrom: member.inheritedFrom.screenshotInterval,
             inheritedLabel: optionLabel(
                 screenshotIntervalOptions,
@@ -111,7 +123,7 @@ export default function MemberMonitoringSheet({
         },
         {
             key: 'idle_reminder_minutes' as const,
-            label: 'Idle reminder after',
+            label: t('Idle reminder after'),
             inheritedFrom: member.inheritedFrom.idleReminder,
             inheritedLabel: optionLabel(
                 idleReminderOptions,
@@ -124,16 +136,18 @@ export default function MemberMonitoringSheet({
         },
         {
             key: 'usb_monitoring' as const,
-            label: 'USB device monitoring',
+            label: t('USB device monitoring'),
             inheritedFrom: member.inheritedFrom.usbMonitoring,
-            inheritedLabel: member.inherited.usbMonitoring ? 'On' : 'Off',
+            inheritedLabel: member.inherited.usbMonitoring ? t('On') : t('Off'),
             options: booleanOptions,
         },
         {
             key: 'git_remote_monitoring' as const,
-            label: 'Git remote monitoring',
+            label: t('Git remote monitoring'),
             inheritedFrom: member.inheritedFrom.gitRemoteMonitoring,
-            inheritedLabel: member.inherited.gitRemoteMonitoring ? 'On' : 'Off',
+            inheritedLabel: member.inherited.gitRemoteMonitoring
+                ? t('On')
+                : t('Off'),
             options: booleanOptions,
         },
     ];
@@ -172,19 +186,24 @@ export default function MemberMonitoringSheet({
                 onClick={() => setOpen(true)}
             >
                 <SlidersHorizontal />
-                Customize
+                {t('Customize')}
             </Button>
 
             <Sheet open={open} onOpenChange={handleOpenChange}>
                 <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                     <SheetHeader className="p-6">
-                        <SheetTitle className="wrap-anywhere">
-                            Monitoring for {member.name}
-                        </SheetTitle>
+                        <div className="flex items-center gap-3">
+                            <UserAvatar user={member} />
+                            <SheetTitle className="wrap-anywhere">
+                                {t('Monitoring for {{name}}', {
+                                    name: member.name,
+                                })}
+                            </SheetTitle>
+                        </div>
                         <SheetDescription>
-                            Each setting either takes a value for this member
-                            alone or inherits it. Inherited settings follow
-                            their role, then the organization.
+                            {t(
+                                'Each setting either takes a value for this member alone or inherits it. Inherited settings follow their role, then the organization.',
+                            )}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -247,9 +266,10 @@ export default function MemberMonitoringSheet({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value={INHERIT}>
-                                                Inherit from{' '}
-                                                {layerName(field.inheritedFrom)}{' '}
-                                                ({field.inheritedLabel})
+                                                {inheritLabel(
+                                                    field.inheritedFrom,
+                                                    field.inheritedLabel,
+                                                )}
                                             </SelectItem>
                                             {field.options.map((option) => (
                                                 <SelectItem
@@ -271,11 +291,11 @@ export default function MemberMonitoringSheet({
                                 variant="outline-neutral"
                                 onClick={() => setOpen(false)}
                             >
-                                Cancel
+                                {t('Cancel')}{' '}
                             </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                Save
+                                {t('Save')}{' '}
                             </Button>
                         </SheetFooter>
                     </form>

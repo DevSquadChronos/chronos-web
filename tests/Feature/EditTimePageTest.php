@@ -28,13 +28,13 @@ function editTimeDayUrl(Organization | string $organization): string
     return route('time.day.update', ['organization' => $slug]);
 }
 
-test('guests are redirected to the login page', function () {
+test('guests are redirected to the login page', function (): void {
     $organization = Organization::factory()->create();
 
     get(editTimeUrl($organization))->assertRedirect(route('login'));
 });
 
-test('the page renders the day summary and the member entries ordered by start time', function () {
+test('the page renders the day summary and the member entries ordered by start time', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -60,7 +60,7 @@ test('the page renders the day summary and the member entries ordered by start t
             ->where('entries.data.0.isRunning', false));
 });
 
-test('only the signed in member entries are listed', function () {
+test('only the signed in member entries are listed', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -78,7 +78,7 @@ test('only the signed in member entries are listed', function () {
             ->where('entries.data.0.id', $mine->id));
 });
 
-test('a day without entries renders an empty day', function () {
+test('a day without entries renders an empty day', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -93,7 +93,7 @@ test('a day without entries renders an empty day', function () {
             ->where('summary.finishedAt', null));
 });
 
-test('the day defaults to today in the member timezone', function () {
+test('the day defaults to today in the member timezone', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
 
@@ -105,7 +105,7 @@ test('the day defaults to today in the member timezone', function () {
         ->assertInertia(fn(Assert $page) => $page->where('date', $today));
 });
 
-test('the viewed day never reaches the url', function () {
+test('the viewed day never reaches the url', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -119,7 +119,7 @@ test('the viewed day never reaches the url', function () {
         ->assertInertia(fn(Assert $page) => $page->where('date', $today));
 });
 
-test('choosing a day stores it and the page follows', function () {
+test('choosing a day stores it and the page follows', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -135,7 +135,7 @@ test('choosing a day stores it and the page follows', function () {
         ->assertInertia(fn(Assert $page) => $page->where('date', '2026-09-15'));
 });
 
-test('a day that is not a calendar date is refused', function () {
+test('a day that is not a calendar date is refused', function (): void {
     $member = User::factory()->withOrganization()->create();
 
     actingAs($member)
@@ -147,7 +147,7 @@ test('a day that is not a calendar date is refused', function () {
         ->assertSessionHasErrors('date');
 });
 
-test('a day that has not happened yet is refused', function () {
+test('a day that has not happened yet is refused', function (): void {
     $member = User::factory()->withOrganization()->create();
 
     $tomorrow = CarbonImmutable::now('UTC')->addDay()->toDateString();
@@ -157,7 +157,7 @@ test('a day that has not happened yet is refused', function () {
         ->assertSessionHasErrors('date');
 });
 
-test('a stored day that is no longer reachable falls back to today', function () {
+test('a stored day that is no longer reachable falls back to today', function (): void {
     $member = User::factory()->withOrganization()->create();
 
     $today    = CarbonImmutable::now('UTC')->toDateString();
@@ -170,7 +170,7 @@ test('a stored day that is no longer reachable falls back to today', function ()
         ->assertInertia(fn(Assert $page) => $page->where('date', $today));
 });
 
-test('a running entry is marked and carries no end time', function () {
+test('a running entry is marked and carries no end time', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -186,7 +186,7 @@ test('a running entry is marked and carries no end time', function () {
             ->where('entries.data.0.isRunning', true));
 });
 
-test('the worked total adds the partially synced time of a running entry', function () {
+test('the worked total adds the partially synced time of a running entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -194,7 +194,7 @@ test('the worked total adds the partially synced time of a running entry', funct
     editTimeEntryFor($organization, $member, $project, '2026-09-15T08:00:00Z', '2026-09-15T09:00:00Z');
     $running = editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', null);
 
-    $organization->run(function () use ($member, $running) {
+    $organization->run(function () use ($member, $running): void {
         $session = TrackingSession::factory()->startedBy($member)->create([
             'unsynced_elapsed_ms' => 125_900,
         ]);
@@ -216,14 +216,14 @@ test('the worked total adds the partially synced time of a running entry', funct
             ->where('entries.data.1.trackedSeconds', 125));
 });
 
-test('the partially synced time of a session that is no longer running is not added again', function () {
+test('the partially synced time of a session that is no longer running is not added again', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $closed = editTimeEntryFor($organization, $member, $project, '2026-09-15T08:00:00Z', '2026-09-15T09:00:00Z');
 
-    $organization->run(function () use ($member, $closed) {
+    $organization->run(function () use ($member, $closed): void {
         $session = TrackingSession::factory()->startedBy($member)->create([
             'unsynced_elapsed_ms' => 125_000,
         ]);
@@ -243,7 +243,7 @@ test('the partially synced time of a session that is no longer running is not ad
         ->assertInertia(fn(Assert $page) => $page->where('summary.trackedSeconds', 3600));
 });
 
-test('a member of another organization is refused with a not found response', function () {
+test('a member of another organization is refused with a not found response', function (): void {
     $member   = User::factory()->withOrganization()->create();
     $outsider = User::factory()->withOrganization()->create();
 
@@ -253,7 +253,7 @@ test('a member of another organization is refused with a not found response', fu
         ->assertNotFound();
 });
 
-test('a deactivated member is sent away from the page', function () {
+test('a deactivated member is sent away from the page', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
@@ -265,7 +265,7 @@ test('a deactivated member is sent away from the page', function () {
         ->assertRedirect(route('login'));
 });
 
-test('a deep link highlights the entry it names', function () {
+test('a deep link highlights the entry it names', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -279,7 +279,7 @@ test('a deep link highlights the entry it names', function () {
         ->assertInertia(fn(Assert $page) => $page->where('highlightedEntryId', $entry->id));
 });
 
-test('a deep link opens the day its entry belongs to', function () {
+test('a deep link opens the day its entry belongs to', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -296,7 +296,7 @@ test('a deep link opens the day its entry belongs to', function () {
             ->has('entries.data', 1));
 });
 
-test('a deep link naming another member entry reveals nothing about its day', function () {
+test('a deep link naming another member entry reveals nothing about its day', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -313,7 +313,7 @@ test('a deep link naming another member entry reveals nothing about its day', fu
             ->where('highlightedEntryId', null));
 });
 
-test('a deep link without an entry highlights nothing', function () {
+test('a deep link without an entry highlights nothing', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -327,7 +327,7 @@ test('a deep link without an entry highlights nothing', function () {
         ->assertInertia(fn(Assert $page) => $page->where('highlightedEntryId', null));
 });
 
-test('a deep link naming an unknown entry still renders the day', function () {
+test('a deep link naming an unknown entry still renders the day', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -343,7 +343,7 @@ test('a deep link naming an unknown entry still renders the day', function () {
             ->where('highlightedEntryId', null));
 });
 
-test('a deep link naming another member entry reveals nothing', function () {
+test('a deep link naming another member entry reveals nothing', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -360,14 +360,14 @@ test('a deep link naming another member entry reveals nothing', function () {
             ->where('highlightedEntryId', null));
 });
 
-test('an entry whose project was removed still renders', function () {
+test('an entry whose project was removed still renders', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
 
-    $organization->run(function () use ($entry, $project) {
+    $organization->run(function () use ($entry, $project): void {
         Task::factory()->create(['project_id' => $project->id]);
 
         $entry->forceFill(['task_id' => null])->save();
@@ -380,13 +380,13 @@ test('an entry whose project was removed still renders', function () {
         ->assertInertia(fn(Assert $page) => $page->where('entries.data.0.task', null));
 });
 
-test('the day is read with a flat number of queries however many entries it holds', function () {
+test('the day is read with a flat number of queries however many entries it holds', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
     $other        = editTimeProjectFor($organization, $member, 'Linear: Platform');
 
-    $organization->run(function () use ($project, $other, $member) {
+    $organization->run(function () use ($project, $other, $member): void {
         foreach (range(0, 9) as $index) {
             $owner = $index % 2 === 0 ? $project : $other;
             $task  = Task::factory()->create(['project_id' => $owner->id]);
@@ -405,17 +405,17 @@ test('the day is read with a flat number of queries however many entries it hold
 
     actingAs($member);
 
-    $queries = capturedQueries(function () use ($organization) {
+    $queries = capturedQueries(function () use ($organization): void {
         $this->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
             ->get(editTimeUrl($organization))->assertOk();
     });
 
-    expect(queriesTouching($queries, 'time_entries'))->toBe(4)
+    expect(queriesTouching($queries, 'time_entries'))->toBe(5)
         ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2)
         ->and(queriesTouching($queries, 'from `projects`'))->toBe(3);
 });
 
-test('the entries of a long day are split into pages', function () {
+test('the entries of a long day are split into pages', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -453,7 +453,7 @@ test('the entries of a long day are split into pages', function () {
             ->where('entries.data.0.startedAt', '2026-09-15T21:00:00.000Z'));
 });
 
-test('the summary and the timeline cover the whole day, not only the page it opens on', function () {
+test('the summary and the timeline cover the whole day, not only the page it opens on', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -482,7 +482,7 @@ test('the summary and the timeline cover the whole day, not only the page it ope
             ->where('summary.finishedAt', '2026-09-15T21:30:00.000Z'));
 });
 
-test('every timeline band is labeled with its project name', function () {
+test('every timeline band is labeled with its project name', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -500,7 +500,7 @@ test('every timeline band is labeled with its project name', function () {
             ->where('timeline.1.label', 'Linear: Platform'));
 });
 
-test('a deep link opens the page holding the entry it names', function () {
+test('a deep link opens the page holding the entry it names', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -531,7 +531,7 @@ test('a deep link opens the page holding the entry it names', function () {
             ->where('entries.data.0.id', $last->id));
 });
 
-test('the stretches of the day no entry covers are listed as not working', function () {
+test('the stretches of the day no entry covers are listed as not working', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -555,7 +555,7 @@ test('the stretches of the day no entry covers are listed as not working', funct
             ->where('notWorking.2.endedAt', '2026-09-16T00:00:00.000Z'));
 });
 
-test('entries that touch each other leave no stretch between them', function () {
+test('entries that touch each other leave no stretch between them', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -570,7 +570,7 @@ test('entries that touch each other leave no stretch between them', function () 
         ->assertInertia(fn(Assert $page) => $page->has('notWorking', 0));
 });
 
-test('a day without entries lists the whole day as a not working stretch', function () {
+test('a day without entries lists the whole day as a not working stretch', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -585,7 +585,7 @@ test('a day without entries lists the whole day as a not working stretch', funct
             ->where('notWorking.0.seconds', 86400));
 });
 
-test('a day without entries lists today as not working up to the present moment', function () {
+test('a day without entries lists today as not working up to the present moment', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
 
     $member       = User::factory()->withOrganization()->create();
@@ -602,7 +602,7 @@ test('a day without entries lists today as not working up to the present moment'
             ->where('notWorking.0.seconds', 43200));
 });
 
-test('a future day cannot be opened, so no not working stretch lies in the future', function () {
+test('a future day cannot be opened, so no not working stretch lies in the future', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
 
     $member       = User::factory()->withOrganization()->create();
@@ -618,7 +618,7 @@ test('a future day cannot be opened, so no not working stretch lies in the futur
             ->where('notWorking.0.endedAt', '2026-09-15T12:00:00.000Z'));
 });
 
-test('a day without entries starts its not working stretch where the previous day entry ends', function () {
+test('a day without entries starts its not working stretch where the previous day entry ends', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -636,7 +636,7 @@ test('a day without entries starts its not working stretch where the previous da
             ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z'));
 });
 
-test('a day an entry from the previous day covers entirely lists no not working stretch', function () {
+test('a day an entry from the previous day covers entirely lists no not working stretch', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -652,7 +652,7 @@ test('a day an entry from the previous day covers entirely lists no not working 
             ->has('notWorking', 0));
 });
 
-test('an entry added inside the not working stretch of an empty day leaves the rest as not working', function () {
+test('an entry added inside the not working stretch of an empty day leaves the rest as not working', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -674,7 +674,7 @@ test('an entry added inside the not working stretch of an empty day leaves the r
             ->where('notWorking.1.endedAt', '2026-09-16T00:00:00.000Z'));
 });
 
-test('an empty day long before the member joined still lists the whole day as not working', function () {
+test('an empty day long before the member joined still lists the whole day as not working', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -689,7 +689,7 @@ test('an empty day long before the member joined still lists the whole day as no
             ->where('notWorking.0.endedAt', '2020-01-11T00:00:00.000Z'));
 });
 
-test('the not working stretch of today stops at the present moment', function () {
+test('the not working stretch of today stops at the present moment', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
 
     $member       = User::factory()->withOrganization()->create();
@@ -709,7 +709,7 @@ test('the not working stretch of today stops at the present moment', function ()
             ->where('notWorking.1.seconds', 7200));
 });
 
-test('a not working stretch is listed with the page holding the entry that follows it', function () {
+test('a not working stretch is listed with the page holding the entry that follows it', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -746,7 +746,7 @@ test('a not working stretch is listed with the page holding the entry that follo
             ->where('notWorking.1.endedAt', '2026-09-16T00:00:00.000Z'));
 });
 
-test('a running entry keeps the rest of the day from looking untracked', function () {
+test('a running entry keeps the rest of the day from looking untracked', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
 
     $member       = User::factory()->withOrganization()->create();
@@ -765,7 +765,7 @@ test('a running entry keeps the rest of the day from looking untracked', functio
             ->where('notWorking.0.endedAt', '2026-09-15T09:00:00.000Z'));
 });
 
-test('a page beyond the last one opens the last page instead', function () {
+test('a page beyond the last one opens the last page instead', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -792,7 +792,7 @@ test('a page beyond the last one opens the last page instead', function () {
             ->has('notWorking', 2));
 });
 
-test('a page that is not a number does not break the day', function () {
+test('a page that is not a number does not break the day', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -802,7 +802,7 @@ test('a page that is not a number does not break the day', function () {
         ->assertOk();
 });
 
-test('an entry running into the day is not mistaken for untracked time', function () {
+test('an entry running into the day is not mistaken for untracked time', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -818,7 +818,7 @@ test('an entry running into the day is not mistaken for untracked time', functio
             ->where('notWorking.0.startedAt', '2026-09-15T01:00:00.000Z'));
 });
 
-test('overlapping entries do not invent a stretch between them', function () {
+test('overlapping entries do not invent a stretch between them', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -836,7 +836,7 @@ test('overlapping entries do not invent a stretch between them', function () {
             ->where('notWorking.1.startedAt', '2026-09-15T12:00:00.000Z'));
 });
 
-test('changing the day leaves the deep linked entry and the page number behind', function () {
+test('changing the day leaves the deep linked entry and the page number behind', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -850,7 +850,7 @@ test('changing the day leaves the deep linked entry and the page number behind',
         ->assertRedirect(editTimeUrl($organization));
 });
 
-test('the day the previous one was changed to is the one that opens', function () {
+test('the day the previous one was changed to is the one that opens', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -871,7 +871,7 @@ test('the day the previous one was changed to is the one that opens', function (
             ->where('highlightedEntryId', null));
 });
 
-test('the member stored timezone decides which entries belong to the viewed day', function () {
+test('the member stored timezone decides which entries belong to the viewed day', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -896,7 +896,7 @@ test('the member stored timezone decides which entries belong to the viewed day'
         ->assertInertia(fn(Assert $page) => $page->has('entries.data', 0));
 });
 
-test('a member with no stored timezone falls back to UTC and is told so', function () {
+test('a member with no stored timezone falls back to UTC and is told so', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => null]);
     $organization = $member->currentOrganization;
 
@@ -909,7 +909,7 @@ test('a member with no stored timezone falls back to UTC and is told so', functi
             ->where('hasStoredTimezone', false));
 });
 
-test('an unusable stored timezone falls back to UTC instead of failing', function () {
+test('an unusable stored timezone falls back to UTC instead of failing', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -922,7 +922,7 @@ test('an unusable stored timezone falls back to UTC instead of failing', functio
         ->assertInertia(fn(Assert $page) => $page->where('timezone', 'UTC'));
 });
 
-test('a member picks their timezone and it sticks', function () {
+test('a member picks their timezone and it sticks', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => null]);
     $organization = $member->currentOrganization;
 
@@ -944,7 +944,7 @@ test('a member picks their timezone and it sticks', function () {
             ->where('hasStoredTimezone', true));
 });
 
-test('an unusable timezone is refused', function () {
+test('an unusable timezone is refused', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
 
@@ -957,14 +957,14 @@ test('an unusable timezone is refused', function () {
     expect($member->fresh()->timezone)->toBe('UTC');
 });
 
-test('the latest adjustment reason is shown on the row', function () {
+test('the latest adjustment reason is shown on the row', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
 
-    $organization->run(function () use ($entry, $member) {
+    $organization->run(function () use ($entry, $member): void {
         TimeEntryAdjustment::factory()->updated()->forUser($member->id)->create([
             'time_entry_id' => $entry->id,
             'reason'        => 'Forgot to stop the tracker',
@@ -983,12 +983,12 @@ test('the latest adjustment reason is shown on the row', function () {
         ->assertInertia(fn(Assert $page) => $page->where('entries.data.0.reason', 'Wrong project'));
 });
 
-test('the page lists the member live projects with their tasks', function () {
+test('the page lists the member live projects with their tasks', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
-    $organization->run(function () use ($project, $member) {
+    $organization->run(function () use ($project, $member): void {
         Task::factory()->create(['project_id' => $project->id, 'title' => 'Claude Design']);
 
         $archived = Project::factory()->create(['archived_at' => now()]);
@@ -1012,7 +1012,7 @@ test('the page lists the member live projects with their tasks', function () {
             ->where('projects.0.tasks.0.title', 'Claude Design'));
 });
 
-test('a soft deleted entry no longer appears on the day', function () {
+test('a soft deleted entry no longer appears on the day', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -1028,7 +1028,7 @@ test('a soft deleted entry no longer appears on the day', function () {
         ->assertInertia(fn(Assert $page) => $page->has('entries.data', 0));
 });
 
-test('a page asked for explicitly wins over the deep linked entry', function () {
+test('a page asked for explicitly wins over the deep linked entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -1065,7 +1065,7 @@ test('a page asked for explicitly wins over the deep linked entry', function () 
             ->has('entries.data', 1));
 });
 
-test('an entry changed by somebody else names who changed it, on the owner own page', function () {
+test('an entry changed by somebody else names who changed it, on the owner own page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1095,7 +1095,7 @@ test('an entry changed by somebody else names who changed it, on the owner own p
         );
 });
 
-test('an entry the owner changed themselves carries no attribution', function () {
+test('an entry the owner changed themselves carries no attribution', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -1119,7 +1119,7 @@ test('an entry the owner changed themselves carries no attribution', function ()
         );
 });
 
-test('the page offers live jira tasks with their key and shows the key on entries', function () {
+test('the page offers live jira tasks with their key and shows the key on entries', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

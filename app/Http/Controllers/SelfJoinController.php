@@ -43,11 +43,7 @@ class SelfJoinController
     {
         $user = $request->user();
 
-        $organization = Organization::query()->find($request->integer('organization_id'));
-
-        if (!$organization instanceof Organization) {
-            abort(404);
-        }
+        $organization = Organization::query()->findOrFail($request->integer('organization_id'));
 
         $allowedDomain = $this->offer->matchFor($user, $organization);
 

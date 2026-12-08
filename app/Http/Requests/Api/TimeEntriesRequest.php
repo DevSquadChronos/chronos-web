@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Rules\Iso8601Instant;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +12,8 @@ use Illuminate\Validation\Validator;
 
 class TimeEntriesRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_WINDOW_SECONDS = 3888000;
 
     public function authorize(): bool
@@ -40,23 +42,15 @@ class TimeEntriesRequest extends FormRequest
             $window = $this->window();
 
             if ($window['to']->lessThanOrEqualTo($window['from'])) {
-                $validator->errors()->add('to', 'The window must end after it starts.');
+                $validator->errors()->add('to', __('The window must end after it starts.'));
 
                 return;
             }
 
             if ($window['from']->diffInSeconds($window['to']) > self::MAX_WINDOW_SECONDS) {
-                $validator->errors()->add('to', 'The window cannot span more than 45 days.');
+                $validator->errors()->add('to', __('The window cannot span more than :days days.', ['days' => intdiv(self::MAX_WINDOW_SECONDS, 86400)]));
             }
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     /** @return array{from: CarbonImmutable, to: CarbonImmutable} */

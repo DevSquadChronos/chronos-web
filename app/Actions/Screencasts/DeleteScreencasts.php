@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -18,14 +19,19 @@ class DeleteScreencasts
     /**
      * @param array<int, int> $ids
      *
+     * @return array{ids: array<int, int>, count: int, seconds: int}
+     *
      * @throws AuthorizationException
      */
-    public function handle(User $actor, User $owner, array $ids): void
+    public function handle(User $actor, User $owner, array $ids): array
     {
-        $screenshots = Screenshot::query()->with('timeEntry')->whereIn('id', $ids)->get();
+        $screenshots = Screenshot::wholeMoments(
+            Screenshot::query()->with('timeEntry')->whereIn('id', $ids)->get(),
+            Screenshot::query()->with('timeEntry'),
+        );
 
         if ($screenshots->isEmpty()) {
-            return;
+            return ['ids' => [], 'count' => 0, 'seconds' => 0];
         }
 
         throw_if(
@@ -39,11 +45,19 @@ class DeleteScreencasts
                 Gate::forUser($actor)->authorize('delete', $screenshot);
             });
 
-        DB::transaction(function () use ($owner, $screenshots): void {
-            foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
-                $entry = $entryScreenshots->firstOrFail()->timeEntry;
+        return DB::transaction(function () use ($owner, $screenshots): array {
+            $removedSeconds = 0;
 
-                $entry->tracked_seconds = max(0, $entry->tracked_seconds - (int) $entryScreenshots->sum('duration_seconds'));
+            foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
+                $entry   = $entryScreenshots->firstOrFail()->timeEntry;
+                $seconds = Screenshot::momentSeconds($entryScreenshots);
+
+                $entryRemovedSeconds = min($seconds, $entry->tracked_seconds);
+                $removedSeconds += $entryRemovedSeconds;
+
+                Cache::put(RestoreScreencasts::removedSecondsKey($entryScreenshots), $entryRemovedSeconds, RestoreScreencasts::WINDOW_SECONDS * 2);
+
+                $entry->tracked_seconds = max(0, $entry->tracked_seconds - $seconds);
                 $entry->save();
             }
 
@@ -53,6 +67,12 @@ class DeleteScreencasts
             $organization = tenant();
 
             TimeEntryChanged::dispatch($owner->id, $organization->slug, TimeEntryAdjustmentAction::Updated);
+
+            return [
+                'ids'     => array_values($screenshots->modelKeys()),
+                'count'   => Screenshot::momentCount($screenshots),
+                'seconds' => $removedSeconds,
+            ];
         });
     }
 }

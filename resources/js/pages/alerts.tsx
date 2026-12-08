@@ -1,12 +1,15 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BellRing, MonitorSmartphone, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertSheet from '@/components/alerts/alert-sheet';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
 import AlertsToolbar from '@/components/alerts/alerts-toolbar';
 import DeleteAlertDialog from '@/components/alerts/delete-alert-dialog';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PageHeader from '@/components/page-header';
+import PaginationFooter from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SHEET_VISIT } from '@/lib/alerts';
@@ -35,6 +38,7 @@ export default function Alerts({
     editor,
     formOptions,
 }: Readonly<AlertsPageProps>) {
+    const { t } = useTranslation();
     const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
     const [type, setType] = useState<AlertTypeValue | null>(filters.type);
     const [isFiltering, setIsFiltering] = useState(false);
@@ -42,7 +46,7 @@ export default function Alerts({
     const committedSearch = useRef(filters.search ?? '');
 
     const applyFilters = (updates: Record<string, QueryValue>) =>
-        updateQuery(updates, null, ONLY, {
+        updateQuery(updates, 'page', ONLY, {
             onStart: () => setIsFiltering(true),
             onFinish: () => setIsFiltering(false),
         });
@@ -91,6 +95,9 @@ export default function Alerts({
         ...(filters.status === 'all' ? {} : { status: filters.status }),
         ...(filters.type === null ? {} : { type: filters.type }),
         ...(filters.search ? { search: filters.search } : {}),
+        ...(alerts.current_page > 1
+            ? { page: String(alerts.current_page) }
+            : {}),
     };
 
     const newAlertUrl = alertsCreate(
@@ -109,27 +116,21 @@ export default function Alerts({
 
     return (
         <>
-            <Head title="Alerts" />
+            <Head title={t('Alerts')} />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
-                <header className="flex flex-wrap items-start gap-4">
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                            Alerts
-                        </h1>
-                        <p className="text-sm/5 font-medium text-pretty text-muted-foreground">
-                            {`${counts.active} active · ${counts.paused} paused`}
-                        </p>
-                    </div>
-                    <div className="ms-auto flex items-center gap-2">
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title={t('Alerts')}
+                    description={`${t('{{count}} active', { count: counts.active })} · ${t('{{count}} paused', { count: counts.paused })}`}
+                    actions={
                         <Button size="sm" asChild>
                             <Link href={newAlertUrl} {...SHEET_VISIT}>
                                 <Plus aria-hidden="true" />
-                                New alert
+                                {t('New alert')}
                             </Link>
                         </Button>
-                    </div>
-                </header>
+                    }
+                />
 
                 <AlertsToolbar
                     status={status}
@@ -141,18 +142,21 @@ export default function Alerts({
                 />
 
                 <AlertsTable
-                    alerts={alerts}
+                    alerts={alerts.data}
                     organization={organization.slug}
                     query={listQuery}
                     onDelete={setAlertToDelete}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
+                    footer={<PaginationFooter paginator={alerts} only={ONLY} />}
                     empty={
                         counts.all === 0 ? (
                             <SectionEmptyState
                                 icon={BellRing}
                                 framed={false}
-                                title="No alerts yet"
-                                body="Create an alert to remind people when a task runs long, nears its estimate or idle time builds up."
+                                title={t('No alerts yet')}
+                                body={t(
+                                    'Create an alert to remind people when a task runs long, nears its estimate or idle time builds up.',
+                                )}
                                 action={
                                     <Button variant="outline" size="sm" asChild>
                                         <Link
@@ -160,7 +164,7 @@ export default function Alerts({
                                             {...SHEET_VISIT}
                                         >
                                             <Plus aria-hidden="true" />
-                                            New alert
+                                            {t('New alert')}
                                         </Link>
                                     </Button>
                                 }
@@ -170,15 +174,15 @@ export default function Alerts({
                                 icon={SearchX}
                                 tone="no-results"
                                 framed={false}
-                                title="No alerts match"
-                                body="Try another status, type or search."
+                                title={t('No alerts match')}
+                                body={t('Try another status, type or search.')}
                                 action={
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={clearFilters}
                                     >
-                                        Clear filters
+                                        {t('Clear filters')}
                                     </Button>
                                 }
                             />
@@ -192,8 +196,9 @@ export default function Alerts({
                         aria-hidden="true"
                     />
                     <span>
-                        Alerts arrive as desktop app notifications. People who
-                        are not running the desktop app don&apos;t receive them.
+                        {t(
+                            "Alerts arrive as desktop app notifications. People who are not running the desktop app don't receive them.",
+                        )}
                     </span>
                 </p>
             </div>
@@ -221,4 +226,4 @@ export default function Alerts({
     );
 }
 
-Alerts.layout = { fullWidth: true, scene: true };
+Alerts.layout = { scene: true };

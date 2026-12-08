@@ -24,13 +24,12 @@ class TasksController
         $tasks = Task::query()
             ->inLiveProjectsForMember($userId)
             ->withPinnedForMemberOn($userId, $request->today())
+            ->withTimeboxForMember($userId)
             ->when(
                 $window,
-                fn(TasksBuilder $query): TasksBuilder => $query->withTrackedSecondsForMember(
-                    $userId,
-                    $window['from'],
-                    $window['to'],
-                )
+                fn(TasksBuilder $query): TasksBuilder => $query
+                    ->withTrackedSecondsForMember($userId, $window['from'], $window['to'])
+                    ->withAllTimeTrackedSecondsForMember($userId)
             )
             ->get();
 
@@ -46,7 +45,7 @@ class TasksController
     {
         $requesters = User::query()
             ->whereKey($tasks->pluck('requested_by_user_id')->filter()->unique())
-            ->get(['id', 'name', 'avatar'])
+            ->get(['id', 'name', 'avatar', 'avatar_path'])
             ->keyBy('id');
 
         $tasks->each(fn(Task $task) => $task->setAttribute(

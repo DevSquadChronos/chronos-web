@@ -1,5 +1,7 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useTranslation } from 'react-i18next';
+import TrackedTime from '@/components/projects/tracked-time';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -11,7 +13,8 @@ import {
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
-    readonly tasks: ProjectTask[];
+    readonly tasks: readonly ProjectTask[];
+    readonly emptyMessage: string;
     readonly canManageTasks: boolean;
     readonly onEdit: (task: ProjectTask) => void;
     readonly onDelete: (task: ProjectTask) => void;
@@ -19,12 +22,19 @@ type Props = {
 
 export default function ProjectTasksList({
     tasks,
+    emptyMessage,
     canManageTasks,
     onEdit,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
+
     if (tasks.length === 0) {
-        return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
+        return (
+            <p className="px-2 py-2.5 text-sm text-muted-foreground">
+                {emptyMessage}
+            </p>
+        );
     }
 
     return (
@@ -35,35 +45,18 @@ export default function ProjectTasksList({
                     className="flex items-center gap-2 px-2 py-2.5"
                 >
                     <div className="min-w-0 flex-1">
-                        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                            <span className="truncate" title={task.title}>
-                                {task.title}
-                            </span>
-                            {task.jiraKey !== null && (
-                                <Badge variant="primary" className="shrink-0">
-                                    Jira {task.jiraKey}
-                                </Badge>
-                            )}
+                        <p className="min-w-0 text-sm font-medium">
+                            <TruncatedText text={task.title} />
                         </p>
-                        <p
+                        <TruncatedText
+                            text={task.description ?? t('No description.')}
                             className="truncate text-sm text-muted-foreground"
-                            title={task.description ?? undefined}
-                        >
-                            {task.description ?? 'No description.'}
-                        </p>
+                        />
                     </div>
 
-                    {task.storyPoints !== null && (
-                        <Badge
-                            variant="neutral"
-                            className="shrink-0"
-                            title="Story points (from Jira)"
-                        >
-                            {task.storyPoints} pts
-                        </Badge>
-                    )}
+                    <TrackedTime seconds={task.trackedSeconds} />
 
-                    {canManageTasks && task.jiraKey === null && (
+                    {canManageTasks && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -74,14 +67,16 @@ export default function ProjectTasksList({
                                 >
                                     <MoreHorizontal />
                                     <span className="sr-only">
-                                        {`Open actions for ${task.title}`}
+                                        {t('Open actions for {{name}}', {
+                                            name: task.title,
+                                        })}
                                     </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => onEdit(task)}>
                                     <Pencil />
-                                    Edit task
+                                    {t('Edit task')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
@@ -89,7 +84,7 @@ export default function ProjectTasksList({
                                     onClick={() => onDelete(task)}
                                 >
                                     <Trash2 />
-                                    Delete task
+                                    {t('Delete task')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

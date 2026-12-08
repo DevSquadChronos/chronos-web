@@ -59,7 +59,7 @@ function storedTaskPins(): array
         ->all();
 }
 
-test('pinning a task stores it for the caller on their current day', function () {
+test('pinning a task stores it for the caller on their current day', function (): void {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -78,7 +78,7 @@ test('pinning a task stores it for the caller on their current day', function ()
     ]]);
 });
 
-test('pinning a task twice keeps a single pin', function () {
+test('pinning a task twice keeps a single pin', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
@@ -91,7 +91,7 @@ test('pinning a task twice keeps a single pin', function () {
     expect(storedTaskPins())->toHaveCount(1);
 });
 
-test('unpinning a task removes the pin', function () {
+test('unpinning a task removes the pin', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
@@ -101,10 +101,10 @@ test('unpinning a task removes the pin', function () {
 
     $response->assertOk();
     $response->assertExactJson(['task_id' => $task->id, 'pinned_today' => false]);
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('unpinning a task that is not pinned succeeds without changes', function () {
+test('unpinning a task that is not pinned succeeds without changes', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
@@ -113,10 +113,10 @@ test('unpinning a task that is not pinned succeeds without changes', function ()
 
     $response->assertOk();
     $response->assertExactJson(['task_id' => $task->id, 'pinned_today' => false]);
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('unpinning only removes the pin of the current day', function () {
+test('unpinning only removes the pin of the current day', function (): void {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -134,7 +134,7 @@ test('unpinning only removes the pin of the current day', function () {
     expect(array_column(storedTaskPins(), 'pinned_on'))->toBe(['2026-10-11']);
 });
 
-test('jira and custom tasks are pinned the same way', function (array $taskAttributes) {
+test('jira and custom tasks are pinned the same way', function (array $taskAttributes): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member, $taskAttributes);
@@ -149,12 +149,12 @@ test('jira and custom tasks are pinned the same way', function (array $taskAttri
     'custom task' => [['jira_issue_id' => null, 'jira_issue_key' => null]],
 ]);
 
-test('pinning and unpinning never touch logged time or a running session', function () {
+test('pinning and unpinning never touch logged time or a running session', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
 
-    $organization->run(function () use ($member, $task) {
+    $organization->run(function () use ($member, $task): void {
         TimeEntry::factory()->forUser($member->id)->create([
             'project_id' => $task->project_id,
             'task_id'    => $task->id,
@@ -169,11 +169,11 @@ test('pinning and unpinning never touch logged time or a running session', funct
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $task->id))->assertOk();
     $this->withHeaders(tokenHeaderFor($member))->deleteJson(taskPinUrl($organization, $task->id))->assertOk();
 
-    expect(DB::table('time_entries')->get()->toArray())->toEqual($entriesBefore);
-    expect(DB::table('tracking_sessions')->get()->toArray())->toEqual($sessionsBefore);
+    expect(DB::table('time_entries')->get()->toArray())->toEqual($entriesBefore)
+        ->and(DB::table('tracking_sessions')->get()->toArray())->toEqual($sessionsBefore);
 });
 
-test('a task the caller cannot see is not found', function (string $method, Closure $makeTask) {
+test('a task the caller cannot see is not found', function (string $method, Closure $makeTask): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = $makeTask($organization, $member);
@@ -181,7 +181,7 @@ test('a task the caller cannot see is not found', function (string $method, Clos
     $response = $this->withHeaders(tokenHeaderFor($member))->json($method, taskPinUrl($organization, $task->id));
 
     $response->assertNotFound();
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 })->with([
     'pin'   => ['PUT'],
     'unpin' => ['DELETE'],
@@ -207,27 +207,27 @@ test('a task the caller cannot see is not found', function (string $method, Clos
     }],
 ]);
 
-test('an unknown task id is not found', function () {
+test('an unknown task id is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, 999_999))->assertNotFound();
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, 'abc'))->assertNotFound();
 
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('an unknown organization slug is not found', function () {
+test('an unknown organization slug is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl('not-a-real-slug', $task->id))->assertNotFound();
 
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('a deactivated member is forbidden', function () {
+test('a deactivated member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
@@ -236,20 +236,20 @@ test('a deactivated member is forbidden', function () {
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $task->id))->assertForbidden();
 
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
 
     $this->putJson(taskPinUrl($organization, $task->id))->assertUnauthorized();
 
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('a member cannot remove a colleague pin', function () {
+test('a member cannot remove a colleague pin', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
@@ -269,24 +269,25 @@ test('a member cannot remove a colleague pin', function () {
     expect(array_column(storedTaskPins(), 'user_id'))->toBe([$member->id]);
 });
 
-test('the pin belongs to the local day of the member', function (?string $timezone, string $expectedDay) {
+test('the pin belongs to the utc day, whatever the organization and member timezones', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-13 02:30:00', 'UTC'));
 
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => $timezone])->save();
+    $organization->forceFill(['timezone' => $timezone])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
     $task = pinnableTaskFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $task->id))->assertOk();
 
     expect(array_column(storedTaskPins(), 'pinned_on'))->toBe([$expectedDay]);
 })->with([
-    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
-    'no timezone falls back to utc'         => [null, '2026-10-13'],
+    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-13'],
+    'utc'                                   => ['UTC', '2026-10-13'],
     'invalid timezone falls back to utc'    => ['Mars/Olympus_Mons', '2026-10-13'],
 ]);
 
-test('pinning again on a new day starts a fresh pin and keeps the old one', function () {
+test('pinning again on a new day starts a fresh pin and keeps the old one', function (): void {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -301,14 +302,14 @@ test('pinning again on a new day starts a fresh pin and keeps the old one', func
     expect(array_column(storedTaskPins(), 'pinned_on'))->toBe(['2026-10-12', '2026-10-13']);
 });
 
-test('pins go away with their task and with their member', function () {
+test('pins go away with their task and with their member', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
     $task         = pinnableTaskFor($organization, $member);
     $otherTask    = pinnableTaskFor($organization, $colleague);
 
-    $organization->run(function () use ($member, $colleague, $task, $otherTask) {
+    $organization->run(function () use ($member, $colleague, $task, $otherTask): void {
         TaskPin::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]);
         TaskPin::factory()->create(['user_id' => $colleague->id, 'task_id' => $otherTask->id]);
     });
@@ -317,10 +318,10 @@ test('pins go away with their task and with their member', function () {
     expect(array_column(storedTaskPins(), 'user_id'))->toBe([$colleague->id]);
 
     $colleague->delete();
-    expect(storedTaskPins())->toBe([]);
+    expect(storedTaskPins())->toBeEmpty();
 });
 
-test('a retired jira task cannot be pinned while a live one can', function () {
+test('a retired jira task cannot be pinned while a live one can', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $retired      = pinnableTaskFor($organization, $member, ['is_from_jira' => true, 'jira_task_id' => null, 'jira_issue_id' => '10001', 'jira_issue_key' => 'MOB-1']);

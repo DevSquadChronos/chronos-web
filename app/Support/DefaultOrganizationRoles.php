@@ -40,12 +40,15 @@ class DefaultOrganizationRoles
                 'permissions' => [
                     OrganizationPermission::ManageOrganization,
                     OrganizationPermission::ManageMembers,
+                    OrganizationPermission::DeactivateMembers,
                     OrganizationPermission::ManageRoles,
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageAlerts,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ApproveTimeOff,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewAdminDashboard,
+                    OrganizationPermission::ViewSecurityEvents,
                 ],
             ],
             self::MANAGER => [
@@ -53,6 +56,7 @@ class DefaultOrganizationRoles
                 'permissions' => [
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ApproveTimeOff,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewTeamDashboard,
                     OrganizationPermission::ViewUserDashboard,

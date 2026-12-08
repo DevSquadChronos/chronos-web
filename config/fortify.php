@@ -117,7 +117,14 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        'login'      => 'login',
+        'two-factor' => 'two-factor',
+    ],
+
+    'rate_limits' => [
+        'login'      => (int) (env('LOGIN_RATE_LIMIT') ?: 5),
+        'two_factor' => (int) (env('TWO_FACTOR_RATE_LIMIT') ?: 5),
+        'register'   => (int) (env('REGISTER_RATE_LIMIT') ?: 5),
     ],
 
     /*
@@ -148,6 +155,10 @@ return [
         Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
+        Features::twoFactorAuthentication([
+            'confirm'         => true,
+            'confirmPassword' => true,
+        ]),
     ],
 
 ];

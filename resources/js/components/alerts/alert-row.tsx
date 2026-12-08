@@ -11,6 +11,8 @@ import {
     Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +23,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { SHEET_VISIT, alertActionVisit } from '@/lib/alerts';
 import { edit as alertsEdit, duplicate, pause, resume } from '@/routes/alerts';
 import type {
@@ -46,9 +49,10 @@ function TwoLine({
 }) {
     return (
         <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-sm/5 font-semibold text-foreground">
-                {title}
-            </span>
+            <TruncatedText
+                text={title}
+                className="truncate text-sm/5 font-semibold text-foreground"
+            />
             <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
                 {meta}
             </span>
@@ -69,18 +73,25 @@ export default function AlertRow({
     query,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
     const TypeIcon = TYPE_ICONS[alert.type];
     const editUrl = alertsEdit(
         { organization, alert: alert.id },
         { query },
     ).url;
+    const failureMessage = t("Couldn't update {{name}}. Try again.", {
+        name: alert.name,
+    });
 
     const setActive = (next: boolean) =>
         router
             .optimistic<AlertsPageProps>((props) => ({
-                alerts: props.alerts.map((row) =>
-                    row.id === alert.id ? { ...row, active: next } : row,
-                ),
+                alerts: {
+                    ...props.alerts,
+                    data: props.alerts.data.map((row) =>
+                        row.id === alert.id ? { ...row, active: next } : row,
+                    ),
+                },
                 counts: {
                     ...props.counts,
                     active: props.counts.active + (next ? 1 : -1),
@@ -90,19 +101,19 @@ export default function AlertRow({
             .post(
                 (next ? resume : pause)({ organization, alert: alert.id }).url,
                 {},
-                alertActionVisit(alert.name),
+                alertActionVisit(failureMessage),
             );
 
     const duplicateAlert = () =>
         router.post(
             duplicate({ organization, alert: alert.id }).url,
             {},
-            alertActionVisit(alert.name),
+            alertActionVisit(failureMessage),
         );
 
     return (
-        <tr className="relative h-[68px] border-t border-divider text-[13px]/[18px] font-medium text-body transition-colors first:border-t-0 focus-within:bg-accent/60 hover:bg-accent/60">
-            <td className={ALERT_CELL_CLASSES}>
+        <TableRow className="relative h-[68px] focus-within:bg-accent/60 hover:bg-accent/60">
+            <TableCell className="py-3">
                 <Link
                     href={editUrl}
                     {...SHEET_VISIT}
@@ -110,48 +121,59 @@ export default function AlertRow({
                 >
                     <TwoLine title={alert.name} meta={alert.triggerSummary} />
                 </Link>
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
-                <Badge variant="tint">
+            </TableCell>
+            <TableCell className="py-3">
+                <Badge variant="tint" className="max-w-full">
                     <TypeIcon aria-hidden="true" />
-                    {alert.typeLabel}
+                    <span className="truncate">{alert.typeLabel}</span>
                 </Badge>
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
+            </TableCell>
+            <TableCell className="py-3">
                 <TwoLine
                     title={alert.projectsLabel}
-                    meta={`${alert.peopleLabel} · ${alert.reachLabel}`}
+                    meta={t('{{people}} · reaches {{count}} people', {
+                        people: alert.peopleLabel,
+                        count: alert.reach,
+                    })}
                 />
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
-                <span className="block truncate">{alert.notifiesLabel}</span>
-            </td>
-            <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
+            </TableCell>
+            <TableCell className="py-3">
+                <TruncatedText text={alert.notifiesLabel} />
+            </TableCell>
+            <TableCell className="relative z-10 py-3">
                 <Switch
                     checked={alert.active}
                     onCheckedChange={setActive}
-                    aria-label={`${alert.active ? 'Pause' : 'Resume'} ${alert.name}`}
-                    className="h-4 w-7 [&>span]:size-3"
+                    aria-label={
+                        alert.active
+                            ? t('Pause {{name}}', { name: alert.name })
+                            : t('Resume {{name}}', { name: alert.name })
+                    }
+                    className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
                 />
-            </td>
-            <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
+            </TableCell>
+            <TableCell className="relative z-10 py-3">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button type="button" variant="ghost" size="icon-sm">
                             <MoreHorizontal aria-hidden="true" />
-                            <span className="sr-only">{`Actions for ${alert.name}`}</span>
+                            <span className="sr-only">
+                                {t('Actions for {{name}}', {
+                                    name: alert.name,
+                                })}
+                            </span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link href={editUrl} {...SHEET_VISIT}>
                                 <Pencil aria-hidden="true" />
-                                Edit
+                                {t('Edit')}
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={duplicateAlert}>
                             <Copy aria-hidden="true" />
-                            Duplicate
+                            {t('Duplicate')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={() => setActive(!alert.active)}
@@ -161,7 +183,7 @@ export default function AlertRow({
                             ) : (
                                 <Play aria-hidden="true" />
                             )}
-                            {alert.active ? 'Pause' : 'Resume'}
+                            {alert.active ? t('Pause') : t('Resume')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -169,11 +191,11 @@ export default function AlertRow({
                             onClick={() => onDelete(alert)}
                         >
                             <Trash2 aria-hidden="true" />
-                            Delete
+                            {t('Delete')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

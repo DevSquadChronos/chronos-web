@@ -4,8 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Jobs;
 
+use App\Actions\SuspiciousActivity\RecordSuspiciousActivityOccurrence;
 use App\Enums\GitRemoteAction;
 use App\Enums\QueuePriority;
+use App\Enums\SuspiciousActivityPattern;
 use App\Models\GitRemoteEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
@@ -32,6 +34,7 @@ class RecordGitRemoteEvent implements ShouldQueue
         public readonly int $userId,
         public readonly string $clientEventId,
         public readonly array $attributes,
+        public readonly ?string $computerName = null,
     ) {
         $this->onQueue(QueuePriority::Tracking->value);
     }
@@ -42,11 +45,13 @@ class RecordGitRemoteEvent implements ShouldQueue
         return [1, 5, 10];
     }
 
-    public function handle(): void
+    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence): void
     {
         GitRemoteEvent::query()->createOrFirst(
             ['user_id' => $this->userId, 'client_event_id' => $this->clientEventId],
             $this->attributes,
         );
+
+        $recordSuspiciousActivityOccurrence->handle($this->userId, SuspiciousActivityPattern::GitRemoteChanged, $this->clientEventId, $this->attributes['occurred_at'], subject: $this->attributes['remote_name'], computerName: $this->computerName);
     }
 }

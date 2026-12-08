@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * A fresh PKCE pair. The verifier never leaves the client; only the S256
@@ -42,7 +43,7 @@ function authorizeUrl(array $overrides = []): string
         'state'                 => 'client-state-abc',
         'code_challenge'        => $challenge,
         'code_challenge_method' => 'S256',
-        'redirect_uri'          => config('services.dtt_app.callback_uri'),
+        'redirect_uri'          => config('services.chronos_app.callback_uri'),
         ...$overrides,
     ];
 
@@ -59,14 +60,14 @@ function issuedCodeEntry(string $code): ?array
 /** Pulls the `code` back out of the deep link the page hands to the desktop app. */
 function codeFromCallbackUrl(string $callbackUrl): string
 {
-    expect(Str::before($callbackUrl, '?'))->toBe(config('services.dtt_app.callback_uri'));
+    expect(Str::before($callbackUrl, '?'))->toBe(config('services.chronos_app.callback_uri'));
 
     parse_str((string) parse_url($callbackUrl, PHP_URL_QUERY), $query);
 
     return $query['code'];
 }
 
-test('an authenticated verified member is handed a code and the callback deep link', function () {
+test('an authenticated verified member is handed a code and the callback deep link', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     $response = $this->actingAs($user)->get(authorizeUrl());
@@ -78,11 +79,11 @@ test('an authenticated verified member is handed a code and the callback deep li
             ->component('auth/desktop-authorized')
             ->where('email', 'member@example.com')
             ->where('error', null)
-            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'dtt-app://auth/callback?code=')),
+            ->where('callbackUrl', fn(string $url): bool => str_starts_with($url, 'chronos-app://auth/callback?code=')),
     );
 });
 
-test('the page names the signed-in email and the deep link carries the state back', function () {
+test('the page names the signed-in email and the deep link carries the state back', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     $response = $this->actingAs($user)->get(authorizeUrl(['state' => 'state-to-echo']));
@@ -91,11 +92,11 @@ test('the page names the signed-in email and the deep link carries the state bac
 
     parse_str((string) parse_url($callbackUrl, PHP_URL_QUERY), $query);
 
-    expect($query['state'])->toBe('state-to-echo');
-    expect($query['code'])->toBeString()->not->toBeEmpty();
+    expect($query['state'])->toBe('state-to-echo')
+        ->and($query['code'])->toBeString()->not->toBeEmpty();
 });
 
-test('a guest is sent to login and returns to the authorize request afterwards', function () {
+test('a guest is sent to login and returns to the authorize request afterwards', function (): void {
     User::factory()->create(['email' => 'member@example.com', 'password' => Hash::make('password')]);
 
     $url = authorizeUrl();
@@ -108,7 +109,7 @@ test('a guest is sent to login and returns to the authorize request afterwards',
     ])->assertRedirect($url);
 });
 
-test('a guest who signs in with google returns to the authorize request', function () {
+test('a guest who signs in with google returns to the authorize request', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123', 'current_organization_id' => null]);
 
     mockGoogleUser('google-123', $user->email, $user->name);
@@ -120,7 +121,52 @@ test('a guest who signs in with google returns to the authorize request', functi
     $this->get(route('auth.google.callback'))->assertRedirect($url);
 });
 
-test('a guest completing a pending invitation returns to the authorize request', function () {
+test('a guest with two-factor enabled must pass the challenge before returning to the authorize request', function (): void {
+    $user = User::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create([
+        'email'    => 'member@example.com',
+        'password' => Hash::make('password'),
+    ]);
+
+    $url = authorizeUrl();
+
+    $this->get($url)->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'email'    => 'member@example.com',
+        'password' => 'password',
+    ])->assertRedirect(route('two-factor.login'));
+
+    $this->assertGuest();
+
+    $this->post(route('two-factor.login.store'), ['code' => (new Google2FA())->getCurrentOtp('JBSWY3DPEHPK3PXP')])
+        ->assertRedirect($url);
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a guest with two-factor enabled who signs in with google must pass the challenge before returning to the authorize request', function (): void {
+    $user = User::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create([
+        'google_id'               => 'google-123',
+        'current_organization_id' => null,
+    ]);
+
+    mockGoogleUser('google-123', $user->email, $user->name);
+
+    $url = authorizeUrl();
+
+    $this->get($url)->assertRedirect(route('login'));
+
+    $this->get(route('auth.google.callback'))->assertRedirect(route('two-factor.login'));
+
+    $this->assertGuest();
+
+    $this->post(route('two-factor.login.store'), ['code' => (new Google2FA())->getCurrentOtp('JBSWY3DPEHPK3PXP')])
+        ->assertRedirect($url);
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a guest completing a pending invitation returns to the authorize request', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -145,7 +191,7 @@ test('a guest completing a pending invitation returns to the authorize request',
         ->assertRedirect($url);
 });
 
-test('a guest routed through self-join returns to the authorize request after joining', function () {
+test('a guest routed through self-join returns to the authorize request after joining', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -174,7 +220,7 @@ test('a guest routed through self-join returns to the authorize request after jo
         ->assertRedirect($url);
 });
 
-test('an unverified member is sent to verification and is issued no code', function () {
+test('an unverified member is sent to verification and is issued no code', function (): void {
     $user = User::factory()->unverified()->create();
 
     Cache::spy();
@@ -186,7 +232,7 @@ test('an unverified member is sent to verification and is issued no code', funct
     Cache::shouldNotHaveReceived('put');
 });
 
-test('the issued code is bound to the user, the challenge and the redirect uri', function () {
+test('the issued code is bound to the user, the challenge and the redirect uri', function (): void {
     [, $challenge] = pkcePair();
 
     $user = User::factory()->create();
@@ -198,23 +244,23 @@ test('the issued code is bound to the user, the challenge and the redirect uri',
     expect(issuedCodeEntry($code))->toBe([
         'user_id'        => $user->id,
         'code_challenge' => $challenge,
-        'redirect_uri'   => config('services.dtt_app.callback_uri'),
+        'redirect_uri'   => config('services.chronos_app.callback_uri'),
     ]);
 });
 
-test('the issued code is stored under a hash of itself, never in the clear', function () {
+test('the issued code is stored under a hash of itself, never in the clear', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get(authorizeUrl());
 
     $code = codeFromCallbackUrl($response->viewData('page')['props']['callbackUrl']);
 
-    expect(Cache::get($code))->toBeNull();
-    expect(Cache::get('desktop-auth-code:' . $code))->toBeNull();
-    expect(issuedCodeEntry($code))->not->toBeNull();
+    expect(Cache::get($code))->toBeNull()
+        ->and(Cache::get('desktop-auth-code:' . $code))->toBeNull()
+        ->and(issuedCodeEntry($code))->not->toBeNull();
 });
 
-test('the issued code expires within two minutes', function () {
+test('the issued code expires within two minutes', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get(authorizeUrl());
@@ -228,14 +274,14 @@ test('the issued code expires within two minutes', function () {
     expect(issuedCodeEntry($code))->toBeNull();
 });
 
-test('an authorization request missing a required parameter is refused', function (string $missing) {
+test('an authorization request missing a required parameter is refused', function (string $missing): void {
     $user = User::factory()->create();
 
     $query = [
         'state'                 => 'client-state-abc',
         'code_challenge'        => pkcePair()[1],
         'code_challenge_method' => 'S256',
-        'redirect_uri'          => config('services.dtt_app.callback_uri'),
+        'redirect_uri'          => config('services.chronos_app.callback_uri'),
     ];
 
     unset($query[$missing]);
@@ -257,7 +303,7 @@ test('an authorization request missing a required parameter is refused', functio
     Cache::shouldNotHaveReceived('put');
 })->with(['state', 'code_challenge', 'code_challenge_method', 'redirect_uri']);
 
-test('a code challenge method other than S256 is refused', function (string $method) {
+test('a code challenge method other than S256 is refused', function (string $method): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)
@@ -267,7 +313,7 @@ test('a code challenge method other than S256 is refused', function (string $met
     $response->assertInertia(fn(Assert $page) => $page->where('error', 'invalid_request'));
 })->with(['plain', 'S512', 's256']);
 
-test('a malformed code challenge is refused', function (string $challenge) {
+test('a malformed code challenge is refused', function (string $challenge): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get(authorizeUrl(['code_challenge' => $challenge]));
@@ -280,7 +326,7 @@ test('a malformed code challenge is refused', function (string $challenge) {
     'base64 not base64url' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+c=',
 ]);
 
-test('an admin impersonating a member is refused a desktop code', function () {
+test('an admin impersonating a member is refused a desktop code', function (): void {
     seedPermissions();
 
     $impersonator = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
@@ -307,7 +353,7 @@ test('an admin impersonating a member is refused a desktop code', function () {
     Cache::shouldNotHaveReceived('put');
 });
 
-test('the refusal lifts as soon as impersonation stops', function () {
+test('the refusal lifts as soon as impersonation stops', function (): void {
     seedPermissions();
 
     $impersonator = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
@@ -331,7 +377,7 @@ test('the refusal lifts as soon as impersonation stops', function () {
     );
 });
 
-test('a redirect uri that is not the configured callback is refused', function (string $redirectUri) {
+test('a redirect uri that is not the configured callback is refused', function (string $redirectUri): void {
     $user = User::factory()->create();
 
     Cache::spy();
@@ -343,9 +389,10 @@ test('a redirect uri that is not the configured callback is refused', function (
 
     Cache::shouldNotHaveReceived('put');
 })->with([
-    'same scheme, other host'  => 'dtt-app://evil/callback',
-    'same scheme, other path'  => 'dtt-app://auth/callback-evil',
-    'configured uri as prefix' => 'dtt-app://auth/callback.evil.test',
+    'same scheme, other host'  => 'chronos-app://evil/callback',
+    'same scheme, other path'  => 'chronos-app://auth/callback-evil',
+    'configured uri as prefix' => 'chronos-app://auth/callback.evil.test',
     'http attacker origin'     => 'https://evil.test/callback',
+    'retired legacy scheme'    => 'dtt-app://auth/callback',
     'other scheme'             => 'evil-app://auth/callback',
 ]);

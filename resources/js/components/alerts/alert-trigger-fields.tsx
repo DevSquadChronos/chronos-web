@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { hoursLabel } from '@/lib/alerts';
+import { useFormat } from '@/lib/format';
 import type { AlertDraft, AlertFormOptions } from '@/types/alerts';
 
 type Props = {
@@ -67,16 +69,23 @@ export default function AlertTriggerFields({
     errors,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     if (draft.type === 'hourly') {
         return (
             <SelectField
                 id="alert-every-hours"
-                label="Repeat every"
-                hint="Hours added to the same task, counted across days."
+                label={t('Repeat every')}
+                hint={t('Hours added to the same task, counted across days.')}
                 value={draft.every_hours}
                 options={triggers.everyHours.map((hours) => ({
                     value: hours,
-                    label: hoursLabel(hours),
+                    label: triggers.qa.everyHours.includes(hours)
+                        ? t('{{label}} (QA only)', {
+                              label: hoursLabel(hours, locale),
+                          })
+                        : hoursLabel(hours, locale),
                 }))}
                 onChange={(every_hours) => onChange({ every_hours })}
             />
@@ -94,7 +103,7 @@ export default function AlertTriggerFields({
         return (
             <fieldset className="grid gap-2">
                 <legend className="mb-2 text-sm font-medium text-foreground">
-                    Notify at
+                    {t('Notify at')}
                 </legend>
                 <div className="flex flex-wrap gap-x-5 gap-y-3">
                     {triggers.thresholds.map((threshold) => (
@@ -109,13 +118,18 @@ export default function AlertTriggerFields({
                                 }
                                 aria-invalid={Boolean(errors.thresholds)}
                             />
-                            {`${threshold}%`}
+                            {triggers.qa.thresholds.includes(threshold)
+                                ? t('{{label}} (QA only)', {
+                                      label: `${threshold}%`,
+                                  })
+                                : `${threshold}%`}
                         </Label>
                     ))}
                 </div>
                 <Hint>
-                    Share of the task estimate. Tasks without an estimate are
-                    skipped.
+                    {t(
+                        'Share of the task estimate. Tasks without an estimate are skipped.',
+                    )}
                 </Hint>
                 <InputError message={errors.thresholds} />
             </fieldset>
@@ -126,23 +140,33 @@ export default function AlertTriggerFields({
         <div className="grid gap-4">
             <SelectField
                 id="alert-idle-percent"
-                label="Idle time passes"
-                hint="Of time tracked today."
+                label={t('Idle time passes')}
+                hint={t('Of time tracked today.')}
                 value={String(draft.idle_percent)}
                 options={triggers.idlePercents.map((percent) => ({
                     value: String(percent),
-                    label: `${percent}%`,
+                    label: triggers.qa.idlePercents.includes(percent)
+                        ? t('{{label}} (QA only)', { label: `${percent}%` })
+                        : `${percent}%`,
                 }))}
                 onChange={(value) => onChange({ idle_percent: Number(value) })}
             />
             <SelectField
                 id="alert-idle-after-hours"
-                label="Start checking after"
-                hint="Avoids alerts early in the day."
+                label={t('Start checking after')}
+                hint={t('Avoids alerts early in the day.')}
                 value={draft.idle_after_hours}
                 options={triggers.idleAfterHours.map((hours) => ({
                     value: hours,
-                    label: `${hoursLabel(hours)} tracked`,
+                    label: triggers.qa.idleAfterHours.includes(hours)
+                        ? t('{{label}} (QA only)', {
+                              label: t('{{hours}} tracked', {
+                                  hours: hoursLabel(hours, locale),
+                              }),
+                          })
+                        : t('{{hours}} tracked', {
+                              hours: hoursLabel(hours, locale),
+                          }),
                 }))}
                 onChange={(idle_after_hours) => onChange({ idle_after_hours })}
             />

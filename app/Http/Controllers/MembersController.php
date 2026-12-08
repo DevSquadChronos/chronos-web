@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Mcp\RevokeMcpOAuthConnectionsInOrganization;
+use App\Actions\Mcp\RevokeMcpToken;
 use App\Actions\Members\GetMemberDetail;
 use App\Actions\Members\ListMemberGitRemoteEvents;
 use App\Actions\Members\ListMemberUsbDeviceEvents;
@@ -22,10 +24,10 @@ use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,11 +48,11 @@ class MembersController
         /** @var Collection<string, Role> $rolesBySlug */
         $rolesBySlug = $roles->keyBy('slug');
 
-        $assignableRoles = RoleOptionResource::collection(
-            $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)->sortBy('slug')->values()
-        )->resolve();
-
         $actor = auth()->user();
+
+        $assignableRoles = RoleOptionResource::collection(
+            $roles->filter(fn(Role $role) => $actor->canAssignRole($organization, $role))->sortBy('slug')->values()
+        )->resolve();
 
         $membersFilters = $request->membersFilters();
         $pendingFilters = $request->pendingFilters();
@@ -69,7 +71,7 @@ class MembersController
         return Inertia::render('members', [
             'members' => $members
                 ->through(fn(User $user) => new MemberResource($user, $roles, $actor, $organization)->resolve()),
-            'membersFilters'     => $membersFilters,
+            'membersFilters'     => [...$membersFilters, 'status' => $membersFilters['status']->value],
             'pendingInvitations' => OrganizationInvitation::query()
                 ->forPendingInvitationsListing(
                     $organization,
@@ -82,7 +84,7 @@ class MembersController
                 ->onEachSide(1)
                 ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
                 ->withQueryString(),
-            'pendingFilters' => $pendingFilters,
+            'pendingFilters' => [...$pendingFilters, 'status' => $pendingFilters['status']?->value],
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
             'invitableRoles' => $assignableRoles,
             'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
@@ -118,17 +120,17 @@ class MembersController
 
         return Inertia::render('members/show', [
             ...$getMemberDetail->handle($organization, $user, $membership, auth()->user()),
-            'tab'             => $request->tab(),
+            'tab'             => $request->tab()->value,
             'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
             'filesSearch'     => $request->filesSearch(),
-            'usbVolumeFiles'  => $filesEvent === null
+            'usbVolumeFiles'  => is_null($filesEvent)
                 ? null
                 : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
             'gitRemoteEvents' => Inertia::defer(fn() => $listMemberGitRemoteEvents->handle($user)),
         ]);
     }
 
-    public function deactivate(User $user): RedirectResponse
+    public function deactivate(User $user, RevokeMcpToken $revokeMcpToken, RevokeMcpOAuthConnectionsInOrganization $revokeMcpOAuthConnections): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -137,7 +139,12 @@ class MembersController
 
         $this->authorize('deactivateMember', [$organization, $membership]);
 
-        $membership->deactivate();
+        DB::transaction(function () use ($membership, $revokeMcpToken, $revokeMcpOAuthConnections, $user, $organization): void {
+            $membership->deactivate();
+
+            $revokeMcpToken->handle($user, $organization);
+            $revokeMcpOAuthConnections->handle($user, $organization);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member deactivated.')]);
 

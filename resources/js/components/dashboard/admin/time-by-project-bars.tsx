@@ -1,8 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { Clock, ExternalLink } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
+import { formatHoursShort } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { colorForProjectRank } from '@/lib/project-colors';
-import { formatHours } from '@/lib/time-by-project';
 import { cn } from '@/lib/utils';
 import type { TimeByProjectPayload } from '@/types/admin-dashboard';
 import type { DashboardTracker } from '@/types/dashboard';
@@ -13,6 +16,7 @@ type PageProps = {
 };
 
 function TimeByProjectEmptyState() {
+    const { t } = useTranslation();
     const { tracker } = usePage<PageProps>().props;
 
     return (
@@ -22,18 +26,20 @@ function TimeByProjectEmptyState() {
             </div>
 
             <div>
-                <p className="font-semibold">No hours tracked yet</p>
+                <p className="font-semibold">{t('No hours tracked yet')}</p>
                 <p className="text-sm text-muted-foreground">
-                    Time shows up here as soon as someone runs the tracker.
+                    {t(
+                        'Time shows up here as soon as someone runs the tracker.',
+                    )}
                 </p>
             </div>
 
             <Button variant="outline" size="sm" asChild>
-                <a href={tracker.launchUrl}>Open tracker</a>
+                <a href={tracker.launchUrl}>{t('Open Tracker')}</a>
             </Button>
 
             <p className="text-sm text-muted-foreground">
-                Don't have the tracker?{' '}
+                {t("Don't have the tracker?")}{' '}
                 {tracker.downloadUrl ? (
                     <a
                         href={tracker.downloadUrl}
@@ -41,11 +47,11 @@ function TimeByProjectEmptyState() {
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
                     >
-                        Download it
+                        {t('Download it')}
                         <ExternalLink className="size-3" />
                     </a>
                 ) : (
-                    'Ask your organization owner for the installer.'
+                    t('Ask your organization owner for the installer.')
                 )}
             </p>
         </div>
@@ -53,6 +59,7 @@ function TimeByProjectEmptyState() {
 }
 
 export default function TimeByProjectBars() {
+    const { locale } = useFormat();
     const { timeByProject } = usePage<PageProps>().props;
 
     if (timeByProject.length === 0) {
@@ -64,11 +71,12 @@ export default function TimeByProjectBars() {
             {timeByProject.map((slice, index) => (
                 <div key={slice.key} className="flex flex-col gap-1">
                     <div className="flex items-start justify-between gap-4">
-                        <p className="truncate text-sm font-medium">
-                            {slice.label}
-                        </p>
+                        <TruncatedText
+                            text={slice.label}
+                            className="truncate text-sm font-medium"
+                        />
                         <p className="shrink-0 text-sm font-light text-slate-400">
-                            {formatHours(slice.hours)}
+                            {formatHoursShort(slice.hours, locale)}
                         </p>
                     </div>
 

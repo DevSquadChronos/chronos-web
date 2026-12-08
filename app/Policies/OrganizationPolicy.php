@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Actions\Dashboard\ResolveDashboardVisibility;
+use App\Enums\DashboardScope;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -37,6 +39,11 @@ class OrganizationPolicy
         return $user->isOwnerOf($organization);
     }
 
+    public function transferOwnership(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function updateMonitoring(User $user, Organization $organization): bool
     {
         return $user->isOwnerOf($organization)
@@ -44,6 +51,15 @@ class OrganizationPolicy
     }
 
     public function manageIntegrations(User $user, Organization $organization): bool
+    {
+        return in_array(
+            $user->organizationRole($organization)?->slug,
+            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
+            true
+        );
+    }
+
+    public function manageFeatures(User $user, Organization $organization): bool
     {
         return in_array(
             $user->organizationRole($organization)?->slug,
@@ -78,15 +94,13 @@ class OrganizationPolicy
 
     public function updateMemberRole(User $user, Organization $organization, OrganizationUser $membership): bool
     {
+        return $this->targetsManageableMember($user, $organization, $membership)
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
+
+    public function updateMemberReportsTo(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
         if ($membership->organization_id !== $organization->id) {
-            return false;
-        }
-
-        if ($membership->user_id === $user->id) {
-            return false;
-        }
-
-        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
             return false;
         }
 
@@ -123,6 +137,17 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard);
     }
 
+    public function viewCompanyInsights(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization)
+            || $user->organizationRoleSlug($organization) === DefaultOrganizationRoles::MANAGER;
+    }
+
+    public function manageWorkHours(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function viewTeamDashboard(User $user, Organization $organization): bool
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard);
@@ -133,20 +158,23 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard);
     }
 
+    public function viewReports(User $user, Organization $organization): bool
+    {
+        return app(ResolveDashboardVisibility::class)->scopeFor($organization, $user) !== DashboardScope::Self;
+    }
+
     private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool
     {
-        if ($membership->organization_id !== $organization->id) {
-            return false;
-        }
+        return $this->targetsManageableMember($user, $organization, $membership)
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::DeactivateMembers)
+            && $user->outranksRole($organization, $membership->role);
+    }
 
-        if ($membership->user_id === $user->id) {
-            return false;
-        }
-
-        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
-            return false;
-        }
-
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    /** The membership belongs to the organization, is not the acting user's own and is not the owner's. */
+    private function targetsManageableMember(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        return $membership->organization_id === $organization->id
+            && $membership->user_id !== $user->id
+            && !$membership->hasRole(DefaultOrganizationRoles::OWNER);
     }
 }

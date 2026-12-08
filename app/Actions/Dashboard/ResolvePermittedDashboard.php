@@ -12,14 +12,19 @@ class ResolvePermittedDashboard
 {
     /** @var array<string, string> */
     private const array DASHBOARDS = [
-        'dashboard.admin' => 'viewAdminDashboard',
-        'dashboard.index' => 'viewUserDashboard',
-        'dashboard.team'  => 'viewTeamDashboard',
+        'dashboard.company' => 'viewCompanyInsights',
+        'dashboard.admin'   => 'viewAdminDashboard',
+        'dashboard.team'    => 'viewTeamDashboard',
+        'dashboard.index'   => 'viewUserDashboard',
     ];
 
     public function handle(Organization $organization, User $user): string
     {
         foreach (self::DASHBOARDS as $route => $ability) {
+            if ($route === 'dashboard.company' && !$user->isOwnerOf($organization)) {
+                continue;
+            }
+
             if ($user->can($ability, $organization)) {
                 return route($route, ['organization' => $organization->slug]);
             }

@@ -1,9 +1,18 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, FolderKanban, TrendingUp, Users } from 'lucide-react';
+import {
+    Camera,
+    Clock,
+    FolderKanban,
+    Hourglass,
+    TrendingUp,
+    Users,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import ActiveProjectsValue from '@/components/dashboard/admin/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/admin/daily-average-value';
 import DashboardFilterBar from '@/components/dashboard/admin/filter-bar';
 import HoursPerDayChart from '@/components/dashboard/admin/hours-per-day-chart';
+import IdleTimeValue from '@/components/dashboard/admin/idle-time-value';
 import DashboardRangeTabs from '@/components/dashboard/admin/range-tabs';
 import ScreenshotsValue from '@/components/dashboard/admin/screenshots-value';
 import DashboardStatCard from '@/components/dashboard/admin/stat-card';
@@ -11,10 +20,15 @@ import TeamActivityList from '@/components/dashboard/admin/team-activity-list';
 import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
+import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
+import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
+import { formatDateSpan } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
+import type { Organization } from '@/types';
 import type {
     DashboardFilters,
     DashboardRange,
@@ -33,15 +47,19 @@ type PageProps = {
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 };
 
-const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
-    organization: "Everyone's tracked time",
-    projects: "Your projects' tracked time",
-    self: 'Your tracked time',
+const SCOPE_SUBTITLE_KEYS: Record<DashboardScope, string> = {
+    organization: "Everyone's tracked time over the last {{count}} days.",
+    projects: "Your projects' tracked time over the last {{count}} days.",
+    self: 'Your tracked time over the last {{count}} days.',
 };
 
 export default function AdminDashboard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const {
         range: initialRange,
         scope,
@@ -51,33 +69,41 @@ export default function AdminDashboard() {
         personOptions,
         canFilterByPerson,
         canFilterByRole,
+        organizations,
+        currentOrganizationId,
     } = usePage<PageProps>().props;
+    const organization =
+        organizations.find(
+            (candidate) => candidate.id === currentOrganizationId,
+        )?.slug ?? '';
     const { range, filters, selectRange, setFilter, clearFilters } =
         useAdminDashboardView(
             { range: initialRange, filters: initialFilters },
             scope,
         );
     const showsOtherPeople = scope !== 'self';
-    const { label } = resolveDateRange(range);
+    const { startDate, endDate } = resolveDateRange(range);
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('Dashboard')} />
 
-            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Admin dashboard</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                    </p>
-                </div>
-
-                <DashboardRangeTabs
-                    range={range}
-                    onRangeChange={selectRange}
-                    className="w-full @min-[1024px]:w-fit"
-                />
-            </div>
+            <PageHeader
+                title={t('Admin dashboard')}
+                description={t(SCOPE_SUBTITLE_KEYS[scope], { count: range })}
+                badges={
+                    <DashboardSwitcher
+                        current="admin"
+                        organization={organization}
+                    />
+                }
+                actions={
+                    <DashboardRangeTabs
+                        range={range}
+                        onRangeChange={selectRange}
+                    />
+                }
+            />
 
             <GetStartedCard />
 
@@ -90,28 +116,28 @@ export default function AdminDashboard() {
                 canFilterByRole={canFilterByRole}
                 onFilterChange={setFilter}
                 onClearFilters={clearFilters}
-                daysLabel={label}
+                daysLabel={formatDateSpan(startDate, endDate, locale)}
             />
 
             <div
                 className={cn(
                     'grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2',
                     showsOtherPeople
-                        ? '@min-[1024px]:grid-cols-5'
-                        : '@min-[1024px]:grid-cols-3',
+                        ? '@min-[1024px]:grid-cols-3 @min-[1280px]:grid-cols-6'
+                        : '@min-[1024px]:grid-cols-4',
                 )}
             >
                 <DashboardStatCard
                     slot="totalTracked"
                     icon={Clock}
-                    label="Total tracked"
+                    label={t('Total tracked')}
                 >
                     <TotalTrackedValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="dailyAverage"
                     icon={TrendingUp}
-                    label="Daily average"
+                    label={t('Daily average')}
                 >
                     <DailyAverageValue />
                 </DashboardStatCard>
@@ -119,7 +145,7 @@ export default function AdminDashboard() {
                     <DashboardStatCard
                         slot="activeProjects"
                         icon={FolderKanban}
-                        label="Active projects"
+                        label={t('Active projects')}
                         highlighted
                     >
                         <ActiveProjectsValue />
@@ -128,28 +154,35 @@ export default function AdminDashboard() {
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
-                    label="Screenshots"
+                    label={t('Screenshots')}
                 >
                     <ScreenshotsValue />
+                </DashboardStatCard>
+                <DashboardStatCard
+                    slot="idleTime"
+                    icon={Hourglass}
+                    label={t('Idle time')}
+                >
+                    <IdleTimeValue />
                 </DashboardStatCard>
                 {showsOtherPeople ? (
                     <DashboardStatCard
                         slot="teamMembers"
                         icon={Users}
-                        label="Team members"
+                        label={t('Team members')}
                     >
                         <TeamMembersValue />
                     </DashboardStatCard>
                 ) : null}
             </div>
 
-            <div className="grid gap-4 @min-[1024px]:grid-cols-2">
-                <HoursPerDayChart title="Hours per day" />
-                <TimeByProjectChart title="By project" />
+            <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
+                <HoursPerDayChart title={t('Hours per day')} />
+                <TimeByProjectChart title={t('By project')} />
             </div>
 
             {showsOtherPeople ? (
-                <TeamActivityList title="Team activity" />
+                <TeamActivityList title={t('Team activity')} />
             ) : null}
         </>
     );

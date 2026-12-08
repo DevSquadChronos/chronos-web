@@ -20,7 +20,7 @@ function memberLabels(iterable $group): array
     return collect($group)->pluck('name')->all();
 }
 
-test('an admin sees every member of the organization except the owner', function () {
+test('an admin sees every member of the organization except the owner', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
 
@@ -47,7 +47,7 @@ test('an admin sees every member of the organization except the owner', function
         );
 });
 
-test('a manager sees only themselves and the members of their own projects', function () {
+test('a manager sees only themselves and the members of their own projects', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
 
@@ -76,7 +76,7 @@ test('a manager sees only themselves and the members of their own projects', fun
         );
 });
 
-test('a developer gets no member list at all', function () {
+test('a developer gets no member list at all', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -93,7 +93,7 @@ test('a developer gets no member list at all', function () {
         );
 });
 
-test('the owner is never selectable by anybody else', function () {
+test('the owner is never selectable by anybody else', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -104,7 +104,7 @@ test('the owner is never selectable by anybody else', function () {
         ->assertNotFound();
 });
 
-test('the owner can still open their own day', function () {
+test('the owner can still open their own day', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -114,7 +114,7 @@ test('the owner can still open their own day', function () {
         ->assertInertia(fn(Assert $page) => $page->where('viewingSelf', true));
 });
 
-test('a member of another organization cannot be selected', function () {
+test('a member of another organization cannot be selected', function (): void {
     $admin        = User::factory()->withOrganization()->create();
     $organization = $admin->currentOrganization;
 
@@ -125,7 +125,7 @@ test('a member of another organization cannot be selected', function () {
         ->assertNotFound();
 });
 
-test('a member outside the manager visibility cannot be selected', function () {
+test('a member outside the manager visibility cannot be selected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -140,7 +140,7 @@ test('a member outside the manager visibility cannot be selected', function () {
         ->assertNotFound();
 });
 
-test('a developer cannot select anybody but themselves', function () {
+test('a developer cannot select anybody but themselves', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -152,7 +152,7 @@ test('a developer cannot select anybody but themselves', function () {
         ->assertNotFound();
 });
 
-test('a member id that does not exist is refused the same way a forbidden one is', function () {
+test('a member id that does not exist is refused the same way a forbidden one is', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -163,7 +163,7 @@ test('a member id that does not exist is refused the same way a forbidden one is
         ->assertNotFound();
 });
 
-test('selecting a member renders that member day, not the viewer own', function () {
+test('selecting a member renders that member day, not the viewer own', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -191,7 +191,7 @@ test('selecting a member renders that member day, not the viewer own', function 
         );
 });
 
-test('the day window follows the member timezone, not the viewer one', function () {
+test('the day window follows the member timezone, not the viewer one', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -208,7 +208,7 @@ test('the day window follows the member timezone, not the viewer one', function 
         ->assertInertia(fn(Assert $page) => $page->where('timezone', 'America/Sao_Paulo'));
 });
 
-test('viewing a member day never overwrites that member stored timezone', function () {
+test('viewing a member day never overwrites that member stored timezone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -225,7 +225,7 @@ test('viewing a member day never overwrites that member stored timezone', functi
     expect($member->refresh()->timezone)->toBe('America/Sao_Paulo');
 });
 
-test('a deep link to an entry that is not the member own is ignored', function () {
+test('a deep link to an entry that is not the member own is ignored', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -241,7 +241,7 @@ test('a deep link to an entry that is not the member own is ignored', function (
         ->assertInertia(fn(Assert $page) => $page->where('highlightedEntryId', null));
 });
 
-test('a manager sees only the entries logged to the projects they share with the member', function () {
+test('a manager sees only the entries logged to the projects they share with the member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -268,7 +268,7 @@ test('a manager sees only the entries logged to the projects they share with the
         );
 });
 
-test('a deactivated member day is rendered read only', function () {
+test('a deactivated member day is rendered read only', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -292,7 +292,7 @@ test('a deactivated member day is rendered read only', function () {
         );
 });
 
-test('a deactivated member is listed apart from the active ones', function () {
+test('a deactivated member is listed apart from the active ones', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -312,7 +312,7 @@ test('a deactivated member is listed apart from the active ones', function () {
         );
 });
 
-test('a remembered member who is no longer visible falls back to the viewer own day', function () {
+test('a remembered member who is no longer visible falls back to the viewer own day', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -333,7 +333,7 @@ test('a remembered member who is no longer visible falls back to the viewer own 
         );
 });
 
-test('the attribution lookup costs one query no matter how many entries are on the day', function () {
+test('the attribution lookup costs one query no matter how many entries are on the day', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -370,7 +370,7 @@ test('the attribution lookup costs one query no matter how many entries are on t
     expect($userQueries)->toBeLessThan(6);
 });
 
-test('asking for yourself explicitly overrides a member remembered in the session', function () {
+test('asking for yourself explicitly overrides a member remembered in the session', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -389,7 +389,7 @@ test('asking for yourself explicitly overrides a member remembered in the sessio
         );
 });
 
-test('a member remembered in the session is still restored when nothing is asked for', function () {
+test('a member remembered in the session is still restored when nothing is asked for', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -407,7 +407,7 @@ test('a member remembered in the session is still restored when nothing is asked
         );
 });
 
-test('a manager whose role lost the permission can no longer reach anybody', function () {
+test('a manager whose role lost the permission can no longer reach anybody', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -436,7 +436,7 @@ test('a manager whose role lost the permission can no longer reach anybody', fun
         ->assertNotFound();
 });
 
-test('a custom role holding the permission reaches its project peers only', function () {
+test('a custom role holding the permission reaches its project peers only', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -472,7 +472,7 @@ test('a custom role holding the permission reaches its project peers only', func
         ->assertNotFound();
 });
 
-test('a developer moved to a role with the permission reaches their project peers', function () {
+test('a developer moved to a role with the permission reaches their project peers', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -499,7 +499,7 @@ test('a developer moved to a role with the permission reaches their project peer
         ->assertInertia(fn(Assert $page) => $page->where('selectedMemberId', $peer->id));
 });
 
-test('a permission holder with no project peers is shown no selector', function () {
+test('a permission holder with no project peers is shown no selector', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -513,7 +513,7 @@ test('a permission holder with no project peers is shown no selector', function 
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 });
 
-test('a manager sees the whole day as not working on the empty day of a member they share a project with', function () {
+test('a manager sees the whole day as not working on the empty day of a member they share a project with', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -537,7 +537,7 @@ test('a manager sees the whole day as not working on the empty day of a member t
         );
 });
 
-test('a manager still sees the whole day as not working when the member only logged to projects hidden from them', function () {
+test('a manager still sees the whole day as not working when the member only logged to projects hidden from them', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -563,7 +563,7 @@ test('a manager still sees the whole day as not working when the member only log
         );
 });
 
-test('a deactivated member empty day lists the not working stretch but cannot be edited', function () {
+test('a deactivated member empty day lists the not working stretch but cannot be edited', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -585,4 +585,28 @@ test('a deactivated member empty day lists the not working stretch but cannot be
                 ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
                 ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
         );
+});
+
+test('choosing a member and a day opens that member on that day without either in the url', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $project = editTimeProjectFor($organization, $member, 'Member Project');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($owner)
+        ->put(route('time.day.update', ['organization' => $organization->slug]), ['date' => '2026-09-15', 'member' => $member->id])
+        ->assertRedirect(editTimeUrl($organization))
+        ->assertSessionHas(ShowDayRequest::SESSION_KEY, '2026-09-15')
+        ->assertSessionHas(ShowDayRequest::SESSION_MEMBER_KEY, $member->id);
+
+    actingAs($owner)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15', ShowDayRequest::SESSION_MEMBER_KEY => $member->id])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('selectedMemberId', $member->id)
+            ->where('date', '2026-09-15')
+            ->has('entries.data', 1));
 });

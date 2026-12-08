@@ -1,3 +1,5 @@
+import type { Paginator } from '@/types/pagination';
+
 export type AlertStatusFilter = 'all' | 'active' | 'paused';
 
 export type AlertTypeValue = 'hourly' | 'estimate' | 'idle';
@@ -32,6 +34,10 @@ export type AlertCounts = {
     paused: number;
 };
 
+export type AlertTranslationLanguage = 'pt' | 'es';
+
+export type AlertTranslations = Record<AlertTranslationLanguage, string>;
+
 export type AlertDraft = {
     name: string;
     type: AlertTypeValue;
@@ -45,6 +51,8 @@ export type AlertDraft = {
     member_ids: number[];
     recipients: AlertRecipientValue[];
     message: string;
+    name_translations: AlertTranslations;
+    message_translations: AlertTranslations;
 };
 
 export type AlertSummary = {
@@ -74,6 +82,7 @@ export type AlertFormOptions = {
         label: string;
         description: string;
         defaultMessage: string;
+        defaultMessages: AlertTranslations;
         variables: string[];
     }[];
     triggers: {
@@ -81,6 +90,12 @@ export type AlertFormOptions = {
         thresholds: number[];
         idlePercents: number[];
         idleAfterHours: string[];
+        qa: {
+            everyHours: string[];
+            thresholds: number[];
+            idlePercents: number[];
+            idleAfterHours: string[];
+        };
     };
     projects: AlertFormOption[];
     roles: AlertFormOption[];
@@ -93,7 +108,7 @@ export type AlertFormOptions = {
 };
 
 export type AlertsPageProps = {
-    alerts: AlertRow[];
+    alerts: Paginator<AlertRow>;
     filters: AlertsFilters;
     counts: AlertCounts;
     editor: AlertEditor | null;

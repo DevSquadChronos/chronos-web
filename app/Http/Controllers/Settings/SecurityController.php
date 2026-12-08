@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -15,9 +18,28 @@ class SecurityController
 {
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+
+        $twoFactorEnabled = $user->hasEnabledTwoFactorAuthentication();
+
+        /** @var Collection<int, Organization> $requiringOrganizations */
+        $requiringOrganizations = $user->activeOrganizations()
+            ->whereNotNull('organizations.two_factor_required_at')
+            ->orderBy('organizations.name')
+            ->get();
+
         $props = [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'hasPassword'   => $request->user()?->password !== null,
+            'passwordRules'           => Password::defaults()->toPasswordRulesString(),
+            'hasPassword'             => !is_null($user->password),
+            'twoFactorEnabled'        => $twoFactorEnabled,
+            'twoFactorPending'        => !$twoFactorEnabled && !is_null($user->two_factor_secret),
+            'requiredByOrganizations' => $requiringOrganizations
+                ->map(fn(Organization $organization) => [
+                    'name' => $organization->name,
+                    'slug' => $organization->slug,
+                ])
+                ->all(),
         ];
 
         return Inertia::render('settings/security', $props);
