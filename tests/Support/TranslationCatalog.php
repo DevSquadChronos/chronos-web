@@ -158,6 +158,55 @@ class TranslationCatalog
     }
 
     /**
+     * Sentences written as string literals where the server translates them: `__('...')`, `trans('...')`,
+     * `trans_choice('...')` and `@lang('...')`, indexed by file. A literal shaped like `validation.required` names a
+     * key of a framework PHP language file, not a sentence of the JSON catalogs, so it is left out.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function usedServerKeys(): array
+    {
+        $used = [];
+
+        foreach (self::serverSourceFiles() as $file) {
+            $keys = array_values(array_unique(array_filter(
+                self::serverLiteralsMatching((string) file_get_contents($file)),
+                fn(string $key): bool => !self::isPhpFileKey($key),
+            )));
+
+            if ($keys !== []) {
+                $used[str_replace(base_path() . '/', '', $file)] = $keys;
+            }
+        }
+
+        return $used;
+    }
+
+    /**
+     * The unescaped first-argument string literal of every server translation call in a PHP or Blade source.
+     *
+     * @return array<int, string>
+     */
+    public static function serverLiteralsMatching(string $source): array
+    {
+        $texts = [];
+
+        if (preg_match_all('/(?<![\w>:$])(?:__|trans|trans_choice|@lang)\(\s*(?:' . self::STRING_LITERAL . ')\s*[,)]/', $source, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $text = ($match['single'] ?? '') !== ''
+                    ? preg_replace('/\\\\([\'\\\\])/', '$1', $match['single'])
+                    : stripcslashes($match['double'] ?? '');
+
+                if ($text !== '') {
+                    $texts[] = $text;
+                }
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
      * Catalog keys of context translations, `<English text>_<context>`, written as `t('Active', { context: 'status' })`
      * or as a `labelKey` / `labelContext` pair, indexed by file.
      *
@@ -262,6 +311,33 @@ class TranslationCatalog
         }
 
         return $texts;
+    }
+
+    /** A literal such as `validation.required` or `auth.failed` points into a framework PHP language file. */
+    private static function isPhpFileKey(string $key): bool
+    {
+        return (bool) preg_match('/^[a-z_]+(?:\.[a-z0-9_*]+)+$/', $key);
+    }
+
+    /** @return array<int, string> */
+    private static function serverSourceFiles(): array
+    {
+        $files = [];
+
+        foreach ([app_path(), resource_path('views'), base_path('routes')] as $directory) {
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+
+            /** @var SplFileInfo $file */
+            foreach ($iterator as $file) {
+                if (str_ends_with($file->getPathname(), '.php')) {
+                    $files[] = $file->getPathname();
+                }
+            }
+        }
+
+        sort($files);
+
+        return $files;
     }
 
     /** @return array<int, string> */
