@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
 import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
@@ -10,9 +11,9 @@ import {
     AVATAR_INITIALS_CLASSES,
     TABLE_HEAD_BAND_CLASSES,
     UNAVAILABLE_METRICS,
-    formatDashboardDuration,
     formatPercent,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
     TeamDashboardComparePeople,
@@ -35,15 +36,15 @@ type SortKey =
 
 const ROWS_PER_PAGE = 10;
 
-const COLUMNS: readonly { key: SortKey; label: string }[] = [
-    { key: 'name', label: 'Name' },
-    { key: 'tracked', label: 'Tracked' },
-    { key: 'productive', label: 'Productive' },
-    { key: 'idle', label: 'Idle' },
-    { key: 'meetings', label: 'Meetings' },
-    { key: 'manual', label: 'Manual & mobile' },
-    { key: 'unproductive', label: 'Unproductive' },
-    { key: 'daysAbsent', label: 'Days absent' },
+const COLUMNS: readonly { key: SortKey; labelKey: string }[] = [
+    { key: 'name', labelKey: 'Name' },
+    { key: 'tracked', labelKey: 'Tracked' },
+    { key: 'productive', labelKey: 'Productive' },
+    { key: 'idle', labelKey: 'Idle' },
+    { key: 'meetings', labelKey: 'Meetings' },
+    { key: 'manual', labelKey: 'Manual & mobile' },
+    { key: 'unproductive', labelKey: 'Unproductive' },
+    { key: 'daysAbsent', labelKey: 'Days absent' },
 ];
 
 const FRAME_CLASSES =
@@ -160,6 +161,8 @@ function MetricCells({
     readonly values: Readonly<Totals>;
     readonly isTotal?: boolean;
 }) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const { trackedSeconds, idleSeconds, daysAbsent } = values;
 
     return (
@@ -171,7 +174,7 @@ function MetricCells({
                     !isTotal && 'font-bold text-foreground',
                 )}
             >
-                {formatDashboardDuration(trackedSeconds)}
+                {duration(trackedSeconds)}
             </div>
             <div role="cell" className="text-right">
                 {percentOrDash(
@@ -181,7 +184,7 @@ function MetricCells({
             </div>
             <div role="cell" className="text-right whitespace-nowrap">
                 {trackedSeconds > 0
-                    ? `${formatPercent(idleSeconds, trackedSeconds)} · ${formatDashboardDuration(idleSeconds)}`
+                    ? `${formatPercent(idleSeconds, trackedSeconds)} · ${duration(idleSeconds)}`
                     : '–'}
             </div>
             <div role="cell" className="text-right">
@@ -195,15 +198,15 @@ function MetricCells({
             </div>
             <div role="cell" className="text-right">
                 {trackedSeconds > 0
-                    ? formatDashboardDuration(
-                          UNAVAILABLE_METRICS.unproductiveSeconds,
-                      )
+                    ? duration(UNAVAILABLE_METRICS.unproductiveSeconds)
                     : '–'}
             </div>
             <div role="cell" className="text-right">
                 {!isTotal && daysAbsent > 0 ? (
                     <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
-                        {daysAbsent === 1 ? '1 day' : `${daysAbsent} days`}
+                        {t('{{count}} days', {
+                            count: daysAbsent,
+                        })}
                     </span>
                 ) : (
                     daysAbsent
@@ -218,6 +221,8 @@ function PersonCell({
 }: {
     readonly row: Readonly<TeamDashboardPersonRow>;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div role="cell" className="flex min-w-0 items-center gap-2">
             <span className="relative flex shrink-0">
@@ -240,7 +245,7 @@ function PersonCell({
             <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-foreground">{row.name}</span>
                 <span className="truncate text-xs/4 font-medium text-muted-foreground">
-                    {row.isWorkingNow ? 'Working' : 'Offline'}
+                    {row.isWorkingNow ? t('Working') : t('Offline')}
                 </span>
             </span>
         </div>
@@ -248,15 +253,18 @@ function PersonCell({
 }
 
 function ComparePeopleHeading({ children }: { readonly children?: ReactNode }) {
+    const { t } = useTranslation();
+
     return (
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-base/6 font-bold text-foreground">
-                    Compare people
+                    {t('Compare people')}
                 </h2>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    Select a column to rank by it. Percentages are of each
-                    person's tracked time.
+                    {t(
+                        "Select a column to rank by it. Percentages are of each person's tracked time.",
+                    )}
                 </p>
             </div>
             {children}
@@ -271,13 +279,19 @@ function LiveBadge({
     readonly workingNow: number;
     readonly total: number;
 }) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     return (
         <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-success/10 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-success uppercase tabular-nums dark:bg-success/14">
             <span aria-hidden="true" className="relative flex size-1.5">
                 <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-75 motion-reduce:animate-none" />
                 <span className="relative size-1.5 rounded-full bg-current" />
             </span>
-            {workingNow} of {total} working now
+            {t('{{working}} of {{total}} working now', {
+                working: number(workingNow),
+                total: number(total),
+            })}
         </span>
     );
 }
@@ -294,6 +308,7 @@ export function ComparePeopleSkeleton() {
 }
 
 export default function ComparePeopleSection() {
+    const { t } = useTranslation();
     const { comparePeople } = usePage<PageProps>().props;
     const [sort, setSort] = useState<Sort>({
         key: 'tracked',
@@ -349,7 +364,7 @@ export default function ComparePeopleSection() {
                 <div className="overflow-x-auto">
                     <div
                         role="table"
-                        aria-label="Compare people"
+                        aria-label={t('Compare people')}
                         className="min-w-[1080px]"
                     >
                         <div role="rowgroup">
@@ -396,7 +411,7 @@ export default function ComparePeopleSection() {
                                                         : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
                                                 )}
                                             >
-                                                {column.label}
+                                                {t(column.labelKey)}
                                                 <SortIcon
                                                     aria-hidden="true"
                                                     className={cn(
@@ -438,10 +453,9 @@ export default function ComparePeopleSection() {
                                         )}
                                     >
                                         <div role="cell" className="truncate">
-                                            Total · {rows.length}{' '}
-                                            {rows.length === 1
-                                                ? 'person'
-                                                : 'people'}
+                                            {t('Total · {{count}} people', {
+                                                count: rows.length,
+                                            })}
                                         </div>
                                         <MetricCells values={totals} isTotal />
                                     </div>
@@ -456,8 +470,8 @@ export default function ComparePeopleSection() {
                         icon={Users}
                         tone="no-results"
                         framed={false}
-                        title="Nothing matches these filters"
-                        body="Try a wider date range or clear the filters."
+                        title={t('Nothing matches these filters')}
+                        body={t('Try a wider date range or clear the filters.')}
                     />
                 ) : null}
 
@@ -465,8 +479,10 @@ export default function ComparePeopleSection() {
                     <SectionEmptyState
                         icon={Users}
                         framed={false}
-                        title="No time tracked"
-                        body="Rows fill in once the selected people track time in the period."
+                        title={t('No time tracked')}
+                        body={t(
+                            'Rows fill in once the selected people track time in the period.',
+                        )}
                     />
                 ) : null}
 

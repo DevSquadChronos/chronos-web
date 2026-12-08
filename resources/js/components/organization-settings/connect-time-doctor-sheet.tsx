@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +45,7 @@ export default function ConnectTimeDoctorSheet({
     companies,
     onConnected,
 }: Props) {
+    const { t } = useTranslation();
     const [useDifferentAccount, setUseDifferentAccount] = useState(false);
     const credentials = useForm({ email: '', password: '' });
     const pick = useForm({ company_id: '' });
@@ -97,11 +99,15 @@ export default function ConnectTimeDoctorSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Connect Time Doctor</SheetTitle>
+                    <SheetTitle>{t('Connect Time Doctor')}</SheetTitle>
                     <SheetDescription>
                         {pickingCompany
-                            ? 'This account manages more than one company. Choose the one to connect.'
-                            : 'Sign in with a Time Doctor owner or admin account. Chronos only reads data and stores the credentials until an import finishes.'}
+                            ? t(
+                                  'This account manages more than one company. Choose the one to connect.',
+                              )
+                            : t(
+                                  'Sign in with a Time Doctor owner or admin account. Chronos only reads data and stores the credentials until an import finishes.',
+                              )}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -114,7 +120,7 @@ export default function ConnectTimeDoctorSheet({
                         <SheetBody>
                             <div className="grid gap-2">
                                 <Label htmlFor="connect-time-doctor-company">
-                                    Company
+                                    {t('Company')}
                                     <span aria-hidden>*</span>
                                 </Label>
                                 <Select
@@ -128,7 +134,9 @@ export default function ConnectTimeDoctorSheet({
                                         className="w-full"
                                         aria-invalid={!!pick.errors.company_id}
                                     >
-                                        <SelectValue placeholder="Select a company…" />
+                                        <SelectValue
+                                            placeholder={t('Select a company…')}
+                                        />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {companies.map((option) => (
@@ -155,14 +163,14 @@ export default function ConnectTimeDoctorSheet({
                                     setUseDifferentAccount(true);
                                 }}
                             >
-                                Use a different account
+                                {t('Use a different account')}
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={processing || !pick.data.company_id}
                             >
                                 {processing && <Spinner />}
-                                {processing ? 'Connecting…' : 'Connect'}
+                                {processing ? t('Connecting…') : t('Connect')}
                             </Button>
                         </SheetFooter>
                     </form>
@@ -176,7 +184,7 @@ export default function ConnectTimeDoctorSheet({
                                 <InputError message={pick.errors.company_id} />
                                 <div className="grid gap-2">
                                     <Label htmlFor="connect-time-doctor-email">
-                                        Time Doctor email
+                                        {t('Time Doctor email')}
                                         <span aria-hidden>*</span>
                                     </Label>
                                     <Input
@@ -202,7 +210,7 @@ export default function ConnectTimeDoctorSheet({
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="connect-time-doctor-password">
-                                        Time Doctor password
+                                        {t('Time Doctor password')}
                                         <span aria-hidden>*</span>
                                     </Label>
                                     <Input
@@ -235,11 +243,11 @@ export default function ConnectTimeDoctorSheet({
                                 disabled={processing}
                                 onClick={() => handleOpenChange(false)}
                             >
-                                Cancel
+                                {t('Cancel')}
                             </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                {processing ? 'Connecting…' : 'Continue'}
+                                {processing ? t('Connecting…') : t('Continue')}
                             </Button>
                         </SheetFooter>
                     </form>

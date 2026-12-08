@@ -47,6 +47,25 @@ test('the default target per workday replaces the 8h day', function (): void {
     expect(weeklyTarget($organization, $pia))->toBe(5 * 25200);
 });
 
+test('a member without a personal target follows their work hours rounded up to the half hour', function (): void {
+    ['organization' => $organization] = summaryOrganization();
+
+    $organization->update(['expected_weekly_hours' => 42]);
+    $pia = summaryMember($organization, 'Pia Dev');
+
+    expect(weeklyTarget($organization, $pia))->toBe(5 * 510 * 60);
+});
+
+test('a personal target is not changed by the member work hours', function (): void {
+    ['organization' => $organization] = summaryOrganization();
+
+    $pia = summaryMember($organization, 'Pia Dev');
+    setDefaultTarget($organization, $pia, 420);
+    $organization->users()->updateExistingPivot($pia->id, ['expected_weekly_hours' => 20]);
+
+    expect(weeklyTarget($organization, $pia))->toBe(5 * 25200);
+});
+
 test('a per-workday month target overrides the default for that month', function (): void {
     ['organization' => $organization] = summaryOrganization();
 

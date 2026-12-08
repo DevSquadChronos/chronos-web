@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import DeleteRoleDialog from '@/components/delete-role-dialog';
@@ -53,6 +54,7 @@ type PageProps = {
 };
 
 export default function Roles({ permissions, roles }: Props) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -112,7 +114,7 @@ export default function Roles({ permissions, roles }: Props) {
             {
                 preserveScroll: true,
                 onError: (errors) => {
-                    toast.error(errors.name ?? 'Could not update the role.');
+                    toast.error(errors.name ?? t('Could not update the role.'));
                 },
             },
         );
@@ -139,11 +141,13 @@ export default function Roles({ permissions, roles }: Props) {
 
     return (
         <>
-            <Head title="Role permissions" />
+            <Head title={t('Role permissions')} />
 
             <PageHeader
-                title="Roles"
-                description="See what each role can do in your organization"
+                title={t('Roles')}
+                description={t(
+                    'See what each role can do in your organization',
+                )}
                 actions={
                     can.organization.manageRoles && (
                         <Button
@@ -152,7 +156,7 @@ export default function Roles({ permissions, roles }: Props) {
                             onClick={openCreateRoleDialog}
                         >
                             <Plus />
-                            Create Role
+                            {t('Create Role')}
                         </Button>
                     )
                 }
@@ -185,7 +189,9 @@ export default function Roles({ permissions, roles }: Props) {
             <Table className="table-fixed">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-62">Permission</TableHead>
+                        <TableHead className="w-62">
+                            {t('Permission')}
+                        </TableHead>
                         {roles.map((role) =>
                             editingRoleId === role.id ? (
                                 <TableHead key={role.value} className="w-40">
@@ -247,7 +253,10 @@ export default function Roles({ permissions, roles }: Props) {
                                             !role.isDefault && (
                                                 <button
                                                     type="button"
-                                                    aria-label={`Delete ${role.label}`}
+                                                    aria-label={t(
+                                                        'Delete {{name}}',
+                                                        { name: role.label },
+                                                    )}
                                                     data-test="delete-role-button"
                                                     className="inline-flex shrink-0 cursor-pointer text-white/60 hover:text-danger-400"
                                                     onClick={() =>
@@ -304,9 +313,9 @@ export default function Roles({ permissions, roles }: Props) {
                             colSpan={roles.length + 1}
                             className="text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Owner permissions are fixed. Owners and workspace
-                            admins always see the admin dashboard, and never the
-                            user or team dashboard.
+                            {t(
+                                'Owner permissions are fixed. Owners and workspace admins always see the admin dashboard, and never the user or team dashboard.',
+                            )}
                         </TableCell>
                     </TableRow>
                 </TableBody>

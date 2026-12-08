@@ -18,6 +18,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use RuntimeException;
@@ -59,7 +60,15 @@ class ExportEstimatesJob implements ShouldQueue
             throw new RuntimeException('Unable to open a temporary file for the estimates export.');
         }
 
-        $writeEstimatesCsv->handle($buildEstimatesReport->handle($this->query, $this->group), $buffer);
+        $locale = App::getLocale();
+
+        App::setLocale($this->user->preferredLocale());
+
+        try {
+            $writeEstimatesCsv->handle($buildEstimatesReport->handle($this->query, $this->group), $buffer);
+        } finally {
+            App::setLocale($locale);
+        }
         rewind($buffer);
         Storage::writeStream($path, $buffer);
         fclose($buffer);

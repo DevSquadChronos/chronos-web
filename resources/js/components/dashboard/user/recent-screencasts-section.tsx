@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { Camera } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import ScreencastCard from '@/components/dashboard/screencast-card';
 import SectionEmptyState, {
     NothingToShowYet,
 } from '@/components/dashboard/section-empty-state';
+import { useFormat } from '@/lib/format';
 import { formatTimeOfDay, localDateOf } from '@/lib/time-entries';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import type {
@@ -25,6 +27,8 @@ export default function RecentScreencastsSection({
     timezone,
     organization,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { recentScreencasts, summary } = usePage<PageProps>().props;
 
     if (recentScreencasts.data.length === 0) {
@@ -34,7 +38,7 @@ export default function RecentScreencastsSection({
             <SectionEmptyState
                 icon={Camera}
                 tone="no-results"
-                title="No screencasts in this period"
+                title={t('No screencasts in this period')}
             />
         );
     }
@@ -42,7 +46,11 @@ export default function RecentScreencastsSection({
     return (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             {recentScreencasts.data.map((capture) => {
-                const time = formatTimeOfDay(capture.capturedAt, timezone);
+                const time = formatTimeOfDay(
+                    capture.capturedAt,
+                    timezone,
+                    locale,
+                );
 
                 return (
                     <ScreencastCard
@@ -60,7 +68,7 @@ export default function RecentScreencastsSection({
                             },
                         )}
                         thumbnailUrl={capture.thumbnailUrl}
-                        alt={`Screencast at ${time}`}
+                        alt={t('Screencast at {{time}}', { time })}
                     >
                         <span className="text-sm font-medium text-muted-foreground tabular-nums">
                             {time}

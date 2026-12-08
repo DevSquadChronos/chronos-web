@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -28,6 +29,7 @@ export default function RemoveProjectMemberDialog({
     project,
     member,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function remove() {
@@ -49,15 +51,20 @@ export default function RemoveProjectMemberDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Remove this member?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Remove this member?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {member.name} loses access to log time and work on this
-                        project. Their past time entries are kept, and they can
-                        be added back at any time.
+                        {t(
+                            '{{name}} loses access to log time and work on this project. Their past time entries are kept, and they can be added back at any time.',
+                            {
+                                name: member.name,
+                            },
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -67,7 +74,7 @@ export default function RemoveProjectMemberDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Remove member
+                        {t('Remove member')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

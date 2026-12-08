@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, ChevronRight, Cpu, Terminal, Usb } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
@@ -12,6 +13,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import NeedsAttentionCard from './needs-attention-card';
@@ -53,16 +55,18 @@ function RiskCard({ icon, label, children }: RiskCardProps) {
 }
 
 function ExternalDevicesCount() {
+    const { number } = useFormat();
     const { risk } = usePage<CompanyDashboardPageProps>().props;
 
     return risk === undefined ? null : (
         <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
-            {risk.externalDevices.count}
+            {number(risk.externalDevices.count)}
         </p>
     );
 }
 
 function ExternalDevicesCard({ organization, query }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     return (
@@ -80,7 +84,7 @@ function ExternalDevicesCard({ organization, query }: Props) {
                         />
                         <RiskCardHeader
                             icon={Usb}
-                            label="External devices connected"
+                            label={t('External devices connected')}
                         />
                         <DashboardWidget
                             slot="risk"
@@ -91,8 +95,9 @@ function ExternalDevicesCard({ organization, query }: Props) {
                     </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
-                    People who connected an external storage device in this
-                    period. Click to see who.
+                    {t(
+                        'People who connected an external storage device in this period. Click to see who.',
+                    )}
                 </TooltipContent>
             </Tooltip>
 
@@ -102,8 +107,8 @@ function ExternalDevicesCard({ organization, query }: Props) {
                         { organization },
                         { query },
                     )}
-                    title="Needs attention"
-                    subtitle="connected an external device"
+                    title={t('Needs attention')}
+                    subtitle={t('connected an external device')}
                     onClose={() => setOpen(false)}
                 />
             )}
@@ -112,6 +117,8 @@ function ExternalDevicesCard({ organization, query }: Props) {
 }
 
 export default function RiskSection({ organization, query }: Props) {
+    const { t } = useTranslation();
+
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
@@ -119,13 +126,16 @@ export default function RiskSection({ organization, query }: Props) {
                     organization={organization}
                     query={query}
                 />
-                <RiskCard icon={Terminal} label="Suspicious commands">
+                <RiskCard icon={Terminal} label={t('Suspicious commands')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
-                <RiskCard icon={Cpu} label="Agent coverage">
+                <RiskCard icon={Cpu} label={t('Agent coverage')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
-                <RiskCard icon={Activity} label="Suspicious activity patterns">
+                <RiskCard
+                    icon={Activity}
+                    label={t('Suspicious activity patterns')}
+                >
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
             </div>

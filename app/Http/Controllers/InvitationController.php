@@ -36,7 +36,7 @@ class InvitationController
             $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 
             Notification::route('mail', $email)
-                ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+                ->notify(new OrganizationInvitationReceived($organization, $acceptUrl)->locale(app()->getLocale()));
         }
 
         $message = count($request->validated('emails')) > 1
@@ -76,7 +76,7 @@ class InvitationController
         $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 
         Notification::route('mail', $invitation->email)
-            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl)->locale(app()->getLocale()));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation resent.')]);
 

@@ -46,7 +46,7 @@ class ListManualTimeUsers
         usort($rows, fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['name'] <=> $b['name']);
 
         return [
-            'label' => 'people with manually adjusted time',
+            'label' => __('people with manually adjusted time'),
             'users' => array_map(fn(array $row) => [
                 'id'        => $row['id'],
                 'name'      => $row['name'],
@@ -62,9 +62,9 @@ class ListManualTimeUsers
         $minutes = intdiv($seconds % 3600, 60);
 
         if ($hours === 0) {
-            return "{$minutes}m manual";
+            return __(':duration manual', ['duration' => "{$minutes}m"]);
         }
 
-        return $minutes === 0 ? "{$hours}h manual" : "{$hours}h {$minutes}m manual";
+        return __(':duration manual', ['duration' => $minutes === 0 ? "{$hours}h" : "{$hours}h {$minutes}m"]);
     }
 }

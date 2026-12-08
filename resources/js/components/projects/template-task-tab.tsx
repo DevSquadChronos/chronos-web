@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +38,8 @@ type TaskRow = {
 
 type Errors = Record<string, string>;
 
+type LoadError = 'templates' | 'tasks';
+
 type TemplateDetail = {
     tasks: { title: string; description: string | null }[];
 };
@@ -46,6 +49,7 @@ export default function TemplateTaskTab({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
     const [templates, setTemplates] = useState<TaskTemplate[]>([]);
     const [loadingTemplates, setLoadingTemplates] = useState(true);
     const [selectedTemplateId, setSelectedTemplateId] = useState('');
@@ -53,7 +57,7 @@ export default function TemplateTaskTab({
     const [taskRows, setTaskRows] = useState<TaskRow[]>([]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<LoadError | null>(null);
 
     useEffect(() => {
         fetch(taskTemplateOptions.url({ organization: organization.slug }), {
@@ -71,9 +75,7 @@ export default function TemplateTaskTab({
             .then(setTemplates)
             .catch(() => {
                 setTemplates([]);
-                setLoadError(
-                    'Could not load task templates. Please try again.',
-                );
+                setLoadError('templates');
             })
             .finally(() => setLoadingTemplates(false));
     }, [organization.slug]);
@@ -112,9 +114,7 @@ export default function TemplateTaskTab({
             )
             .catch(() => {
                 setTaskRows([]);
-                setLoadError(
-                    "Could not load this template's tasks. Please try again.",
-                );
+                setLoadError('tasks');
             })
             .finally(() => setLoadingTasks(false));
     }
@@ -159,16 +159,28 @@ export default function TemplateTaskTab({
         );
     }
 
+    const loadErrorKeys = {
+        templates: 'Could not load task templates. Please try again.',
+        tasks: "Could not load this template's tasks. Please try again.",
+    } as const;
+    const loadErrorMessage =
+        loadError === 'templates' || loadError === 'tasks'
+            ? t(loadErrorKeys[loadError])
+            : undefined;
+
     return (
         <div className="flex h-full flex-col">
             <SheetBody>
                 <p className="text-sm text-muted-foreground">
-                    Pick a template to pre-fill tasks for this project. Edit or
-                    remove any before creating them.
+                    {t(
+                        'Pick a template to pre-fill tasks for this project. Edit or remove any before creating them.',
+                    )}
                 </p>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="apply-template-select">Template</Label>
+                    <Label htmlFor="apply-template-select">
+                        {t('Template')}
+                    </Label>
                     <Select
                         value={selectedTemplateId}
                         onValueChange={selectTemplate}
@@ -181,8 +193,8 @@ export default function TemplateTaskTab({
                             <SelectValue
                                 placeholder={
                                     loadingTemplates
-                                        ? 'Loading templates…'
-                                        : 'Select a template'
+                                        ? t('Loading templates…')
+                                        : t('Select a template')
                                 }
                             />
                         </SelectTrigger>
@@ -192,15 +204,17 @@ export default function TemplateTaskTab({
                                     key={template.id}
                                     value={String(template.id)}
                                 >
-                                    {template.name} ({template.taskCount} task
-                                    {template.taskCount === 1 ? '' : 's'})
+                                    {t('{{name}} ({{count}} tasks)', {
+                                        name: template.name,
+                                        count: template.taskCount,
+                                    })}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </div>
 
-                <InputError message={loadError ?? undefined} />
+                <InputError message={loadErrorMessage} />
 
                 {loadingTasks && (
                     <div className="flex items-center justify-center py-6">
@@ -213,7 +227,7 @@ export default function TemplateTaskTab({
                     selectedTemplateId &&
                     taskRows.length === 0 && (
                         <p className="text-sm text-muted-foreground">
-                            This template has no tasks.
+                            {t('This template has no tasks.')}
                         </p>
                     )}
 
@@ -236,7 +250,7 @@ export default function TemplateTaskTab({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="Task title"
+                                        placeholder={t('Task title')}
                                         aria-invalid={Boolean(
                                             errors[`tasks.${index}.title`],
                                         )}
@@ -250,7 +264,7 @@ export default function TemplateTaskTab({
                                     >
                                         <X />
                                         <span className="sr-only">
-                                            Remove task
+                                            {t('Remove task')}
                                         </span>
                                     </Button>
                                 </div>
@@ -266,7 +280,9 @@ export default function TemplateTaskTab({
                                         )
                                     }
                                     className="h-18 resize-none"
-                                    placeholder="Task description (optional)"
+                                    placeholder={t(
+                                        'Task description (optional)',
+                                    )}
                                 />
                                 <InputError
                                     message={
@@ -291,11 +307,11 @@ export default function TemplateTaskTab({
                     disabled={processing}
                     onClick={() => onOpenChange(false)}
                 >
-                    Cancel
+                    {t('Cancel')}
                 </Button>
                 <Button type="button" disabled={!canSubmit} onClick={submit}>
                     {processing && <Spinner />}
-                    Create tasks
+                    {t('Create tasks')}
                 </Button>
             </SheetFooter>
         </div>

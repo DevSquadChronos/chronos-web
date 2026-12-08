@@ -10,6 +10,7 @@ import {
     XIcon,
 } from 'lucide-react';
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
 import TruncatedText from '@/components/truncated-text';
@@ -18,13 +19,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BAND_CELL, BAND_ROW } from '@/lib/band-table';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { formatDate, useFormat } from '@/lib/format';
 import {
-    EDIT_TIME_FORMAT,
     addMinutesToClock,
     clockMinutes,
     clockToInstant,
-    formatMonthDay,
     formatTime,
+    timeFormatFor,
 } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import { edit as editRoute } from '@/routes/time';
@@ -74,13 +75,12 @@ export function TimeEntryReadRow({
     onEdit,
     onDelete,
 }: ReadProps) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const isPto = entry.source === 'pto';
     const muted = entry.isRunning && 'text-muted-foreground';
-    const startedLabel = formatTime(
-        entry.startedAt,
-        timezone,
-        EDIT_TIME_FORMAT,
-    );
+    const startedLabel = formatTime(entry.startedAt, timezone, timeFormat);
 
     return (
         <Row
@@ -99,16 +99,16 @@ export function TimeEntryReadRow({
             </Cell>
             <Cell className={cn('text-right tabular-nums', muted)}>
                 {entry.endedAt === null ? (
-                    <Badge variant="neutral">Running</Badge>
+                    <Badge variant="neutral">{t('Running')}</Badge>
                 ) : (
-                    formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)
+                    formatTime(entry.endedAt, timezone, timeFormat)
                 )}
             </Cell>
             <Cell className={cn('text-right tabular-nums', muted)}>
-                {formatDashboardDuration(entry.trackedSeconds)}
+                {formatDashboardDuration(entry.trackedSeconds, locale)}
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <TruncatedText text={entry.project?.name ?? 'PTO'} />
+                <TruncatedText text={entry.project?.name ?? t('PTO')} />
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
                 <TruncatedText text={entry.task?.title ?? '—'} />
@@ -117,7 +117,9 @@ export function TimeEntryReadRow({
                 <TruncatedText text={entry.reason ?? '—'} />
                 {entry.changedBy !== null && (
                     <span className="block text-xs text-muted-foreground">
-                        Changed by {entry.changedBy.name}
+                        {t('Changed by {{name}}', {
+                            name: entry.changedBy.name,
+                        })}
                     </span>
                 )}
             </Cell>
@@ -127,8 +129,8 @@ export function TimeEntryReadRow({
                     <div className="flex items-center justify-end">
                         <span
                             role="img"
-                            title="PTO is locked"
-                            aria-label="PTO is locked"
+                            title={t('PTO is locked')}
+                            aria-label={t('PTO is locked')}
                             className="inline-flex size-8 items-center justify-center text-muted-foreground"
                         >
                             <LockIcon className="size-4" />
@@ -144,7 +146,12 @@ export function TimeEntryReadRow({
                             data-entry-edit
                             onClick={onEdit}
                             disabled={entry.isRunning}
-                            aria-label={`Edit the interval starting at ${startedLabel}`}
+                            aria-label={t(
+                                'Edit the interval starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <PencilIcon className="size-4" />
@@ -155,7 +162,12 @@ export function TimeEntryReadRow({
                             size="icon-sm"
                             onClick={onDelete}
                             disabled={entry.isRunning}
-                            aria-label={`Remove the interval starting at ${startedLabel}`}
+                            aria-label={t(
+                                'Remove the interval starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-danger-600 dark:hover:text-danger-400"
                         >
                             <Trash2Icon className="size-4" />
@@ -178,7 +190,10 @@ export function NotWorkingReadRow({
     readonly canEdit: boolean;
     readonly onEdit: () => void;
 }) {
-    const startedLabel = formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT);
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
+    const startedLabel = formatTime(gap.startedAt, timezone, timeFormat);
 
     return (
         <Row
@@ -187,13 +202,13 @@ export function NotWorkingReadRow({
         >
             <Cell className="text-right tabular-nums">{startedLabel}</Cell>
             <Cell className="text-right tabular-nums">
-                {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
+                {formatTime(gap.endedAt, timezone, timeFormat)}
             </Cell>
             <Cell className="text-right tabular-nums">
-                {formatDashboardDuration(gap.seconds)}
+                {formatDashboardDuration(gap.seconds, locale)}
             </Cell>
-            <Cell>Not working</Cell>
-            <Cell>Not working</Cell>
+            <Cell>{t('Not working')}</Cell>
+            <Cell>{t('Not working')}</Cell>
             <Cell>—</Cell>
             <Cell>
                 {canEdit && (
@@ -204,7 +219,12 @@ export function NotWorkingReadRow({
                             size="icon-sm"
                             data-gap-edit
                             onClick={onEdit}
-                            aria-label={`Add time in the not working gap starting at ${startedLabel}`}
+                            aria-label={t(
+                                'Add time in the not working gap starting at {{time}}',
+                                {
+                                    time: startedLabel,
+                                },
+                            )}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <PencilIcon className="size-4" />
@@ -229,12 +249,19 @@ export function CarriedOverReadRow({
     readonly organization: string;
     readonly memberId: number | null;
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const dayStart = clockToInstant('00:00', date, timezone) ?? row.endedAt;
     const seconds = Math.max(
         0,
         (Date.parse(row.endedAt) - Date.parse(dayStart)) / 1000,
     );
-    const previousLabel = formatMonthDay(row.previousDate);
+    const previousLabel = formatDate(
+        new Date(`${row.previousDate}T00:00:00`),
+        { month: 'short', day: 'numeric' },
+        locale,
+    );
     const href = editRoute.url(
         { organization },
         {
@@ -251,13 +278,13 @@ export function CarriedOverReadRow({
             className="text-muted-foreground italic"
         >
             <Cell className="text-right tabular-nums">
-                {formatTime(dayStart, timezone, EDIT_TIME_FORMAT)}
+                {formatTime(dayStart, timezone, timeFormat)}
             </Cell>
             <Cell className="text-right tabular-nums">
-                {formatTime(row.endedAt, timezone, EDIT_TIME_FORMAT)}
+                {formatTime(row.endedAt, timezone, timeFormat)}
             </Cell>
             <Cell className="text-right tabular-nums">
-                {formatDashboardDuration(seconds)}
+                {formatDashboardDuration(seconds, locale)}
             </Cell>
             <Cell className="max-w-56 truncate">
                 <TruncatedText text={row.label} />
@@ -269,8 +296,15 @@ export function CarriedOverReadRow({
                     <Link
                         href={href}
                         preserveScroll
-                        aria-label={`Open ${previousLabel} where this interval started`}
-                        title={`Open ${previousLabel}`}
+                        aria-label={t(
+                            'Open {{date}} where this interval started',
+                            {
+                                date: previousLabel,
+                            },
+                        )}
+                        title={t('Open {{date}}', {
+                            date: previousLabel,
+                        })}
                         className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <ArrowUpRightIcon className="size-4" />
@@ -281,7 +315,7 @@ export function CarriedOverReadRow({
     );
 }
 
-function draftDuration(draft: EntryDraft): string {
+function draftDuration(draft: EntryDraft, locale: string): string {
     const started = clockMinutes(draft.startedClock);
     const ended = clockMinutes(draft.endedClock);
 
@@ -289,7 +323,7 @@ function draftDuration(draft: EntryDraft): string {
         return '—';
     }
 
-    return formatDashboardDuration((ended - started) * 60);
+    return formatDashboardDuration((ended - started) * 60, locale);
 }
 
 function taskLabel(task: Readonly<EditTimeTaskOption>): string {
@@ -335,6 +369,9 @@ export function TimeEntryEditRow({
     onCancel,
     onConfirm,
 }: EditProps) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
     const copyFrom = (neighbor: EntryRow | null): (() => void) | undefined => {
         const neighborProjectId = neighbor?.project?.id;
 
@@ -400,7 +437,7 @@ export function TimeEntryEditRow({
         taskOptions.push({
             value: String(currentTask.id),
             label: currentTask.isAdHoc
-                ? `${currentTask.title} (one-off)`
+                ? t('{{title}} (one-off)', { title: currentTask.title })
                 : taskLabel(currentTask),
         });
     }
@@ -408,7 +445,7 @@ export function TimeEntryEditRow({
     if (draft.newTaskTitle !== null) {
         taskOptions.push({
             value: `new:${draft.newTaskTitle}`,
-            label: `${draft.newTaskTitle} (one-off)`,
+            label: t('{{title}} (one-off)', { title: draft.newTaskTitle }),
         });
     }
 
@@ -429,8 +466,8 @@ export function TimeEntryEditRow({
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
                     }
-                    ariaLabel="Time started"
-                    format={EDIT_TIME_FORMAT}
+                    ariaLabel={t('Time started')}
+                    format={timeFormat}
                     suggested={startedSuggestion}
                     earliest={earliest}
                     latest={latest}
@@ -444,28 +481,27 @@ export function TimeEntryEditRow({
                     onChange={(endedClock) =>
                         onChange({ ...draft, endedClock })
                     }
-                    ariaLabel="Time ended"
+                    ariaLabel={t('Time ended')}
                     limitToNowIn={limitToNowIn}
                     earliest={earliest}
                     latest={latest}
-                    format={EDIT_TIME_FORMAT}
+                    format={timeFormat}
                     anchor={draft.startedClock || undefined}
                     suggested={endedSuggestion}
                     invalid={
-                        Boolean(errors.ended_at) ||
-                        Boolean(errors.started_at?.startsWith('Overlaps'))
+                        Boolean(errors.ended_at) || Boolean(errors.overlap)
                     }
                     errorId={INTERVAL_ERRORS_ID}
                 />
             </Cell>
             <Cell className="text-right font-semibold text-muted-foreground tabular-nums">
-                {draftDuration(draft)}
+                {draftDuration(draft, locale)}
             </Cell>
             <Cell>
                 <EntryCombobox
-                    ariaLabel="Project"
-                    placeholder="Search projects"
-                    emptyText="No projects match"
+                    ariaLabel={t('Project')}
+                    placeholder={t('Search projects')}
+                    emptyText={t('No projects match')}
                     options={projectOptions}
                     value={draft.projectId}
                     invalid={Boolean(errors.project_id)}
@@ -481,14 +517,16 @@ export function TimeEntryEditRow({
             </Cell>
             <Cell>
                 <EntryCombobox
-                    ariaLabel="Task"
-                    placeholder="Search tasks"
-                    emptyText="No tasks match"
+                    ariaLabel={t('Task')}
+                    placeholder={t('Search tasks')}
+                    emptyText={t('No tasks match')}
                     options={taskOptions}
                     value={taskValue}
                     disabled={project === null}
                     invalid={Boolean(errors.task_id ?? errors.new_task_title)}
-                    createLabel={(search) => `Create one-off task "${search}"`}
+                    createLabel={(search) =>
+                        t('Create one-off task "{{title}}"', { title: search })
+                    }
                     onCreate={(label) =>
                         onChange({
                             ...draft,
@@ -512,9 +550,9 @@ export function TimeEntryEditRow({
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }
-                    placeholder="Reason (required)"
+                    placeholder={t('Reason (required)')}
                     className="h-10"
-                    aria-label="Reason"
+                    aria-label={t('Reason')}
                     aria-invalid={Boolean(errors.reason)}
                     aria-describedby={
                         errors.reason === undefined
@@ -532,8 +570,10 @@ export function TimeEntryEditRow({
                             size="icon-sm"
                             onClick={copyAbove}
                             disabled={processing}
-                            aria-label="Copy project and task from the interval above"
-                            title="Copy project and task from above"
+                            aria-label={t(
+                                'Copy project and task from the interval above',
+                            )}
+                            title={t('Copy project and task from above')}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <ArrowUpIcon className="size-4" />
@@ -546,8 +586,10 @@ export function TimeEntryEditRow({
                             size="icon-sm"
                             onClick={copyBelow}
                             disabled={processing}
-                            aria-label="Copy project and task from the interval below"
-                            title="Copy project and task from below"
+                            aria-label={t(
+                                'Copy project and task from the interval below',
+                            )}
+                            title={t('Copy project and task from below')}
                             className="text-muted-foreground hover:text-foreground"
                         >
                             <ArrowDownIcon className="size-4" />
@@ -559,7 +601,7 @@ export function TimeEntryEditRow({
                         size="icon-sm"
                         onClick={onCancel}
                         disabled={processing}
-                        aria-label={isAddRow ? 'Clear' : 'Cancel edit'}
+                        aria-label={isAddRow ? t('Clear') : t('Cancel edit')}
                         className="text-muted-foreground hover:text-foreground"
                     >
                         <XIcon className="size-4" />
@@ -571,7 +613,9 @@ export function TimeEntryEditRow({
                         onClick={onConfirm}
                         disabled={processing}
                         aria-busy={processing}
-                        aria-label={isAddRow ? 'Add interval' : 'Save changes'}
+                        aria-label={
+                            isAddRow ? t('Add interval') : t('Save changes')
+                        }
                         className="bg-accent text-brand hover:bg-accent/70"
                     >
                         <CheckIcon className="size-4" />

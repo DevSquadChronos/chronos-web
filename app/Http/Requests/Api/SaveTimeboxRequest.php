@@ -39,7 +39,7 @@ class SaveTimeboxRequest extends TaskTimeboxRequest
         return [
             function (Validator $validator): void {
                 if ($this->routeIs('api.organizations.tasks.timebox.store') && $this->hasTimebox()) {
-                    $validator->errors()->add('task_id', self::ALREADY_EXISTS);
+                    $validator->errors()->add('task_id', __(self::ALREADY_EXISTS));
                 }
             },
         ];

@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Ellipsis, Plug, Unplug } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import DisconnectTimeDoctorDialog from '@/components/organization-settings/disconnect-time-doctor-dialog';
 import TimeDoctorImportForm from '@/components/organization-settings/time-doctor-import-form';
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useIsClient } from '@/hooks/use-is-client';
 import { useLiveTimeDoctorImport } from '@/hooks/use-live-time-doctor-import';
+import { useFormat } from '@/lib/format';
 import { timeDoctor as timeDoctorIntegration } from '@/lib/integrations';
 import { stateLabels } from '@/lib/time-doctor';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -29,12 +31,12 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
 export default function TimeDoctorIntegration({
     timeDoctor,
     timeDoctorImport: importProp,
 }: Readonly<TimeDoctorIntegrationPageProps>) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -55,11 +57,11 @@ export default function TimeDoctorIntegration({
     const connectedOn =
         timeDoctor?.connectedAt == null
             ? null
-            : dateFormat.format(new Date(timeDoctor.connectedAt));
+            : date(timeDoctor.connectedAt, { dateStyle: 'medium' });
 
     return (
         <>
-            <Head title={timeDoctorIntegration.name} />
+            <Head title={t(timeDoctorIntegration.nameKey)} />
 
             {isClient && (
                 <TimeDoctorImportLive
@@ -70,7 +72,7 @@ export default function TimeDoctorIntegration({
             )}
 
             <div className="flex flex-col gap-4">
-                <nav aria-label="Breadcrumb">
+                <nav aria-label={t('Breadcrumb')}>
                     <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         <li>
                             <Link
@@ -79,7 +81,7 @@ export default function TimeDoctorIntegration({
                                 })}
                                 className="hover:text-foreground"
                             >
-                                Integrations
+                                {t('Integrations')}
                             </Link>
                         </li>
                         <li aria-hidden>
@@ -90,7 +92,7 @@ export default function TimeDoctorIntegration({
                                 aria-current="page"
                                 className="text-foreground"
                             >
-                                {timeDoctorIntegration.name}
+                                {t(timeDoctorIntegration.nameKey)}
                             </span>
                         </li>
                     </ol>
@@ -106,18 +108,20 @@ export default function TimeDoctorIntegration({
                             <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
                                 <div className="flex items-center gap-2">
                                     <h2 className="font-semibold">
-                                        {timeDoctorIntegration.name}
+                                        {t(timeDoctorIntegration.nameKey)}
                                     </h2>
                                     {timeDoctor ? (
-                                        <Badge variant="green">Connected</Badge>
+                                        <Badge variant="green">
+                                            {t('Connected')}
+                                        </Badge>
                                     ) : (
                                         <Badge variant="neutral">
-                                            Not connected
+                                            {t('Not connected')}
                                         </Badge>
                                     )}
                                 </div>
                                 <p className="text-sm text-pretty text-muted-foreground">
-                                    {timeDoctorIntegration.description}
+                                    {t(timeDoctorIntegration.descriptionKey)}
                                 </p>
                             </div>
 
@@ -128,7 +132,9 @@ export default function TimeDoctorIntegration({
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            aria-label="Time Doctor actions"
+                                            aria-label={t(
+                                                'Time Doctor actions',
+                                            )}
                                         >
                                             <Ellipsis />
                                         </Button>
@@ -141,7 +147,7 @@ export default function TimeDoctorIntegration({
                                             }
                                         >
                                             <Unplug />
-                                            Disconnect
+                                            {t('Disconnect')}
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -151,7 +157,7 @@ export default function TimeDoctorIntegration({
                                     onClick={() => setConnectOpen(true)}
                                 >
                                     <Plug />
-                                    Connect Time Doctor
+                                    {t('Connect Time Doctor')}
                                 </Button>
                             )}
                         </div>
@@ -160,7 +166,7 @@ export default function TimeDoctorIntegration({
                             <dl className="grid gap-4 border-t pt-6 text-sm @min-[640px]:grid-cols-3">
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Company
+                                        {t('Company')}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {timeDoctor.companyName}
@@ -168,11 +174,11 @@ export default function TimeDoctorIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Connected by
+                                        {t('Connected by')}
                                     </dt>
                                     <dd className="font-medium break-words">
                                         {timeDoctor.connectedBy ??
-                                            'A former member'}
+                                            t('A former member')}
                                         {connectedOn === null
                                             ? ''
                                             : ` · ${connectedOn}`}
@@ -180,14 +186,16 @@ export default function TimeDoctorIntegration({
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <dt className="text-muted-foreground">
-                                        Latest import
+                                        {t('Latest import')}
                                     </dt>
                                     <dd className="font-medium">
                                         {timeDoctorImport === null
                                             ? '—'
-                                            : stateLabels[
-                                                  timeDoctorImport.state
-                                              ]}
+                                            : t(
+                                                  stateLabels[
+                                                      timeDoctorImport.state
+                                                  ],
+                                              )}
                                     </dd>
                                 </div>
                             </dl>

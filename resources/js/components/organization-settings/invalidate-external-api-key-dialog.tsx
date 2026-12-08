@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -23,6 +24,7 @@ export default function InvalidateExternalApiKeyDialog({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function disconnect() {
@@ -36,15 +38,17 @@ export default function InvalidateExternalApiKeyDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Invalidate the API key?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Invalidate the API key?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Every system using this key loses access immediately and
-                        the key stops working. You can generate a new key at any
-                        time.
+                        {t(
+                            'Every system using this key loses access immediately and the key stops working. You can generate a new key at any time.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -54,7 +58,7 @@ export default function InvalidateExternalApiKeyDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Invalidate
+                        {t('Invalidate')}{' '}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

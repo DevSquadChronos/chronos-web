@@ -7,6 +7,7 @@ import {
     TrendingUp,
     Users,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import ActiveProjectsValue from '@/components/dashboard/admin/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/admin/daily-average-value';
 import DashboardFilterBar from '@/components/dashboard/admin/filter-bar';
@@ -23,6 +24,8 @@ import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
 import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
+import { formatDateSpan } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
@@ -48,13 +51,15 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
-    organization: "Everyone's tracked time",
-    projects: "Your projects' tracked time",
-    self: 'Your tracked time',
+const SCOPE_SUBTITLE_KEYS: Record<DashboardScope, string> = {
+    organization: "Everyone's tracked time over the last {{count}} days.",
+    projects: "Your projects' tracked time over the last {{count}} days.",
+    self: 'Your tracked time over the last {{count}} days.',
 };
 
 export default function AdminDashboard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const {
         range: initialRange,
         scope,
@@ -77,15 +82,15 @@ export default function AdminDashboard() {
             scope,
         );
     const showsOtherPeople = scope !== 'self';
-    const { label } = resolveDateRange(range);
+    const { startDate, endDate } = resolveDateRange(range);
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title={t('Dashboard')} />
 
             <PageHeader
-                title="Admin dashboard"
-                description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                title={t('Admin dashboard')}
+                description={t(SCOPE_SUBTITLE_KEYS[scope], { count: range })}
                 badges={
                     <DashboardSwitcher
                         current="admin"
@@ -111,7 +116,7 @@ export default function AdminDashboard() {
                 canFilterByRole={canFilterByRole}
                 onFilterChange={setFilter}
                 onClearFilters={clearFilters}
-                daysLabel={label}
+                daysLabel={formatDateSpan(startDate, endDate, locale)}
             />
 
             <div
@@ -125,14 +130,14 @@ export default function AdminDashboard() {
                 <DashboardStatCard
                     slot="totalTracked"
                     icon={Clock}
-                    label="Total tracked"
+                    label={t('Total tracked')}
                 >
                     <TotalTrackedValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="dailyAverage"
                     icon={TrendingUp}
-                    label="Daily average"
+                    label={t('Daily average')}
                 >
                     <DailyAverageValue />
                 </DashboardStatCard>
@@ -140,7 +145,7 @@ export default function AdminDashboard() {
                     <DashboardStatCard
                         slot="activeProjects"
                         icon={FolderKanban}
-                        label="Active projects"
+                        label={t('Active projects')}
                         highlighted
                     >
                         <ActiveProjectsValue />
@@ -149,14 +154,14 @@ export default function AdminDashboard() {
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
-                    label="Screenshots"
+                    label={t('Screenshots')}
                 >
                     <ScreenshotsValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="idleTime"
                     icon={Hourglass}
-                    label="Idle time"
+                    label={t('Idle time')}
                 >
                     <IdleTimeValue />
                 </DashboardStatCard>
@@ -164,7 +169,7 @@ export default function AdminDashboard() {
                     <DashboardStatCard
                         slot="teamMembers"
                         icon={Users}
-                        label="Team members"
+                        label={t('Team members')}
                     >
                         <TeamMembersValue />
                     </DashboardStatCard>
@@ -172,12 +177,12 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
-                <HoursPerDayChart title="Hours per day" />
-                <TimeByProjectChart title="By project" />
+                <HoursPerDayChart title={t('Hours per day')} />
+                <TimeByProjectChart title={t('By project')} />
             </div>
 
             {showsOtherPeople ? (
-                <TeamActivityList title="Team activity" />
+                <TeamActivityList title={t('Team activity')} />
             ) : null}
         </>
     );

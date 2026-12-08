@@ -7,6 +7,7 @@ export type PermissionGroupName =
 const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
     'manage organization': 'Organization',
     'manage members': 'Organization',
+    'deactivate members': 'Organization',
     'manage roles': 'Organization',
     'manage projects': 'Projects & Time',
     'manage alerts': 'Projects & Time',
@@ -26,6 +27,15 @@ export const PERMISSION_GROUP_ORDER: PermissionGroupName[] = [
     'Dashboards',
     'Destructive',
 ];
+
+export const PERMISSION_GROUP_LABEL_KEYS: Readonly<
+    Record<PermissionGroupName, string>
+> = {
+    Organization: 'Organization',
+    'Projects & Time': 'Projects & Time',
+    Dashboards: 'Dashboards',
+    Destructive: 'Destructive',
+};
 
 export function getPermissionGroup(key: string): PermissionGroupName {
     return PERMISSION_GROUPS[key] ?? 'Organization';

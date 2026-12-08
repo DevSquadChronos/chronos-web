@@ -1,5 +1,6 @@
 import { FolderKanban, User, Users } from 'lucide-react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
@@ -32,14 +33,6 @@ function personOption(option: ReportPersonOption): ComboboxOption {
     };
 }
 
-function teamOption(option: TeamOption): ComboboxOption {
-    return {
-        value: option.value,
-        label: option.label,
-        description: `${option.count} ${option.count === 1 ? 'person' : 'people'}`,
-    };
-}
-
 export default function ReportFilters({
     filters,
     teamOptions,
@@ -49,45 +42,58 @@ export default function ReportFilters({
     onPersonChange,
     onProjectChange,
 }: Props) {
+    const { t } = useTranslation();
+
     const teamGroups = useMemo<ComboboxGroup[]>(
         () => [
             {
-                heading: 'Teams',
-                options: teamOptions.map(teamOption),
+                heading: t('Teams'),
+                options: teamOptions.map((option) => ({
+                    value: option.value,
+                    label: option.label,
+                    description: t('{{count}} people', {
+                        count: option.count,
+                    }),
+                })),
             },
         ],
-        [teamOptions],
+        [teamOptions, t],
     );
 
     const personGroups = useMemo<ComboboxGroup[]>(
         () => [
             {
-                heading: 'People',
+                heading: t('People'),
                 options: personOptions.active.map(personOption),
             },
             ...(personOptions.deactivated.length > 0
                 ? [
                       {
-                          heading: 'Deactivated',
+                          heading: t('Deactivated'),
                           options: personOptions.deactivated.map(personOption),
                       },
                   ]
                 : []),
         ],
-        [personOptions],
+        [personOptions, t],
     );
 
     const projectGroups = useMemo<ComboboxGroup[]>(
-        () => [{ heading: 'Projects', options: [...projectOptions] }],
-        [projectOptions],
+        () => [
+            {
+                heading: t('Projects'),
+                options: [...projectOptions],
+            },
+        ],
+        [projectOptions, t],
     );
 
     return (
         <>
             <Combobox
-                label="Team"
+                label={t('Team')}
                 triggerIcon={<Users aria-hidden="true" />}
-                allLabel="All teams"
+                allLabel={t('All teams')}
                 value={filters.teams[0] ?? null}
                 groups={teamGroups}
                 onChange={onTeamChange}
@@ -96,9 +102,9 @@ export default function ReportFilters({
                 className={PICKER_CLASSES}
             />
             <Combobox
-                label="Person"
+                label={t('Person')}
                 triggerIcon={<User aria-hidden="true" />}
-                allLabel="All people"
+                allLabel={t('All people')}
                 value={filters.people[0] ?? null}
                 groups={personGroups}
                 onChange={onPersonChange}
@@ -107,9 +113,9 @@ export default function ReportFilters({
                 className={PICKER_CLASSES}
             />
             <Combobox
-                label="Project"
+                label={t('Project')}
                 triggerIcon={<FolderKanban aria-hidden="true" />}
-                allLabel="All projects"
+                allLabel={t('All projects')}
                 value={filters.projects[0] ?? null}
                 groups={projectGroups}
                 onChange={onProjectChange}

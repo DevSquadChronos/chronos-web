@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\ShowPreferencesController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\Auth\UpdateLanguageController;
 use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\ClaimTimerCommandController;
@@ -75,6 +76,10 @@ Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
         Route::patch('auth/preferences', UpdatePreferencesController::class)
             ->name('api.auth.preferences.update');
     });
+
+    Route::put('auth/language', UpdateLanguageController::class)
+        ->middleware('throttle:api')
+        ->name('api.auth.language.update');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 

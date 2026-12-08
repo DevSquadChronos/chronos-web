@@ -1,18 +1,11 @@
 import { ImageOffIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { dateTimeFormat } from '@/lib/date-time-format';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
-
-function formatTime(capturedAt: string, timezone: string): string {
-    return dateTimeFormat('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-        timeZone: timezone,
-    }).format(new Date(capturedAt));
-}
 
 type Props = Readonly<{
     group: CaptureGroup;
@@ -35,10 +28,16 @@ export default function CaptureCard({
     onSelectChange,
     onOpen,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { captures } = group;
     const multiDisplay = captures.length > 1;
     const captureIds = captures.map((capture) => capture.id);
-    const time = formatTime(group.capturedAt, timezone);
+    const time = dateTimeFormat(locale, {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: timezone,
+    }).format(new Date(group.capturedAt));
     const [primary] = captures;
     const open = () => onOpen(group.capturedAt);
 
@@ -59,7 +58,9 @@ export default function CaptureCard({
                         onCheckedChange={(next) =>
                             onSelectChange(captureIds, next === true)
                         }
-                        aria-label={`Select screencast from ${time}`}
+                        aria-label={t('Select screencast from {{time}}', {
+                            time,
+                        })}
                     />
                 </div>
             )}
@@ -83,8 +84,16 @@ export default function CaptureCard({
                             onClick={open}
                             aria-label={
                                 multiDisplay
-                                    ? `Preview screen ${position + 1} of the capture from ${time}`
-                                    : `Preview capture from ${time}`
+                                    ? t(
+                                          'Preview screen {{position}} of the capture from {{time}}',
+                                          {
+                                              position: position + 1,
+                                              time,
+                                          },
+                                      )
+                                    : t('Preview capture from {{time}}', {
+                                          time,
+                                      })
                             }
                             className="relative min-w-0 flex-1 cursor-zoom-in self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
                         >
@@ -101,7 +110,9 @@ export default function CaptureCard({
                             key={capture.id}
                             type="button"
                             onClick={open}
-                            aria-label={`Preview capture from ${time}`}
+                            aria-label={t('Preview capture from {{time}}', {
+                                time,
+                            })}
                             className="flex min-w-0 flex-1 cursor-zoom-in items-center justify-center self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
                         >
                             <ImageOffIcon className="size-8 text-muted-foreground" />

@@ -1,5 +1,6 @@
 import { Form, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -63,6 +64,7 @@ export default function TwoFactorSetupCard({
     requiredByOrganization,
     passwordConfirmationRequired,
 }: Props) {
+    const { t } = useTranslation();
     const [setupData, setSetupData] = useState<SetupData | null>(null);
     const [codes, setCodes] = useState<readonly string[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -177,8 +179,10 @@ export default function TwoFactorSetupCard({
         }
 
         const contents = [
-            'Chronos two-factor authentication recovery codes',
-            'Each code can be used once to log in if you lose your authenticator app. Keep this file somewhere safe.',
+            t('Chronos two-factor authentication recovery codes'),
+            t(
+                'Each code can be used once to log in if you lose your authenticator app. Keep this file somewhere safe.',
+            ),
             '',
             ...codes,
             '',
@@ -202,16 +206,22 @@ export default function TwoFactorSetupCard({
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="Two-factor authentication"
-                        description="Add a second step at login with a code from an authenticator app"
+                        title={t('Two-factor authentication')}
+                        description={t(
+                            'Add a second step at login with a code from an authenticator app',
+                        )}
                     />
 
                     {!enabled && !pending && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
                                 {requiredByOrganization
-                                    ? 'An organization you belong to requires two-factor authentication. Set it up to keep using it.'
-                                    : 'When enabled, you will be asked for a code from your authenticator app each time you log in.'}
+                                    ? t(
+                                          'An organization you belong to requires two-factor authentication. Set it up to keep using it.',
+                                      )
+                                    : t(
+                                          'When enabled, you will be asked for a code from your authenticator app each time you log in.',
+                                      )}
                             </p>
                             <Button
                                 type="button"
@@ -222,7 +232,7 @@ export default function TwoFactorSetupCard({
                                 }}
                             >
                                 {working && <Spinner />}
-                                Enable two-factor authentication
+                                {t('Enable two-factor authentication')}
                             </Button>
                         </div>
                     )}
@@ -230,21 +240,23 @@ export default function TwoFactorSetupCard({
                     {pending && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
-                                Scan this QR code with your authenticator app,
-                                or enter the setup key by hand. Then type the
-                                6-digit code the app shows to finish.
+                                {t(
+                                    'Scan this QR code with your authenticator app, or enter the setup key by hand. Then type the 6-digit code the app shows to finish.',
+                                )}
                             </p>
 
                             {setupData ? (
                                 <div className="space-y-3">
                                     <img
-                                        alt="Two-factor authentication QR code"
+                                        alt={t(
+                                            'Two-factor authentication QR code',
+                                        )}
                                         className="size-48 rounded-md bg-white p-2"
                                         src={`data:image/svg+xml;utf8,${encodeURIComponent(setupData.svg)}`}
                                     />
                                     <p className="text-sm">
                                         <span className="text-muted-foreground">
-                                            Setup key:{' '}
+                                            {t('Setup key:')}{' '}
                                         </span>
                                         <code className="font-mono break-all">
                                             {setupData.secretKey}
@@ -270,7 +282,7 @@ export default function TwoFactorSetupCard({
                                     <>
                                         <div className="grid max-w-xs gap-2">
                                             <Label htmlFor="two-factor-code">
-                                                Authentication code
+                                                {t('Authentication code')}
                                             </Label>
                                             <Input
                                                 id="two-factor-code"
@@ -288,7 +300,7 @@ export default function TwoFactorSetupCard({
                                             data-test="confirm-two-factor-button"
                                         >
                                             {processing && <Spinner />}
-                                            Confirm
+                                            {t('Confirm')}
                                         </Button>
                                     </>
                                 )}
@@ -299,10 +311,9 @@ export default function TwoFactorSetupCard({
                     {enabled && (
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
-                                Two-factor authentication is on. Keep your
-                                recovery codes somewhere safe: each one can be
-                                used once to log in if you lose your
-                                authenticator app.
+                                {t(
+                                    'Two-factor authentication is on. Keep your recovery codes somewhere safe: each one can be used once to log in if you lose your authenticator app.',
+                                )}
                             </p>
 
                             {codes && (
@@ -318,7 +329,9 @@ export default function TwoFactorSetupCard({
                                             variant="outline-neutral"
                                             onClick={copyCodes}
                                         >
-                                            {copied ? 'Copied' : 'Copy codes'}
+                                            {copied
+                                                ? t('Copied')
+                                                : t('Copy codes')}
                                         </Button>
                                         <Button
                                             type="button"
@@ -326,7 +339,7 @@ export default function TwoFactorSetupCard({
                                             data-test="download-recovery-codes-button"
                                             onClick={downloadCodes}
                                         >
-                                            Download codes
+                                            {t('Download codes')}
                                         </Button>
                                     </div>
                                 </div>
@@ -342,7 +355,7 @@ export default function TwoFactorSetupCard({
                                             void loadRecoveryCodes();
                                         }}
                                     >
-                                        Show recovery codes
+                                        {t('Show recovery codes')}
                                     </Button>
                                 )}
                                 <Button
@@ -360,7 +373,7 @@ export default function TwoFactorSetupCard({
                                         );
                                     }}
                                 >
-                                    Regenerate recovery codes
+                                    {t('Regenerate recovery codes')}
                                 </Button>
 
                                 <AlertDialog>
@@ -370,24 +383,29 @@ export default function TwoFactorSetupCard({
                                             variant="danger"
                                             data-test="disable-two-factor-button"
                                         >
-                                            Disable
+                                            {t('Disable')}
                                         </Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>
-                                                Disable two-factor
-                                                authentication?
+                                                {t(
+                                                    'Disable two-factor authentication?',
+                                                )}
                                             </AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {requiredByOrganization
-                                                    ? 'An organization you belong to requires two-factor authentication, so you will be asked to set it up again before you can use it.'
-                                                    : 'You will no longer be asked for a code when you log in.'}
+                                                    ? t(
+                                                          'An organization you belong to requires two-factor authentication, so you will be asked to set it up again before you can use it.',
+                                                      )
+                                                    : t(
+                                                          'You will no longer be asked for a code when you log in.',
+                                                      )}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
                                             <AlertDialogCancel>
-                                                Cancel
+                                                {t('Cancel')}
                                             </AlertDialogCancel>
                                             <AlertDialogAction
                                                 variant="danger"
@@ -396,7 +414,7 @@ export default function TwoFactorSetupCard({
                                                     void disableTwoFactor();
                                                 }}
                                             >
-                                                Disable
+                                                {t('Disable')}
                                             </AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
@@ -406,7 +424,11 @@ export default function TwoFactorSetupCard({
                     )}
 
                     {loadFailed && (
-                        <InputError message="Something went wrong. Please reload the page and try again." />
+                        <InputError
+                            message={t(
+                                'Something went wrong. Please reload the page and try again.',
+                            )}
+                        />
                     )}
                 </div>
             </CardContent>
