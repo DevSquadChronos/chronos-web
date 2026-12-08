@@ -1,14 +1,21 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { logout } from '@/routes';
 import { store } from '@/routes/onboarding/organization';
 
 export default function OnboardingOrganization() {
+    const { can } = usePage().props;
     const { t } = useTranslation();
+
+    if (!can.createOrganization) {
+        return <OrganizationCreationUnavailable />;
+    }
 
     return (
         <>
@@ -45,6 +52,33 @@ export default function OnboardingOrganization() {
                     </>
                 )}
             </Form>
+        </>
+    );
+}
+
+function OrganizationCreationUnavailable() {
+    const { t } = useTranslation();
+
+    setLayoutProps<{ titleKey: string; descriptionKey: string }>({
+        titleKey: 'Organization creation unavailable',
+        descriptionKey: 'You are not part of an organization yet.',
+    });
+
+    return (
+        <>
+            <Head title={t('Organization creation unavailable')} />
+
+            <div className="flex flex-col gap-5">
+                <p className="text-sm text-body">
+                    {t(
+                        'Creating organizations is currently unavailable. Ask your organization admin for an invite.',
+                    )}
+                </p>
+
+                <TextLink href={logout()} className="text-center text-sm">
+                    {t('Log out')}
+                </TextLink>
+            </div>
         </>
     );
 }

@@ -562,5 +562,14 @@
     "Choose an active member to become the new owner of :organization.": "Elige un miembro activo como nuevo propietario de :organization.",
     "Choose a new owner for this organization.": "Elige un nuevo propietario para esta organización.",
     "Choose an active member to become the new owner.": "Elige un miembro activo como nuevo propietario.",
-    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name eliminó su cuenta de Chronos y te eligió como nuevo propietario de :organization. Ahora puedes gestionar todos los ajustes de la organización, incluso transferirla o eliminarla."
+    ":name deleted their Chronos account and chose you as the new owner of :organization. You can now manage every setting of the organization, including transferring or deleting it.": ":name eliminó su cuenta de Chronos y te eligió como nuevo propietario de :organization. Ahora puedes gestionar todos los ajustes de la organización, incluso transferirla o eliminarla.",
+    "Organization creation unavailable": "Creación de organizaciones no disponible",
+    "You are not part of an organization yet.": "Aún no formas parte de ninguna organización.",
+    "Creating organizations is currently unavailable. Ask your organization admin for an invite.": "Por ahora, la creación de organizaciones no está disponible. Pídele una invitación al administrador de tu organización.",
+    "Log out": "Cerrar sesión",
+    "Organization creation": "Creación de organizaciones",
+    "Control whether new organizations can be created on the platform": "Controla si se pueden crear nuevas organizaciones en la plataforma",
+    "Allow organization creation": "Permitir la creación de organizaciones",
+    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Cuando está desactivado, nadie puede crear una nueva organización. Las organizaciones existentes y sus miembros no se ven afectados.",
+    "Save": "Guardar"
 }
