@@ -27,7 +27,7 @@ function seedDesktopCode(User $user, ?string $redirectUri = null): array
         [
             'user_id'        => $user->id,
             'code_challenge' => $challenge,
-            'redirect_uri'   => $redirectUri ?? config('services.dtt_app.callback_uri'),
+            'redirect_uri'   => $redirectUri ?? config('services.chronos_app.callback_uri'),
         ],
         now()->addMinutes(2),
     );
@@ -52,7 +52,7 @@ test('a fresh code and its matching verifier return a token and the member', fun
         ->and($response->json('token'))->toBeString()->not->toBeEmpty();
 });
 
-test('the issued token is a dtt-app sanctum token, exactly like the legacy flows', function (): void {
+test('the issued token is a chronos sanctum token', function (): void {
     $user = User::factory()->create();
 
     [$code, $verifier] = seedDesktopCode($user);
@@ -64,7 +64,7 @@ test('the issued token is a dtt-app sanctum token, exactly like the legacy flows
 
     $token = PersonalAccessToken::query()
         ->where('tokenable_id', $user->id)
-        ->where('name', 'dtt-app')
+        ->where('name', 'chronos-app')
         ->first();
 
     expect($token)->not->toBeNull();
