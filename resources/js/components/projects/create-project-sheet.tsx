@@ -58,7 +58,7 @@ export default function CreateProjectSheet({
                                     </Label>
                                     <Input
                                         id="create-project-name"
-                                        maxLength={255}
+                                        maxLength={50}
                                         type="text"
                                         required
                                         autoFocus

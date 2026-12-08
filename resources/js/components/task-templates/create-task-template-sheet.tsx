@@ -171,7 +171,7 @@ export default function CreateTaskTemplateSheet({
                         </Label>
                         <Input
                             id="create-task-template-name"
-                            maxLength={255}
+                            maxLength={50}
                             type="text"
                             required
                             autoFocus

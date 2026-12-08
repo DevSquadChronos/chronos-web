@@ -6,6 +6,7 @@ namespace App\Http\Requests\TaskTemplates;
 
 use App\Models\Organization;
 use App\Models\TaskTemplate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 class UpdateRequest extends StoreRequest
@@ -14,6 +15,13 @@ class UpdateRequest extends StoreRequest
     public function authorize(): bool
     {
         return $this->user()->can('update', $this->taskTemplate());
+    }
+
+    /** A name longer than the limit is kept until it is changed. */
+    #[\Override]
+    protected function nameLengthRule(): mixed
+    {
+        return Rule::when($this->input('name') !== $this->taskTemplate()->name, 'max:50');
     }
 
     /** The edited template keeps its own name. */

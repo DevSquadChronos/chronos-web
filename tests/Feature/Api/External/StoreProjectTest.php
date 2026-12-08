@@ -68,7 +68,7 @@ test('invalid payloads are rejected', function (array $payload, string $field): 
         ->assertJsonValidationErrors($field);
 })->with([
     'missing name'     => [[], 'name'],
-    'name too long'    => [['name' => str_repeat('a', 256)], 'name'],
+    'name too long'    => [['name' => str_repeat('a', 51)], 'name'],
     'description long' => [['name' => 'Apollo', 'description' => str_repeat('a', 1001)], 'description'],
 ]);
 

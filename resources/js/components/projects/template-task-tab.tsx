@@ -58,6 +58,9 @@ export default function TemplateTaskTab({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
     const [loadError, setLoadError] = useState<LoadError | null>(null);
+    const selectedTemplate = templates.find(
+        (template) => String(template.id) === selectedTemplateId,
+    );
 
     useEffect(() => {
         fetch(taskTemplateOptions.url({ organization: organization.slug }), {
@@ -188,7 +191,7 @@ export default function TemplateTaskTab({
                     >
                         <SelectTrigger
                             id="apply-template-select"
-                            className="w-full"
+                            className="w-full *:data-[slot=select-value]:min-w-0"
                         >
                             <SelectValue
                                 placeholder={
@@ -196,18 +199,32 @@ export default function TemplateTaskTab({
                                         ? t('Loading templates…')
                                         : t('Select a template')
                                 }
-                            />
+                            >
+                                {selectedTemplate && (
+                                    <span className="truncate">
+                                        {selectedTemplate.name}
+                                    </span>
+                                )}
+                            </SelectValue>
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent
+                            position="popper"
+                            className="w-(--radix-select-trigger-width)"
+                        >
                             {templates.map((template) => (
                                 <SelectItem
                                     key={template.id}
                                     value={String(template.id)}
+                                    className="*:[span]:last:w-full"
                                 >
-                                    {t('{{name}} ({{count}} tasks)', {
-                                        name: template.name,
-                                        count: template.taskCount,
-                                    })}
+                                    <span className="line-clamp-2 min-w-0 break-words">
+                                        {template.name}
+                                    </span>
+                                    <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                        {t('{{count}} tasks', {
+                                            count: template.taskCount,
+                                        })}
+                                    </span>
                                 </SelectItem>
                             ))}
                         </SelectContent>

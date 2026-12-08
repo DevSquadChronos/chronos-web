@@ -23,7 +23,7 @@ class StoreRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'                => ['required', 'string', 'max:255', $this->uniqueNameRule($organization)],
+            'name'                => ['required', 'string', $this->nameLengthRule(), $this->uniqueNameRule($organization)],
             'description'         => ['nullable', 'string', 'max:1000'],
             'tasks'               => ['required', 'array', 'min:1'],
             'tasks.*.title'       => ['required', 'string', 'max:255'],
@@ -39,6 +39,12 @@ class StoreRequest extends FormRequest
             'tasks.*.title.required'  => __('The task title is required.'),
             'tasks.*.description.max' => __('The task description field must not be greater than 1000 characters.'),
         ];
+    }
+
+    /** Template names are at most 50 characters. */
+    protected function nameLengthRule(): mixed
+    {
+        return 'max:50';
     }
 
     /** Template names are unique within the organization. */

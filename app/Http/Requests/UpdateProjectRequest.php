@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Models\Organization;
 use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateProjectRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class UpdateProjectRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'        => ['required', 'string', 'max:255', $organization->unique('projects', 'name')->where('is_calendar', false)->ignore($this->project())],
+            'name'        => ['required', 'string', Rule::when($this->input('name') !== $this->project()->name, 'max:50'), $organization->unique('projects', 'name')->where('is_calendar', false)->ignore($this->project())],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
