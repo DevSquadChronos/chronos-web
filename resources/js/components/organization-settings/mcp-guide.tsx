@@ -98,16 +98,15 @@ export function McpHowItWorks({
                             )}
                         </div>
                         <p className="text-sm font-semibold">
-                            {step.label}
+                            {t(step.label)}
                             {connected && (
                                 <span className="sr-only"> {t('(done)')}</span>
                             )}
                         </p>
                         <p className="text-xs text-pretty text-muted-foreground">
-                            {step.description.replace(
-                                '{organization}',
-                                organizationName,
-                            )}
+                            {t(step.description, {
+                                organization: organizationName,
+                            })}
                         </p>
                     </li>
                 ))}
@@ -122,9 +121,6 @@ export function McpReference({
     readonly tokenLifetimeDays: number;
 }) {
     const { t } = useTranslation();
-
-    const withTokenDays = (text: string) =>
-        text.replace('{tokenDays}', String(tokenLifetimeDays));
 
     const toolFilters: readonly { value: ToolFilter; label: string }[] = [
         {
@@ -188,7 +184,7 @@ export function McpReference({
                     <div key={area.name} className="flex flex-col gap-3">
                         <div className="flex items-center gap-2">
                             <h4 className="text-sm font-semibold">
-                                {area.name}
+                                {t(area.name)}
                             </h4>
                             <Badge variant="neutral">{area.tools.length}</Badge>
                         </div>
@@ -207,7 +203,7 @@ export function McpReference({
                                             {tool.name}
                                         </TableCell>
                                         <TableCell className="min-w-64 whitespace-normal text-muted-foreground">
-                                            {tool.description}
+                                            {t(tool.description)}
                                         </TableCell>
                                         <TableCell>
                                             {tool.type === 'read' ? (
@@ -248,10 +244,12 @@ export function McpReference({
                                 </span>
                                 <div className="flex flex-col gap-1">
                                     <p className="text-sm font-semibold">
-                                        {limit.title}
+                                        {t(limit.title)}
                                     </p>
                                     <p className="text-sm text-pretty text-muted-foreground">
-                                        {withTokenDays(limit.body)}
+                                        {t(limit.body, {
+                                            tokenDays: tokenLifetimeDays,
+                                        })}
                                     </p>
                                 </div>
                             </CardContent>
@@ -269,14 +267,16 @@ export function McpReference({
                         {mcpTroubleshooting.map((entry) => (
                             <Collapsible key={entry.title}>
                                 <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-semibold">
-                                    {entry.title}
+                                    {t(entry.title)}
                                     <ChevronDown
                                         className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
                                         aria-hidden
                                     />
                                 </CollapsibleTrigger>
                                 <CollapsibleContent className="pb-3 text-sm text-pretty text-muted-foreground">
-                                    {withTokenDays(entry.body)}
+                                    {t(entry.body, {
+                                        tokenDays: tokenLifetimeDays,
+                                    })}
                                 </CollapsibleContent>
                             </Collapsible>
                         ))}

@@ -72,7 +72,8 @@ List endpoints come in three flavors:
 | Endpoint                                   | Pagination                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------- |
 | `GET /users`, `GET /projects/{id}/members` | None: the full list is returned in `data`                         |
-| `GET /projects`, `/tasks`, `/time-entries` | Page based: `page` and `limit` (default and maximum 200)          |
+| `GET /projects`, `/time-entries`           | Page based: `page` and `limit` (default and maximum 200)          |
+| `GET /tasks`                               | Cursor based: `limit` (default and maximum 200) and `cursor`      |
 | `GET /activity/worklog`                    | Cursor based: `per_page` (default 500, maximum 1000) and `cursor` |
 
 ### Page based
@@ -80,7 +81,7 @@ List endpoints come in three flavors:
 Page based responses add `links` and `meta` blocks in the Laravel paginator shape. Request the next page with `page=<n + 1>` until `meta.current_page` equals `meta.last_page`:
 
 ```bash
-curl "{{ app_url }}/api/external/tasks?page=2&limit=100" \
+curl "{{ app_url }}/api/external/projects?page=2&limit=100" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer <api-key>"
 ```
@@ -89,16 +90,16 @@ curl "{{ app_url }}/api/external/tasks?page=2&limit=100" \
 {
     "data": [],
     "links": {
-        "first": "{{ app_url }}/api/external/tasks?page=1",
-        "last": "{{ app_url }}/api/external/tasks?page=3",
-        "prev": "{{ app_url }}/api/external/tasks?page=1",
-        "next": "{{ app_url }}/api/external/tasks?page=3"
+        "first": "{{ app_url }}/api/external/projects?page=1",
+        "last": "{{ app_url }}/api/external/projects?page=3",
+        "prev": "{{ app_url }}/api/external/projects?page=1",
+        "next": "{{ app_url }}/api/external/projects?page=3"
     },
     "meta": {
         "current_page": 2,
         "from": 101,
         "last_page": 3,
-        "path": "{{ app_url }}/api/external/tasks",
+        "path": "{{ app_url }}/api/external/projects",
         "per_page": 100,
         "to": 200,
         "total": 250
@@ -108,7 +109,7 @@ curl "{{ app_url }}/api/external/tasks?page=2&limit=100" \
 
 ### Cursor based
 
-Send back the `next_cursor` value of `meta` as `cursor` to get the next page:
+Send back the `next_cursor` value of `meta` as `cursor`, with the same filters, to get the next page:
 
 ```bash
 curl "{{ app_url }}/api/external/activity/worklog?from=2026-09-01T00:00:00Z&to=2026-09-02T00:00:00Z&per_page=100" \

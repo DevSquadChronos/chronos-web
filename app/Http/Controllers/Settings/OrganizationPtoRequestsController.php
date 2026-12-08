@@ -17,6 +17,11 @@ class OrganizationPtoRequestsController
         $organization = tenant();
 
         $organization->pto_requests_enabled = $request->boolean('pto_requests_enabled');
+
+        if ($request->has('time_off_allowance_hours')) {
+            $organization->time_off_allowance_hours = $request->validated('time_off_allowance_hours');
+        }
+
         $organization->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time off requests updated.')]);

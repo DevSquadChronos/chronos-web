@@ -10,8 +10,15 @@ export type PtoRequestRow = {
     canCancel: boolean;
 };
 
+export type TimeOffBalances = {
+    allowanceSeconds: number;
+    /** Available seconds by calendar year, this year and the next. */
+    available: Record<string, number>;
+};
+
 export type TimeOffPageProps = {
     timezone: string;
+    balances: TimeOffBalances | null;
     expectedDaySeconds: number;
     requests: PtoRequestRow[];
 };

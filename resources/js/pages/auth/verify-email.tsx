@@ -38,7 +38,7 @@ export default function VerifyEmail({ status }: { readonly status?: string }) {
                         </Button>
 
                         <TextLink href={logout()} className="text-sm">
-                            {t('Log out')}
+                            {t('Sign out')}
                         </TextLink>
                     </>
                 )}

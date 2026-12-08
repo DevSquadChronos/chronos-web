@@ -33,6 +33,16 @@ People without it are asked to set it up the next time they sign in. Turning it 
 
 On **General**, use the **Time off** card to switch **Allow members to request paid time off**, then click **Save**. See [Time and time off](/docs/time-and-time-off).
 
+## Set a yearly time off allowance
+
+The allowance is how many hours of paid time off each member can take per calendar year. It is the same number for everyone in the organization.
+
+1. On **General**, find the **Time off** card.
+2. Enter the hours in **Yearly time-off allowance (hours)**, for example `160`.
+3. Click **Save**.
+
+Members then see how many hours they have left on the **Time off** page, and can't request more than that. The balance starts again on 1 January. Leave the field empty to remove the limit. Changing the number applies to everyone straight away and doesn't change requests that were already made. See [Time and time off](/docs/time-and-time-off#check-your-time-off-balance).
+
 ## Choose what the desktop app records
 
 Monitoring controls what the desktop app captures. Members can't change it for themselves.

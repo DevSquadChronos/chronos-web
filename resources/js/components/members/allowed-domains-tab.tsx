@@ -37,9 +37,9 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useFormat } from '@/lib/format';
-import type { AllowedDomain, Permission, RoleOption } from '@/types/members';
 import { store } from '@/routes/allowed-domains';
 import { store as storeRole } from '@/routes/roles';
+import type { AllowedDomain, Permission, RoleOption } from '@/types/members';
 
 type Props = {
     readonly allowedDomains: AllowedDomain[];
