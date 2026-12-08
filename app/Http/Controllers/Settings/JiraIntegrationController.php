@@ -133,7 +133,7 @@ class JiraIntegrationController
     {
         $jiraProject->update(['hours_per_point' => $request->hoursPerPoint()]);
 
-        $syncLinkedJiraTasks->handle($jiraProject->jiraConnection);
+        $syncLinkedJiraTasks->handle($jiraProject->jiraConnection, [$jiraProject->id]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Hours per story point updated.')]);
 

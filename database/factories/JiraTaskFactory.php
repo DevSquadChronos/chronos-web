@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Enums\JiraSprintState;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
 use Carbon\CarbonInterface;
@@ -38,9 +39,20 @@ class JiraTaskFactory extends Factory
         return $this->state(fn() => ['completed_at' => $at ?? now()]);
     }
 
-    public function inSprint(string $id, string $name, CarbonInterface $startedAt): static
+    public function inSprint(string $id, string $name, CarbonInterface $startedAt, JiraSprintState $state = JiraSprintState::Active, ?CarbonInterface $endedAt = null): static
     {
-        return $this->state(fn() => ['sprint_jira_id' => $id, 'sprint_name' => $name, 'sprint_started_at' => $startedAt]);
+        return $this->state(fn() => [
+            'sprint_jira_id'    => $id,
+            'sprint_name'       => $name,
+            'sprint_started_at' => $startedAt,
+            'sprint_state'      => $state,
+            'sprint_ended_at'   => $endedAt,
+        ]);
+    }
+
+    public function epic(): static
+    {
+        return $this->state(fn() => ['is_epic' => true, 'issue_type' => 'Epic']);
     }
 
     public function inEpic(string $key, string $name): static

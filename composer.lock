@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "74428a939eab956485d172b28a45c06d",
+    "content-hash": "b79f89f4db59a876f94f9c42d88a1be2",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -17345,8 +17345,8 @@
     "prefer-lowest": false,
     "platform": {
         "php": "^8.5.12",
-        "ext-pdo": "*",
-        "ext-gd": "*"
+        "ext-gd": "*",
+        "ext-pdo": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

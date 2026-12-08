@@ -76,6 +76,7 @@ class UpsertTrackingSessionRequest extends FormRequest
         $isReachable = Task::query()
             ->whereKey($this->integer('task_id'))
             ->inProjectsForMember($this->user()->id)
+            ->excludingEpics()
             ->exists();
 
         if (!$isReachable) {

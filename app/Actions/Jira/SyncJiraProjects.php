@@ -7,10 +7,10 @@ namespace App\Actions\Jira;
 use App\Enums\JiraSyncStatus;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
-use App\Models\JiraTask;
 use App\Models\Task;
 use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject as JiraProjectData;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
 use Carbon\CarbonImmutable;
@@ -28,7 +28,8 @@ class SyncJiraProjects
     public function __construct(
         private readonly JiraService $jira,
         private readonly RefreshJiraAccessToken $refreshJiraAccessToken,
-        private readonly SyncLinkedJiraTasks $syncLinkedJiraTasks,
+        private readonly StoreJiraIssues $storeJiraIssues,
+        private readonly ResolveJiraSprints $resolveJiraSprints,
     ) {}
 
     public function handle(JiraConnection $connection): void
@@ -45,21 +46,25 @@ class SyncJiraProjects
             }
 
             // shortcut: issues deleted in Jira stay candidates and are re-asked each sync; track checked ids if this grows
+            $fetchedIds   = array_flip(array_column($issues, 'id'));
             $candidateIds = Task::query()
                 ->where('tasks.organization_id', $connection->organization_id)
                 ->where('is_from_jira', true)
                 ->whereNull('completed_at')
                 ->whereNotNull('jira_issue_id')
-                ->whereNotIn('jira_issue_id', array_column($issues, 'id'))
                 ->distinct()
                 ->pluck('jira_issue_id')
                 ->map(strval(...))
+                ->reject(fn(string $jiraIssueId): bool => isset($fetchedIds[$jiraIssueId]))
+                ->values()
                 ->all();
 
             $doneIds = [
                 ...array_column(array_filter($issues, fn(JiraIssue $issue) => $issue->completedAt !== null), 'id'),
                 ...$this->jira->fetchDoneIssueIds($connection->cloud_id, $accessToken, $candidateIds),
             ];
+
+            $sprints = $this->resolveJiraSprints->handle($connection, $accessToken, $fieldIds, $issues, $connection->jiraProjects()->pluck('id')->map(intval(...))->values()->all());
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira sync failed', [
                 'organization_id' => $connection->organization_id,
@@ -75,7 +80,7 @@ class SyncJiraProjects
             return;
         }
 
-        DB::transaction(fn() => $this->write($connection->id, $projects, $issues, $doneIds));
+        DB::transaction(fn() => $this->write($connection->id, $projects, $issues, $doneIds, $sprints));
     }
 
     /**
@@ -94,8 +99,9 @@ class SyncJiraProjects
      * @param list<JiraProjectData> $projects
      * @param list<JiraIssue> $issues
      * @param array<int, string> $doneIds
+     * @param array<string, JiraSprint> $sprints
      */
-    private function write(int $connectionId, array $projects, array $issues, array $doneIds): void
+    private function write(int $connectionId, array $projects, array $issues, array $doneIds, array $sprints): void
     {
         $connection = JiraConnection::query()->lockForUpdate()->find($connectionId);
 
@@ -120,48 +126,7 @@ class SyncJiraProjects
 
         $connection->jiraProjects()->whereNotIn('jira_id', array_column($projects, 'id'))->delete();
 
-        $projectIds = $connection->jiraProjects()->pluck('id', 'jira_id');
-        $tasks      = [];
-
-        foreach ($issues as $issue) {
-            if (!$projectIds->has($issue->projectId)) {
-                continue;
-            }
-
-            $tasks[] = [
-                'organization_id'   => $connection->organization_id,
-                'jira_project_id'   => $projectIds->get($issue->projectId),
-                'jira_id'           => $issue->id,
-                'key'               => $issue->key,
-                'name'              => $issue->name,
-                'estimate_points'   => $issue->estimatePoints,
-                'completed_at'      => $issue->completedAt,
-                'sprint_jira_id'    => $issue->sprintId,
-                'sprint_name'       => $issue->sprintName,
-                'sprint_started_at' => $issue->sprintStartedAt,
-                'epic_key'          => $issue->epicKey,
-                'epic_name'         => $issue->epicName,
-            ];
-        }
-
-        foreach (array_chunk($tasks, self::UPSERT_CHUNK_SIZE) as $chunk) {
-            JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'epic_key', 'epic_name']);
-        }
-
-        JiraTask::query()
-            ->where('organization_id', $connection->organization_id)
-            ->whereNotIn('jira_id', array_column($tasks, 'jira_id'))
-            ->whereNull('completed_at')
-            ->delete();
-
-        Task::query()
-            ->where('tasks.organization_id', $connection->organization_id)
-            ->where('is_from_jira', true)
-            ->whereIn('jira_issue_id', $doneIds)
-            ->whereNull('completed_at')
-            ->update(['completed_at' => now()]);
-
-        $this->syncLinkedJiraTasks->handle($connection);
+        $this->storeJiraIssues->handle($connection, $connection->jiraProjects()->pluck('id', 'jira_id'), $issues, $doneIds, $sprints);
 
         $connection->update([
             'sync_status'     => JiraSyncStatus::Completed,
