@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Enums\TimeDoctorImportEntity;
+use App\Enums\TimeDoctorImportState;
 use App\Models\TimeDoctorConnection;
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
 use Illuminate\Bus\Batch;
@@ -22,25 +23,23 @@ class TimeDoctorImportResource extends JsonResource
     /**
      * Running while the batch has jobs left; once over, the saved summary decides, so the state survives the batch
      * row being pruned.
-     *
-     * @return 'running'|'finished'|'finished_with_failures'|null
      */
-    public static function stateFor(TimeDoctorConnection $connection): ?string
+    public static function stateFor(TimeDoctorConnection $connection): ?TimeDoctorImportState
     {
         $batch   = $connection->importBatch();
         $summary = $connection->import_summary;
 
-        if (!$batch instanceof Batch && $summary === null) {
+        if (!$batch instanceof Batch && is_null($summary)) {
             return null;
         }
 
         if ($connection->importIsRunning()) {
-            return 'running';
+            return TimeDoctorImportState::Running;
         }
 
         $failedJobs = $batch->failedJobs ?? $summary['failedJobs'] ?? 0;
 
-        return $failedJobs > 0 || ($summary['failed']['total'] ?? 0) > 0 ? 'finished_with_failures' : 'finished';
+        return $failedJobs > 0 || ($summary['failed']['total'] ?? 0) > 0 ? TimeDoctorImportState::FinishedWithFailures : TimeDoctorImportState::Finished;
     }
 
     /** @return array<string, mixed> */
@@ -49,14 +48,14 @@ class TimeDoctorImportResource extends JsonResource
         $batch         = $this->importBatch();
         $state         = self::stateFor($this->resource);
         $totalJobs     = $batch->totalJobs ?? 0;
-        $processedJobs = $batch === null ? 0 : $batch->processedJobs() + $batch->failedJobs;
+        $processedJobs = is_null($batch) ? 0 : $batch->processedJobs() + $batch->failedJobs;
         $report        = new TimeDoctorImportReport((string) $this->import_batch_id);
-        $summary       = $state === 'running' || $this->import_summary === null ? $report->snapshot() : $this->import_summary;
+        $summary       = $state === TimeDoctorImportState::Running || is_null($this->import_summary) ? $report->snapshot() : $this->import_summary;
 
         return [
-            'state'         => $state,
-            'phase'         => $state === 'running' ? $report->currentEntity()?->value : null,
-            'progress'      => $state !== 'running' ? 100 : ($totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100)),
+            'state'         => $state?->value,
+            'phase'         => $state === TimeDoctorImportState::Running ? $report->currentEntity()?->value : null,
+            'progress'      => $state !== TimeDoctorImportState::Running ? 100 : ($totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100)),
             'processedJobs' => $processedJobs,
             'totalJobs'     => $totalJobs,
             'failedJobs'    => $batch->failedJobs ?? $summary['failedJobs'] ?? 0,

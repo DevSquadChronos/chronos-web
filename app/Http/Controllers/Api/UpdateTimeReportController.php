@@ -8,6 +8,7 @@ use App\Actions\Tracking\AcceptTrackingSubmission;
 use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UpdateTimeReportRequest;
 use App\Models\Organization;
+use App\Support\DateFormat;
 use Symfony\Component\HttpFoundation\Response;
 
 class UpdateTimeReportController
@@ -23,7 +24,7 @@ class UpdateTimeReportController
             $request->clientSessionId(),
             [
                 'elapsed_ms'  => $request->elapsedMilliseconds(),
-                'captured_at' => $request->date('captured_at', 'Y-m-d\TH:i:sP')->toIso8601String(),
+                'captured_at' => $request->date('captured_at', DateFormat::ISO_8601_OFFSET)->toIso8601String(),
             ],
         );
 

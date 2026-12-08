@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\ActivitySummary\QueueNextSummaryWindow;
 use App\Actions\ActivitySummary\SummarizeActivitySlots;
 use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
@@ -39,7 +40,7 @@ class SummarizeActivityWindow implements ShouldBeUnique, ShouldQueue
     ) {
         if ($backfill || $catchUp) {
             $this->timeout = 600;
-            $this->onConnection('redis-long-timeout');
+            $this->onConnection(QueueConnection::LongTimeout->value);
             $this->onQueue(QueuePriority::LongTimeout->value);
 
             return;
@@ -50,7 +51,7 @@ class SummarizeActivityWindow implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        return "{$this->organizationId}:{$this->from}";
+        return "$this->organizationId:$this->from";
     }
 
     public function retryUntil(): DateTimeInterface

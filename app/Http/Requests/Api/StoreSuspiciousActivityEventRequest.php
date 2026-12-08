@@ -5,14 +5,17 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\SuspiciousActivityPattern;
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\SuspiciousActivityEvent;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreSuspiciousActivityEventRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_DETAILS = 20;
 
     private const int MAX_DETAIL_LENGTH = 2048;
@@ -28,7 +31,7 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
         return [
             'client_event_id'          => ['required', 'uuid'],
             'pattern'                  => ['required', 'string', Rule::in(array_map(fn(SuspiciousActivityPattern $pattern) => $pattern->value, SuspiciousActivityPattern::reportedDirectly()))],
-            'occurred_at'              => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'occurred_at'              => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
             'computer_name'            => ['nullable', 'string', 'max:255'],
             'details'                  => ['nullable', 'array', 'max:' . self::MAX_DETAILS],
             'details.*'                => ['nullable', 'string', 'max:' . self::MAX_DETAIL_LENGTH],
@@ -36,14 +39,6 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
             'details.input_type'       => ['nullable', 'in:mouse,keyboard,mouse_and_keyboard'],
             'details.duration_seconds' => ['nullable', 'digits_between:1,6'],
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function clientEventId(): string
@@ -65,7 +60,7 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
 
     public function occurredAt(): CarbonImmutable
     {
-        return $this->date('occurred_at', 'Y-m-d\TH:i:sP')->toImmutable()->utc();
+        return $this->date('occurred_at', DateFormat::ISO_8601_OFFSET)->toImmutable()->utc();
     }
 
     /** @return array<string, string|null>|null */

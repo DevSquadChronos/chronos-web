@@ -4,13 +4,12 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports\ActivityBaseline;
 
+use App\Actions\Reports\ResolveActivityBaseline;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 use Carbon\CarbonImmutable;
 
 class ResolveUsualLevels
 {
-    public const int BASELINE_DAYS = 56;
-
     public const int MIN_TRACKED_DAYS = 10;
 
     public function __construct(private readonly MeasureDailyActivityTotals $measureDailyActivityTotals) {}
@@ -30,7 +29,7 @@ class ResolveUsualLevels
         foreach (collect($timezones)->groupBy(fn(string $timezone) => $timezone, preserveKeys: true) as $timezone => $group) {
             $to = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $periodStartDate . ' 00:00:00', $timezone);
 
-            foreach ($this->measureDailyActivityTotals->handle($group->all(), $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
+            foreach ($this->measureDailyActivityTotals->handle($group->all(), $timezone, $to->subDays(ResolveActivityBaseline::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
                 $sums[$day['userId']] += $day['activitySum'];
                 $minutes[$day['userId']] += $day['minutes'];
                 $days[$day['userId']]++;

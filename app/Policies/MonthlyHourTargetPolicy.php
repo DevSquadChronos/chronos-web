@@ -4,17 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Concerns\ResolvesCurrentOrganization;
 use App\Models\MonthlyHourTarget;
-use App\Models\Organization;
 use App\Models\User;
 
 class MonthlyHourTargetPolicy
 {
+    use ResolvesCurrentOrganization;
+
     public function viewAny(User $user): bool
     {
-        $organization = tenant();
+        $organization = $this->currentOrganization();
 
-        return $organization instanceof Organization && $user->isMemberOf($organization);
+        return !is_null($organization) && $user->isMemberOf($organization);
     }
 
     public function create(User $user): bool
@@ -39,9 +41,9 @@ class MonthlyHourTargetPolicy
 
     private function owns(User $user, MonthlyHourTarget $target): bool
     {
-        $organization = tenant();
+        $organization = $this->currentOrganization();
 
-        return $organization instanceof Organization
+        return !is_null($organization)
             && $target->organization_id === $organization->id
             && $target->user_id === $user->id
             && $user->isMemberOf($organization);

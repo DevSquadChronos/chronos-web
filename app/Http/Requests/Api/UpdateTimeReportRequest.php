@@ -4,53 +4,33 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\AuthorizesTrackingSession;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\TrackingSession;
-use App\Models\TrackingSubmission;
+use App\Support\DateFormat;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateTimeReportRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
-
-        if ($trackingSession instanceof TrackingSession) {
-            return $this->user()->can('reportTime', [$trackingSession, $this->organization()]);
-        }
-
-        TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->firstOrFail();
-
-        return $this->user()->isMemberOf($this->organization());
-    }
+    use AuthorizesTrackingSession;
+    use ResolvesRouteOrganization;
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
             'elapsed_ms'  => ['required', 'integer', 'min:1', 'max:90000'],
-            'captured_at' => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'captured_at' => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
         ];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
-    }
-
-    public function clientSessionId(): string
-    {
-        /** @var string $clientSessionId */
-        $clientSessionId = $this->route('clientSessionId');
-
-        return $clientSessionId;
     }
 
     public function elapsedMilliseconds(): int
     {
         return $this->integer('elapsed_ms');
+    }
+
+    protected function canUseTrackingSession(TrackingSession $trackingSession): bool
+    {
+        return $this->user()->can('reportTime', [$trackingSession, $this->organization()]);
     }
 }

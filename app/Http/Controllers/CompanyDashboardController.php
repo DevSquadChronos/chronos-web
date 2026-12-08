@@ -20,7 +20,7 @@ use Inertia\Response;
 
 class CompanyDashboardController
 {
-    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist, ListSecurityItems $listSecurityItems): Response
+    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist, ListSecurityItems $listSecurityItems, RankCompanyProjects $rankProjects): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -39,7 +39,7 @@ class CompanyDashboardController
             'roles'            => fn() => $this->rolesWithMembers($organization, $query),
             'companyName'      => $organization->name,
             'getStarted'       => fn() => $checklist->handle($user, $organization),
-            'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
+            'timeByProjectAll' => Inertia::optional(fn() => $rankProjects->handle($query, null)),
             ...$this->deferredWidgets($query),
             'securityItems' => Inertia::scroll(fn() => $listSecurityItems->handle($query))
                 ->matchOn('data.id')
@@ -60,7 +60,7 @@ class CompanyDashboardController
                 ->when($query->scopeUserIds !== null, fn($scoped) => $scoped->whereIn('organization_user.user_id', $query->scopeUserIds ?? [])))
             ->orderBy('roles.name')
             ->toBase()
-            ->get(['roles.slug', 'roles.name'])
+            ->select(['roles.slug', 'roles.name'])->get()
             ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
             ->all();
 

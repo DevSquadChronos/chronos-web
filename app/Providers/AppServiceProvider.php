@@ -15,6 +15,7 @@ use App\Policies\InvitationPolicy;
 use App\Support\OAuthConsentPage;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterval;
+use EliteDevSquad\SidecarLaravel\Sidecar;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -35,6 +36,9 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Mcp\Server\Registrar;
 use Laravel\Passport\Passport;
+use Laravel\Telescope\TelescopeServiceProvider as LaravelTelescopeServiceProvider;
+use Opcodes\LogViewer\Facades\LogViewer;
+use Opcodes\LogViewer\LogViewerServiceProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
@@ -165,7 +169,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+            return Limit::perMinute(config()->integer('services.api.rate_limit'))->by($request->user()?->id ?: $request->ip());
         });
 
         RateLimiter::for('tracker-read', function (Request $request) {
@@ -179,7 +183,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('desktop-token', function (Request $request) {
-            return Limit::perMinute(10)->by($request->ip());
+            return Limit::perMinute(config()->integer('services.chronos_app.desktop_token_rate_limit'))->by($request->ip());
         });
 
         RateLimiter::for('mcp', function (Request $request) {
@@ -217,27 +221,27 @@ class AppServiceProvider extends ServiceProvider
 
     private function configureTelescope(): void
     {
-        if ($this->app->environment('local', 'sandbox') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
-            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+        if ($this->app->environment('local', 'sandbox') && class_exists(LaravelTelescopeServiceProvider::class)) {
+            $this->app->register(LaravelTelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
         }
     }
 
     private function configureSidecar(): void
     {
-        if (class_exists(\EliteDevSquad\SidecarLaravel\Sidecar::class)) {
-            \EliteDevSquad\SidecarLaravel\Sidecar::$userMap['name'] = 'name';
+        if (class_exists(Sidecar::class)) {
+            Sidecar::$userMap['name'] = 'name';
         }
     }
 
     private function configureLogViewer(): void
     {
-        if ($this->app->environment('local', 'sandbox') && class_exists(\Opcodes\LogViewer\LogViewerServiceProvider::class)) {
-            $this->app->register(\Opcodes\LogViewer\LogViewerServiceProvider::class);
+        if ($this->app->environment('local', 'sandbox') && class_exists(LogViewerServiceProvider::class)) {
+            $this->app->register(LogViewerServiceProvider::class);
         }
 
         if ($this->app->environment('sandbox')) {
-            \Opcodes\LogViewer\Facades\LogViewer::auth(function ($request) {
+            LogViewer::auth(function (Request $request) {
                 $user = $request->user();
 
                 return $user && str_contains($user->email, '@example.com');

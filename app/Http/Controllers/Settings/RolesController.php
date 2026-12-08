@@ -20,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class RolesController
 {
@@ -55,16 +56,21 @@ class RolesController
         ]);
     }
 
+    /**
+     * @throws Throwable
+     */
     public function store(StoreRoleRequest $request): RedirectResponse
     {
-        $role = Role::create([
-            'name' => $request->validated('name'),
-            'slug' => Role::generateUniqueSlug($request->validated('name')),
-        ]);
+        DB::transaction(function () use ($request): void {
+            $role = Role::create([
+                'name' => $request->validated('name'),
+                'slug' => Role::generateUniqueSlug($request->validated('name')),
+            ]);
 
-        foreach ($request->validated('permissions', []) as $permission) {
-            $role->rolePermissions()->create(['permission' => $permission]);
-        }
+            foreach ($request->validated('permissions', []) as $permission) {
+                $role->rolePermissions()->create(['permission' => $permission]);
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role created.')]);
 
@@ -80,6 +86,9 @@ class RolesController
         return back();
     }
 
+    /**
+     * @throws Throwable
+     */
     public function updatePermission(UpdateRolePermissionRequest $request, Role $role): RedirectResponse
     {
         /** @var Organization $organization */
@@ -91,9 +100,11 @@ class RolesController
         DB::transaction(function () use ($role, $permission, $granted): void {
             if ($granted) {
                 $role->rolePermissions()->firstOrCreate(['permission' => $permission]);
-            } else {
-                $role->rolePermissions()->where('permission', $permission)->delete();
+
+                return;
             }
+
+            $role->rolePermissions()->where('permission', $permission)->delete();
         });
 
         RefreshRolePermissionsJob::dispatch($organization, $role->id);
@@ -103,6 +114,7 @@ class RolesController
         return back();
     }
 
+    /** @throws Throwable */
     public function destroy(Role $role, DeleteRole $deleteRole): RedirectResponse
     {
         $this->authorize('delete', $role);

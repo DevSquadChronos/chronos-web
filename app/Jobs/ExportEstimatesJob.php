@@ -8,6 +8,7 @@ use App\Actions\Reports\BuildEstimatesReport;
 use App\Actions\Reports\WriteEstimatesCsv;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\EstimateGroup;
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use App\Models\Organization;
 use App\Models\User;
@@ -42,13 +43,13 @@ class ExportEstimatesJob implements ShouldQueue
         public readonly EstimateGroup $group,
         public readonly string $uuid,
     ) {
-        $this->onConnection('redis-long-timeout');
+        $this->onConnection(QueueConnection::LongTimeout->value);
         $this->onQueue(QueuePriority::LongTimeout->value);
     }
 
     public static function path(Organization $organization, string $uuid): string
     {
-        return "exports/{$organization->getTenantKey()}/estimates/{$uuid}.csv";
+        return "exports/{$organization->getTenantKey()}/estimates/$uuid.csv";
     }
 
     public function handle(BuildEstimatesReport $buildEstimatesReport, WriteEstimatesCsv $writeEstimatesCsv): void
@@ -56,9 +57,7 @@ class ExportEstimatesJob implements ShouldQueue
         $path   = self::path($this->organization, $this->uuid);
         $buffer = tmpfile();
 
-        if ($buffer === false) {
-            throw new RuntimeException('Unable to open a temporary file for the estimates export.');
-        }
+        throw_if($buffer === false, RuntimeException::class, 'Unable to open a temporary file for the estimates export.');
 
         $locale = App::getLocale();
 

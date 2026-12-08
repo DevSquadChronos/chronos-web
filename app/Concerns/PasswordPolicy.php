@@ -41,17 +41,11 @@ final class PasswordPolicy
     {
         $policy = self::describe();
 
-        $rule = Password::min($policy['min']);
-
-        match (true) {
-            $policy['mixedCase']     => $rule->mixedCase(),
-            $policy['letters']       => $rule->letters(),
-            $policy['numbers']       => $rule->numbers(),
-            $policy['symbols']       => $rule->symbols(),
-            $policy['uncompromised'] => $rule->uncompromised(),
-            default                  => null,
-        };
-
-        return $rule;
+        return Password::min($policy['min'])
+            ->when($policy['mixedCase'], fn(Password $rule): Password => $rule->mixedCase())
+            ->when($policy['letters'], fn(Password $rule): Password => $rule->letters())
+            ->when($policy['numbers'], fn(Password $rule): Password => $rule->numbers())
+            ->when($policy['symbols'], fn(Password $rule): Password => $rule->symbols())
+            ->when($policy['uncompromised'], fn(Password $rule): Password => $rule->uncompromised());
     }
 }

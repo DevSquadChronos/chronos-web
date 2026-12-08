@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
+use App\Models\MonitoringSetting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,14 +20,6 @@ class MonitoringSettingsResource extends JsonResource
         /** @var array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, gitRemoteMonitoring: bool, membersCanDeleteScreenshots: bool} $settings */
         $settings = $this->resource;
 
-        return [
-            'screenshotCapture'           => $settings['screenshotCapture'],
-            'blurScreenshots'             => $settings['blurScreenshots'],
-            'screenshotInterval'          => $settings['screenshotInterval']->value,
-            'idleReminder'                => $settings['idleReminder']->value,
-            'usbMonitoring'               => $settings['usbMonitoring'],
-            'gitRemoteMonitoring'         => $settings['gitRemoteMonitoring'],
-            'membersCanDeleteScreenshots' => $settings['membersCanDeleteScreenshots'],
-        ];
+        return MonitoringSetting::toPayload($settings);
     }
 }

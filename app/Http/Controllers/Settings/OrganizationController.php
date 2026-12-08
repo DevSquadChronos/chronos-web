@@ -46,15 +46,15 @@ class OrganizationController
 
         return Inertia::render('organization-settings/danger-zone', [
             'organization'       => new OrganizationResource($organization)->resolve(),
-            'transferCandidates' => $organization->users()
+            'transferCandidates' => $organization->activeUsers()
                 ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-                ->wherePivotNull('deactivated_at')
+                ->select(['users.id', 'users.name', 'users.email', 'roles.name as role_name'])
                 ->whereKeyNot($owner->id)
                 ->orderBy('users.name')
-                ->get(['users.id', 'users.name', 'users.email', 'roles.name as role_name'])
+                ->get()
                 ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => (string) $user->getAttribute('role_name')])
                 ->values(),
-            'hasPassword' => $owner->password !== null,
+            'hasPassword' => !is_null($owner->password),
         ]);
     }
 

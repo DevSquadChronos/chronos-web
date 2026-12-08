@@ -4,55 +4,33 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\AuthorizesTrackingSession;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\TrackingSession;
 use App\Models\TrackingSubmission;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadScreenshotRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
-
-        if ($trackingSession instanceof TrackingSession) {
-            return $this->user()->can('uploadScreenshot', [$trackingSession, $this->organization()]);
-        }
-
-        return $this->hasPendingSession() && $this->user()->isMemberOf($this->organization());
-    }
+    use AuthorizesTrackingSession;
+    use ResolvesRouteOrganization;
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
             'image'         => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
-            'captured_at'   => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'captured_at'   => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
             'display_index' => ['required', 'integer', 'min:0'],
             'client_id'     => ['required', 'uuid'],
         ];
     }
 
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
-    }
-
-    public function clientSessionId(): string
-    {
-        /** @var string $clientSessionId */
-        $clientSessionId = $this->route('clientSessionId');
-
-        return $clientSessionId;
-    }
-
     public function capturedAt(): CarbonImmutable
     {
-        return $this->date('captured_at', 'Y-m-d\TH:i:sP')->toImmutable();
+        return $this->date('captured_at', DateFormat::ISO_8601_OFFSET)->toImmutable();
     }
 
     public function displayIndex(): int
@@ -65,7 +43,13 @@ class UploadScreenshotRequest extends FormRequest
         return $this->validated('client_id');
     }
 
-    private function hasPendingSession(): bool
+    protected function canUseTrackingSession(TrackingSession $trackingSession): bool
+    {
+        return $this->user()->can('uploadScreenshot', [$trackingSession, $this->organization()]);
+    }
+
+    /** Denies (403) instead of answering 404 when the user has no pending submission for the session. */
+    protected function hasPendingSession(): bool
     {
         return TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->exists();
     }

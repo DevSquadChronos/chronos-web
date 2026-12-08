@@ -79,9 +79,9 @@ trait HandlePermissions
             return;
         }
 
-        Cache::forget("user::{$this->id}::permissions");
+        Cache::forget($this->permissionsCacheKey());
         Cache::remember(
-            "user::{$this->id}::permissions",
+            $this->permissionsCacheKey(),
             $this->rememberUntil(),
             fn() => $this->permissions()->pluck('name')->all()
         );
@@ -93,12 +93,12 @@ trait HandlePermissions
         $permissions = app()->runningUnitTests()
             ? $this->permissions()->pluck('name')->all()
             : Cache::remember(
-                "user::{$this->id}::permissions",
+                $this->permissionsCacheKey(),
                 $this->rememberUntil(),
                 fn() => $this->permissions()->pluck('name')->all()
             );
 
-        return in_array($permission->value, $permissions);
+        return in_array($permission->value, $permissions, true);
     }
 
     /** @param array<int, int> $permissions */
@@ -110,11 +110,16 @@ trait HandlePermissions
             return;
         }
 
-        Cache::forget("user::{$this->id}::permissions");
+        Cache::forget($this->permissionsCacheKey());
         Cache::remember(
-            "user::{$this->id}::permissions",
+            $this->permissionsCacheKey(),
             $this->rememberUntil(),
             fn() => $this->permissions()->pluck('name')->all()
         );
+    }
+
+    private function permissionsCacheKey(): string
+    {
+        return "user::$this->id::permissions";
     }
 }

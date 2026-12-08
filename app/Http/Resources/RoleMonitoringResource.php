@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Resources;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
+use App\Models\MonitoringSetting;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,30 +38,9 @@ class RoleMonitoringResource extends JsonResource
         return [
             'id'        => $role->id,
             'name'      => $role->label(),
-            'effective' => [
-                'screenshotCapture'   => $effective['screenshotCapture'],
-                'blurScreenshots'     => $effective['blurScreenshots'],
-                'screenshotInterval'  => $effective['screenshotInterval']->value,
-                'idleReminder'        => $effective['idleReminder']->value,
-                'usbMonitoring'       => $effective['usbMonitoring'],
-                'gitRemoteMonitoring' => $effective['gitRemoteMonitoring'],
-            ],
-            'overrides' => [
-                'screenshotCapture'   => $override?->screenshot_capture,
-                'blurScreenshots'     => $override?->blur_screenshots,
-                'screenshotInterval'  => $override?->screenshot_interval_minutes?->value,
-                'idleReminder'        => $override?->idle_reminder_minutes?->value,
-                'usbMonitoring'       => $override?->usb_monitoring,
-                'gitRemoteMonitoring' => $override?->git_remote_monitoring,
-            ],
-            'inherited' => [
-                'screenshotCapture'   => $inherited['screenshotCapture'],
-                'blurScreenshots'     => $inherited['blurScreenshots'],
-                'screenshotInterval'  => $inherited['screenshotInterval']->value,
-                'idleReminder'        => $inherited['idleReminder']->value,
-                'usbMonitoring'       => $inherited['usbMonitoring'],
-                'gitRemoteMonitoring' => $inherited['gitRemoteMonitoring'],
-            ],
+            'effective' => MonitoringSetting::layeredPayload($effective),
+            'overrides' => MonitoringSetting::overridesPayload($override),
+            'inherited' => MonitoringSetting::layeredPayload($inherited),
         ];
     }
 }
