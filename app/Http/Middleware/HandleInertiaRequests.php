@@ -8,6 +8,7 @@ use App\Enums\Can;
 use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\PtoRequest;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
@@ -49,8 +50,9 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'can' => [
-                'accessAdmin'  => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
-                'organization' => fn(): array => $this->organizationPermissions($user),
+                'accessAdmin'        => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
+                'createOrganization' => fn(): bool => PlatformSetting::current()->allow_organization_creation,
+                'organization'       => fn(): array => $this->organizationPermissions($user),
             ],
             'impersonating'         => $request->session()->has('impersonate'),
             'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,

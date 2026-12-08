@@ -33,6 +33,7 @@ use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\McpIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationCreationController;
 use App\Http\Controllers\Settings\OrganizationOwnershipController;
 use App\Http\Controllers\Settings\OrganizationPtoRequestsController;
 use App\Http\Controllers\Settings\OrganizationTimezoneController;
@@ -108,6 +109,7 @@ Route::prefix('settings')->as('organization.')->group(function (): void {
         ->middleware('throttle:10,1')
         ->name('ownership.update');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
+    Route::put('/organization-creation', OrganizationCreationController::class)->name('organizationCreation.update');
     Route::put('/timezone', [OrganizationTimezoneController::class, 'update'])->name('timezone.update');
     Route::put('/pto-requests', [OrganizationPtoRequestsController::class, 'update'])->name('ptoRequests.update');
 });
