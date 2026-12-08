@@ -20,7 +20,8 @@ class TasksController
             ->when($request->filled('project_id'), fn(Builder $query) => $query->where('project_id', $request->integer('project_id')))
             ->when($request->filled('modified_since'), fn(Builder $query) => $query->where('updated_at', '>=', CarbonImmutable::parse($request->string('modified_since')->toString())->utc()))
             ->orderBy('id')
-            ->paginate($request->integer('limit', 200));
+            ->cursorPaginate($request->integer('limit', 200))
+            ->withQueryString();
 
         return TaskResource::collection($tasks);
     }
