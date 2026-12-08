@@ -37,7 +37,9 @@ export const findBalanceShortfall = (
         requestedByYear.set(year, (requestedByYear.get(year) ?? 0) + seconds);
     }
 
-    for (const [year, requested] of [...requestedByYear].sort()) {
+    for (const [year, requested] of [...requestedByYear].sort(
+        ([a], [b]) => Number(a) - Number(b),
+    )) {
         const left = available[year];
 
         if (left !== undefined && requested > left) {
