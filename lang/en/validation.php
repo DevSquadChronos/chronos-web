@@ -200,6 +200,7 @@ return [
     */
 
     'attributes' => [
+        'dates.*'                 => 'day',
         'email'                   => 'email',
         'password'                => 'password',
         'password_confirmation'   => 'password confirmation',

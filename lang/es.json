@@ -580,5 +580,6 @@
     "Control whether new organizations can be created on the platform": "Controla si se pueden crear nuevas organizaciones en la plataforma",
     "Allow organization creation": "Permitir la creación de organizaciones",
     "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Cuando está desactivado, nadie puede crear una nueva organización. Las organizaciones existentes y sus miembros no se ven afectados.",
-    "Save": "Guardar"
+    "Save": "Guardar",
+    "One or more selected members are not active members of this organization.": "Uno o más miembros seleccionados no están activos en esta organización."
 }
