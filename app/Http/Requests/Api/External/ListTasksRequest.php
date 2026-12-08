@@ -17,10 +17,10 @@ class ListTasksRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'page'           => ['nullable', 'integer', 'min:1'],
             'limit'          => ['nullable', 'integer', 'min:1', 'max:200'],
             'project_id'     => ['nullable', 'integer', $organization->exists('projects', 'id')],
             'modified_since' => ['nullable', new Iso8601Instant()],
+            'cursor'         => ['nullable', 'string'],
         ];
     }
 }

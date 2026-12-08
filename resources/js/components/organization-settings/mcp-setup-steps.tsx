@@ -12,10 +12,11 @@ import type { McpStep, McpStepValue } from '@/lib/mcp';
 export function McpCopyValue({ value }: { readonly value: McpStepValue }) {
     const { t } = useTranslation();
     const [, copy] = useClipboard();
+    const whatLabel = t(value.what);
 
     async function copyValue() {
         if (await copy(value.value)) {
-            toast.success(t('{{what}} copied', { what: value.what }));
+            toast.success(t('{{what}} copied', { what: whatLabel }));
         }
     }
 
@@ -30,7 +31,7 @@ export function McpCopyValue({ value }: { readonly value: McpStepValue }) {
                 variant="outline-neutral"
                 onClick={copyValue}
                 aria-label={t('Copy {{what}}', {
-                    what: value.what.toLowerCase(),
+                    what: whatLabel.toLowerCase(),
                 })}
             >
                 <Copy />
@@ -72,7 +73,7 @@ export default function McpSetupSteps({
     readonly hasToken: boolean;
 }) {
     const { t } = useTranslation();
-    const assistants = mcpAssistants(url, organizationSlug, hasToken);
+    const assistants = mcpAssistants(t, url, organizationSlug, hasToken);
     const [selected, setSelected] = useState(assistants[0].key);
     const [showTokenSteps, setShowTokenSteps] = useState(false);
     const assistant =

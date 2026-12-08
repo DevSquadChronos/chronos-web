@@ -88,5 +88,5 @@ export default function Join({ organizations, emailDomain }: Props) {
 Join.layout = {
     titleKey: 'Join an organization',
     descriptionKey:
-        'These organizations recognise your email domain. Choose the one you came for.',
+        'These organizations recognize your email domain. Choose the one you came for.',
 };

@@ -11,13 +11,13 @@ description: List the organization's tasks, optionally by project or by last mod
 GET /api/external/tasks
 ```
 
-Returns the organization's tasks ordered by `id`. Combine `modified_since` with paging to sync changes incrementally.
+Returns the organization's tasks ordered by `id`. Combine `modified_since` with the cursor to sync changes incrementally. Send the same filters on every page.
 
 ### Query parameters
 
 | Name             | Type    | Required | Description                                                                     |
 | ---------------- | ------- | -------- | ------------------------------------------------------------------------------- |
-| `page`           | integer | no       | Page number, at least `1`. Default `1`.                                         |
+| `cursor`         | string  | no       | `meta.next_cursor` of the previous page. Omit for the first page.               |
 | `limit`          | integer | no       | Items per page, `1` to `200`. Default `200`.                                    |
 | `project_id`     | integer | no       | Only tasks of this project. Must be a project of your organization.             |
 | `modified_since` | string  | no       | ISO 8601 instant with a time zone. Only tasks updated at or after this instant. |
@@ -32,7 +32,7 @@ curl "{{ app_url }}/api/external/tasks?project_id=4&modified_since=2026-09-01T00
 
 ### Response
 
-`200 OK`, page based (see [Conventions](/docs/api/conventions#pagination)).
+`200 OK`, cursor based (see [Conventions](/docs/api/conventions#pagination)).
 
 ```json
 {
@@ -49,19 +49,16 @@ curl "{{ app_url }}/api/external/tasks?project_id=4&modified_since=2026-09-01T00
         }
     ],
     "links": {
-        "first": "{{ app_url }}/api/external/tasks?page=1",
-        "last": "{{ app_url }}/api/external/tasks?page=1",
+        "first": null,
+        "last": null,
         "prev": null,
         "next": null
     },
     "meta": {
-        "current_page": 1,
-        "from": 1,
-        "last_page": 1,
         "path": "{{ app_url }}/api/external/tasks",
         "per_page": 200,
-        "to": 1,
-        "total": 1
+        "next_cursor": null,
+        "prev_cursor": null
     }
 }
 ```
@@ -79,8 +76,8 @@ curl "{{ app_url }}/api/external/tasks?project_id=4&modified_since=2026-09-01T00
 
 ### Errors
 
-| Status | When                                                                                     |
-| ------ | ---------------------------------------------------------------------------------------- |
-| `401`  | Missing or unknown API key.                                                              |
-| `422`  | Invalid query, for example an unknown `project_id` or a `modified_since` without a zone. |
-| `429`  | Rate limit exceeded.                                                                     |
+| Status | When                                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | Missing or unknown API key.                                                                                               |
+| `422`  | Invalid query, for example an unknown `project_id`, a `modified_since` without a zone or a `cursor` that is not a string. |
+| `429`  | Rate limit exceeded.                                                                                                      |

@@ -63,7 +63,7 @@ export default function CreateProjectSheet({
                                         required
                                         autoFocus
                                         name="name"
-                                        placeholder={t('Project...')}
+                                        placeholder={t('Project…')}
                                         aria-invalid={Boolean(errors.name)}
                                     />
                                     <InputError message={errors.name} />
