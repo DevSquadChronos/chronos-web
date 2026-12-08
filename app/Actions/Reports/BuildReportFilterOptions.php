@@ -9,6 +9,7 @@ use App\DTO\Reports\ReportQueryDTO;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 
 class BuildReportFilterOptions
 {
@@ -23,7 +24,7 @@ class BuildReportFilterOptions
      */
     public function handle(Organization $organization, ReportQueryDTO $query): array
     {
-        $offeredPeopleIds = $query->offeredPeopleIds === null
+        $offeredPeopleIds = is_null($query->offeredPeopleIds)
             ? null
             : array_values(array_unique([...$query->offeredPeopleIds, ...$query->selectedPeopleIds]));
 
@@ -74,8 +75,8 @@ class BuildReportFilterOptions
     {
         $counts = OrganizationUser::query()
             ->where('organization_id', $organization->id)
-            ->whereNull('deactivated_at')
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->active()
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->selectRaw('role_id, count(*) as total')
             ->groupBy('role_id')
             ->pluck('total', 'role_id');
@@ -86,7 +87,7 @@ class BuildReportFilterOptions
             ->map(fn(Role $role) => [
                 'value' => $role->slug,
                 'label' => $role->name,
-                'count' => (int) ($counts[$role->id] ?? 0),
+                'count' => (int) data_get($counts, $role->id, 0),
             ])
             ->all();
     }

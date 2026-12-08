@@ -10,6 +10,7 @@ use App\Actions\Alerts\ResolveAlertAudiences;
 use App\Actions\Alerts\SummarizeAlert;
 use App\Actions\Alerts\UpdateAlert;
 use App\Enums\AlertRecipient;
+use App\Enums\AlertStatusFilter;
 use App\Enums\AlertType;
 use App\Enums\Language;
 use App\Http\Requests\Alerts\IndexRequest;
@@ -136,7 +137,7 @@ class AlertsController
 
         $props = [
             'alerts'  => fn() => $this->alertRows($filters, $resolveAlertAudiences),
-            'filters' => fn() => [...$filters, 'type' => $filters['type']?->value],
+            'filters' => fn() => [...$filters, 'status' => $filters['status']->value, 'type' => $filters['type']?->value],
             'counts'  => fn() => $this->statusCounts(),
             'editor'  => $editor,
         ];
@@ -151,17 +152,13 @@ class AlertsController
     /**
      * One page of the filtered alerts. A page past the end, such as after deleting the last alert of the last page, falls back to the last page.
      *
-     * @param array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} $filters
+     * @param array{status: AlertStatusFilter, type: ?AlertType, search: ?string} $filters
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
     private function alertRows(array $filters, ResolveAlertAudiences $resolveAlertAudiences): LengthAwarePaginator
     {
         $query = Alert::query()->forAlertsListing(
-            match ($filters['status']) {
-                'active' => true,
-                'paused' => false,
-                default  => null,
-            },
+            $filters['status']->isActive(),
             $filters['type'],
             $filters['search'],
         );
@@ -238,7 +235,7 @@ class AlertsController
             return [];
         }
 
-        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->get(['id', 'name'])
+        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->select(['id', 'name'])->get()
             ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
             ->all();
     }
@@ -260,7 +257,7 @@ class AlertsController
     /** Stored hours read back as the option values, e.g. "1.0" → "1". */
     private function hours(?string $hours): ?string
     {
-        return $hours === null ? null : rtrim(rtrim($hours, '0'), '.');
+        return is_null($hours) ? null : rtrim(rtrim($hours, '0'), '.');
     }
 
     /** @return array<string, mixed> */
@@ -293,13 +290,13 @@ class AlertsController
                     'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
                 ],
             ],
-            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->get(['id', 'name'])
+            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->select(['id', 'name'])->get()
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
                 ->all(),
-            'roles' => Role::query()->orderBy('name')->get(['id', 'name'])
+            'roles' => Role::query()->orderBy('name')->select(['id', 'name'])->get()
                 ->map(fn(Role $role) => ['value' => (string) $role->id, 'label' => $role->name])
                 ->all(),
-            'members' => $organization->users()->wherePivotNull('deactivated_at')->orderBy('name')->get(['users.id', 'users.name'])
+            'members' => $organization->activeUsers()->select(['users.id', 'users.name'])->orderBy('name')->get()
                 ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
                 ->all(),
             'recipients' => array_map(fn(AlertRecipient $recipient) => [

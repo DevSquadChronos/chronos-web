@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Notifications;
 
 use App\Enums\QueuePriority;
+use App\Support\DateFormat;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,17 +33,17 @@ class PtoRequestApproved extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $day = $this->date->copy()->locale(app()->getLocale())->isoFormat('ddd, MMM D, YYYY');
+        $day = $this->date->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
 
         $mail = new MailMessage()->subject(__('Your time off request was approved'));
 
-        if ($this->until === null || $this->until->isSameDay($this->date)) {
+        if (is_null($this->until) || $this->until->isSameDay($this->date)) {
             return $mail->line(__('Your request for time off on :day was approved.', ['day' => $day]));
         }
 
         return $mail->line(__('Your request for time off from :from to :to was approved.', [
             'from' => $day,
-            'to'   => $this->until->copy()->locale(app()->getLocale())->isoFormat('ddd, MMM D, YYYY'),
+            'to'   => $this->until->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL),
         ]));
     }
 }

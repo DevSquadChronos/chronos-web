@@ -5,10 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\UsageKind;
+use App\Http\Requests\Concerns\AuthorizesTrackingSession;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\AppUsage;
-use App\Models\Organization;
 use App\Models\TrackingSession;
-use App\Models\TrackingSubmission;
+use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,28 +17,18 @@ use Illuminate\Validation\Validator;
 
 class StoreAppUsageRequest extends FormRequest
 {
+    use AuthorizesTrackingSession;
+    use ResolvesRouteOrganization;
+
     private const int MAX_ENTRIES = 50;
 
     private const int MAX_SECONDS = 3600;
-
-    public function authorize(): bool
-    {
-        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
-
-        if ($trackingSession instanceof TrackingSession) {
-            return $this->user()->can('store', [AppUsage::class, $trackingSession, $this->organization()]);
-        }
-
-        TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->firstOrFail();
-
-        return $this->user()->isMemberOf($this->organization());
-    }
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'captured_at'          => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'captured_at'          => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
             'entries'              => ['required', 'array', 'min:1', 'max:' . self::MAX_ENTRIES],
             'entries.*.kind'       => ['required', Rule::enum(UsageKind::class)],
             'entries.*.identifier' => ['required', 'string', 'max:255'],
@@ -60,21 +51,9 @@ class StoreAppUsageRequest extends FormRequest
         ];
     }
 
-    public function organization(): Organization
-    {
-        /** @var Organization */
-        return $this->route('organization');
-    }
-
-    public function clientSessionId(): string
-    {
-        /** @var string */
-        return $this->route('clientSessionId');
-    }
-
     public function capturedAt(): CarbonImmutable
     {
-        return $this->date('captured_at', 'Y-m-d\TH:i:sP')->toImmutable();
+        return $this->date('captured_at', DateFormat::ISO_8601_OFFSET)->toImmutable();
     }
 
     /** @return list<array{kind: string, identifier: string, seconds: int}> */
@@ -99,6 +78,11 @@ class StoreAppUsageRequest extends FormRequest
         }
 
         $this->merge(['entries' => array_map(fn(mixed $entry): mixed => $this->withNormalizedIdentifier($entry), $entries)]);
+    }
+
+    protected function canUseTrackingSession(TrackingSession $trackingSession): bool
+    {
+        return $this->user()->can('store', [AppUsage::class, $trackingSession, $this->organization()]);
     }
 
     private function rejectNonDomainSites(Validator $validator): void

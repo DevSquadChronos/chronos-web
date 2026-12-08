@@ -90,6 +90,109 @@ test('inviting an email with an existing pending invitation is rejected', functi
     expect(OrganizationInvitation::query()->count())->toBe(1);
 });
 
+test('an already invited or member email is flagged at its own index whatever its letter case', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'email' => 'existing@example.com']);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'pending@example.com',
+        'expires_at'      => now()->addDay(),
+    ]);
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['new@example.com', 'Existing@Example.com', 'PENDING@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasErrors([
+            'emails.1' => 'This person is already a member of the organization.',
+            'emails.2' => 'There is already a pending invitation for this address.',
+        ])
+        ->assertSessionDoesntHaveErrors('emails.0');
+
+    expect(OrganizationInvitation::query()->count())->toBe(1);
+});
+
+test('validating many invited emails runs as many queries as validating one', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'email' => 'existing@example.com']);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $invite = fn(array $emails): array => capturedQueries(fn() => actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => [...$emails, 'existing@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasErrors('emails.' . count($emails)));
+
+    // The first request warms the permission and tenant caches, so it is left out of the comparison.
+    $invite(['a@example.com']);
+
+    $oneEmail   = $invite(['a@example.com']);
+    $fiveEmails = $invite(['a@example.com', 'b@example.com', 'c@example.com', 'd@example.com', 'e@example.com']);
+
+    expect($fiveEmails)->toHaveSameSize($oneEmail);
+});
+
+test('an invitation that no longer blocks the address lets it be invited again', function (Closure $invitationState): void {
+    Notification::fake();
+    $this->freezeSecond();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'returning@example.com',
+        'expires_at'      => now()->addDay(),
+        ...$invitationState(),
+    ]);
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['returning@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(OrganizationInvitation::query()
+        ->where('organization_id', $organization->id)
+        ->where('email', 'returning@example.com')
+        ->pending()
+        ->exists())->toBeTrue();
+})->with([
+    'expired'                   => [fn(): array => ['expires_at' => now()->subSecond()]],
+    'expiring right now'        => [fn(): array => ['expires_at' => now()]],
+    'accepted'                  => [fn(): array => ['accepted_at' => now()->subHour()]],
+    'from another organization' => [fn(): array => ['organization_id' => Organization::factory()->create()->id]],
+]);
+
+test('a non-string email entry gets a format error without hiding the errors of the other entries', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'email' => 'existing@example.com']);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => [['nested@example.com'], 'existing@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasErrors([
+            'emails.0',
+            'emails.1' => 'This person is already a member of the organization.',
+        ]);
+
+    expect(OrganizationInvitation::query()->count())->toBe(0);
+});
+
 test('inviting someone as Owner is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

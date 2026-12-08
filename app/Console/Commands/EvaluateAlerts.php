@@ -16,7 +16,7 @@ use Throwable;
 #[Description('Evaluate active alerts against tracked time and broadcast notifications to recipients')]
 class EvaluateAlerts extends Command
 {
-    public function handle(): int
+    public function handle(EvaluateAlertsAction $evaluateAlerts): int
     {
         $this->pauseTelescope();
 
@@ -24,11 +24,11 @@ class EvaluateAlerts extends Command
         $dispatched    = 0;
         $failed        = 0;
 
-        Organization::query()->each(function (Organization $organization) use (&$organizations, &$dispatched, &$failed): void {
+        Organization::query()->each(function (Organization $organization) use ($evaluateAlerts, &$organizations, &$dispatched, &$failed): void {
             $organizations++;
 
             try {
-                $dispatched += $organization->run(fn(): int => app(EvaluateAlertsAction::class)->handle());
+                $dispatched += $organization->run(fn(): int => $evaluateAlerts->handle());
             } catch (Throwable $exception) {
                 $failed++;
 
@@ -45,7 +45,7 @@ class EvaluateAlerts extends Command
             'failed'        => $failed,
         ]);
 
-        $this->info("Evaluated alerts for {$organizations} organization(s); dispatched {$dispatched} notification(s); {$failed} failed.");
+        $this->info("Evaluated alerts for $organizations organization(s); dispatched $dispatched notification(s); $failed failed.");
 
         return self::SUCCESS;
     }

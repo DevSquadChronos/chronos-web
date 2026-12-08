@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Jobs\SeedDefaultOrganizationRoles;
 use App\Support\Tenancy\OrganizationSlugPathResolver;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Stancl\JobPipeline\JobPipeline;
@@ -116,7 +117,7 @@ class TenancyServiceProvider extends ServiceProvider
         ];
 
         foreach (array_reverse($tenancyMiddleware) as $middleware) {
-            $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->prependToMiddlewarePriority($middleware);
+            $this->app->make(Kernel::class)->prependToMiddlewarePriority($middleware);
         }
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Throwable;
 
 class RestoreScreencasts
 {
@@ -24,11 +25,15 @@ class RestoreScreencasts
      * @param array<int, int> $ids
      *
      * @throws AuthorizationException
+     * @throws Throwable
      */
     public function handle(User $actor, User $owner, array $ids): int
     {
         return DB::transaction(function () use ($actor, $owner, $ids): int {
-            $screenshots = $this->wholeMoments($this->recentlyTrashed()->whereIn('id', $ids)->lockForUpdate()->get());
+            $screenshots = Screenshot::wholeMoments(
+                $this->recentlyTrashed()->whereIn('id', $ids)->lockForUpdate()->get(),
+                $this->recentlyTrashed()->lockForUpdate(),
+            );
 
             if ($screenshots->isEmpty()) {
                 return 0;
@@ -51,11 +56,11 @@ class RestoreScreencasts
 
             foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
                 $entry           = $entryScreenshots->firstOrFail()->timeEntry;
-                $restoredSeconds = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), $this->momentSeconds($entryScreenshots));
+                $restoredSeconds = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), Screenshot::momentSeconds($entryScreenshots));
 
                 $entry->tracked_seconds = $entry->isManuallyAdjusted()
                     ? min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds)
-                    : max(0, $entry->captured_seconds - ($discarded[$entry->id] ?? 0));
+                    : max(0, $entry->captured_seconds - data_get($discarded, $entry->id, 0));
                 $entry->save();
             }
 
@@ -64,7 +69,7 @@ class RestoreScreencasts
 
             TimeEntryChanged::dispatch($owner->id, $organization->slug, TimeEntryAdjustmentAction::Updated);
 
-            return $screenshots->groupBy(fn(Screenshot $screenshot): string => $this->momentKey($screenshot))->count();
+            return Screenshot::momentCount($screenshots);
         });
     }
 
@@ -84,40 +89,5 @@ class RestoreScreencasts
             ->onlyTrashed()
             ->with('timeEntry')
             ->where('deleted_at', '>=', now()->subSeconds(self::WINDOW_SECONDS));
-    }
-
-    /**
-     * @param Collection<int, Screenshot> $screenshots
-     *
-     * @return Collection<int, Screenshot>
-     */
-    private function wholeMoments(Collection $screenshots): Collection
-    {
-        if ($screenshots->isEmpty()) {
-            return $screenshots;
-        }
-
-        $requestedMoments = $screenshots->map(fn(Screenshot $screenshot): string => $this->momentKey($screenshot))->unique();
-
-        return $this->recentlyTrashed()
-            ->whereIn('time_entry_id', $screenshots->pluck('time_entry_id')->unique()->all())
-            ->whereIn('captured_at', $screenshots->pluck('captured_at')->unique()->all())
-            ->lockForUpdate()
-            ->get()
-            ->filter(fn(Screenshot $screenshot): bool => $requestedMoments->contains($this->momentKey($screenshot)))
-            ->values();
-    }
-
-    /** @param Collection<int, Screenshot> $screenshots */
-    private function momentSeconds(Collection $screenshots): int
-    {
-        return (int) $screenshots
-            ->groupBy(fn(Screenshot $screenshot): string => $this->momentKey($screenshot))
-            ->sum(fn(Collection $moment): int => (int) $moment->max('duration_seconds'));
-    }
-
-    private function momentKey(Screenshot $screenshot): string
-    {
-        return $screenshot->time_entry_id . '|' . $screenshot->captured_at->toIso8601ZuluString();
     }
 }

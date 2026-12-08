@@ -29,10 +29,10 @@ class WorkHoursController
 
         return Inertia::render('organization-settings/work-hours', [
             'expectedWeeklyHours' => $organization->expectedWeeklyHours(),
-            'members'             => $organization->users()
-                ->wherePivotNull('deactivated_at')
+            'members'             => $organization->activeUsers()
+                ->select(['users.id', 'users.name', 'users.avatar'])
                 ->orderBy('name')
-                ->get(['users.id', 'users.name', 'users.avatar'])
+                ->get()
                 ->map(function (User $member) use ($roles): array {
                     /** @var OrganizationUser $membership */
                     $membership = $member->pivot;
@@ -42,7 +42,7 @@ class WorkHoursController
                         'name'                => $member->name,
                         'avatar'              => $member->avatar,
                         'role'                => (string) $roles->get($membership->role_id, ''),
-                        'expectedWeeklyHours' => $membership->expected_weekly_hours !== null ? (float) $membership->expected_weekly_hours : null,
+                        'expectedWeeklyHours' => !is_null($membership->expected_weekly_hours) ? (float) $membership->expected_weekly_hours : null,
                     ];
                 })
                 ->all(),

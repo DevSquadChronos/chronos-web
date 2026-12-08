@@ -37,7 +37,7 @@ readonly class BuildTodayReport
                     $dayStart->utc(),
                     $dayStart->addDay()->utc(),
                     $this->projectScope($query),
-                    keepUnassigned: $query->projectIds === null,
+                    keepUnassigned: is_null($query->projectIds),
                 )
                 ->with('project:id,name')
                 ->get();
@@ -56,7 +56,7 @@ readonly class BuildTodayReport
             }
         }
 
-        usort($rows, fn(TodayRowDTO $a, TodayRowDTO $b): int => [$a->status->group(), mb_strtolower($a->name)] <=> [$b->status->group(), mb_strtolower($b->name)]);
+        usort($rows, fn(TodayRowDTO $firstRow, TodayRowDTO $secondRow): int => [$firstRow->status->group(), mb_strtolower($firstRow->name)] <=> [$secondRow->status->group(), mb_strtolower($secondRow->name)]);
 
         return $rows;
     }
@@ -64,10 +64,9 @@ readonly class BuildTodayReport
     /** @return Collection<int, User> */
     private function members(Organization $organization, TodayQueryDTO $query): Collection
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->when(
-                $query->visibleUserIds !== null,
+                !is_null($query->visibleUserIds),
                 fn($users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
             )
             ->when(
@@ -85,11 +84,11 @@ readonly class BuildTodayReport
     /** @return ?array<int, int> */
     private function projectScope(TodayQueryDTO $query): ?array
     {
-        if ($query->visibleProjectIds === null) {
+        if (is_null($query->visibleProjectIds)) {
             return $query->projectIds;
         }
 
-        if ($query->projectIds === null) {
+        if (is_null($query->projectIds)) {
             return $query->visibleProjectIds;
         }
 

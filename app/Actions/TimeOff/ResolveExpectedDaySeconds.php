@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
  */
 class ResolveExpectedDaySeconds
 {
-    private const int WORKDAYS_PER_WEEK = 5;
+    public const int WORKDAYS_PER_WEEK = 5;
 
     public function handle(Organization $organization, User $member, CarbonImmutable $date): int
     {
@@ -29,7 +29,7 @@ class ResolveExpectedDaySeconds
             ->where('user_id', $member->id)
             ->value('expected_weekly_hours');
 
-        $weeklyHours = $memberHours !== null ? (float) $memberHours : $organization->expectedWeeklyHours();
+        $weeklyHours = !is_null($memberHours) ? (float) $memberHours : $organization->expectedWeeklyHours();
 
         return (int) round($weeklyHours / self::WORKDAYS_PER_WEEK * 3600);
     }

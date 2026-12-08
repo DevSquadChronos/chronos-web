@@ -45,10 +45,9 @@ class UpdateMemberReportsToRequest extends FormRequest
         $targetUser = $this->route('user');
 
         $managerUserIds = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
+            ->inOrganization($organization)
             ->where('organization_user.user_id', '!=', $targetUser->id)
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->where('roles.slug', DefaultOrganizationRoles::MANAGER)
+            ->withRoleSlug(DefaultOrganizationRoles::MANAGER)
             ->pluck('organization_user.user_id')
             ->all();
 

@@ -7,7 +7,7 @@ namespace App\Http\Requests\Api;
 use App\DTO\Tracking\TrackingPeriodDTO;
 use App\DTO\Tracking\TrackingSessionSyncDTO;
 use App\Enums\TrackingSessionStatus;
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\Task;
 use App\Rules\Iso8601Instant;
 use App\Support\Tracking\TrackedDuration;
@@ -18,6 +18,8 @@ use Illuminate\Validation\Validator;
 
 class UpsertTrackingSessionRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private const int MAX_DURATION_SECONDS = 86400;
 
     private const int CLOCK_SKEW_TOLERANCE_SECONDS = 5;
@@ -53,14 +55,6 @@ class UpsertTrackingSessionRequest extends FormRequest
             $this->validateTaskIsInCallerProjects($validator);
             $this->validatePeriods($validator, $this->toDTO());
         });
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function toDTO(): TrackingSessionSyncDTO
@@ -101,8 +95,8 @@ class UpsertTrackingSessionRequest extends FormRequest
         foreach ($sync->periods as $index => $period) {
             $error = $this->periodError($period, $index === $lastIndex, $previousEnd, $sessionStart, $sessionEnd);
 
-            if ($error !== null) {
-                $validator->errors()->add("periods.{$index}.{$error['field']}", $error['message']);
+            if (!is_null($error)) {
+                $validator->errors()->add("periods.$index.{$error['field']}", $error['message']);
 
                 continue;
             }

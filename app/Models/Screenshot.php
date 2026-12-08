@@ -10,6 +10,7 @@ use Database\Factories\ScreenshotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -96,6 +97,54 @@ class Screenshot extends Model
             ->pluck('discarded_seconds', 'time_entry_id')
             ->map(fn(mixed $seconds): int => (int) $seconds)
             ->all();
+    }
+
+    /**
+     * Widens the requested captures to every capture of the same moments
+     * (time entry and capture time), all displays included, loaded through $query.
+     *
+     * @param  Collection<int, Screenshot>  $screenshots
+     * @param  Builder<Screenshot>          $query
+     * @return Collection<int, Screenshot>
+     */
+    public static function wholeMoments(Collection $screenshots, Builder $query): Collection
+    {
+        if ($screenshots->isEmpty()) {
+            return $screenshots;
+        }
+
+        $requestedMoments = $screenshots->map(fn(Screenshot $screenshot): string => $screenshot->momentKey())->unique();
+
+        return $query
+            ->whereIn('time_entry_id', $screenshots->pluck('time_entry_id')->unique()->all())
+            ->whereIn('captured_at', $screenshots->pluck('captured_at')->unique()->all())
+            ->get()
+            ->filter(fn(Screenshot $screenshot): bool => $requestedMoments->contains($screenshot->momentKey()))
+            ->values();
+    }
+
+    /**
+     * Seconds the moments cover: each moment counts its longest capture once.
+     *
+     * @param Collection<int, Screenshot> $screenshots
+     */
+    public static function momentSeconds(Collection $screenshots): int
+    {
+        return (int) $screenshots
+            ->groupBy(fn(Screenshot $screenshot): string => $screenshot->momentKey())
+            ->sum(fn(Collection $moment): int => (int) $moment->max('duration_seconds'));
+    }
+
+    /** @param Collection<int, Screenshot> $screenshots */
+    public static function momentCount(Collection $screenshots): int
+    {
+        return $screenshots->groupBy(fn(Screenshot $screenshot): string => $screenshot->momentKey())->count();
+    }
+
+    /** Identifies the moment this capture belongs to: one time entry at one capture time, across displays. */
+    public function momentKey(): string
+    {
+        return $this->time_entry_id . '|' . $this->captured_at->toIso8601ZuluString();
     }
 
     /** @return BelongsTo<TimeEntry, $this> */

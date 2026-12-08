@@ -9,6 +9,8 @@ use App\Models\Project;
 use App\Models\ProjectUser;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 
 class BuildDashboardFilterOptions
@@ -20,13 +22,13 @@ class BuildDashboardFilterOptions
      */
     public function personVisibleIds(?array $visibleUserIds, ?array $selectedProjectIds): ?array
     {
-        if ($selectedProjectIds === null || $selectedProjectIds === []) {
+        if (is_null($selectedProjectIds) || $selectedProjectIds === []) {
             return $visibleUserIds;
         }
 
         $projectMemberIds = ProjectUser::query()->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
-        if ($visibleUserIds === null) {
+        if (is_null($visibleUserIds)) {
             return $projectMemberIds;
         }
 
@@ -40,13 +42,13 @@ class BuildDashboardFilterOptions
      */
     public function roleVisibleIds(Organization $organization, ?array $visibleUserIds, ?array $selectedRoleSlugs): ?array
     {
-        if ($selectedRoleSlugs === null || $selectedRoleSlugs === []) {
+        if (is_null($selectedRoleSlugs) || $selectedRoleSlugs === []) {
             return $visibleUserIds;
         }
 
         $roleMemberIds = $organization->users()->wherePivotIn('role_id', $organization->roles()->whereIn('slug', $selectedRoleSlugs)->pluck('id'))->pluck('users.id')->all();
 
-        if ($visibleUserIds === null) {
+        if (is_null($visibleUserIds)) {
             return $roleMemberIds;
         }
 
@@ -115,12 +117,12 @@ class BuildDashboardFilterOptions
             ])
             ->all();
 
-        $scoped = fn() => $organization->users()
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds));
+        $scoped = fn(BelongsToMany $members): BelongsToMany => $members
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('users.id', $visibleUserIds));
 
         return [
-            'active'      => $toOptions($scoped()->wherePivotNull('deactivated_at')->orderBy('name')->get()),
-            'deactivated' => $toOptions($scoped()->wherePivotNotNull('deactivated_at')->orderBy('name')->get()),
+            'active'      => $toOptions($scoped($organization->activeUsers())->orderBy('name')->get()),
+            'deactivated' => $toOptions($scoped($organization->users()->wherePivotNotNull('deactivated_at'))->orderBy('name')->get()),
         ];
     }
 }

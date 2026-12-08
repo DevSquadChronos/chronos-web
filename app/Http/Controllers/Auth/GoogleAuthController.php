@@ -17,7 +17,11 @@ use Throwable;
 
 class GoogleAuthController
 {
-    public function __construct(private readonly ResolveGoogleUser $resolveGoogleUser) {}
+    public function __construct(
+        private readonly ResolveGoogleUser $resolveGoogleUser,
+        private readonly CompletePendingInvitation $completePendingInvitation,
+        private readonly SelfJoinOffer $selfJoinOffer,
+    ) {}
 
     public function redirect(Request $request): RedirectResponse
     {
@@ -65,11 +69,11 @@ class GoogleAuthController
 
         Auth::login($user, remember: true);
 
-        if (app(CompletePendingInvitation::class)->handle($request, $user)) {
+        if ($this->completePendingInvitation->handle($request, $user)) {
             return redirect()->intended(route('home', absolute: false));
         }
 
-        if (app(SelfJoinOffer::class)->existsFor($user)) {
+        if ($this->selfJoinOffer->existsFor($user)) {
             return redirect()->route('join.create');
         }
 
@@ -78,7 +82,7 @@ class GoogleAuthController
 
     private function challengeTwoFactor(User $user): RedirectResponse
     {
-        if (app(SelfJoinOffer::class)->existsFor($user)) {
+        if ($this->selfJoinOffer->existsFor($user)) {
             session(['url.intended' => route('join.create')]);
         }
 

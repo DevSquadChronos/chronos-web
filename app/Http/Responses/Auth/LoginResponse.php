@@ -19,14 +19,16 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseCont
      */
     public function toResponse($request)
     {
-        if ($this->completePendingInvitation->handle($request, $request->user())) {
-            return $request->wantsJson()
-                ? response()->json(['two_factor' => false])
-                : redirect()->intended(route('home'));
+        $completedInvitation = $this->completePendingInvitation->handle($request, $request->user());
+
+        if ($request->wantsJson()) {
+            return response()->json(['two_factor' => false]);
         }
 
-        return $request->wantsJson()
-            ? response()->json(['two_factor' => false])
-            : redirect()->intended(Fortify::redirects('login'));
+        if ($completedInvitation) {
+            return redirect()->intended(route('home'));
+        }
+
+        return redirect()->intended(Fortify::redirects('login'));
     }
 }

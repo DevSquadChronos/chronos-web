@@ -265,3 +265,37 @@ test('a custom role cannot view reports even when it holds the dashboard permiss
 
     expect($analyst->can('viewReports', $organization))->toBeFalse();
 });
+
+test('member deactivation and reactivation refuse a membership the actor may not manage', function (string $ability, string $target): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    $targetUser = match ($target) {
+        'own'     => $admin,
+        'owner'   => $owner,
+        'foreign' => User::factory()->withOrganization()->create(),
+    };
+    $targetOrganizationId = $target === 'foreign' ? $targetUser->current_organization_id : $organization->id;
+
+    $membership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $targetOrganizationId)
+        ->where('user_id', $targetUser->id)
+        ->firstOrFail();
+
+    expect($admin->can($ability, [$organization, $membership]))->toBeFalse();
+})->with(['deactivateMember', 'reactivateMember'])->with(['own', 'owner', 'foreign']);
+
+test('member deactivation and reactivation allow an admin to manage another member', function (string $ability): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member       = activeMemberOf($organization);
+
+    $membership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $member->id)
+        ->firstOrFail();
+
+    expect($admin->can($ability, [$organization, $membership]))->toBeTrue();
+})->with(['deactivateMember', 'reactivateMember']);

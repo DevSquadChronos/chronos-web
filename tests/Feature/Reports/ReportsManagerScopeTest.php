@@ -156,7 +156,7 @@ test('a product manager\'s overview never counts time on projects they do not ma
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
 
     foreach (['19', '20', '21', '22', '23'] as $day) {
-        reportsTrack($organization, $alice, $shared, "2026-10-{$day} 09:00:00", 28800);
+        reportsTrack($organization, $alice, $shared, "2026-10-$day 09:00:00", 28800);
     }
 
     reportsTrack($organization, $alice, $other, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]);
@@ -180,7 +180,7 @@ test('a product manager\'s exports leave out unmanaged projects and the flags th
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
 
     foreach (['19', '20', '21', '22', '23'] as $day) {
-        reportsTrack($organization, $alice, $shared, "2026-10-{$day} 09:00:00", 28800);
+        reportsTrack($organization, $alice, $shared, "2026-10-$day 09:00:00", 28800);
     }
 
     reportsTrack($organization, $alice, $other, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]);
@@ -191,4 +191,17 @@ test('a product manager\'s exports leave out unmanaged projects and the flags th
     expect($summary->keys()->all())->toEqualCanonicalizing(['Person', 'Pat Manager', 'Alice Peer'])
         ->and($summary['Alice Peer'])->toBe(['Alice Peer', '40h 00m', '0', '0h 00m', '0', '0h 00m', '', '0h 00m', ''])
         ->and($heatmap['Alice Peer'])->toBe(['Alice Peer', '8.0', '8.0', '8.0', '8.0', '8.0', '0', '0']);
+});
+
+test('a deactivated project peer is not counted in a product manager\'s team counts', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared] = reportsManagerOrganization();
+
+    $gone = reportsMember($organization, 'Gone Peer');
+    attachToProject($organization, $shared, $gone);
+    $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
+
+    $teams = collect(reportsProps($manager)['teamOptions'])->keyBy('value');
+
+    expect($teams[DefaultOrganizationRoles::MEMBER]['count'])->toBe(1)
+        ->and($teams[DefaultOrganizationRoles::MANAGER]['count'])->toBe(1);
 });

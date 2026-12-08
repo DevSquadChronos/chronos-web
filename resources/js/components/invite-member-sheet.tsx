@@ -1,6 +1,6 @@
 import { Form, router } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
@@ -30,7 +30,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
 import { store as storeRole } from '@/routes/roles';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const EMAIL_SPLIT_PATTERN = /[,;\s]+/;
 
 type RoleOption = {
@@ -62,7 +62,7 @@ export default function InviteMemberSheet({
     roles,
     permissions,
     canCreateRole,
-}: Props) {
+}: Readonly<Props>) {
     const { t } = useTranslation();
     const localizedPermissions = localizePermissions(permissions, (key) =>
         t(key),
@@ -75,6 +75,9 @@ export default function InviteMemberSheet({
     );
     const [selectedRole, setSelectedRole] = useState<string>('');
     const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
+    const isOpeningCustomRoleSheet = useRef(false);
+    const roleTriggerRef = useRef<HTMLButtonElement>(null);
+    const [hasEditedEmails, setHasEditedEmails] = useState(false);
     const [creatingRole, setCreatingRole] = useState(false);
     const [createRoleErrors, setCreateRoleErrors] = useState<
         Partial<Record<string, string>>
@@ -85,6 +88,7 @@ export default function InviteMemberSheet({
         setDraftEmail('');
         setEmailError(null);
         setEmailsError(undefined);
+        setHasEditedEmails(false);
         setSelectedRole('');
         setCustomRoleDialogOpen(false);
         setCreateRoleErrors({});
@@ -180,6 +184,7 @@ export default function InviteMemberSheet({
     function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
         setDraftEmail(event.target.value);
         setEmailError(null);
+        setHasEditedEmails(true);
     }
 
     function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
@@ -194,12 +199,14 @@ export default function InviteMemberSheet({
         }
 
         event.preventDefault();
+        setHasEditedEmails(true);
         tokens.forEach((token) => commitEmail(token));
         setDraftEmail('');
     }
 
     function removeEmailChip(email: string) {
         setEmailChips((chips) => chips.filter((chip) => chip !== email));
+        setHasEditedEmails(true);
     }
 
     return (
@@ -241,6 +248,7 @@ export default function InviteMemberSheet({
                                             onPaste={handlePaste}
                                             onBlur={() => {
                                                 if (
+                                                    hasEditedEmails &&
                                                     !draftEmail.trim() &&
                                                     emailChips.length === 0
                                                 ) {
@@ -348,6 +356,7 @@ export default function InviteMemberSheet({
                                         value={selectedRole}
                                         onValueChange={(value) => {
                                             if (value === 'custom') {
+                                                isOpeningCustomRoleSheet.current = true;
                                                 setCreateRoleErrors({});
                                                 setCustomRoleDialogOpen(true);
 
@@ -358,6 +367,7 @@ export default function InviteMemberSheet({
                                         }}
                                     >
                                         <SelectTrigger
+                                            ref={roleTriggerRef}
                                             id="role"
                                             className="w-full"
                                             aria-invalid={!!errors.role}
@@ -368,7 +378,17 @@ export default function InviteMemberSheet({
                                                 )}
                                             />
                                         </SelectTrigger>
-                                        <SelectContent>
+                                        <SelectContent
+                                            onCloseAutoFocus={(event) => {
+                                                // Returning focus to the trigger would blur the custom role name field the sheet just focused, flagging it as empty before the user types.
+                                                if (
+                                                    isOpeningCustomRoleSheet.current
+                                                ) {
+                                                    event.preventDefault();
+                                                    isOpeningCustomRoleSheet.current = false;
+                                                }
+                                            }}
+                                        >
                                             {roles.map((role) => (
                                                 <SelectItem
                                                     key={role.value}
@@ -390,6 +410,11 @@ export default function InviteMemberSheet({
                                 <CustomRoleSheet
                                     open={customRoleDialogOpen}
                                     onOpenChange={setCustomRoleDialogOpen}
+                                    onCloseAutoFocus={(event) => {
+                                        // The "Custom role…" option that opened this sheet no longer exists, so focus would fall back to the page body.
+                                        event.preventDefault();
+                                        roleTriggerRef.current?.focus();
+                                    }}
                                     permissions={localizedPermissions}
                                     name=""
                                     permissionKeys={[]}

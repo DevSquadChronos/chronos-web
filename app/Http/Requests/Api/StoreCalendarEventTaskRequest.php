@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCalendarEventTaskRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     public function authorize(): bool
     {
         return $this->user()->can('view', $this->organization());
@@ -19,14 +21,6 @@ class StoreCalendarEventTaskRequest extends FormRequest
     public function rules(): array
     {
         return [];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
     }
 
     public function eventId(): string

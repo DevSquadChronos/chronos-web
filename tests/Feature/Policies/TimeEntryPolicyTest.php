@@ -107,3 +107,17 @@ test('a manager may not edit an entry logged outside the projects they share', f
             ->and($manager->can('delete', $entry))->toBeFalse();
     });
 });
+
+test('an admin may not edit or delete a member entry without a current organization', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin   = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member  = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+    $project = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    expect($admin->can('update', $entry))->toBeFalse()
+        ->and($admin->can('delete', $entry))->toBeFalse();
+});

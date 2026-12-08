@@ -82,3 +82,28 @@ test('the login page pre-fills the invited email when a pending invitation is in
         ->get(route('login'))
         ->assertInertia(fn($page) => $page->where('email', 'invitee@example.com'));
 });
+
+test('a json login completes a pending invitation and answers with json', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.com', 'password' => Hash::make('password')]);
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'invitee@example.com',
+        'role'            => DefaultOrganizationRoles::MANAGER,
+        'invited_by'      => $owner->id,
+    ]);
+
+    $this->withSession(['pending_invitation_token' => $invitation->token])
+        ->postJson(route('login.store'), [
+            'email'    => 'invitee@example.com',
+            'password' => 'password',
+        ])
+        ->assertOk()
+        ->assertExactJson(['two_factor' => false]);
+
+    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue()
+        ->and($invitation->fresh()->isAccepted())->toBeTrue();
+});

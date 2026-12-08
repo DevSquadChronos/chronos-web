@@ -6,6 +6,7 @@ namespace App\Actions\Reports;
 
 use App\DTO\Reports\EstimateTaskDTO;
 use App\DTO\Reports\ReportQueryDTO;
+use App\Enums\EstimateAccuracy;
 use App\Enums\EstimateGroup;
 use Illuminate\Support\Collection;
 
@@ -23,7 +24,7 @@ class BuildEstimatesReport
     public function handle(ReportQueryDTO $query, EstimateGroup $group): array
     {
         [$pointed, $unpointed] = $this->buildEstimateTaskRows->handle($query)
-            ->partition(fn(EstimateTaskDTO $task) => $task->isPointed());
+            ->partition(fn(EstimateTaskDTO $task) => $task->isPointed())->all();
 
         $estimated = $this->estimatedSeconds($pointed);
         $tracked   = (int) $pointed->sum('trackedSeconds');
@@ -70,12 +71,12 @@ class BuildEstimatesReport
                     'sortBy' => $group === EstimateGroup::Sprint ? (string) $first->sprintStartedAt : mb_strtolower($label),
                 ];
             })
-            ->sort(function (array $a, array $b) {
-                if (($a['key'] === '') !== ($b['key'] === '')) {
-                    return $a['key'] === '' ? 1 : -1;
+            ->sort(function (array $firstRow, array $secondRow) {
+                if (($firstRow['key'] === '') !== ($secondRow['key'] === '')) {
+                    return $firstRow['key'] === '' ? 1 : -1;
                 }
 
-                return [$a['sortBy'], $a['label']] <=> [$b['sortBy'], $b['label']];
+                return [$firstRow['sortBy'], $firstRow['label']] <=> [$secondRow['sortBy'], $secondRow['label']];
             })
             ->map(fn(array $row) => array_diff_key($row, ['sortBy' => true]));
     }
@@ -102,11 +103,11 @@ class BuildEstimatesReport
             'trackedSeconds'    => $tracked,
             'differenceSeconds' => $tracked - $estimated,
             'deviation'         => $deviation,
-            'accuracy'          => match (true) {
-                abs($deviation) <= self::ON_PLAN_TOLERANCE => 'on_plan',
-                $deviation > 0                             => 'over',
-                default                                    => 'under',
-            },
+            'accuracy'          => (match (true) {
+                abs($deviation) <= self::ON_PLAN_TOLERANCE => EstimateAccuracy::OnPlan,
+                $deviation > 0                             => EstimateAccuracy::Over,
+                default                                    => EstimateAccuracy::Under,
+            })->value,
         ];
     }
 

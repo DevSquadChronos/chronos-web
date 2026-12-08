@@ -11,10 +11,7 @@ use App\Enums\AdminDashboardWidget;
 use App\Enums\DashboardScope;
 use App\Models\ActivitySlot;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\Project;
-use App\Models\ProjectUser;
-use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
@@ -34,7 +31,13 @@ class AdminDashboardWidgets
 {
     private const int ONLINE_WINDOW_MINUTES = 15;
 
-    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
+    public function __construct(
+        private readonly ReadActivitySlots $readActivitySlots,
+        private readonly ResolveFilteredMemberIds $resolveFilteredMemberIds,
+        private readonly ResolveRoleMemberIds $resolveRoleMemberIds,
+        private readonly ResolveRoleNames $resolveRoleNames,
+        private readonly ResolveRoleSlugByUserId $resolveRoleSlugByUserId,
+    ) {}
 
     /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
     public function resolve(AdminDashboardWidget $widget, AdminDashboardQueryDTO $query): array | LengthAwarePaginatorContract
@@ -121,7 +124,7 @@ class AdminDashboardWidgets
             'total'  => Project::query()
                 ->active()
                 ->when(
-                    $query->visibleProjectIds !== null,
+                    !is_null($query->visibleProjectIds),
                     fn(ProjectsBuilder $projects) => $projects->whereIn('id', $query->visibleProjectIds ?? [])
                 )
                 ->count(),
@@ -179,9 +182,9 @@ class AdminDashboardWidgets
 
         $userIds = TrackingSession::query()
             ->distinct()
-            ->when($query->visibleUserIds !== null, fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
+            ->when(!is_null($query->visibleUserIds), fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? []))
             ->when($query->userId, fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId))
-            ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->memberIdsForRoles($roleSlugs)))
+            ->when($query->roleSlugs, fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->resolveRoleMemberIds->handle($roleSlugs)))
             ->pluck('user_id')
             ->map(fn(mixed $id) => (int) $id)
             ->all();
@@ -199,7 +202,7 @@ class AdminDashboardWidgets
             $today->subDays($query->range - 1),
             $today->addDay(),
             fn(QueryBuilder $slots) => $slots
-                ->whereRaw("{$inVisible} AND {$inSelected}", [...$visibleBindings, ...$selectedBindings])
+                ->whereRaw("$inVisible AND $inSelected", [...$visibleBindings, ...$selectedBindings])
                 ->selectRaw('user_id, SUM(zero_samples) as samples')
                 ->groupBy('user_id'),
             byHour: true,
@@ -220,16 +223,16 @@ class AdminDashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $filteredUserIds = $this->filteredMemberIds($query);
+        $filteredUserIds = $this->resolveFilteredMemberIds->handle($query);
 
-        $count = $filteredUserIds !== null
+        $count = !is_null($filteredUserIds)
             ? count($filteredUserIds)
-            : $organization->users()->wherePivotNull('deactivated_at')->count();
+            : $organization->activeUsers()->count();
 
         $online = TimeEntry::query()
             ->toBase()
             ->when(
-                $filteredUserIds !== null,
+                !is_null($filteredUserIds),
                 fn(QueryBuilder $entries) => $entries->whereIn('user_id', $filteredUserIds ?? [])
             )
             ->where('ended_at', '>=', Carbon::now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
@@ -237,38 +240,6 @@ class AdminDashboardWidgets
             ->count('user_id');
 
         return ['count' => $count, 'online' => $online];
-    }
-
-    /** @return ?array<int, int> */
-    private function filteredMemberIds(AdminDashboardQueryDTO $query): ?array
-    {
-        $ids = $query->visibleUserIds;
-
-        if ($query->roleSlugs) {
-            $roleMemberIds = $this->memberIdsForRoles($query->roleSlugs);
-            $ids           = $ids === null ? $roleMemberIds : array_intersect($ids, $roleMemberIds);
-        }
-
-        if ($query->projectIds) {
-            $projectMemberIds = $this->memberIdsForProjects($query->projectIds);
-            $ids              = $ids === null ? $projectMemberIds : array_intersect($ids, $projectMemberIds);
-        }
-
-        return $ids === null ? null : array_values($ids);
-    }
-
-    /**
-     * @param array<int, int> $projectIds
-     * @return array<int, int>
-     */
-    private function memberIdsForProjects(array $projectIds): array
-    {
-        /** @var array<int, int> */
-        return ProjectUser::query()
-            ->whereIn('project_id', $projectIds)
-            ->distinct()
-            ->pluck('user_id')
-            ->all();
     }
 
     /** @return array<int, array{date: string, hours: float}> */
@@ -354,25 +325,24 @@ class AdminDashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $roles          = $this->distributionRoles($query->roleSlugs);
-        $roleSlugByUser = $this->roleSlugByUserId();
+        $roles          = $this->resolveRoleNames->handle($query->roleSlugs);
+        $roleSlugByUser = $this->resolveRoleSlugByUserId->handle();
 
         /** @var Collection<int, User> $members */
-        $members = $organization->users()
-            ->wherePivotNull('deactivated_at')
+        $members = $organization->activeUsers()
             ->when(
-                $query->visibleUserIds !== null,
+                !is_null($query->visibleUserIds),
                 fn(Builder $users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
             )
             ->when(
                 $query->roleSlugs,
-                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->memberIdsForRoles($roleSlugs))
+                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->resolveRoleMemberIds->handle($roleSlugs))
             )
             ->when(
                 $query->userId,
                 fn(Builder $users, int $userId) => $users->where('users.id', $userId)
             )
-            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path']);
+            ->select(['users.id', 'users.name', 'users.avatar', 'users.avatar_path'])->get();
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()
@@ -414,37 +384,6 @@ class AdminDashboardWidgets
         ];
     }
 
-    /**
-     * @param ?array<int, string> $roleSlugs
-     * @return array<string, string>
-     */
-    private function distributionRoles(?array $roleSlugs): array
-    {
-        /** @var array<string, string> $roles */
-        $roles = Role::query()
-            ->when($roleSlugs, fn(Builder $query, array $slugs) => $query->whereIn('slug', $slugs))
-            ->pluck('name', 'slug')
-            ->all();
-
-        return $roles;
-    }
-
-    /** @return array<int, string> */
-    private function roleSlugByUserId(): array
-    {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        /** @var array<int, string> $slugs */
-        $slugs = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->pluck('roles.slug', 'organization_user.user_id')
-            ->all();
-
-        return $slugs;
-    }
-
     /** @return Collection<int, array{projectId: int, label: string, seconds: int}> */
     private function rankedProjectTotals(AdminDashboardQueryDTO $query): Collection
     {
@@ -470,10 +409,10 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => (string) ($row->project_id === null ? __('PTO') : ($labels[(int) $row->project_id] ?? __('Unknown'))),
+                'label'     => (string) (is_null($row->project_id) ? __('PTO') : ($labels[(int) $row->project_id] ?? __('Unknown'))),
                 'seconds'   => (int) $row->total_seconds,
             ])
-            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
+            ->sort(fn(array $firstRow, array $secondRow) => $secondRow['seconds'] <=> $firstRow['seconds'] ?: $firstRow['label'] <=> $secondRow['label'])
             ->values();
     }
 
@@ -497,11 +436,11 @@ class AdminDashboardWidgets
         return TimeEntry::query()
             ->startedBetween($from, $to)
             ->when(
-                $query->visibleProjectIds !== null,
+                !is_null($query->visibleProjectIds),
                 fn(Builder $entries) => $entries->whereIn('project_id', $query->visibleProjectIds ?? [])
             )
             ->when(
-                $query->visibleUserIds !== null,
+                !is_null($query->visibleUserIds),
                 fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
             )
             ->when(
@@ -514,22 +453,7 @@ class AdminDashboardWidgets
             )
             ->when(
                 $query->roleSlugs,
-                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->memberIdsForRoles($roleSlugs))
+                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->resolveRoleMemberIds->handle($roleSlugs))
             );
-    }
-
-    /**
-     * @param array<int, string> $roleSlugs
-     * @return array<int, int>
-     */
-    private function memberIdsForRoles(array $roleSlugs): array
-    {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        /** @var array<int, int> $ids */
-        $ids = $organization->users()->wherePivotIn('role_id', $organization->roles()->whereIn('slug', $roleSlugs)->pluck('id'))->pluck('users.id')->all();
-
-        return $ids;
     }
 }

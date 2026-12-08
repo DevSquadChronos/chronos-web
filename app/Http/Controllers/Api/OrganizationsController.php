@@ -13,8 +13,7 @@ class OrganizationsController
     public function __invoke(Request $request): JsonResponse
     {
         $organizations = $request->user()
-            ->organizations()
-            ->wherePivotNull('deactivated_at')
+            ->activeOrganizations()
             ->orderBy('name')
             ->get();
 

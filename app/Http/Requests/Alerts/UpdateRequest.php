@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Alerts;
 
+use App\Enums\AlertStatusFilter;
 use App\Models\Alert;
 
 class UpdateRequest extends StoreRequest
@@ -28,7 +29,7 @@ class UpdateRequest extends StoreRequest
         $page    = (int) $this->query('page');
 
         return array_filter([
-            'status' => $filters['status'] === 'all' ? null : $filters['status'],
+            'status' => $filters['status'] === AlertStatusFilter::All ? null : $filters['status']->value,
             'type'   => $filters['type']?->value,
             'search' => $filters['search'],
             'page'   => $page > 1 ? (string) $page : null,
