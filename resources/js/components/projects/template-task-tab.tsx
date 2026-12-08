@@ -192,7 +192,8 @@ export default function TemplateTaskTab({
                     >
                         <SelectTrigger
                             id="apply-template-select"
-                            className="w-full *:data-[slot=select-value]:min-w-0"
+                            title={selectedTemplate?.name}
+                            className="w-full *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1"
                         >
                             <SelectValue
                                 placeholder={
@@ -202,9 +203,16 @@ export default function TemplateTaskTab({
                                 }
                             >
                                 {selectedTemplate && (
-                                    <TruncatedText
-                                        text={selectedTemplate.name}
-                                    />
+                                    <>
+                                        <span className="min-w-0 truncate">
+                                            {selectedTemplate.name}
+                                        </span>
+                                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                            {t('{{count}} tasks', {
+                                                count: selectedTemplate.taskCount,
+                                            })}
+                                        </span>
+                                    </>
                                 )}
                             </SelectValue>
                         </SelectTrigger>
