@@ -8,6 +8,7 @@ use App\Http\Requests\Dashboard\Concerns\RedirectsToPermittedDashboard;
 use App\Http\Requests\Dashboard\Concerns\ResolvesDashboardWindow;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 
 class TeamDashboardRequest extends FormRequest
 {
@@ -25,9 +26,9 @@ class TeamDashboardRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'project' => $this->normalizeToArray($this->input('project')),
-            'role'    => $this->normalizeToArray($this->input('role')),
-            'people'  => $this->normalizeToArray($this->input('people')),
+            'project' => Arr::wrap($this->input('project')),
+            'role'    => Arr::wrap($this->input('role')),
+            'people'  => Arr::wrap($this->input('people')),
         ]);
     }
 
@@ -62,16 +63,6 @@ class TeamDashboardRequest extends FormRequest
     public function peopleIds(): array
     {
         return $this->integerList('people');
-    }
-
-    /** @return array<int, mixed> */
-    private function normalizeToArray(mixed $value): array
-    {
-        if ($value === null) {
-            return [];
-        }
-
-        return is_array($value) ? $value : [$value];
     }
 
     /** @return array<int, int> */

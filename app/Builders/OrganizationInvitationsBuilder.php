@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\InvitationStatus;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,11 +14,21 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class OrganizationInvitationsBuilder extends Builder
 {
+    /**
+     * Invitations that have not been accepted and have not expired yet.
+     */
+    public function pending(): self
+    {
+        return $this
+            ->whereNull('accepted_at')
+            ->where('expires_at', '>', now());
+    }
+
     public function forPendingInvitationsListing(
         Organization $organization,
         ?string $search,
         ?string $role,
-        ?string $status,
+        ?InvitationStatus $status,
         ?string $sortDirection,
     ): self {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
@@ -28,20 +39,20 @@ class OrganizationInvitationsBuilder extends Builder
             ->with('inviter')
             ->when($search, fn(self $query, string $search) => $query->where(
                 fn(Builder $searchQuery) => $searchQuery
-                    ->where('email', 'like', "%{$search}%")
+                    ->where('email', 'like', "%$search%")
                     ->orWhereHas(
                         'inviter',
-                        fn(Builder $inviterQuery) => $inviterQuery->where('name', 'like', "%{$search}%"),
+                        fn(Builder $inviterQuery) => $inviterQuery->where('name', 'like', "%$search%"),
                     ),
             ))
             ->when($role, fn(self $query, string $role) => $query->where('role', $role))
             ->when(
-                $status === 'expired',
+                $status === InvitationStatus::Expired,
                 fn(self $query) => $query->where('expires_at', '<=', now()),
             )
             ->when(
-                $status === 'pending',
-                fn(self $query) => $query->where('expires_at', '>', now()),
+                $status === InvitationStatus::Pending,
+                fn(self $query) => $query->pending(),
             )
             ->when(
                 $sortDirection,

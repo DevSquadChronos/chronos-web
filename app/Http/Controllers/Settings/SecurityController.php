@@ -24,17 +24,16 @@ class SecurityController
         $twoFactorEnabled = $user->hasEnabledTwoFactorAuthentication();
 
         /** @var Collection<int, Organization> $requiringOrganizations */
-        $requiringOrganizations = $user->organizations()
-            ->wherePivotNull('deactivated_at')
+        $requiringOrganizations = $user->activeOrganizations()
             ->whereNotNull('organizations.two_factor_required_at')
             ->orderBy('organizations.name')
             ->get();
 
         $props = [
             'passwordRules'           => Password::defaults()->toPasswordRulesString(),
-            'hasPassword'             => $user->password !== null,
+            'hasPassword'             => !is_null($user->password),
             'twoFactorEnabled'        => $twoFactorEnabled,
-            'twoFactorPending'        => !$twoFactorEnabled && $user->two_factor_secret !== null,
+            'twoFactorPending'        => !$twoFactorEnabled && !is_null($user->two_factor_secret),
             'requiredByOrganizations' => $requiringOrganizations
                 ->map(fn(Organization $organization) => [
                     'name' => $organization->name,

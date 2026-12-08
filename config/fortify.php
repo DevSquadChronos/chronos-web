@@ -121,6 +121,12 @@ return [
         'two-factor' => 'two-factor',
     ],
 
+    'rate_limits' => [
+        'login'      => (int) (env('LOGIN_RATE_LIMIT') ?: 5),
+        'two_factor' => (int) (env('TWO_FACTOR_RATE_LIMIT') ?: 5),
+        'register'   => (int) (env('REGISTER_RATE_LIMIT') ?: 5),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Register View Routes

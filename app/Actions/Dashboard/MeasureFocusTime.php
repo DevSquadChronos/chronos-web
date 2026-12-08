@@ -46,8 +46,8 @@ class MeasureFocusTime
         return [
             'companyAverageSeconds' => $companyAverage,
             'change'                => MetricChange::difference(
-                $companyAverage === null ? null : $companyAverage / 60,
-                $previousAverage === null ? null : $previousAverage / 60,
+                is_null($companyAverage) ? null : $companyAverage / 60,
+                is_null($previousAverage) ? null : $previousAverage / 60,
             ),
             'byTeam' => $byTeam,
         ];
@@ -71,7 +71,7 @@ class MeasureFocusTime
         }
 
         $format = new ActivityFocusRun()->getDateFormat();
-        $split  = $organization->activity_summarized_until === null
+        $split  = is_null($organization->activity_summarized_until)
             ? $window->from
             : CarbonImmutable::instance($organization->activity_summarized_until)->max($window->from)->min($window->to);
 
@@ -85,17 +85,13 @@ class MeasureFocusTime
             ->select('user_id', 'started_at', 'seconds')
             ->unionAll($this->measureFocusRuns->handle($userIds, $split, $window->to));
 
-        $longest = [];
-
-        DB::query()
+        return DB::query()
             ->fromSub($runs, 'runs')
-            ->selectRaw("user_id, {$day} as day, MAX(seconds) as longest", $dayBindings)
+            ->selectRaw("user_id, $day as day, MAX(seconds) as longest", $dayBindings)
             ->groupBy('user_id', 'day')
             ->get()
-            ->each(function (object $row) use (&$longest): void {
-                $longest[(int) $row->user_id][] = (int) $row->longest;
-            });
-
-        return array_map(fn(array $days) => (int) round(array_sum($days) / count($days)), $longest);
+            ->groupBy(fn(object $row) => (int) $row->user_id)
+            ->map(fn(Collection $days) => (int) round($days->sum(fn(object $row) => (int) $row->longest) / $days->count()))
+            ->all();
     }
 }

@@ -74,7 +74,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function resolvedTimezone(): string
     {
-        return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
+        return !is_null($this->timezone) && in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
             : tenant()->resolvedTimezone();
     }
@@ -91,6 +91,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->using(OrganizationUser::class)
             ->withPivot('role_id', 'deactivated_at')
             ->withTimestamps();
+    }
+
+    /**
+     * Organizations where this user's membership has not been deactivated.
+     *
+     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
+     */
+    public function activeOrganizations(): BelongsToMany
+    {
+        return $this->organizations()->wherePivotNull('deactivated_at');
     }
 
     /** @return HasOne<SigningKey, $this> */
@@ -124,8 +134,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public function isMemberOf(Organization $organization): bool
     {
-        return $this->organizations()
-            ->wherePivotNull('deactivated_at')
+        return $this->activeOrganizations()
             ->whereKey($organization)
             ->exists();
     }
@@ -141,8 +150,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function firstActiveOrganization(): ?Organization
     {
         /** @var Organization|null */
-        return $this->organizations()
-            ->wherePivotNull('deactivated_at')
+        return $this->activeOrganizations()
             ->orderBy('name')
             ->first();
     }

@@ -289,3 +289,95 @@ test('securityOpenEvents on a page outside the organization counts only the curr
         ->get(route('profile.edit'))
         ->assertInertia(fn(Assert $page) => $page->where('securityOpenEvents', 2));
 });
+
+test('can.organization turns every permission and ability off for a user with no current organization', function (): void {
+    actingAs(User::factory()->create())
+        ->get(route('onboarding.organization.create'))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
+            'manageOrganization'  => false,
+            'manageMembers'       => false,
+            'deactivateMembers'   => false,
+            'manageRoles'         => false,
+            'manageProjects'      => false,
+            'manageAlerts'        => false,
+            'manageTeamTime'      => false,
+            'approveTimeOff'      => false,
+            'viewTeamScreencasts' => false,
+            'viewAdminDashboard'  => false,
+            'viewTeamDashboard'   => false,
+            'viewUserDashboard'   => false,
+            'viewSecurityEvents'  => false,
+            'updateMonitoring'    => false,
+            'manageIntegrations'  => false,
+            'manageFeatures'      => false,
+            'deleteOrganization'  => false,
+            'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
+            'viewReports'         => false,
+            'requestTimeOff'      => false,
+        ]));
+});
+
+test('can.organization grants a developer only their own dashboard and time off requests', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $member->update(['current_organization_id' => $organization->id]);
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
+            'manageOrganization'  => false,
+            'manageMembers'       => false,
+            'deactivateMembers'   => false,
+            'manageRoles'         => false,
+            'manageProjects'      => false,
+            'manageAlerts'        => false,
+            'manageTeamTime'      => false,
+            'approveTimeOff'      => false,
+            'viewTeamScreencasts' => false,
+            'viewAdminDashboard'  => false,
+            'viewTeamDashboard'   => false,
+            'viewUserDashboard'   => true,
+            'viewSecurityEvents'  => false,
+            'updateMonitoring'    => false,
+            'manageIntegrations'  => false,
+            'manageFeatures'      => false,
+            'deleteOrganization'  => false,
+            'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
+            'viewReports'         => false,
+            'requestTimeOff'      => true,
+        ]));
+});
+
+test('can.organization grants a workspace admin everything but the owner abilities and the personal dashboards', function (): void {
+    $organization = Organization::factory()->create();
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $admin->update(['current_organization_id' => $organization->id]);
+
+    actingAs($admin)
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
+            'manageOrganization'  => true,
+            'manageMembers'       => true,
+            'deactivateMembers'   => true,
+            'manageRoles'         => true,
+            'manageProjects'      => true,
+            'manageAlerts'        => true,
+            'manageTeamTime'      => true,
+            'approveTimeOff'      => true,
+            'viewTeamScreencasts' => true,
+            'viewAdminDashboard'  => true,
+            'viewTeamDashboard'   => false,
+            'viewUserDashboard'   => false,
+            'viewSecurityEvents'  => true,
+            'updateMonitoring'    => true,
+            'manageIntegrations'  => true,
+            'manageFeatures'      => true,
+            'deleteOrganization'  => false,
+            'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
+            'viewReports'         => true,
+            'requestTimeOff'      => true,
+        ]));
+});

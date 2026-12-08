@@ -7,12 +7,9 @@ namespace App\Models;
 use App\Builders\TimeEntriesBuilder;
 use App\Enums\TimeEntrySource;
 use App\Observers\TimeEntryObserver;
-use Carbon\CarbonInterface;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -127,15 +124,5 @@ class TimeEntry extends Model
             'manually_adjusted_at' => 'datetime',
             'source'               => TimeEntrySource::class,
         ];
-    }
-
-    /** @param Builder<TimeEntry> $query */
-    #[Scope]
-    protected function startedBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): void
-    {
-        $query->whereBetween('started_at', [
-            $from->format($this->getDateFormat()),
-            $to->format($this->getDateFormat()),
-        ]);
     }
 }

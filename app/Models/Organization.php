@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\OrganizationsBuilder;
+use App\Models\Traits\GeneratesUniqueSlug;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Override;
 use Stancl\Tenancy\Database\Concerns\HasDataColumn;
 use Stancl\Tenancy\Database\Concerns\HasInternalKeys;
 use Stancl\Tenancy\Database\Concerns\HasScopedValidationRules;
@@ -41,6 +42,7 @@ use Stancl\Tenancy\Database\TenantScope;
 #[Fillable(['name', 'expected_weekly_hours', 'timezone'])]
 class Organization extends Tenant
 {
+    use GeneratesUniqueSlug;
     use HasDataColumn;
     use HasInternalKeys;
     use HasScopedValidationRules;
@@ -48,11 +50,11 @@ class Organization extends Tenant
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
-    #[\Override]
+    #[Override]
     protected $table = 'organizations';
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'pto_requests_enabled' => true,
     ];
@@ -73,17 +75,6 @@ class Organization extends Tenant
         static::creating(function (Organization $organization): void {
             $organization->slug ??= static::generateUniqueSlug($organization->name);
         });
-    }
-
-    public static function generateUniqueSlug(string $name): string
-    {
-        $base = Str::slug($name);
-
-        do {
-            $slug = $base . '-' . Str::lower(Str::random(4));
-        } while (static::query()->where('slug', $slug)->exists());
-
-        return $slug;
     }
 
     /** @return array<int, string> */
@@ -119,7 +110,7 @@ class Organization extends Tenant
 
     public function requiresTwoFactor(): bool
     {
-        return $this->two_factor_required_at !== null;
+        return !is_null($this->two_factor_required_at);
     }
 
     public function allowsPtoRequests(): bool
@@ -139,6 +130,16 @@ class Organization extends Tenant
             ->using(OrganizationUser::class)
             ->withPivot('role_id', 'deactivated_at', 'expected_weekly_hours')
             ->withTimestamps();
+    }
+
+    /**
+     * Members whose membership in this organization has not been deactivated.
+     *
+     * @return BelongsToMany<User, $this, OrganizationUser, 'pivot'>
+     */
+    public function activeUsers(): BelongsToMany
+    {
+        return $this->users()->wherePivotNull('deactivated_at');
     }
 
     /** @return HasMany<OrganizationInvitation, $this> */

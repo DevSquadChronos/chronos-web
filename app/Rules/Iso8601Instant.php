@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Rules;
 
+use App\Support\DateFormat;
 use Closure;
 use DateTimeImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -12,7 +13,7 @@ class Iso8601Instant implements ValidationRule
 {
     /** @var array<int, string> */
     public const array FORMATS = [
-        'Y-m-d\TH:i:sP',
+        DateFormat::ISO_8601_OFFSET,
         'Y-m-d\TH:i:s.vP',
         'Y-m-d\TH:i:s\Z',
         'Y-m-d\TH:i:s.v\Z',

@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\Projects\AttachProjectMemberPreviews;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
-use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\Projects\ShowRequest;
 use App\Http\Requests\StoreProjectRequest;
@@ -37,24 +36,20 @@ class ProjectsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $tab = match ($request->validated('tab')) {
-            'active'   => ProjectStatus::Active,
-            'archived' => ProjectStatus::Archived,
-            default    => null,
-        };
+        $tab = $request->tab();
 
         $members = $this->validMemberIds($organization, $request->validated('members'));
         $manager = $this->validManagerId($organization, $request->validated('manager'));
 
         $filters = [
-            'tab'     => $request->validated('tab') ?? 'all',
+            'tab'     => $tab->value,
             'search'  => $request->validated('search'),
             'members' => array_map(strval(...), $members),
-            'manager' => $manager !== null ? (string) $manager : null,
+            'manager' => !is_null($manager) ? (string) $manager : null,
         ];
 
         $projects = Project::query()
-            ->forProjectsListing($tab, $filters['search'], $members, $manager)
+            ->forProjectsListing($tab->status(), $filters['search'], $members, $manager)
             ->paginate(15)
             ->onEachSide(1)
             ->withQueryString();
@@ -94,8 +89,7 @@ class ProjectsController
     /** @return array<int, array{value: string, label: string, avatar: ?string}> */
     private function memberOptions(Organization $organization): array
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->orderBy('name')
             ->get()
             ->map(fn(User $user) => [
@@ -132,8 +126,7 @@ class ProjectsController
     /** @return BelongsToMany<User, Organization, OrganizationUser, 'pivot'> */
     private function activeManagers(Organization $organization): BelongsToMany
     {
-        return $organization->users()
-            ->wherePivotNull('deactivated_at')
+        return $organization->activeUsers()
             ->wherePivotIn('role_id', Role::query()->select('id')->where('slug', DefaultOrganizationRoles::MANAGER));
     }
 

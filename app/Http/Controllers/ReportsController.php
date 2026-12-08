@@ -19,8 +19,7 @@ use App\Actions\Reports\BuildSuspiciousActivityReport;
 use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
 use App\Actions\Reports\QueryManualEditLog;
-use App\Actions\Reports\ResolveReportQuery;
-use App\Actions\Reports\ResolveReportWindow;
+use App\Actions\Reports\ResolveReportQueryFromRequest;
 use App\Actions\Reports\WriteEstimatesCsv;
 use App\DTO\Reports\ManualEditLogEntryDTO;
 use App\DTO\Reports\ReportQueryDTO;
@@ -53,10 +52,7 @@ class ReportsController
 {
     private const int EDIT_LOG_PER_PAGE = 25;
 
-    public function __construct(
-        private readonly ResolveReportWindow $resolveReportWindow,
-        private readonly ResolveReportQuery $resolveReportQuery,
-    ) {}
+    public function __construct(private readonly ResolveReportQueryFromRequest $resolveReportQuery) {}
 
     public function index(
         ReportsRequest $request,
@@ -86,7 +82,7 @@ class ReportsController
             'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], ReportTab::cases()),
             'window'            => $query->window->toArray(),
             'timezone'          => $query->window->timezone,
-            'hasStoredTimezone' => $user->timezone !== null,
+            'hasStoredTimezone' => !is_null($user->timezone),
             'scope'             => $query->scope,
             'filters'           => [
                 'teams'    => $query->roleSlugs ?? [],
@@ -134,9 +130,7 @@ class ReportsController
             function () use ($writeEstimatesCsv, $report): void {
                 $output = fopen('php://output', 'w');
 
-                if ($output === false) {
-                    throw new RuntimeException('Unable to open the output stream for the estimates export.');
-                }
+                throw_if($output === false, RuntimeException::class, 'Unable to open the output stream for the estimates export.');
 
                 $writeEstimatesCsv->handle($report, $output);
 
@@ -188,7 +182,7 @@ class ReportsController
 
     public static function estimatesFilename(EstimateGroup $group): string
     {
-        return "estimates-vs-actuals-{$group->value}.csv";
+        return "estimates-vs-actuals-$group->value.csv";
     }
 
     /** @return array<string, DeferProp> */
@@ -221,7 +215,7 @@ class ReportsController
             $buildOverviewReport->handle($query),
             $request->sortColumn(),
             $request->sortDirection(),
-            "chronos-{$export->value}-{$query->window->startDate}-{$query->window->endDate}.csv",
+            "chronos-$export->value-{$query->window->startDate}-{$query->window->endDate}.csv",
         );
     }
 
@@ -230,18 +224,7 @@ class ReportsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        /** @var User $user */
-        $user = $request->user();
-
-        return $this->resolveReportQuery->handle(
-            $organization,
-            $user,
-            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
-            $tab,
-            $request->teamSlugs(),
-            $request->personIds(),
-            $request->projectIds(),
-        );
+        return $this->resolveReportQuery->handle($organization, $request, $tab);
     }
 
     /**

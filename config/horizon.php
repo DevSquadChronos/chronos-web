@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\QueueConnection;
 use App\Enums\QueuePriority;
 use Illuminate\Support\Str;
 
@@ -32,6 +33,21 @@ return [
     */
 
     'path' => env('HORIZON_PATH', 'horizon'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Horizon Allowed Emails
+    |--------------------------------------------------------------------------
+    |
+    | Outside the local environment, only users whose email is listed here
+    | may open the Horizon dashboard. Separate several emails with commas.
+    |
+    */
+
+    'allowed_emails' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) (env('HORIZON_ALLOWED_EMAILS') ?: 'dev@devsquad.com')),
+    ))),
 
     /*
     |--------------------------------------------------------------------------
@@ -217,7 +233,7 @@ return [
             'nice'                => 0,
         ],
         'supervisor-long-timeout' => [
-            'connection'          => 'redis-long-timeout',
+            'connection'          => QueueConnection::LongTimeout->value,
             'queue'               => [QueuePriority::LongTimeout->value],
             'balance'             => 'auto',
             'minProcesses'        => 1,

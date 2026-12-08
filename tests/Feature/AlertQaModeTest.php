@@ -110,3 +110,35 @@ test('the normal store rejects the short QA windows in production', function (ar
     'estimate' => [['type' => 'estimate', 'thresholds' => [1]], 'thresholds.0'],
     'idle'     => [['type' => 'idle', 'idle_percent' => 1, 'idle_after_hours' => '0.1'], 'idle_percent'],
 ]);
+
+test('the summary accepts the short QA windows outside production', function (array $overrides): void {
+    [$owner, $organization] = qaAlertsOwner();
+
+    actingAs($owner)
+        ->postJson(route('alerts.summary', ['organization' => $organization->slug]), qaAlertPayload($overrides))
+        ->assertOk();
+})->with([
+    'hourly 6 minutes'               => [['type' => 'hourly', 'every_hours' => '0.1']],
+    'estimate 1 percent'             => [['type' => 'estimate', 'thresholds' => [1]]],
+    'idle 1 percent after 6 minutes' => [['type' => 'idle', 'idle_percent' => 1, 'idle_after_hours' => '0.1']],
+]);
+
+test('the summary rejects the short QA windows in production', function (array $overrides, string $field): void {
+    [$owner, $organization] = qaAlertsOwner();
+
+    app()->detectEnvironment(fn() => 'production');
+
+    // Flipping the env off "testing" re-enables CSRF, so a valid token is supplied.
+    actingAs($owner)
+        ->withSession(['_token' => 'qa-csrf'])
+        ->postJson(
+            route('alerts.summary', ['organization' => $organization->slug]),
+            qaAlertPayload($overrides),
+            ['X-CSRF-TOKEN' => 'qa-csrf'],
+        )
+        ->assertSessionHasErrors($field);
+})->with([
+    'hourly'   => [['type' => 'hourly', 'every_hours' => '0.1'], 'every_hours'],
+    'estimate' => [['type' => 'estimate', 'thresholds' => [1]], 'thresholds.0'],
+    'idle'     => [['type' => 'idle', 'idle_percent' => 1, 'idle_after_hours' => '0.1'], 'idle_percent'],
+]);

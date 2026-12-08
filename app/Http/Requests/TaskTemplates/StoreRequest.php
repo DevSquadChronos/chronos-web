@@ -7,6 +7,7 @@ namespace App\Http\Requests\TaskTemplates;
 use App\Models\Organization;
 use App\Models\TaskTemplate;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Unique;
 
 class StoreRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class StoreRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'                => ['required', 'string', 'max:255', $organization->unique('task_templates', 'name')],
+            'name'                => ['required', 'string', 'max:255', $this->uniqueNameRule($organization)],
             'description'         => ['nullable', 'string', 'max:1000'],
             'tasks'               => ['required', 'array', 'min:1'],
             'tasks.*.title'       => ['required', 'string', 'max:255'],
@@ -38,5 +39,11 @@ class StoreRequest extends FormRequest
             'tasks.*.title.required'  => __('The task title is required.'),
             'tasks.*.description.max' => __('The task description field must not be greater than 1000 characters.'),
         ];
+    }
+
+    /** Template names are unique within the organization. */
+    protected function uniqueNameRule(Organization $organization): Unique
+    {
+        return $organization->unique('task_templates', 'name');
     }
 }

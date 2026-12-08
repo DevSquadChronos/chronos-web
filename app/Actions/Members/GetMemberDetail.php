@@ -61,7 +61,7 @@ class GetMemberDetail
 
         $managers = $this->managersIn($organization);
 
-        $reportsTo = $membership->reports_to_user_id === null
+        $reportsTo = is_null($membership->reports_to_user_id)
             ? null
             : $managers->firstWhere('id', $membership->reports_to_user_id);
 
@@ -74,7 +74,7 @@ class GetMemberDetail
             'enabled'          => true,
             'isProductManager' => true,
             'canEdit'          => $actor->can('updateMemberReportsTo', [$organization, $membership]),
-            'reportsTo'        => $reportsTo === null ? null : ['id' => $reportsTo->id, 'name' => $reportsTo->name],
+            'reportsTo'        => is_null($reportsTo) ? null : ['id' => $reportsTo->id, 'name' => $reportsTo->name],
             'options'          => $managers
                 ->reject(fn(User $manager) => $manager->id === $user->id)
                 ->map(fn(User $manager) => ['value' => $manager->id, 'label' => $manager->name])
@@ -90,11 +90,10 @@ class GetMemberDetail
     private function managersIn(Organization $organization): Collection
     {
         $managerUserIds = OrganizationUser::query()
-            ->where('organization_user.organization_id', $organization->id)
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->where('roles.slug', DefaultOrganizationRoles::MANAGER)
+            ->inOrganization($organization)
+            ->withRoleSlug(DefaultOrganizationRoles::MANAGER)
             ->pluck('organization_user.user_id');
 
-        return User::query()->whereIn('id', $managerUserIds)->orderBy('name')->get(['id', 'name']);
+        return User::query()->whereIn('id', $managerUserIds)->orderBy('name')->select(['id', 'name'])->get();
     }
 }

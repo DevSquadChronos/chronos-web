@@ -14,13 +14,14 @@ use App\Models\Organization;
 use App\Models\ProjectUser;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
-class ResolveReportQuery
+readonly class ResolveReportQuery
 {
     public function __construct(
-        private readonly ResolveDashboardVisibility $resolveDashboardVisibility,
-        private readonly ResolveDashboardFilters $resolveDashboardFilters,
-        private readonly BuildDashboardFilterOptions $buildDashboardFilterOptions,
+        private ResolveDashboardVisibility  $resolveDashboardVisibility,
+        private ResolveDashboardFilters     $resolveDashboardFilters,
+        private BuildDashboardFilterOptions $buildDashboardFilterOptions,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ class ResolveReportQuery
         $selectedIds = $this->selectedPeople($organization, $visibility->userIds, $roles, $requestedPersonIds);
         $people      = $selectedIds === []
             ? $this->resolveDashboardFilters->people([], $offeredIds, $organization)
-            : array_values(array_filter($selectedIds, fn(int $id) => $offeredIds === null || in_array($id, $offeredIds, true)));
+            : array_values(array_filter($selectedIds, fn(int $id) => is_null($offeredIds) || in_array($id, $offeredIds, true)));
 
         return new ReportQueryDTO(
             window: $window,
@@ -98,14 +99,14 @@ class ResolveReportQuery
      */
     private function peopleWhoTracked(?array $visibleUserIds, ?array $projectIds, DashboardWindowDTO $window): ?array
     {
-        if ($projectIds === null) {
+        if (is_null($projectIds)) {
             return $visibleUserIds;
         }
 
         return TimeEntry::query()
             ->startedBetween($window->from, $window->to)
             ->whereIn('project_id', $projectIds)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)
@@ -122,13 +123,13 @@ class ResolveReportQuery
      */
     private function projectMembers(?array $visibleUserIds, ?array $projectIds): ?array
     {
-        if ($projectIds === null) {
+        if (is_null($projectIds)) {
             return $visibleUserIds;
         }
 
         return ProjectUser::query()
             ->whereIn('project_id', $projectIds)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()
             ->pluck('user_id')
             ->map(fn($id) => (int) $id)

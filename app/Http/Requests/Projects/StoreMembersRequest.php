@@ -37,8 +37,7 @@ class StoreMembersRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $validCount = $organization->users()
-                ->wherePivotNull('deactivated_at')
+            $validCount = $organization->activeUsers()
                 ->whereIn('users.id', $userIds)
                 ->count();
 
@@ -57,9 +56,7 @@ class StoreMembersRequest extends FormRequest
 
     private function project(): Project
     {
-        /** @var Project $project */
-        $project = $this->route('project');
-
-        return $project;
+        /** @var Project */
+        return $this->route('project');
     }
 }
