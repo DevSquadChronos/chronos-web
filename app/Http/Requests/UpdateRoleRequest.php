@@ -27,7 +27,7 @@ class UpdateRoleRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name' => ['required', 'string', 'max:255', $organization->unique('roles', 'name')->ignore($this->route('role'))],
+            'name' => ['required', 'string', 'max:50', $organization->unique('roles', 'name')->ignore($this->route('role'))],
         ];
     }
 }

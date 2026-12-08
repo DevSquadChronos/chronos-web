@@ -614,6 +614,39 @@ test('renaming a role to an existing name is rejected', function (): void {
     expect($name)->not->toBe('Product Manager');
 });
 
+test('a role name longer than 50 characters is rejected on create', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => str_repeat('a', 51),
+            'permissions' => [],
+        ])
+        ->assertSessionHasErrors('name');
+
+    expect($organization->run(fn() => Role::query()->where('name', str_repeat('a', 51))->exists()))->toBeFalse();
+});
+
+test('a role name longer than 50 characters is rejected on rename', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $memberRole   = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $memberRole->id,
+        ]), ['name' => str_repeat('a', 51)])
+        ->assertSessionHasErrors('name');
+
+    $name = $organization->run(fn() => Role::query()->findOrFail($memberRole->id)->name);
+
+    expect($name)->not->toBe(str_repeat('a', 51));
+});
+
 test('a role can be renamed to its own unchanged name without a uniqueness error', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
