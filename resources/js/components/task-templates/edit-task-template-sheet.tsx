@@ -155,7 +155,7 @@ export default function EditTaskTemplateSheet({
                         </Label>
                         <Input
                             id="edit-task-template-name"
-                            maxLength={50}
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus

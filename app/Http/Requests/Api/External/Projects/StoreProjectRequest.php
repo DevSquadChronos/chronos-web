@@ -16,7 +16,7 @@ class StoreProjectRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'        => ['required', 'string', 'max:50', $organization->unique('projects', 'name')],
+            'name'        => ['required', 'string', 'max:255', $organization->unique('projects', 'name')],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }

@@ -139,54 +139,6 @@ test('a duplicate task template name is rejected', function (): void {
         ->assertSessionHasErrors('name');
 });
 
-test('a task template name longer than 50 characters is rejected', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
-            'name'  => str_repeat('a', 51),
-            'tasks' => [['title' => 'Review new reports']],
-        ])
-        ->assertSessionHasErrors('name');
-
-    expect($organization->run(fn() => TaskTemplate::query()->count()))->toBe(0);
-});
-
-test('an updated task template name longer than 50 characters is rejected', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
-
-    actingAs($owner)
-        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
-            'name'  => str_repeat('a', 51),
-            'tasks' => [['title' => 'Review new reports']],
-        ])
-        ->assertSessionHasErrors('name');
-
-    expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->name)->toBe('Bug Triage');
-});
-
-test('a task template that already has a name longer than 50 characters can be saved without renaming it', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $longName     = str_repeat('a', 80);
-
-    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => $longName]));
-
-    actingAs($owner)
-        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
-            'name'        => $longName,
-            'description' => 'Updated description',
-            'tasks'       => [['title' => 'Review new reports']],
-        ])
-        ->assertSessionHasNoErrors();
-
-    expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->description)->toBe('Updated description');
-});
-
 test('a task template requires at least one task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

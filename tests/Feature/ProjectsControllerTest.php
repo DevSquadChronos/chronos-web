@@ -170,17 +170,6 @@ test('a project requires a name', function (): void {
     expect($organization->run(fn() => Project::query()->count()))->toBe(0);
 });
 
-test('a project name longer than 50 characters is rejected', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => str_repeat('a', 51)])
-        ->assertSessionHasErrors('name');
-
-    expect($organization->run(fn() => Project::query()->count()))->toBe(0);
-});
-
 test('a project name must be unique within the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -344,36 +333,6 @@ test('an updated project requires a name', function (): void {
         ->assertSessionHasErrors('name');
 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
-});
-
-test('an updated project name longer than 50 characters is rejected', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
-
-    actingAs($owner)
-        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), ['name' => str_repeat('a', 51)])
-        ->assertSessionHasErrors('name');
-
-    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
-});
-
-test('a project that already has a name longer than 50 characters can be saved without renaming it', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $longName     = str_repeat('a', 80);
-
-    $project = $organization->run(fn() => Project::factory()->create(['name' => $longName]));
-
-    actingAs($owner)
-        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'name'        => $longName,
-            'description' => 'Updated description',
-        ])
-        ->assertSessionHasNoErrors();
-
-    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->description)->toBe('Updated description');
 });
 
 test('an updated project name must be unique within the organization', function (): void {

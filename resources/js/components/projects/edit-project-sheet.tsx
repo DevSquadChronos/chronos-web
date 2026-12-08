@@ -64,7 +64,7 @@ export default function EditProjectSheet({
                                     </Label>
                                     <Input
                                         id="edit-project-name"
-                                        maxLength={50}
+                                        maxLength={255}
                                         type="text"
                                         required
                                         autoFocus
