@@ -13,6 +13,7 @@ import InvalidateExternalApiKeyDialog from '@/components/organization-settings/i
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useFormat } from '@/lib/format';
 import {
     formatIntegrationDate,
     formatLastUsed,
@@ -62,13 +63,14 @@ type PageProps = {
 function externalApiMeta(
     externalApi: OrganizationApiKey,
     t: TFunction,
+    locale: string,
 ): string {
-    const connectedOn = formatIntegrationDate(externalApi.connectedAt);
+    const connectedOn = formatIntegrationDate(externalApi.connectedAt, locale);
     const connectedBy = externalApi.connectedBy ?? t('a former member');
     const lastUsed =
         externalApi.lastUsedAt === null
             ? t('never')
-            : formatLastUsed(externalApi.lastUsedAt);
+            : formatLastUsed(externalApi.lastUsedAt, locale);
 
     return t(
         'Connected by {{connectedBy}} on {{connectedOn}} · Last used {{lastUsed}}',
@@ -83,6 +85,7 @@ function externalApiMeta(
 function timeDoctorMeta(
     timeDoctor: TimeDoctorConnection,
     t: TFunction,
+    locale: string,
 ): string {
     const connectedBy = timeDoctor.connectedBy ?? t('a former member');
 
@@ -98,7 +101,7 @@ function timeDoctorMeta(
         {
             companyName: timeDoctor.companyName,
             connectedBy,
-            connectedOn: formatIntegrationDate(timeDoctor.connectedAt),
+            connectedOn: formatIntegrationDate(timeDoctor.connectedAt, locale),
         },
     );
 }
@@ -112,6 +115,7 @@ export default function Integrations({
     timeDoctorCompanies,
 }: Props) {
     const { t } = useTranslation();
+    const { locale } = useFormat();
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
@@ -280,7 +284,7 @@ export default function Integrations({
                     meta:
                         externalApi === null
                             ? null
-                            : externalApiMeta(externalApi, t),
+                            : externalApiMeta(externalApi, t, locale),
                 };
             case 'ai-assistants':
                 return {
@@ -301,7 +305,7 @@ export default function Integrations({
                     meta:
                         timeDoctor === null
                             ? null
-                            : timeDoctorMeta(timeDoctor, t),
+                            : timeDoctorMeta(timeDoctor, t, locale),
                 };
             default:
                 return { connected: false, action: null };
