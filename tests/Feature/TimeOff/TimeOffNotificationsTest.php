@@ -10,10 +10,14 @@ use App\Notifications\PtoRequestApproved;
 use App\Notifications\PtoRequestDeclined;
 use App\Notifications\PtoRequestSubmitted;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
+
+/** The dates these tests request are fixed, so the clock stays before them. */
+beforeEach(fn() => $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00')));
 
 test('submitting several days sends one mail to each active approver and nobody else', function (): void {
     $owner        = User::factory()->withOrganization()->create();
@@ -79,7 +83,7 @@ test('the requester is notified when a request is approved or declined', functio
 
 test('pto notifications are queued mail on the general notification queue', function (string $class): void {
     $notification = match ($class) {
-        PtoRequestSubmitted::class => new PtoRequestSubmitted('Ana', ['Mon, Dec 7, 2026'], 'https://example.test'),
+        PtoRequestSubmitted::class => new PtoRequestSubmitted('Ana', ['2026-12-07'], 'https://example.test'),
         default                    => new $class(now()),
     };
 
@@ -89,3 +93,15 @@ test('pto notifications are queued mail on the general notification queue', func
         ->and((new ReflectionClass($class))->getAttributes(Illuminate\Queue\Attributes\Queue::class)[0]->getArguments()[0])
         ->toBe(QueuePriority::GeneralNotification->value);
 })->with([PtoRequestSubmitted::class, PtoRequestApproved::class, PtoRequestDeclined::class]);
+
+test('the requested days are written in the language of the approver reading the mail', function (): void {
+    $notification = new PtoRequestSubmitted('Ana', ['2026-12-07', '2026-12-08'], 'https://example.test');
+
+    app()->setLocale('en');
+
+    expect($notification->toMail(new User())->introLines[0])->toContain('Mon, Dec 7, 2026, Tue, Dec 8, 2026');
+
+    app()->setLocale('es');
+
+    expect($notification->toMail(new User())->introLines[0])->toContain('lun., dic. 7, 2026')->not->toContain('Mon');
+});

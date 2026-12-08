@@ -34,9 +34,9 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tasks.*.title.max'       => 'The tasks title field must not be greater than 255 characters.',
-            'tasks.*.title.required'  => 'The task title is required.',
-            'tasks.*.description.max' => 'The task description field must not be greater than 1000 characters.',
+            'tasks.*.title.max'       => __('The tasks title field must not be greater than 255 characters.'),
+            'tasks.*.title.required'  => __('The task title is required.'),
+            'tasks.*.description.max' => __('The task description field must not be greater than 1000 characters.'),
         ];
     }
 }

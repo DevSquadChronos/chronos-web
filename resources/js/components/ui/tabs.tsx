@@ -36,7 +36,7 @@ const tabsListVariants = cva(
           "h-11! border border-slate-200 bg-white dark:border-transparent dark:bg-muted",
         line: "gap-1 bg-transparent",
         segment:
-          "h-[42px]! gap-0.5 overflow-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card",
+          "h-[42px]! flex-nowrap gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 [scrollbar-width:none] dark:border-input dark:bg-card [&::-webkit-scrollbar]:hidden",
       },
     },
     defaultVariants: {
@@ -51,9 +51,20 @@ function TabsList({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>) {
+  const listRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    if (variant === "segment") {
+      listRef.current
+        ?.querySelector('[data-state="active"]')
+        ?.scrollIntoView({ block: "nearest", inline: "center" })
+    }
+  }, [variant])
+
   return (
     <TabsVariantContext.Provider value={variant}>
       <TabsPrimitive.List
+        ref={listRef}
         data-slot="tabs-list"
         data-variant={variant}
         className={cn(tabsListVariants({ variant }), className)}

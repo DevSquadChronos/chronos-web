@@ -14,6 +14,7 @@ use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
@@ -216,6 +217,14 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
     return $user;
+}
+
+function ownerCountOf(Organization $organization): int
+{
+    return OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('role_id', $organization->roleIdFor(DefaultOrganizationRoles::OWNER))
+        ->count();
 }
 
 /** @return array{Organization, User, User} organization, approver (Manager), requester (Member) */

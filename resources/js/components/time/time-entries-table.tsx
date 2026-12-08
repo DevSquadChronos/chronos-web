@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui/table';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import {
     clockToInstant,
     formatClock,
@@ -72,6 +74,7 @@ function IntervalErrors({
 }: {
     readonly errors: Readonly<Record<string, string>>;
 }) {
+    const { t } = useTranslation();
     const message = firstMessage(errors);
     const banner = useRef<HTMLDivElement>(null);
 
@@ -97,7 +100,9 @@ function IntervalErrors({
         >
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="font-semibold">Fix this interval before saving</p>
+                <p className="font-semibold">
+                    {t('Fix this interval before saving')}
+                </p>
                 <p className="text-pretty">{message}</p>
             </div>
         </div>
@@ -312,6 +317,8 @@ export default function TimeEntriesTable({
     readOnlyReason,
     memberId,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [editingId, setEditingId] = useState<number | null>(null);
     const [fillingGap, setFillingGap] = useState<GapRow | null>(null);
     const [pendingOverwrite, setPendingOverwrite] =
@@ -489,10 +496,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: 'Enter a valid time.' }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: 'Enter a valid time.' }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -531,7 +538,7 @@ export default function TimeEntriesTable({
                 );
             });
         },
-        [date, guardOverwrite, memberId, organization, timezone],
+        [date, guardOverwrite, memberId, organization, t, timezone],
     );
 
     const confirmAdding = useCallback(() => {
@@ -570,10 +577,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: 'Enter a valid time.' }
+                        ? { started_at: t('Enter a valid time.') }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: 'Enter a valid time.' }
+                        ? { ended_at: t('Enter a valid time.') }
                         : {}),
                 });
 
@@ -627,6 +634,7 @@ export default function TimeEntriesTable({
             guardOverwrite,
             memberId,
             organization,
+            t,
             timezone,
         ],
     );
@@ -650,14 +658,14 @@ export default function TimeEntriesTable({
                         toast.error(
                             failures.version ??
                                 failures.reason ??
-                                'The entry could not be removed.',
+                                t('The entry could not be removed.'),
                         );
                     },
                     onFinish: () => setProcessing(false),
                 },
             );
         },
-        [memberId, organization],
+        [memberId, organization, t],
     );
 
     useEffect(() => {
@@ -710,7 +718,7 @@ export default function TimeEntriesTable({
             <IntervalErrors errors={errors} />
 
             <Table ref={container} className="min-w-[1040px] table-fixed">
-                <caption className="sr-only">Intervals</caption>
+                <caption className="sr-only">{t('Intervals')}</caption>
                 <colgroup>
                     <col className="w-[150px]" />
                     <col className="w-[150px]" />
@@ -722,14 +730,20 @@ export default function TimeEntriesTable({
                 </colgroup>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="text-right">Started</TableHead>
-                        <TableHead className="text-right">Ended</TableHead>
-                        <TableHead className="text-right">Total</TableHead>
-                        <TableHead>Project</TableHead>
-                        <TableHead>Task</TableHead>
-                        <TableHead>Reason</TableHead>
+                        <TableHead className="text-right">
+                            {t('Started')}
+                        </TableHead>
+                        <TableHead className="text-right">
+                            {t('Ended')}
+                        </TableHead>
+                        <TableHead className="text-right">
+                            {t('Total')}
+                        </TableHead>
+                        <TableHead>{t('Project')}</TableHead>
+                        <TableHead>{t('Task')}</TableHead>
+                        <TableHead>{t('Reason')}</TableHead>
                         <TableHead>
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">{t('Actions')}</span>
                         </TableHead>
                     </TableRow>
                 </TableHeader>
@@ -765,7 +779,7 @@ export default function TimeEntriesTable({
                                 colSpan={7}
                                 className="h-24 text-center text-sm text-muted-foreground"
                             >
-                                Nothing was tracked on this day.
+                                {t('Nothing was tracked on this day.')}
                             </td>
                         </tr>
                     )}
@@ -846,10 +860,11 @@ export default function TimeEntriesTable({
                 {timeline.length > 0 && (
                     <TableFooter>
                         <TableRow className="h-11 bg-thistle/30 text-sm font-extrabold text-foreground dark:bg-white/[0.06]">
-                            <Cell colSpan={2}>Total</Cell>
+                            <Cell colSpan={2}>{t('Total')}</Cell>
                             <Cell className="text-right tabular-nums">
                                 {formatDashboardDuration(
                                     summary.trackedSeconds,
+                                    locale,
                                 )}
                             </Cell>
                             <Cell colSpan={4} />

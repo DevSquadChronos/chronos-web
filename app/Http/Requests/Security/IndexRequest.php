@@ -55,11 +55,11 @@ class IndexRequest extends FormRequest
             $end   = CarbonImmutable::parse($this->string('end')->toString());
 
             if ((int) $start->diffInDays($end) + 1 > self::MAX_RANGE_DAYS) {
-                $validator->errors()->add('end', 'The range cannot span more than ' . self::MAX_RANGE_DAYS . ' days.');
+                $validator->errors()->add('end', __('The range cannot span more than :days days.', ['days' => self::MAX_RANGE_DAYS]));
             }
 
             if ($start->toDateString() > CarbonImmutable::now($this->timezone())->toDateString()) {
-                $validator->errors()->add('start', 'The range cannot start in the future.');
+                $validator->errors()->add('start', __('The range cannot start in the future.'));
             }
         });
     }

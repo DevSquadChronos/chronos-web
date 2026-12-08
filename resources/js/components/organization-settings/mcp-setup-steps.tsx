@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Copy } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -9,11 +10,12 @@ import { mcpAssistants } from '@/lib/mcp';
 import type { McpStep, McpStepValue } from '@/lib/mcp';
 
 export function McpCopyValue({ value }: { readonly value: McpStepValue }) {
+    const { t } = useTranslation();
     const [, copy] = useClipboard();
 
     async function copyValue() {
         if (await copy(value.value)) {
-            toast.success(`${value.what} copied`);
+            toast.success(t('{{what}} copied', { what: value.what }));
         }
     }
 
@@ -27,10 +29,12 @@ export function McpCopyValue({ value }: { readonly value: McpStepValue }) {
                 size="sm"
                 variant="outline-neutral"
                 onClick={copyValue}
-                aria-label={`Copy ${value.what.toLowerCase()}`}
+                aria-label={t('Copy {{what}}', {
+                    what: value.what.toLowerCase(),
+                })}
             >
                 <Copy />
-                Copy
+                {t('Copy')}
             </Button>
         </div>
     );
@@ -67,6 +71,7 @@ export default function McpSetupSteps({
     readonly organizationSlug: string;
     readonly hasToken: boolean;
 }) {
+    const { t } = useTranslation();
     const assistants = mcpAssistants(url, organizationSlug, hasToken);
     const [selected, setSelected] = useState(assistants[0].key);
     const [showTokenSteps, setShowTokenSteps] = useState(false);
@@ -83,7 +88,7 @@ export default function McpSetupSteps({
                     setShowTokenSteps(false);
                 }}
             >
-                <TabsList aria-label="Your assistant">
+                <TabsList aria-label={t('Your assistant')}>
                     {assistants.map((candidate) => (
                         <TabsTrigger key={candidate.key} value={candidate.key}>
                             {candidate.label}
@@ -106,8 +111,8 @@ export default function McpSetupSteps({
                             onClick={() => setShowTokenSteps(!showTokenSteps)}
                         >
                             {showTokenSteps
-                                ? 'Hide the token steps'
-                                : 'Can’t sign in? Use a token'}
+                                ? t('Hide the token steps')
+                                : t('Can’t sign in? Use a token')}
                             {showTokenSteps ? <ChevronUp /> : <ChevronDown />}
                         </Button>
                     </div>

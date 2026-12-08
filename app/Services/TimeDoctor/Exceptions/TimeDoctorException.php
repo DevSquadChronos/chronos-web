@@ -16,11 +16,11 @@ class TimeDoctorException extends RuntimeException
 
     public static function requestFailed(int $status): self
     {
-        return new self("Time Doctor request failed with status {$status}.", $status);
+        return new self(__('Time Doctor request failed with status :status.', ['status' => $status]), $status);
     }
 
     public static function unexpectedResponse(): self
     {
-        return new self('Time Doctor returned an unexpected response.');
+        return new self(__('Time Doctor returned an unexpected response.'));
     }
 }

@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
 import CreateProjectSheet from '@/components/projects/create-project-sheet';
@@ -11,6 +12,7 @@ import ProjectsTable from '@/components/projects/projects-table';
 import RestoreProjectDialog from '@/components/projects/restore-project-dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
 import type { Organization } from '@/types';
 import type { PersonOption } from '@/types/members';
@@ -45,6 +47,8 @@ export default function Projects({
     memberOptions,
     managerOptions,
 }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const [createOpen, setCreateOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [editing, setEditing] = useState<Project | null>(null);
@@ -89,15 +93,24 @@ export default function Projects({
 
     return (
         <>
-            <Head title="Projects" />
+            <Head title={t('Projects')} />
 
             <PageHeader
-                title="Projects"
-                description={`${counts.active} active · ${counts.archived} archived`}
+                title={t('Projects')}
+                description={t('{{active}} · {{archived}}', {
+                    active: t('{{formatted}} active', {
+                        count: counts.active,
+                        formatted: number(counts.active),
+                    }),
+                    archived: t('{{formatted}} archived', {
+                        count: counts.archived,
+                        formatted: number(counts.archived),
+                    }),
+                })}
                 actions={
                     <Button size="sm" onClick={() => setCreateOpen(true)}>
                         <Plus />
-                        New project
+                        {t('New project')}
                     </Button>
                 }
             />
@@ -119,19 +132,19 @@ export default function Projects({
                                     value="all"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    All
+                                    {t('All')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="active"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    Active
+                                    {t('Active')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="archived"
                                     className={SEGMENT_TRIGGER_CLASSES}
                                 >
-                                    Archived
+                                    {t('Archived')}
                                 </TabsTrigger>
                             </TabsList>
 

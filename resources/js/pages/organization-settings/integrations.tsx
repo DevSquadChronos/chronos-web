@@ -1,6 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
@@ -57,21 +59,48 @@ type PageProps = {
     };
 };
 
-function externalApiMeta(externalApi: OrganizationApiKey): string {
+function externalApiMeta(
+    externalApi: OrganizationApiKey,
+    t: TFunction,
+): string {
     const connectedOn = formatIntegrationDate(externalApi.connectedAt);
-    const connectedBy = externalApi.connectedBy ?? 'a former member';
+    const connectedBy = externalApi.connectedBy ?? t('a former member');
+    const lastUsed =
+        externalApi.lastUsedAt === null
+            ? t('never')
+            : formatLastUsed(externalApi.lastUsedAt);
 
-    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
+    return t(
+        'Connected by {{connectedBy}} on {{connectedOn}} · Last used {{lastUsed}}',
+        {
+            connectedBy,
+            connectedOn,
+            lastUsed,
+        },
+    );
 }
 
-function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
-    const connectedBy = timeDoctor.connectedBy ?? 'a former member';
-    const connectedOn =
-        timeDoctor.connectedAt === null
-            ? ''
-            : ` on ${formatIntegrationDate(timeDoctor.connectedAt)}`;
+function timeDoctorMeta(
+    timeDoctor: TimeDoctorConnection,
+    t: TFunction,
+): string {
+    const connectedBy = timeDoctor.connectedBy ?? t('a former member');
 
-    return `Connected to ${timeDoctor.companyName} by ${connectedBy}${connectedOn}`;
+    if (timeDoctor.connectedAt === null) {
+        return t('Connected to {{companyName}} by {{connectedBy}}', {
+            companyName: timeDoctor.companyName,
+            connectedBy,
+        });
+    }
+
+    return t(
+        'Connected to {{companyName}} by {{connectedBy}} on {{connectedOn}}',
+        {
+            companyName: timeDoctor.companyName,
+            connectedBy,
+            connectedOn: formatIntegrationDate(timeDoctor.connectedAt),
+        },
+    );
 }
 
 export default function Integrations({
@@ -82,6 +111,7 @@ export default function Integrations({
     timeDoctor,
     timeDoctorCompanies,
 }: Props) {
+    const { t } = useTranslation();
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
@@ -129,7 +159,7 @@ export default function Integrations({
     const jiraAction = jiraConnected ? (
         <Button size="sm" variant="ghost" asChild>
             <Link href={jiraHref}>
-                Manage
+                {t('Manage')}
                 <ChevronRight />
             </Link>
         </Button>
@@ -139,7 +169,7 @@ export default function Integrations({
             variant="outline-neutral"
             onClick={() => setConnectJiraOpen(true)}
         >
-            Connect
+            {t('Connect')}
         </Button>
     );
 
@@ -149,7 +179,7 @@ export default function Integrations({
             variant="ghost"
             onClick={() => setDisconnectGoogleCalendarOpen(true)}
         >
-            Disconnect
+            {t('Disconnect')}
         </Button>
     ) : (
         <Button
@@ -163,7 +193,7 @@ export default function Integrations({
                 )
             }
         >
-            Connect
+            {t('Connect')}
         </Button>
     );
 
@@ -194,7 +224,7 @@ export default function Integrations({
                 onClick={generateExternalApiKey}
             >
                 {generatingExternalApiKey && <Spinner />}
-                Generate key
+                {t('Generate key')}
             </Button>
         ) : (
             <div className="flex gap-1">
@@ -203,14 +233,14 @@ export default function Integrations({
                     variant="ghost"
                     onClick={() => setRegenerateExternalApiKeyOpen(true)}
                 >
-                    Regenerate key
+                    {t('Regenerate key')}
                 </Button>
                 <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => setInvalidateExternalApiKeyOpen(true)}
                 >
-                    Invalidate
+                    {t('Invalidate')}
                 </Button>
             </div>
         );
@@ -222,12 +252,12 @@ export default function Integrations({
                 variant="outline-neutral"
                 onClick={() => setConnectTimeDoctorOpen(true)}
             >
-                Connect
+                {t('Connect')}
             </Button>
         ) : (
             <Button size="sm" variant="ghost" asChild>
                 <Link href={timeDoctorHref}>
-                    Manage
+                    {t('Manage')}
                     <ChevronRight />
                 </Link>
             </Button>
@@ -250,7 +280,7 @@ export default function Integrations({
                     meta:
                         externalApi === null
                             ? null
-                            : externalApiMeta(externalApi),
+                            : externalApiMeta(externalApi, t),
                 };
             case 'ai-assistants':
                 return {
@@ -258,7 +288,7 @@ export default function Integrations({
                     action: (
                         <Button size="sm" variant="ghost" asChild>
                             <Link href={mcpHref}>
-                                Manage
+                                {t('Manage')}
                                 <ChevronRight />
                             </Link>
                         </Button>
@@ -269,7 +299,9 @@ export default function Integrations({
                     connected: timeDoctor !== null,
                     action: timeDoctorAction,
                     meta:
-                        timeDoctor === null ? null : timeDoctorMeta(timeDoctor),
+                        timeDoctor === null
+                            ? null
+                            : timeDoctorMeta(timeDoctor, t),
                 };
             default:
                 return { connected: false, action: null };
@@ -278,13 +310,15 @@ export default function Integrations({
 
     return (
         <>
-            <Head title="Integrations" />
+            <Head title={t('Integrations')} />
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h2 className="text-base font-medium">Integrations</h2>
+                    <h2 className="text-base font-medium">
+                        {t('Integrations')}
+                    </h2>
                     <p className="text-sm text-muted-foreground">
-                        Connect the tools your team works in.
+                        {t('Connect the tools your team works in.')}
                     </p>
                 </div>
 

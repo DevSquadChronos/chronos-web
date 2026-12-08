@@ -123,7 +123,7 @@ test('the membership scopes separate active from deactivated', function (): void
         ->and($deactivatedIds)->toContain($inactive->id)->not->toContain($active->id);
 });
 
-test('an administrator with ManageMembers can deactivate a member', function (): void {
+test('an owner with Deactivate members can deactivate a member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -165,7 +165,7 @@ test('deactivating a member revokes their mcp token for that organization only',
         ->toBe(collect([$otherOrganizationToken->id, $desktopToken->id])->sort()->values()->all());
 });
 
-test('a member without ManageMembers cannot deactivate anyone', function (): void {
+test('a member without Deactivate members cannot deactivate anyone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -244,7 +244,7 @@ test('deactivating an already deactivated member reports success and changes not
     expect($membership->deactivated_at->equalTo($first))->toBeTrue();
 });
 
-test('an administrator with ManageMembers can reactivate a deactivated member', function (): void {
+test('an owner with Deactivate members can reactivate a deactivated member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -283,7 +283,7 @@ test('a deactivate and reactivate cycle leaves the role exactly as it was', func
         ->and($member->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))->toBeTrue();
 });
 
-test('a member without ManageMembers cannot reactivate anyone', function (): void {
+test('a member without Deactivate members cannot reactivate anyone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -407,10 +407,10 @@ test('a deactivated member detail page still opens and reports the state', funct
         );
 });
 
-test('the Owner role holds ManageMembers, which is what makes the last-administrator guard unnecessary', function (): void {
+test('the Owner role holds Deactivate members, which is what makes the last-administrator guard unnecessary', function (): void {
     $ownerPermissions = DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::OWNER]['permissions'];
 
-    expect($ownerPermissions)->toContain(OrganizationPermission::ManageMembers);
+    expect($ownerPermissions)->toContain(OrganizationPermission::DeactivateMembers);
 });
 
 test('a deactivated member is signed out and sent to the login screen', function (): void {
@@ -538,4 +538,97 @@ test('a deactivated member cannot be invited back in, because reactivation is th
         ->assertSessionHasErrors('emails.0');
 
     expect(OrganizationUser::query()->forMember($organization, $gone)->first()->isDeactivated())->toBeTrue();
+});
+
+test('a product manager cannot deactivate a member of any role', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $target       = activeMemberOf($organization, $role);
+
+    actingAs($manager)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $target->id]))
+        ->assertForbidden();
+
+    expect(OrganizationUser::query()->forMember($organization, $target)->first()->isDeactivated())->toBeFalse();
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('a product manager cannot reactivate a member of any role', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $target       = activeMemberOf($organization, $role);
+
+    OrganizationUser::query()->forMember($organization, $target)->first()->deactivate();
+
+    actingAs($manager)
+        ->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $target->id]))
+        ->assertForbidden();
+
+    expect(OrganizationUser::query()->forMember($organization, $target)->first()->isDeactivated())->toBeTrue();
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('a workspace admin can deactivate and reactivate a member of any role below the owner', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $target       = activeMemberOf($organization, $role);
+
+    actingAs($admin)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $target->id]))
+        ->assertRedirect();
+
+    expect(OrganizationUser::query()->forMember($organization, $target)->first()->isDeactivated())->toBeTrue();
+
+    actingAs($admin)
+        ->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $target->id]))
+        ->assertRedirect();
+
+    expect(OrganizationUser::query()->forMember($organization, $target)->first()->isDeactivated())->toBeFalse();
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('a custom role with Deactivate members can only deactivate members below it', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(fn(): Role => Role::factory()
+        ->withPermissions(OrganizationPermission::ManageMembers, OrganizationPermission::DeactivateMembers)
+        ->create(['name' => 'Team Lead', 'slug' => 'team-lead']));
+
+    $lead = User::factory()->create();
+    $organization->users()->attach($lead, ['role_id' => $role->id]);
+
+    $peer = User::factory()->create();
+    $organization->users()->attach($peer, ['role_id' => $role->id]);
+
+    $admin     = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    actingAs($lead)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $admin->id]))
+        ->assertForbidden();
+
+    actingAs($lead)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $peer->id]))
+        ->assertForbidden();
+
+    actingAs($lead)
+        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $developer->id]))
+        ->assertRedirect();
+
+    expect(OrganizationUser::query()->forMember($organization, $admin)->first()->isDeactivated())->toBeFalse()
+        ->and(OrganizationUser::query()->forMember($organization, $peer)->first()->isDeactivated())->toBeFalse()
+        ->and(OrganizationUser::query()->forMember($organization, $developer)->first()->isDeactivated())->toBeTrue();
 });

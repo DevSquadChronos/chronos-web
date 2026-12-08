@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     SidebarMenu,
     SidebarMenuButton,
@@ -12,14 +13,14 @@ import { cn } from '@/lib/utils';
 
 const options: readonly {
     readonly value: Appearance;
-    readonly label: string;
+    readonly labelKey: string;
     readonly icon: LucideIcon;
     readonly activeSegment: string;
     readonly activeIcon: string;
 }[] = [
     {
         value: 'light',
-        label: 'Light',
+        labelKey: 'Light',
         icon: Sun,
         activeSegment:
             '[html[data-appearance=light]_&]:bg-sidebar-selected [html[data-appearance=light]_&]:text-sidebar-accent-foreground',
@@ -27,7 +28,7 @@ const options: readonly {
     },
     {
         value: 'dark',
-        label: 'Dark',
+        labelKey: 'Dark',
         icon: Moon,
         activeSegment:
             '[html[data-appearance=dark]_&]:bg-sidebar-selected [html[data-appearance=dark]_&]:text-sidebar-accent-foreground',
@@ -35,7 +36,7 @@ const options: readonly {
     },
     {
         value: 'system',
-        label: 'System',
+        labelKey: 'System',
         icon: Monitor,
         activeSegment:
             '[html[data-appearance=system]_&]:bg-sidebar-selected [html[data-appearance=system]_&]:text-sidebar-accent-foreground',
@@ -47,17 +48,28 @@ export function ThemeSwitch() {
     const { appearance, resolvedAppearance, updateAppearance } =
         useAppearance();
     const { state, isMobile } = useSidebar();
+    const { t } = useTranslation();
     const isCollapsed = state === 'collapsed' && !isMobile;
 
-    const labelFor = (value: Appearance): string => {
-        const label =
-            options.find((option) => option.value === value)?.label ?? value;
+    const resolvedLabel =
+        resolvedAppearance === 'dark' ? t('Dark') : t('Light');
 
-        return value === 'system' ? `${label} (${resolvedAppearance})` : label;
+    const labelFor = (value: Appearance): string => {
+        const option = options.find((candidate) => candidate.value === value);
+        const label = option ? t(option.labelKey) : value;
+
+        return value === 'system'
+            ? t('{{label}} ({{resolved}})', {
+                  label,
+                  resolved: resolvedLabel,
+              })
+            : label;
     };
 
     if (isCollapsed) {
-        const tooltip = `Theme: ${labelFor(appearance)}`;
+        const tooltip = t('Theme: {{label}}', {
+            label: labelFor(appearance),
+        });
         const next = nextAppearance(appearance);
 
         return (
@@ -67,7 +79,10 @@ export function ThemeSwitch() {
                         variant="nav"
                         className="h-10 text-sidebar-muted"
                         tooltip={tooltip}
-                        aria-label={`${tooltip}. Change to ${labelFor(next)}`}
+                        aria-label={t('{{current}}. Change to {{next}}', {
+                            current: tooltip,
+                            next: labelFor(next),
+                        })}
                         onClick={() => updateAppearance(next)}
                     >
                         {options.map(({ value, icon: Icon, activeIcon }) => (
@@ -88,11 +103,11 @@ export function ThemeSwitch() {
             <SidebarMenuItem>
                 <div className="flex h-10 items-center justify-between gap-2 pr-1 pl-2.5">
                     <span className="text-sm font-medium text-sidebar-muted">
-                        Theme
+                        {t('Theme')}
                     </span>
                     <div
                         role="group"
-                        aria-label="Theme"
+                        aria-label={t('Theme')}
                         className="flex gap-0.5 rounded-xl bg-sidebar-accent p-0.5"
                     >
                         {options.map(({ value, icon: Icon, activeSegment }) => (

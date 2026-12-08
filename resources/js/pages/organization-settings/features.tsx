@@ -1,4 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ type PageProps = {
 };
 
 export default function Features({ features }: Props) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -35,7 +37,7 @@ export default function Features({ features }: Props) {
 
     return (
         <>
-            <Head title="Feature settings" />
+            <Head title={t('Feature settings')} />
 
             <form
                 className="max-w-3xl space-y-4"
@@ -55,20 +57,21 @@ export default function Features({ features }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title="Features"
-                                description="Turn optional features on or off for this organization"
+                                title={t('Features')}
+                                description={t(
+                                    'Turn optional features on or off for this organization',
+                                )}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="product_manager_reporting_line">
-                                        Product Manager reporting line
+                                        {t('Product Manager reporting line')}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        Lets admins set who each Product Manager
-                                        reports to from the member page. When
-                                        off, the reporting line is hidden and no
-                                        reporting relationships are shown.
+                                        {t(
+                                            'Lets admins set who each Product Manager reports to from the member page. When off, the reporting line is hidden and no reporting relationships are shown.',
+                                        )}
                                     </p>
                                 </div>
                                 <Switch
@@ -99,7 +102,7 @@ export default function Features({ features }: Props) {
                         disabled={form.processing}
                         data-test="update-features-button"
                     >
-                        Save
+                        {t('Save')}
                     </Button>
                 </div>
             </form>

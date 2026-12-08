@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import TruncatedText from '@/components/truncated-text';
-import { formatDashboardDuration, formatPercent } from '@/lib/dashboard';
+import { formatPercent } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import {
     colorForProjectRank,
     strokeColorForProjectRank,
@@ -66,6 +67,7 @@ export default function ProjectDonut({
     totalSeconds,
     centerLabel,
 }: Props) {
+    const { duration } = useFormat();
     const [hovered, setHovered] = useState<string | null>(null);
     const progress = useDrawIn(slices.map((slice) => slice.key).join(','));
 
@@ -144,7 +146,7 @@ export default function ProjectDonut({
                                 {centerLabel}
                             </p>
                             <p className="font-sans text-xl font-extrabold text-foreground tabular-nums">
-                                {formatDashboardDuration(totalSeconds)}
+                                {duration(totalSeconds)}
                             </p>
                         </>
                     ) : (
@@ -182,7 +184,7 @@ export default function ProjectDonut({
                             />
                             <TruncatedText text={slice.label} />
                             <span className="font-semibold text-foreground tabular-nums">
-                                {formatDashboardDuration(slice.seconds)}
+                                {duration(slice.seconds)}
                             </span>
                         </button>
                     </li>

@@ -6,6 +6,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
@@ -14,6 +15,7 @@ import SecurityExportLink from '@/components/security/security-export-link';
 import SecurityToolbar from '@/components/security/security-toolbar';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
 import type { QueryValue } from '@/lib/query-string';
 import { formatEventTime } from '@/lib/security';
@@ -41,6 +43,8 @@ export default function Security({
     people,
     timezone,
 }: Readonly<SecurityPageProps>) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [type, setType] = useState<SecurityType | null>(filters.type);
     const [person, setPerson] = useState<string | null>(
         filters.person === null ? null : String(filters.person),
@@ -141,27 +145,42 @@ export default function Security({
 
     const description =
         summary.lastEventAt === null
-            ? 'Suspicious commands, external devices and unusual activity on tracked computers'
-            : `${summary.open} open · ${summary.openHigh} high severity · last event ${formatEventTime(summary.lastEventAt, timezone)}`;
+            ? t(
+                  'Suspicious commands, external devices and unusual activity on tracked computers',
+              )
+            : t(
+                  '{{open}} open · {{high}} high severity · last event {{time}}',
+                  {
+                      open: summary.open,
+                      high: summary.openHigh,
+                      time: formatEventTime(
+                          summary.lastEventAt,
+                          timezone,
+                          locale,
+                      ),
+                  },
+              );
 
     const empty =
         summary.lastEventAt === null ? (
             <SectionEmptyState
                 icon={ShieldCheck}
                 framed={false}
-                title="No security events"
-                body="Nothing suspicious was detected. New events show up here as soon as they are detected."
+                title={t('No security events')}
+                body={t(
+                    'Nothing suspicious was detected. New events show up here as soon as they are detected.',
+                )}
             />
         ) : hasFilters ? (
             <SectionEmptyState
                 icon={SearchX}
                 tone="no-results"
                 framed={false}
-                title="No events match"
-                body="Try another type, person, status or search."
+                title={t('No events match')}
+                body={t('Try another type, person, status or search.')}
                 action={
                     <Button variant="ghost" size="sm" onClick={clearFilters}>
-                        Clear filters
+                        {t('Clear filters')}
                     </Button>
                 }
             />
@@ -170,18 +189,18 @@ export default function Security({
                 icon={CalendarSearch}
                 tone="no-results"
                 framed={false}
-                title="No events in this period"
-                body="Pick a longer period to see older events."
+                title={t('No events in this period')}
+                body={t('Pick a longer period to see older events.')}
             />
         );
 
     return (
         <>
-            <Head title="Security" />
+            <Head title={t('Security')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title="Security"
+                    title={t('Security')}
                     description={description}
                     actions={
                         <SecurityExportLink organization={organization.slug} />
@@ -219,15 +238,15 @@ export default function Security({
                                 icon={TriangleAlert}
                                 tone="no-results"
                                 framed={false}
-                                title="Couldn't load security events"
-                                body="Check your connection and try again."
+                                title={t("Couldn't load security events")}
+                                body={t('Check your connection and try again.')}
                                 action={
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         onClick={() => applyFilters({}, false)}
                                     >
-                                        Try again
+                                        {t('Try again')}
                                     </Button>
                                 }
                             />

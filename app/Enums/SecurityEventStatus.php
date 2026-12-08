@@ -13,18 +13,18 @@ enum SecurityEventStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Open      => 'Open',
-            self::Reviewed  => 'Reviewed',
-            self::Dismissed => 'Dismissed',
+            self::Open      => __('Open'),
+            self::Reviewed  => __('Reviewed'),
+            self::Dismissed => __('Dismissed'),
         };
     }
 
     public function toastMessage(): string
     {
         return match ($this) {
-            self::Open      => 'Event reopened',
-            self::Reviewed  => 'Event marked as reviewed',
-            self::Dismissed => 'Event dismissed',
+            self::Open      => __('Event reopened'),
+            self::Reviewed  => __('Event marked as reviewed'),
+            self::Dismissed => __('Event dismissed'),
         };
     }
 }

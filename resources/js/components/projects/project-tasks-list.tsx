@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,8 +25,14 @@ export default function ProjectTasksList({
     onEdit,
     onDelete,
 }: Props) {
+    const { t } = useTranslation();
+
     if (tasks.length === 0) {
-        return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {t('No tasks yet.')}
+            </p>
+        );
     }
 
     return (
@@ -40,12 +47,14 @@ export default function ProjectTasksList({
                             <TruncatedText text={task.title} />
                             {task.jiraKey !== null && (
                                 <Badge variant="primary" className="shrink-0">
-                                    Jira {task.jiraKey}
+                                    {t('Jira {{key}}', {
+                                        key: task.jiraKey,
+                                    })}
                                 </Badge>
                             )}
                         </p>
                         <TruncatedText
-                            text={task.description ?? 'No description.'}
+                            text={task.description ?? t('No description.')}
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>
@@ -54,9 +63,11 @@ export default function ProjectTasksList({
                         <Badge
                             variant="neutral"
                             className="shrink-0"
-                            title="Story points (from Jira)"
+                            title={t('Story points (from Jira)')}
                         >
-                            {task.storyPoints} pts
+                            {t('{{points}} pts', {
+                                points: task.storyPoints,
+                            })}
                         </Badge>
                     )}
 
@@ -71,14 +82,16 @@ export default function ProjectTasksList({
                                 >
                                     <MoreHorizontal />
                                     <span className="sr-only">
-                                        {`Open actions for ${task.title}`}
+                                        {t('Open actions for {{name}}', {
+                                            name: task.title,
+                                        })}
                                     </span>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => onEdit(task)}>
                                     <Pencil />
-                                    Edit task
+                                    {t('Edit task')}
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
@@ -86,7 +99,7 @@ export default function ProjectTasksList({
                                     onClick={() => onDelete(task)}
                                 >
                                     <Trash2 />
-                                    Delete task
+                                    {t('Delete task')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

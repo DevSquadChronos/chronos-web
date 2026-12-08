@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -8,7 +9,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { EDIT_TIME_FORMAT, formatTime } from '@/lib/time-entries';
+import { useFormat } from '@/lib/format';
+import { formatTime, timeFormatFor } from '@/lib/time-entries';
 import type { TimelineBand } from '@/types/time-entries';
 
 type Props = {
@@ -26,6 +28,10 @@ export default function OverwriteTimeDialog({
     onCancel,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const timeFormat = timeFormatFor(locale);
+
     return (
         <AlertDialog
             open={conflicts.length > 0}
@@ -38,28 +44,20 @@ export default function OverwriteTimeDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Overwrite existing time?
+                        {t('Overwrite existing time?')}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        This interval overlaps the time below. Saving replaces
-                        the overlapping part, and it cannot be restored.
+                        {t(
+                            'This interval overlaps the time below. Saving replaces the overlapping part, and it cannot be restored.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
                 <ul className="flex flex-col gap-1 text-sm text-foreground">
                     {conflicts.map((band) => (
                         <li key={band.id} className="tabular-nums">
-                            {formatTime(
-                                band.startedAt,
-                                timezone,
-                                EDIT_TIME_FORMAT,
-                            )}{' '}
-                            –{' '}
-                            {formatTime(
-                                band.endedAt,
-                                timezone,
-                                EDIT_TIME_FORMAT,
-                            )}{' '}
+                            {formatTime(band.startedAt, timezone, timeFormat)} –{' '}
+                            {formatTime(band.endedAt, timezone, timeFormat)}{' '}
                             <span className="text-muted-foreground">
                                 ({band.label})
                             </span>
@@ -68,7 +66,7 @@ export default function OverwriteTimeDialog({
                 </ul>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Keep editing</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Keep editing')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -77,7 +75,7 @@ export default function OverwriteTimeDialog({
                             onConfirm();
                         }}
                     >
-                        Overwrite
+                        {t('Overwrite')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

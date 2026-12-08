@@ -27,9 +27,9 @@ Chronos
 
 @endisset
 @if ($settingsUrl)
-Manage email settings: {{ $settingsUrl }}
+{{ __('Manage email settings') }}: {{ $settingsUrl }}
 @endif
-Open Chronos: {{ config('app.url') }}
+{{ __('Open Chronos') }}: {{ config('app.url') }}
 
 © {{ date('Y') }} DevSquad Time Tracker · Chronos
 </x-mail::footer>

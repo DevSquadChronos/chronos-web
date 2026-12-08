@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertRow from '@/components/alerts/alert-row';
 import {
     Table,
@@ -28,18 +29,19 @@ export default function AlertsTable({
     body,
     footer,
 }: Props) {
+    const { t } = useTranslation();
     const showEmpty = body === undefined && alerts.length === 0;
 
     return (
         <Table
-            className="min-w-[950px] table-fixed"
+            className="min-w-[1000px] table-fixed"
             aria-busy={body === undefined ? undefined : true}
             footer={body === undefined ? footer : undefined}
         >
-            <caption className="sr-only">Alerts</caption>
+            <caption className="sr-only">{t('Alerts')}</caption>
             <colgroup>
                 <col className="w-[31%]" />
-                <col className="w-[190px]" />
+                <col className="w-[240px]" />
                 <col className="w-[28%]" />
                 <col className="w-[20%]" />
                 <col className="w-[88px]" />
@@ -47,13 +49,15 @@ export default function AlertsTable({
             </colgroup>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Alert</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Applies to</TableHead>
-                    <TableHead>Notifies</TableHead>
-                    <TableHead>Active</TableHead>
+                    <TableHead>{t('Alert')}</TableHead>
+                    <TableHead>{t('Type')}</TableHead>
+                    <TableHead>{t('Applies to')}</TableHead>
+                    <TableHead>{t('Notifies')}</TableHead>
                     <TableHead>
-                        <span className="sr-only">Actions</span>
+                        {t('Active', { context: 'alertColumn' })}
+                    </TableHead>
+                    <TableHead>
+                        <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>
