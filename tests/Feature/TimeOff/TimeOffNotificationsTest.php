@@ -10,10 +10,14 @@ use App\Notifications\PtoRequestApproved;
 use App\Notifications\PtoRequestDeclined;
 use App\Notifications\PtoRequestSubmitted;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
+
+/** The dates these tests request are fixed, so the clock stays before them. */
+beforeEach(fn() => $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00')));
 
 test('submitting several days sends one mail to each active approver and nobody else', function (): void {
     $owner        = User::factory()->withOrganization()->create();

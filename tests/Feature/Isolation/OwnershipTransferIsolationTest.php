@@ -73,9 +73,9 @@ test('an owner deleting their account cannot hand their organization to a member
         ->assertSessionHasErrors("new_owners.{$organization->id}");
 
     expect($owner->fresh())->not->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($organization, $owner))->toBe(DefaultOrganizationRoles::OWNER)
-        ->and(OrganizationUser::roleSlugOf($organization, $outsideMember))->toBeNull()
-        ->and(OrganizationUser::roleSlugOf($other, $outsideMember))->toBe(DefaultOrganizationRoles::MEMBER);
+        ->and($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($outsideMember->fresh()->organizationRoleSlug($organization))->toBeNull()
+        ->and($outsideMember->fresh()->organizationRoleSlug($other))->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('account deletion candidates only include members of each owned organization', function (): void {

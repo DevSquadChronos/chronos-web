@@ -8,10 +8,14 @@ use App\Models\Organization;
 use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
+
+/** The dates these tests request are fixed, so the clock stays before them. */
+beforeEach(fn() => $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00')));
 
 /** 2026-12-07 is a Monday. */
 const MONDAY = '2026-12-07';
