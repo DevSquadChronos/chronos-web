@@ -158,3 +158,38 @@ test('approving is forbidden', function (string $case): void {
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
 })->with(['no permission', 'own request', 'approved', 'cancelled']);
+
+test('re-approving a declined request is refused when its hours no longer fit the balance', function (): void {
+    [$organization, $approver, $requester] = approvalFixture();
+    $organization->forceFill(['time_off_allowance_hours' => 16])->save();
+    $declined = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 8 * 3600]));
+    $organization->run(fn() => PtoRequest::factory()->approved()->create(['user_id' => $requester->id, 'date' => '2026-12-14', 'expected_seconds' => 12 * 3600]));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $declined))
+        ->assertSessionHasErrors(['request' => $requester->name . ' has 4h available for 2026, and this request asks for 8h.']);
+
+    $organization->run(function () use ($declined): void {
+        expect($declined->fresh()->status)->toBe(PtoRequestStatus::Declined)
+            ->and(TimeEntry::query()->count())->toBe(0);
+    });
+});
+
+test('re-approving a declined request within the balance works', function (): void {
+    [$organization, $approver, $requester] = approvalFixture();
+    $organization->forceFill(['time_off_allowance_hours' => 16])->save();
+    $declined = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 8 * 3600]));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $declined))->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => $declined->fresh()->status))->toBe(PtoRequestStatus::Approved);
+});
+
+test('approving a pending request is not limited by the balance it already uses', function (): void {
+    [$organization, $approver, $requester] = approvalFixture();
+    $organization->forceFill(['time_off_allowance_hours' => 8])->save();
+    $pending = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 8 * 3600]));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $pending))->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => $pending->fresh()->status))->toBe(PtoRequestStatus::Approved);
+});

@@ -23,7 +23,8 @@ class OrganizationPtoRequestsUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pto_requests_enabled' => ['required', 'boolean'],
+            'pto_requests_enabled'     => ['required', 'boolean'],
+            'time_off_allowance_hours' => ['nullable', 'numeric', 'min:0', 'max:8784', 'decimal:0,2'],
         ];
     }
 }

@@ -21,6 +21,7 @@ type Props = {
         requireTwoFactor: boolean;
         timezone: string;
         allowPtoRequests: boolean;
+        timeOffAllowanceHours: number | null;
     };
     readonly canManageOrganizationCreation: boolean;
 };
@@ -42,6 +43,8 @@ export default function General({
 
     const ptoRequestsForm = useForm({
         pto_requests_enabled: organization.allowPtoRequests,
+        time_off_allowance_hours:
+            organization.timeOffAllowanceHours?.toString() ?? '',
     });
 
     return (
@@ -287,6 +290,42 @@ export default function General({
                                     ptoRequestsForm.errors.pto_requests_enabled
                                 }
                             />
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="time_off_allowance_hours">
+                                    {t('Yearly time-off allowance (hours)')}
+                                </Label>
+                                <Input
+                                    id="time_off_allowance_hours"
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    max={8784}
+                                    step={0.5}
+                                    className="max-w-40"
+                                    value={
+                                        ptoRequestsForm.data
+                                            .time_off_allowance_hours
+                                    }
+                                    onChange={(event) =>
+                                        ptoRequestsForm.setData(
+                                            'time_off_allowance_hours',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    {t(
+                                        'Hours of paid time off each member can take per calendar year. It resets on 1 January. Leave it empty for no limit.',
+                                    )}
+                                </p>
+                                <InputError
+                                    message={
+                                        ptoRequestsForm.errors
+                                            .time_off_allowance_hours
+                                    }
+                                />
+                            </div>
                         </div>
                     </CardContent>
                 </Card>

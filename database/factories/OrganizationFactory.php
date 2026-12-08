@@ -32,6 +32,11 @@ class OrganizationFactory extends Factory
         return $this->state(fn() => ['pto_requests_enabled' => false]);
     }
 
+    public function withTimeOffAllowance(float $hours): static
+    {
+        return $this->state(fn() => ['time_off_allowance_hours' => $hours]);
+    }
+
     public function requiringTwoFactor(?CarbonInterface $since = null): static
     {
         return $this->afterCreating(function (Organization $organization) use ($since): void {
