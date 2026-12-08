@@ -64,6 +64,34 @@ test('accepting an invitation for an organization-created role grants exactly th
         ->and($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
+test('an invitation whose role was deleted is accepted with the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(fn(): Role => Role::factory()->create());
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.com']);
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'invitee@example.com',
+        'role'            => $role->slug,
+        'invited_by'      => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertRedirect();
+
+    actingAs($invitee)
+        ->get(invitationAcceptUrl($invitation))
+        ->assertRedirect(route('home'));
+
+    $membership = $organization->users()->where('users.id', $invitee->id)->first();
+
+    expect($membership->pivot->role_id)->toBe($organization->roleIdFor(DefaultOrganizationRoles::MEMBER));
+});
+
 test('an unauthenticated invitee with an existing account is sent to login with the invitation pending', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

@@ -6,6 +6,8 @@ use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Jobs\RefreshRolePermissionsJob;
 use App\Jobs\RefreshUsersPermissions;
+use App\Models\OrganizationAllowedDomain;
+use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\RolePermission;
@@ -483,6 +485,60 @@ test('deleting a role reassigns its members to the default member role', functio
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
+test('deleting a role moves its pending invitations to the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $pendingInvitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+        'invited_by'      => $owner->id,
+    ]);
+
+    $acceptedInvitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+        'invited_by'      => $owner->id,
+        'accepted_at'     => now(),
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    expect($pendingInvitation->fresh()->role)->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($acceptedInvitation->fresh()->role)->toBe($role->slug);
+});
+
+test('deleting a role moves the allowed domains that default to it to the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $allowedDomain = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organization->id,
+        'default_role'    => $role->slug,
+        'created_by'      => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    expect($allowedDomain->fresh()->default_role)->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
 test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function (): void {
     Queue::fake();
 
@@ -809,4 +865,34 @@ test('a custom role can be created with the view team screencasts permission', f
     );
 
     expect($role->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
+});
+
+test('deleting a role only moves invitations and allowed domains within the same organization', function (): void {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $sharedSlug = 'shared-slug';
+
+    $roleA = $organizationA->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+    $organizationB->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+
+    $invitationB = OrganizationInvitation::factory()->create([
+        'organization_id' => $organizationB->id,
+        'role'            => $sharedSlug,
+        'invited_by'      => $ownerB->id,
+    ]);
+
+    $allowedDomainB = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organizationB->id,
+        'default_role'    => $sharedSlug,
+        'created_by'      => $ownerB->id,
+    ]);
+
+    $organizationA->run(fn() => app(DeleteRole::class)->handle($organizationA, $roleA));
+
+    expect($invitationB->fresh()->role)->toBe($sharedSlug)
+        ->and($allowedDomainB->fresh()->default_role)->toBe($sharedSlug);
 });

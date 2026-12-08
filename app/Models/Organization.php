@@ -172,7 +172,7 @@ class Organization extends Tenant
      */
     public function roleIdFor(string $slug): int
     {
-        return (int) $this->roles()->where('slug', $slug)->value('id');
+        return (int) $this->roles()->where('slug', $slug)->valueOrFail('id');
     }
 
     public function addOwner(User $user): void
