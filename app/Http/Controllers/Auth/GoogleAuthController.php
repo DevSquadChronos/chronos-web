@@ -95,7 +95,7 @@ class GoogleAuthController
     {
         return redirect()->route($intent)->with(
             'status',
-            "We couldn't complete Google sign-in. Please try again.",
+            __("We couldn't complete Google sign-in. Please try again."),
         );
     }
 }

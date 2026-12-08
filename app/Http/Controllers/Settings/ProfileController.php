@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
-use App\Actions\Users\RemoveUserAvatar;
+use App\Actions\Users\DeleteAccount;
+use App\Actions\Users\DeleteAvatarFile;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -34,8 +36,12 @@ class ProfileController
 
     public function dangerZone(Request $request): Response
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return Inertia::render('settings/danger-zone', [
-            'hasPassword' => !is_null($request->user()?->password),
+            'hasPassword'        => !is_null($user->password),
+            'ownershipTransfers' => $this->ownershipTransfers($user),
         ]);
     }
 
@@ -54,20 +60,66 @@ class ProfileController
         return to_route('profile.edit');
     }
 
-    public function destroy(ProfileDeleteRequest $request, RemoveUserAvatar $removeUserAvatar): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, DeleteAccount $deleteAccount, DeleteAvatarFile $deleteAvatarFile): RedirectResponse
     {
-        $user = $request->user();
+        /** @var User $user */
+        $user       = $request->user();
+        $avatarPath = $user->avatar_path;
 
-        $removeUserAvatar->handle($user);
+        $newOwnerIds = [];
 
+        foreach ((array) $request->validated('new_owners', []) as $organizationId => $userId) {
+            $newOwnerIds[(int) $organizationId] = (int) $userId;
+        }
+
+        $deleteAccount->handle($user, $newOwnerIds);
+
+        if ($avatarPath !== null) {
+            $deleteAvatarFile->handle($user->id, $avatarPath);
+        }
+
+        $user->setRememberToken(null);
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    /**
+     * @return list<array{organization: array{id: int, name: string}, candidates: list<array{id: int, name: string, email: string, role: string}>}>
+     */
+    private function ownershipTransfers(User $user): array
+    {
+        $organizations = $user->ownedOrganizationsRequiringTransfer()
+            ->orderBy('organizations.name')
+            ->cursor()
+            ->collect();
+
+        $candidates = OrganizationUser::query()
+            ->join('users', 'users.id', '=', 'organization_user.user_id')
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->whereIn('organization_user.organization_id', $organizations->map(fn(Organization $organization): int => $organization->id)->all())
+            ->where('organization_user.user_id', '!=', $user->id)
+            ->whereNull('organization_user.deactivated_at')
+            ->orderBy('users.name')
+            ->get(['organization_user.organization_id', 'users.id', 'users.name', 'users.email', 'roles.name as role_name'])
+            ->groupBy('organization_id');
+
+        return array_values($organizations
+            ->map(fn(Organization $organization): array => [
+                'organization' => ['id' => $organization->id, 'name' => $organization->name],
+                'candidates'   => array_values($candidates->get($organization->id, collect())
+                    ->map(fn(OrganizationUser $candidate): array => [
+                        'id'    => (int) $candidate->getAttribute('id'),
+                        'name'  => (string) $candidate->getAttribute('name'),
+                        'email' => (string) $candidate->getAttribute('email'),
+                        'role'  => (string) $candidate->getAttribute('role_name'),
+                    ])
+                    ->all()),
+            ])
+            ->all());
     }
 
     /**

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { DocsCollectionLink } from '@/types/docs';
 
@@ -15,12 +16,17 @@ export default function DocsCollectionSwitcher({
     onNavigate,
     className,
 }: Props) {
+    const { t } = useTranslation();
+
     if (collections.length < 2) {
         return null;
     }
 
     return (
-        <nav aria-label="Documentation" className={cn('flex gap-1', className)}>
+        <nav
+            aria-label={t('Documentation')}
+            className={cn('flex gap-1', className)}
+        >
             {collections.map((collection) => {
                 const isCurrent = collection.key === currentKey;
 

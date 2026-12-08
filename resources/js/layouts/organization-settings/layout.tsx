@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -19,8 +20,8 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageWorkHours: boolean;
             manageFeatures: boolean;
-            viewCompanyInsights: boolean;
         };
     };
 };
@@ -29,6 +30,7 @@ export default function OrganizationSettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -43,37 +45,37 @@ export default function OrganizationSettingsLayout({
 
     const tabs = [
         {
-            title: 'General',
+            title: t('General'),
             href: editGeneral(args),
             visible: can.organization.manageOrganization,
         },
         {
-            title: 'Monitoring',
+            title: t('Monitoring'),
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
         },
         {
-            title: 'Work hours',
+            title: t('Work hours'),
             href: editWorkHours(args),
-            visible: can.organization.viewCompanyInsights,
+            visible: can.organization.manageWorkHours,
         },
         {
-            title: 'Integrations',
-            href: integrationsIndex(args),
-            visible: true,
-        },
-        {
-            title: 'Features',
-            href: editFeatures(args),
-            visible: can.organization.manageFeatures,
-        },
-        {
-            title: 'Target hours',
+            title: t('Target hours'),
             href: editTargetHours(args),
             visible: true,
         },
         {
-            title: 'Danger zone',
+            title: t('Integrations'),
+            href: integrationsIndex(args),
+            visible: true,
+        },
+        {
+            title: t('Features'),
+            href: editFeatures(args),
+            visible: can.organization.manageFeatures,
+        },
+        {
+            title: t('Danger zone'),
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
         },
@@ -85,19 +87,21 @@ export default function OrganizationSettingsLayout({
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
-                title="Settings"
+                title={t('Settings')}
                 description={
                     activeTab === editTargetHours(args).url
-                        ? 'Your personal workday goals in this organization'
-                        : `How ${currentOrganization.name} behaves for everyone in it`
+                        ? t('Your personal workday goals in this organization')
+                        : t('How {{name}} behaves for everyone in it', {
+                              name: currentOrganization.name,
+                          })
                 }
             />
 
             <Tabs value={activeTab ?? ''}>
                 <TabsList
-                    aria-label="Organization settings"
+                    aria-label={t('Organization settings')}
                     variant="segment"
-                    className="max-w-full flex-wrap"
+                    className="max-w-full"
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger

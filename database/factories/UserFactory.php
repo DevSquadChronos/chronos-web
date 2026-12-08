@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Enums\Can;
+use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
@@ -30,6 +31,11 @@ class UserFactory extends Factory
             'password'          => static::$password ??= Hash::make('password'),
             'remember_token'    => Str::random(10),
         ];
+    }
+
+    public function speaking(Language $language): static
+    {
+        return $this->state(fn(array $attributes) => ['language' => $language]);
     }
 
     public function unverified(): static

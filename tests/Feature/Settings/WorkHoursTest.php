@@ -31,6 +31,7 @@ test('the owner sees the workspace default and every active member override', fu
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('organization-settings/work-hours')
+            ->where('can.organization.manageWorkHours', true)
             ->where('expectedWeeklyHours', 40)
             ->has('members', 2)
             ->where('members.0.name', 'Ana Owner')
@@ -112,3 +113,13 @@ test('only the owner manages expected hours', function (string $role): void {
 
     expect($organization->fresh()->expectedWeeklyHours())->toBe(40.0);
 })->with([DefaultOrganizationRoles::ADMIN, DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
+
+test('a product manager who opens the company dashboard is not offered the work hours settings', function (): void {
+    $manager = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+
+    actingAs($manager)->get(companyDashboardUrl($manager->currentOrganization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('can.organization.viewCompanyInsights', true)
+            ->where('can.organization.manageWorkHours', false));
+});

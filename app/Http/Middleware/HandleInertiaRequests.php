@@ -5,8 +5,10 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Enums\Can;
+use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\PtoRequest;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
@@ -40,6 +42,7 @@ class HandleInertiaRequests extends Middleware
         'manageFeatures'      => ['manageFeatures'],
         'deleteOrganization'  => ['delete'],
         'viewCompanyInsights' => ['viewCompanyInsights'],
+        'manageWorkHours'     => ['manageWorkHours'],
         'viewReports'         => ['viewReports'],
         'requestTimeOff'      => ['create', PtoRequest::class],
     ];
@@ -65,8 +68,9 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'can' => [
-                'accessAdmin'  => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
-                'organization' => fn(): array => $this->organizationPermissions($user),
+                'accessAdmin'        => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
+                'createOrganization' => fn(): bool => PlatformSetting::current()->allow_organization_creation,
+                'organization'       => fn(): array => $this->organizationPermissions($user),
             ],
             'impersonating'         => $request->session()->has('impersonate'),
             'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,
@@ -74,6 +78,11 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'organizations'         => fn(): array => $this->organizationsPayload($user),
             'currentOrganizationId' => fn(): ?int => $user?->current_organization_id,
+            'locale'                => $user instanceof User ? $user->preferredLocale() : Language::default()->value,
+            'availableLocales'      => array_map(
+                fn(Language $language): array => ['value' => $language->value, 'label' => $language->label()],
+                Language::cases(),
+            ),
         ];
     }
 

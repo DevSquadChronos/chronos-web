@@ -15,7 +15,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadOverviewCsv
 {
-    public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags'];
+    /** @return list<string> */
+    public static function activitySummaryHeader(): array
+    {
+        return [__('Person'), __('Tracked'), __('Idle %'), __('Idle'), __('Meeting %'), __('Meeting'), __('Activity %'), __('Manual'), __('Flags')];
+    }
 
     public function __construct(
         private readonly StreamCsvDownload $streamCsvDownload,
@@ -25,8 +29,8 @@ class DownloadOverviewCsv
     public function handle(OverviewExport $export, OverviewReportDTO $report, OverviewSortColumn $sort, SortDirection $direction, string $filename): StreamedResponse
     {
         return match ($export) {
-            OverviewExport::ActivitySummary => $this->streamCsvDownload->handle($filename, self::ACTIVITY_SUMMARY_HEADER, $this->activitySummaryRows($report, $sort, $direction)),
-            OverviewExport::HoursByDay      => $this->streamCsvDownload->handle($filename, ['Person', ...array_column($report->days, 'date')], $this->hoursByDayRows($report)),
+            OverviewExport::ActivitySummary => $this->streamCsvDownload->handle($filename, self::activitySummaryHeader(), $this->activitySummaryRows($report, $sort, $direction)),
+            OverviewExport::HoursByDay      => $this->streamCsvDownload->handle($filename, [__('Person'), ...array_column($report->days, 'date')], $this->hoursByDayRows($report)),
         };
     }
 
@@ -66,9 +70,9 @@ class DownloadOverviewCsv
             return $this->hours($day['seconds']);
         }
 
-        $label = 'PTO (' . (float) number_format($day['ptoSeconds'] / 3600, 1, '.', '') . 'h)';
+        $ptoLabel = __('PTO (:hours)', ['hours' => (float) number_format($day['ptoSeconds'] / 3600, 1, '.', '') . 'h']);
 
-        return $day['seconds'] === 0 ? $label : $label . ' + ' . $this->hours($day['seconds']);
+        return $day['seconds'] === 0 ? $ptoLabel : $ptoLabel . ' + ' . $this->hours($day['seconds']);
     }
 
     /**

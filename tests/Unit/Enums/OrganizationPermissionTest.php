@@ -7,6 +7,7 @@ use App\Enums\OrganizationPermission;
 test('organization permission cases have expected string values', function (): void {
     expect(OrganizationPermission::ManageOrganization->value)->toBe('manage organization')
         ->and(OrganizationPermission::ManageMembers->value)->toBe('manage members')
+        ->and(OrganizationPermission::DeactivateMembers->value)->toBe('deactivate members')
         ->and(OrganizationPermission::ManageRoles->value)->toBe('manage roles')
         ->and(OrganizationPermission::ManageProjects->value)->toBe('manage projects')
         ->and(OrganizationPermission::ManageAlerts->value)->toBe('manage alerts')

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Organizations\DeleteOrganization;
+use App\Enums\Can;
 use App\Http\Requests\Settings\OrganizationDeleteRequest;
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
 use App\Http\Resources\OrganizationResource;
@@ -20,7 +21,7 @@ class OrganizationController
 {
     use AuthorizesRequests;
 
-    public function edit(): Response
+    public function edit(Request $request): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -28,7 +29,8 @@ class OrganizationController
         $this->authorize('update', $organization);
 
         return Inertia::render('organization-settings/general', [
-            'organization' => new OrganizationResource($organization)->resolve(),
+            'organization'                  => new OrganizationResource($organization)->resolve(),
+            'canManageOrganizationCreation' => $request->user()->can(Can::ManageOrganizationCreation),
         ]);
     }
 
@@ -45,11 +47,12 @@ class OrganizationController
         return Inertia::render('organization-settings/danger-zone', [
             'organization'       => new OrganizationResource($organization)->resolve(),
             'transferCandidates' => $organization->activeUsers()
-                ->select(['users.id', 'users.name', 'users.email'])
+                ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+                ->select(['users.id', 'users.name', 'users.email', 'roles.name as role_name'])
                 ->whereKeyNot($owner->id)
                 ->orderBy('users.name')
                 ->get()
-                ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email])
+                ->map(fn(User $user): array => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => (string) $user->getAttribute('role_name')])
                 ->values(),
             'hasPassword' => !is_null($owner->password),
         ]);

@@ -8,6 +8,7 @@ use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Support\TargetHours\DefaultDailyTarget;
 use Carbon\CarbonImmutable;
 
 /**
@@ -30,12 +31,12 @@ class ResolveWeeklyTargets
 
         $workdays = array_column($window->endedWorkdays(), 'date');
 
-        /** @var array<int, ?int> $defaults */
-        $defaults = OrganizationUser::query()
+        $memberships = OrganizationUser::query()
+            ->select(['user_id', 'default_target_minutes', 'expected_weekly_hours'])
             ->where('organization_id', $organization->id)
             ->whereIn('user_id', $userIds)
-            ->pluck('default_target_minutes', 'user_id')
-            ->all();
+            ->get()
+            ->keyBy('user_id');
 
         $monthTargets = [];
 
@@ -50,7 +51,11 @@ class ResolveWeeklyTargets
         $targets = [];
 
         foreach ($userIds as $userId) {
-            $total = 0.0;
+            $total          = 0.0;
+            $membership     = $memberships[$userId] ?? null;
+            $defaultMinutes = $membership instanceof OrganizationUser
+                ? $membership->dailyTargetMinutes($organization)
+                : DefaultDailyTarget::fromWeeklyHours($organization->expectedWeeklyHours());
 
             foreach ($workdays as $date) {
                 if (isset($joinedDates[$userId]) && $date < $joinedDates[$userId]) {
@@ -58,7 +63,7 @@ class ResolveWeeklyTargets
                 }
 
                 $target = $monthTargets[$userId][$this->month($date)] ?? null;
-                $goal   = $target?->dailyGoalSeconds() ?? ($defaults[$userId] ?? OrganizationUser::DEFAULT_TARGET_MINUTES) * CarbonImmutable::SECONDS_PER_MINUTE;
+                $goal   = $target?->dailyGoalSeconds() ?? $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
 
                 $total += max(0.0, $goal - ($ptoSeconds[$userId][$date] ?? 0));
             }

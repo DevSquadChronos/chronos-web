@@ -10,16 +10,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildMeetingTimeCsv
 {
-    public const array HEADER = ['Person', 'Meetings', 'Tracked', 'Share of tracked'];
-
     public function __construct(
         private readonly StreamCsvDownload $streamCsvDownload,
         private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
 
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Person'), __('Meetings'), __('Tracked'), __('Share of tracked')];
+    }
+
     public function handle(string $filename, MeetingTimeReportDTO $report): StreamedResponse
     {
-        return $this->streamCsvDownload->handle($filename, self::HEADER, $this->rows($report));
+        return $this->streamCsvDownload->handle($filename, self::header(), $this->rows($report));
     }
 
     /** @return Generator<int, list<string>> */
@@ -35,7 +39,7 @@ class BuildMeetingTimeCsv
         }
 
         yield [
-            'Total',
+            __('Total'),
             $this->duration($report->totalMeetingSeconds),
             $this->duration($report->totalTrackedSeconds),
             $this->share($report->totalSharePercent),

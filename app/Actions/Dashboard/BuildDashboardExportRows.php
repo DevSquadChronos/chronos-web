@@ -16,14 +16,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildDashboardExportRows
 {
-    public const array USER_HEADER = ['Date', 'Start', 'End', 'Duration', 'Project', 'Task', 'Type'];
-
-    public const array TEAM_HEADER = ['Person', ...self::USER_HEADER];
-
     public function __construct(
         private readonly StreamCsvDownload $streamCsvDownload,
         private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
+
+    /** @return list<string> */
+    public static function userHeader(): array
+    {
+        return [__('Date'), __('Start'), __('End'), __('Duration'), __('Project'), __('Task'), __('Type')];
+    }
+
+    /** @return list<string> */
+    public static function teamHeader(): array
+    {
+        return [__('Person'), ...self::userHeader()];
+    }
 
     /**
      * @param array<int, int> $userIds
@@ -33,7 +41,7 @@ class BuildDashboardExportRows
     {
         return $this->streamCsvDownload->handle(
             $filename,
-            $includePerson ? self::TEAM_HEADER : self::USER_HEADER,
+            $includePerson ? self::teamHeader() : self::userHeader(),
             $this->handle($organization, $userIds, $projectIds, $window, $includePerson),
         );
     }
@@ -74,8 +82,8 @@ class BuildDashboardExportRows
             $endedAt->copy()->setTimezone($timezone)->format('H:i'),
             $this->duration($entry->tracked_seconds),
             $this->sanitizeCsvCell->handle($entry->project->name ?? __('PTO')),
-            $this->sanitizeCsvCell->handle($entry->task->title ?? 'No task'),
-            $entry->isManuallyAdjusted() ? 'Manually adjusted' : 'Worked',
+            $this->sanitizeCsvCell->handle($entry->task->title ?? __('No task')),
+            $entry->isManuallyAdjusted() ? __('Manually adjusted') : __('Worked'),
         ];
 
         return $includePerson ? [$this->sanitizeCsvCell->handle($entry->user->name), ...$row] : $row;

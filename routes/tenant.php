@@ -32,6 +32,7 @@ use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\McpIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationCreationController;
 use App\Http\Controllers\Settings\OrganizationOwnershipController;
 use App\Http\Controllers\Settings\OrganizationPtoRequestsController;
 use App\Http\Controllers\Settings\OrganizationTimezoneController;
@@ -107,6 +108,7 @@ Route::prefix('settings')->as('organization.')->group(function (): void {
         ->middleware('throttle:10,1')
         ->name('ownership.update');
     Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
+    Route::put('/organization-creation', OrganizationCreationController::class)->name('organizationCreation.update');
     Route::put('/timezone', [OrganizationTimezoneController::class, 'update'])->name('timezone.update');
     Route::put('/pto-requests', [OrganizationPtoRequestsController::class, 'update'])->name('ptoRequests.update');
 });
@@ -135,6 +137,7 @@ Route::prefix('settings/work-hours')->as('workHours.')->group(function (): void 
 Route::prefix('settings/target-hours')->as('targetHours.')->group(function (): void {
     Route::get('/', [TargetHoursController::class, 'edit'])->name('edit');
     Route::put('/default', [TargetHoursController::class, 'updateDefault'])->name('default.update');
+    Route::delete('/default', [TargetHoursController::class, 'destroyDefault'])->name('default.destroy');
     Route::post('/months', [TargetHoursController::class, 'storeMonth'])->name('months.store');
     Route::put('/months/{month}', [TargetHoursController::class, 'updateMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.update');
     Route::delete('/months/{month}', [TargetHoursController::class, 'destroyMonth'])->where('month', '[0-9]{4}-(0[1-9]|1[0-2])')->name('months.destroy');
@@ -155,6 +158,7 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
+    Route::get('/mcp', [McpIntegrationController::class, 'show'])->name('mcp.show');
     Route::post('/mcp', [McpIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('mcp.store');
     Route::delete('/mcp', [McpIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('mcp.destroy');
     Route::delete('/mcp/connections/{client}', [McpIntegrationController::class, 'destroyConnection'])->whereUuid('client')->middleware('throttle:10,1')->name('mcp.connections.destroy');

@@ -2,12 +2,15 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -184,6 +187,61 @@ test('can.organization.viewReports is true for owners, admins and managers and f
     'developer' => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
+test('can.createOrganization is true while organization creation has not been turned off', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', true));
+});
+
+test('can.createOrganization is false for every user once organization creation is turned off', function (): void {
+    $owner                      = User::factory()->withOrganization()->create();
+    $userWithoutAnyOrganization = User::factory()->create();
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    actingAs($owner)
+        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
+
+    actingAs($userWithoutAnyOrganization)
+        ->get(route('onboarding.organization.create'))
+        ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
+});
+
+test('shares the member language and the available languages', function (): void {
+    $user = User::factory()->withOrganization()->speaking(Language::Pt)->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('locale', 'pt')
+                ->where('availableLocales', [
+                    ['value' => 'en', 'label' => 'English'],
+                    ['value' => 'pt', 'label' => 'Português'],
+                    ['value' => 'es', 'label' => 'Español'],
+                ])
+        );
+});
+
+test('shares english on a guest page', function (): void {
+    $this->get(route('login'))
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'en')->has('availableLocales', 3));
+});
+
+test('shares english when the stored language is unsupported', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    DB::table('users')->where('id', $user->id)->update(['language' => 'fr']);
+
+    actingAs($user->fresh())
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'en'));
+});
+
 test('securityOpenEvents counts the open security events of the current organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -238,6 +296,7 @@ test('can.organization turns every permission and ability off for a user with no
         ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
             'manageOrganization'  => false,
             'manageMembers'       => false,
+            'deactivateMembers'   => false,
             'manageRoles'         => false,
             'manageProjects'      => false,
             'manageAlerts'        => false,
@@ -253,6 +312,7 @@ test('can.organization turns every permission and ability off for a user with no
             'manageFeatures'      => false,
             'deleteOrganization'  => false,
             'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
             'viewReports'         => false,
             'requestTimeOff'      => false,
         ]));
@@ -268,6 +328,7 @@ test('can.organization grants a developer only their own dashboard and time off 
         ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
             'manageOrganization'  => false,
             'manageMembers'       => false,
+            'deactivateMembers'   => false,
             'manageRoles'         => false,
             'manageProjects'      => false,
             'manageAlerts'        => false,
@@ -283,6 +344,7 @@ test('can.organization grants a developer only their own dashboard and time off 
             'manageFeatures'      => false,
             'deleteOrganization'  => false,
             'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
             'viewReports'         => false,
             'requestTimeOff'      => true,
         ]));
@@ -298,6 +360,7 @@ test('can.organization grants a workspace admin everything but the owner abiliti
         ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
             'manageOrganization'  => true,
             'manageMembers'       => true,
+            'deactivateMembers'   => true,
             'manageRoles'         => true,
             'manageProjects'      => true,
             'manageAlerts'        => true,
@@ -313,6 +376,7 @@ test('can.organization grants a workspace admin everything but the owner abiliti
             'manageFeatures'      => true,
             'deleteOrganization'  => false,
             'viewCompanyInsights' => false,
+            'manageWorkHours'     => false,
             'viewReports'         => true,
             'requestTimeOff'      => true,
         ]));

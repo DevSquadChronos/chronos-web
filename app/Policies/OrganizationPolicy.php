@@ -139,6 +139,12 @@ class OrganizationPolicy
 
     public function viewCompanyInsights(User $user, Organization $organization): bool
     {
+        return $user->isOwnerOf($organization)
+            || $user->organizationRoleSlug($organization) === DefaultOrganizationRoles::MANAGER;
+    }
+
+    public function manageWorkHours(User $user, Organization $organization): bool
+    {
         return $user->isOwnerOf($organization);
     }
 
@@ -160,7 +166,8 @@ class OrganizationPolicy
     private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool
     {
         return $this->targetsManageableMember($user, $organization, $membership)
-            && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::DeactivateMembers)
+            && $user->outranksRole($organization, $membership->role);
     }
 
     /** The membership belongs to the organization, is not the acting user's own and is not the owner's. */

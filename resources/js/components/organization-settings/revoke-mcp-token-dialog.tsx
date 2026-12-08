@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -23,6 +24,7 @@ export default function RevokeMcpTokenDialog({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function revoke() {
@@ -36,15 +38,17 @@ export default function RevokeMcpTokenDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Revoke the MCP token?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('Revoke the token?')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Every AI assistant using this token loses access to
-                        Chronos immediately. You can create a new token at any
-                        time.
+                        {t(
+                            'Every assistant using it loses access to Chronos right away. You can create a new one at any time.',
+                        )}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -54,7 +58,7 @@ export default function RevokeMcpTokenDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Revoke
+                        {t('Revoke')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

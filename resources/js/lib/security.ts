@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Activity, Terminal, Usb } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
+import i18next from '@/lib/i18n';
 import type {
     SecuritySeverity,
     SecurityStatus,
@@ -12,33 +13,37 @@ type BadgeVariant = 'red' | 'amber' | 'neutral' | 'orange' | 'green' | 'tint';
 
 export const SEVERITY_BADGES: Record<
     SecuritySeverity,
-    { label: string; variant: BadgeVariant }
+    { labelKey: string; variant: BadgeVariant }
 > = {
-    high: { label: 'High', variant: 'red' },
-    medium: { label: 'Medium', variant: 'amber' },
-    low: { label: 'Low', variant: 'neutral' },
+    high: { labelKey: 'High', variant: 'red' },
+    medium: { labelKey: 'Medium', variant: 'amber' },
+    low: { labelKey: 'Low', variant: 'neutral' },
 };
 
 export const STATUS_BADGES: Record<
     SecurityStatus,
-    { label: string; variant: BadgeVariant }
+    { labelKey: string; variant: BadgeVariant }
 > = {
-    open: { label: 'Open', variant: 'orange' },
-    reviewed: { label: 'Reviewed', variant: 'green' },
-    dismissed: { label: 'Dismissed', variant: 'neutral' },
+    open: { labelKey: 'Open', variant: 'orange' },
+    reviewed: { labelKey: 'Reviewed', variant: 'green' },
+    dismissed: { labelKey: 'Dismissed', variant: 'neutral' },
 };
 
 export const TYPE_BADGES: Record<
     SecurityType,
-    { label: string; icon: LucideIcon }
+    { labelKey: string; icon: LucideIcon }
 > = {
-    command: { label: 'Command', icon: Terminal },
-    device: { label: 'Device', icon: Usb },
-    pattern: { label: 'Pattern', icon: Activity },
+    command: { labelKey: 'Command', icon: Terminal },
+    device: { labelKey: 'Device', icon: Usb },
+    pattern: { labelKey: 'Pattern', icon: Activity },
 };
 
-export function formatEventTime(instant: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
+export function formatEventTime(
+    instant: string,
+    timezone: string,
+    locale: string,
+): string {
+    return new Intl.DateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
         hour: '2-digit',
@@ -53,7 +58,7 @@ const STATUS_RELOAD = ['events', 'summary', 'securityOpenEvents'];
 /** A status change reloads the rows, the header summary and the sidebar count; a failure shows an error toast and reloads them instead of opening the error page. */
 export function securityStatusVisit() {
     const fail = () => {
-        toast.error("Couldn't update the event. Try again.");
+        toast.error(i18next.t("Couldn't update the event. Try again."));
         router.reload({ only: STATUS_RELOAD });
 
         return false;

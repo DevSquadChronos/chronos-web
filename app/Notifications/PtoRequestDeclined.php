@@ -33,7 +33,7 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $day = $this->date->isoFormat(DateFormat::DAY_LABEL);
+        $day = $this->date->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
 
         $mail = new MailMessage()->subject(__('Your time off request was declined'));
 
@@ -43,7 +43,7 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
 
         return $mail->line(__('Your request for time off from :from to :to was declined.', [
             'from' => $day,
-            'to'   => $this->until->isoFormat(DateFormat::DAY_LABEL),
+            'to'   => $this->until->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL),
         ]));
     }
 }

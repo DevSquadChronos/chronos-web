@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import type { ComponentProps, Ref } from 'react';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import {
     Tooltip,
@@ -16,9 +17,10 @@ export default function PasswordInput({
 }: Omit<ComponentProps<'input'>, 'type' | 'size'> & {
     readonly ref?: Ref<HTMLInputElement>;
 }) {
+    const { t } = useTranslation();
     const [showPassword, setShowPassword] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
-    const toggleLabel = showPassword ? 'Hide password' : 'Show password';
+    const toggleLabel = showPassword ? t('Hide password') : t('Show password');
 
     useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 

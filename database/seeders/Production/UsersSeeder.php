@@ -28,6 +28,6 @@ class UsersSeeder extends Seeder
             ],
         );
 
-        $admin->givePermissionTo([Can::AccessAdmin, Can::Impersonate]);
+        $admin->givePermissionTo([Can::AccessAdmin, Can::Impersonate, Can::ManageOrganizationCreation]);
     }
 }

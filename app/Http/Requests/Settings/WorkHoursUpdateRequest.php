@@ -14,7 +14,7 @@ class WorkHoursUpdateRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('viewCompanyInsights', $organization);
+        return $this->user()->can('manageWorkHours', $organization);
     }
 
     /** @return array<string, array<int, mixed>> */

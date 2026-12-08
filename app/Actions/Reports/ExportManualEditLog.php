@@ -15,8 +15,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportManualEditLog
 {
-    public const array HEADER = ['Day', 'Person', 'Changed at', 'Change', 'Before', 'After', 'Difference', 'Changed by', 'Reason'];
-
     private const int CHUNK = 500;
 
     public function __construct(
@@ -32,12 +30,18 @@ class ExportManualEditLog
 
         return $this->streamCsvDownload->handle(
             "chronos-edit-log-{$query->window->startDate}-{$query->window->endDate}.csv",
-            self::HEADER,
+            self::header(),
             $this->queryManualEditLog->handle($query)
                 ->lazy(self::CHUNK)
                 ->chunk(self::CHUNK)
                 ->flatMap(fn(LazyCollection $adjustments) => $this->rows($adjustments->collect(), $timezone)),
         );
+    }
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Day'), __('Person'), __('Changed at'), __('Change'), __('Before'), __('After'), __('Difference'), __('Changed by'), __('Reason')];
     }
 
     /**
@@ -63,13 +67,22 @@ class ExportManualEditLog
             $entry->day,
             $this->sanitizeCsvCell->handle($entry->person),
             CarbonImmutable::parse($entry->changedAt)->setTimezone($timezone)->format('Y-m-d H:i'),
-            ucfirst($entry->type),
+            $this->changeLabel($entry->type),
             $this->interval($entry->before, $timezone),
             $this->interval($entry->after, $timezone),
             $this->difference($entry->differenceSeconds),
             $this->sanitizeCsvCell->handle($entry->changedBy),
             $this->sanitizeCsvCell->handle($entry->reason),
         ];
+    }
+
+    private function changeLabel(string $type): string
+    {
+        return match ($type) {
+            'added'  => __('Added'),
+            'edited' => __('Edited'),
+            default  => __('Deleted'),
+        };
     }
 
     /** @param ?array{startedAt: string, endedAt: ?string} $interval */

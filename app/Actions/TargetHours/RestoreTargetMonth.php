@@ -38,7 +38,7 @@ class RestoreTargetMonth
 
             throw_if(
                 !$target->trashed() || $target->deleted_at->lt(now()->subSeconds(self::WINDOW_SECONDS)),
-                ValidationException::withMessages(['month' => 'This Undo is no longer available.'])
+                ValidationException::withMessages(['month' => __('This Undo is no longer available.')])
             );
 
             $target->restore();

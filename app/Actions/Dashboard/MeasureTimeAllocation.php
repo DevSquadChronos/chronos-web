@@ -12,10 +12,6 @@ class MeasureTimeAllocation
 
     private const float INSIGHT_TEAM_SHARE = 0.5;
 
-    public function __construct(
-        private readonly ResolveMemberRoles $resolveMemberRoles,
-    ) {}
-
     /** @return array<string, mixed> */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
@@ -46,7 +42,7 @@ class MeasureTimeAllocation
             return null;
         }
 
-        $roles  = $this->resolveMemberRoles->handle($query->organization, $query->userIds);
+        $roles  = $query->memberRoles();
         $byTeam = [];
 
         foreach ($measured as $userId => $person) {

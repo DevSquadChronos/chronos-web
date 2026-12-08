@@ -112,18 +112,18 @@ test('owners and workspace admins open the admin dashboard', function (string $r
     DefaultOrganizationRoles::ADMIN,
 ]);
 
-test('a role without the admin dashboard permission is sent to their user dashboard', function (string $role): void {
+test('a role without the admin dashboard permission is sent to the dashboard they may open', function (string $role, string $expectedRoute): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
 
     actingAs($member)
         ->get(adminDashboardUrl($organization))
-        ->assertRedirect(userDashboardUrl($organization))
+        ->assertRedirect(route($expectedRoute, ['organization' => $organization->slug]))
         ->assertDontSee('Olivia Owner');
 })->with([
-    'manager' => DefaultOrganizationRoles::MANAGER,
-    'member'  => DefaultOrganizationRoles::MEMBER,
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard.team'],
+    'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
 
 test('a member granted the admin dashboard permission opens it scoped to their own data', function (): void {

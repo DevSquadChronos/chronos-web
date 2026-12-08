@@ -22,7 +22,7 @@ class OrganizationController
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withErrors(['name' => 'We could not create your organization. Please try again.']);
+            return back()->withErrors(['name' => __('We could not create your organization. Please try again.')]);
         }
 
         return redirect($organization->dashboardUrl());

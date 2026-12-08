@@ -13,9 +13,9 @@ enum OverworkSignal: string
     public function label(): string
     {
         return match ($this) {
-            self::Over45h    => 'people over 45h in a week',
-            self::Weekends   => 'tracked time on weekends',
-            self::LateNights => 'regularly working after 9 pm',
+            self::Over45h    => __('people over 45h in a week'),
+            self::Weekends   => __('tracked time on weekends'),
+            self::LateNights => __('regularly working after 9 pm'),
         };
     }
 }

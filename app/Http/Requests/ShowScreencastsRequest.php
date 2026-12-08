@@ -83,7 +83,7 @@ class ShowScreencastsRequest extends FormRequest
             $end   = CarbonImmutable::createFromFormat('Y-m-d', (string) $this->string('range_end'));
 
             if ($start->diffInDays($end) > self::MAX_RANGE_DAYS) {
-                $validator->errors()->add('range_end', 'The window cannot span more than 45 days.');
+                $validator->errors()->add('range_end', __('The window cannot span more than :days days.', ['days' => self::MAX_RANGE_DAYS]));
             }
         });
     }

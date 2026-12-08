@@ -11,16 +11,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildHoursByProjectCsv
 {
-    private const array HEADER = ['Project', 'Person', 'Tracked'];
-
     public function __construct(
         private readonly StreamCsvDownload $streamCsvDownload,
         private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
 
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Project'), __('Person'), __('Tracked')];
+    }
+
     public function handle(HoursByProjectDTO $data, HoursByProjectGroup $group, string $filename): StreamedResponse
     {
-        return $this->streamCsvDownload->handle($filename, self::HEADER, $this->rows($data, $group));
+        return $this->streamCsvDownload->handle($filename, self::header(), $this->rows($data, $group));
     }
 
     /** @return Generator<int, list<string>> */

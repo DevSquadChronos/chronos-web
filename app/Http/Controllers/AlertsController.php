@@ -12,6 +12,7 @@ use App\Actions\Alerts\UpdateAlert;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertStatusFilter;
 use App\Enums\AlertType;
+use App\Enums\Language;
 use App\Http\Requests\Alerts\IndexRequest;
 use App\Http\Requests\Alerts\StoreRequest;
 use App\Http\Requests\Alerts\UpdateRequest;
@@ -54,7 +55,7 @@ class AlertsController
     {
         $alert = $createAlert->handle($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' created']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name created', ['name' => $alert->name])]);
 
         /** @var Organization $organization */
         $organization = tenant();
@@ -73,7 +74,7 @@ class AlertsController
     {
         $updateAlert->handle($alert, $request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Changes saved']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Changes saved')]);
 
         /** @var Organization $organization */
         $organization = tenant();
@@ -87,7 +88,7 @@ class AlertsController
 
         $alert->update(['active' => false]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' paused']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name paused', ['name' => $alert->name])]);
 
         return back();
     }
@@ -98,7 +99,7 @@ class AlertsController
 
         $alert->update(['active' => true]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' resumed']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name resumed', ['name' => $alert->name])]);
 
         return back();
     }
@@ -109,7 +110,7 @@ class AlertsController
 
         $duplicateAlert->handle($alert);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' duplicated']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name duplicated', ['name' => $alert->name])]);
 
         return back();
     }
@@ -120,7 +121,7 @@ class AlertsController
 
         $alert->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' deleted']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __(':name deleted', ['name' => $alert->name])]);
 
         return back();
     }
@@ -202,19 +203,21 @@ class AlertsController
         return [
             'mode'  => $alert instanceof Alert ? 'edit' : 'create',
             'alert' => [
-                'id'               => $alert?->id,
-                'name'             => $draft->name,
-                'type'             => $draft->type->value,
-                'every_hours'      => $this->hours($draft->every_hours) ?? AlertTriggerOptions::DEFAULT_EVERY_HOURS,
-                'thresholds'       => $draft->thresholds ?? AlertTriggerOptions::DEFAULT_THRESHOLDS,
-                'idle_percent'     => $draft->idle_percent ?? AlertTriggerOptions::DEFAULT_IDLE_PERCENT,
-                'idle_after_hours' => $this->hours($draft->idle_after_hours) ?? AlertTriggerOptions::DEFAULT_IDLE_AFTER_HOURS,
-                'project_ids'      => $draft->project_ids,
-                'audience'         => $draft->audience->value,
-                'role_ids'         => $draft->role_ids,
-                'member_ids'       => $draft->member_ids,
-                'recipients'       => $draft->recipients->map(fn(AlertRecipient $recipient) => $recipient->value)->values()->all(),
-                'message'          => $draft->message,
+                'id'                   => $alert?->id,
+                'name'                 => $draft->name,
+                'type'                 => $draft->type->value,
+                'every_hours'          => $this->hours($draft->every_hours) ?? AlertTriggerOptions::DEFAULT_EVERY_HOURS,
+                'thresholds'           => $draft->thresholds ?? AlertTriggerOptions::DEFAULT_THRESHOLDS,
+                'idle_percent'         => $draft->idle_percent ?? AlertTriggerOptions::DEFAULT_IDLE_PERCENT,
+                'idle_after_hours'     => $this->hours($draft->idle_after_hours) ?? AlertTriggerOptions::DEFAULT_IDLE_AFTER_HOURS,
+                'project_ids'          => $draft->project_ids,
+                'audience'             => $draft->audience->value,
+                'role_ids'             => $draft->role_ids,
+                'member_ids'           => $draft->member_ids,
+                'recipients'           => $draft->recipients->map(fn(AlertRecipient $recipient) => $recipient->value)->values()->all(),
+                'message'              => $draft->message,
+                'name_translations'    => $this->variants($draft->name_translations),
+                'message_translations' => $this->variants($draft->message_translations),
             ],
             'archivedProjects' => $this->archivedProjects($draft),
             'summary'          => $summarizeAlert->handle($draft),
@@ -237,6 +240,20 @@ class AlertsController
             ->all();
     }
 
+    /**
+     * The variants as the sheet's fields, empty text for a language without one.
+     *
+     * @param ?array<string, string> $translations
+     * @return array{pt: string, es: string}
+     */
+    private function variants(?array $translations): array
+    {
+        return [
+            Language::Pt->value => $translations[Language::Pt->value] ?? '',
+            Language::Es->value => $translations[Language::Es->value] ?? '',
+        ];
+    }
+
     /** Stored hours read back as the option values, e.g. "1.0" → "1". */
     private function hours(?string $hours): ?string
     {
@@ -251,11 +268,15 @@ class AlertsController
 
         return [
             'types' => array_map(fn(AlertType $type) => [
-                'value'          => $type->value,
-                'label'          => $type->label(),
-                'description'    => $type->description(),
-                'defaultMessage' => $type->defaultMessage(),
-                'variables'      => $type->variables(),
+                'value'           => $type->value,
+                'label'           => $type->label(),
+                'description'     => $type->description(),
+                'defaultMessage'  => $type->defaultMessage(),
+                'defaultMessages' => [
+                    Language::Pt->value => $type->defaultMessage(Language::Pt),
+                    Language::Es->value => $type->defaultMessage(Language::Es),
+                ],
+                'variables' => $type->variables(),
             ], AlertType::cases()),
             'triggers' => [
                 'everyHours'     => AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS,

@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { GlobeIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import TimezoneCombobox from '@/components/time/timezone-combobox';
 import { describeTimezone } from '@/lib/timezones';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,7 @@ export default function TimezoneSelect({
     readOnly = false,
     className,
 }: Props) {
+    const { t } = useTranslation();
     const { organizations } = usePage<SharedProps>().props;
     const organizationTimezone = organizations.find(
         (candidate) => candidate.slug === organization,
@@ -43,7 +45,7 @@ export default function TimezoneSelect({
     if (readOnly) {
         return (
             <span
-                aria-label="Time zone of the member being viewed"
+                aria-label={t('Time zone of the member being viewed')}
                 className={cn(
                     'select select-sm max-w-64 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
                     className,

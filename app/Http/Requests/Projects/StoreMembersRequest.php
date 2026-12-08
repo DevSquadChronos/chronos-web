@@ -42,7 +42,7 @@ class StoreMembersRequest extends FormRequest
                 ->count();
 
             if ($validCount !== count($userIds)) {
-                $validator->errors()->add('user_ids', 'One or more selected members are not part of this workspace.');
+                $validator->errors()->add('user_ids', __('One or more selected members are not part of this workspace.'));
             }
         });
     }

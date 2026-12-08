@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +70,7 @@ export default function CreateTaskTemplateSheet({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [tasks, setTasks] = useState<TaskRow[]>(() => [emptyRow()]);
@@ -154,16 +156,18 @@ export default function CreateTaskTemplateSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Create task template</SheetTitle>
+                    <SheetTitle>{t('Create task template')}</SheetTitle>
                     <SheetDescription>
-                        A reusable set of tasks you can use across any project.
+                        {t(
+                            'A reusable set of tasks you can use across any project.',
+                        )}
                     </SheetDescription>
                 </SheetHeader>
 
                 <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="create-task-template-name">
-                            Template name
+                            {t('Template name')}
                         </Label>
                         <Input
                             id="create-task-template-name"
@@ -181,10 +185,10 @@ export default function CreateTaskTemplateSheet({
                             }}
                             onBlur={() => {
                                 if (!name.trim()) {
-                                    setNameError('Name is required.');
+                                    setNameError(t('Name is required.'));
                                 }
                             }}
-                            placeholder="Bug Triage"
+                            placeholder={t('Bug Triage')}
                             aria-invalid={Boolean(nameError ?? errors.name)}
                         />
                         <InputError message={nameError ?? errors.name} />
@@ -192,9 +196,9 @@ export default function CreateTaskTemplateSheet({
 
                     <div className="grid gap-2">
                         <Label htmlFor="create-task-template-description">
-                            Description
+                            {t('Description')}
                             <span className="font-normal text-muted-foreground">
-                                Optional
+                                {t('Optional')}
                             </span>
                         </Label>
                         <Textarea
@@ -206,14 +210,14 @@ export default function CreateTaskTemplateSheet({
                                 setDescription(event.target.value)
                             }
                             className="h-28 resize-none"
-                            placeholder="What is this template for?"
+                            placeholder={t('What is this template for?')}
                             aria-invalid={Boolean(errors.description)}
                         />
                         <InputError message={errors.description} />
                     </div>
 
                     <div className="border-t pt-3">
-                        <Label>Tasks</Label>
+                        <Label>{t('Tasks')}</Label>
                     </div>
 
                     <div className="grid gap-3">
@@ -234,7 +238,7 @@ export default function CreateTaskTemplateSheet({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="Task title"
+                                        placeholder={t('Task title')}
                                         aria-invalid={Boolean(
                                             errors[`tasks.${index}.title`],
                                         )}
@@ -249,7 +253,7 @@ export default function CreateTaskTemplateSheet({
                                     >
                                         <X />
                                         <span className="sr-only">
-                                            Remove task
+                                            {t('Remove task')}
                                         </span>
                                     </Button>
                                 </div>
@@ -265,7 +269,9 @@ export default function CreateTaskTemplateSheet({
                                         )
                                     }
                                     className="h-18 resize-none"
-                                    placeholder="Task description (optional)"
+                                    placeholder={t(
+                                        'Task description (optional)',
+                                    )}
                                 />
                                 <InputError
                                     message={errors[`tasks.${index}.title`]}
@@ -285,7 +291,7 @@ export default function CreateTaskTemplateSheet({
                             onClick={addTask}
                         >
                             <Plus />
-                            Add task
+                            {t('Add task')}
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
@@ -298,7 +304,7 @@ export default function CreateTaskTemplateSheet({
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
-                        Cancel
+                        {t('Cancel')}
                     </Button>
                     <Button
                         type="button"
@@ -306,7 +312,7 @@ export default function CreateTaskTemplateSheet({
                         onClick={submit}
                     >
                         {processing && <Spinner />}
-                        Create template
+                        {t('Create template')}
                     </Button>
                 </SheetFooter>
             </SheetContent>

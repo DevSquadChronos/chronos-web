@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Organizations\UpdateOrganizationCreationAvailability;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -71,6 +73,35 @@ test('an organization can be created with a name at either length boundary', fun
     'lower boundary' => 2,
     'upper boundary' => 60,
 ]);
+
+test('a user cannot create an additional organization while organization creation is turned off', function (): void {
+    $user                   = User::factory()->withOrganization()->create();
+    $previousOrganizationId = $user->current_organization_id;
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasErrors(['name' => 'Creating organizations is currently unavailable.']);
+
+    expect(Organization::where('name', 'Acme Inc')->exists())->toBeFalse()
+        ->and($user->ownedOrganizations()->count())->toBe(1)
+        ->and($user->refresh()->current_organization_id)->toBe($previousOrganizationId);
+});
+
+test('a user can create an organization again once organization creation is turned back on', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+    app(UpdateOrganizationCreationAvailability::class)->handle(true);
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', 'Acme Inc')->exists())->toBeTrue()
+        ->and($user->ownedOrganizations()->count())->toBe(2);
+});
 
 test('an organization created without a timezone defaults to UTC', function (): void {
     $user = User::factory()->withOrganization()->create();

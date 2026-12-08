@@ -1,4 +1,5 @@
 import { Info } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     Dialog,
     DialogContent,
@@ -27,6 +28,7 @@ export default function RolePermissionsDialog({
     permissionKeys,
     permissions,
 }: Props) {
+    const { t } = useTranslation();
     const grantedPermissions = permissions.filter((permission) =>
         permissionKeys.includes(permission.key),
     );
@@ -41,7 +43,7 @@ export default function RolePermissionsDialog({
                 <DialogHeader>
                     <DialogTitle>{role}</DialogTitle>
                     <DialogDescription>
-                        Permissions granted by this role.
+                        {t('Permissions granted by this role.')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -49,7 +51,7 @@ export default function RolePermissionsDialog({
 
                 {grantedPermissions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        This role doesn't grant any permissions.
+                        {t("This role doesn't grant any permissions.")}
                     </p>
                 ) : (
                     <ul className="grid gap-4">

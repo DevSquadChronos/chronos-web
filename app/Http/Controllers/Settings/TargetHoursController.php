@@ -34,16 +34,22 @@ class TargetHoursController
         $organization = tenant();
 
         $membership = OrganizationUser::query()
+            ->select(['id', 'default_target_minutes', 'expected_weekly_hours'])
             ->forMember($organization, $request->user())
             ->active()
             ->firstOrFail();
+
+        $workHoursMinutes = $membership->workHoursDailyTarget($organization);
 
         /** @var User $user */
         $user         = $request->user();
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();
 
         return Inertia::render('organization-settings/target-hours', [
-            'defaultTargetMinutes' => $membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES,
+            'defaultTargetMinutes' => $membership->dailyTargetMinutes($organization),
+            'hasPersonalDefault'   => $membership->default_target_minutes !== null,
+            'workHoursMinutes'     => $workHoursMinutes,
+            'weeklyHours'          => $membership->weeklyHours($organization),
             'accountTimezone'      => $user->resolvedTimezone(),
             'currentMonth'         => $currentMonth->format('Y-m'),
             'availableMonths'      => $this->monthOptions($currentMonth),
@@ -62,7 +68,21 @@ class TargetHoursController
             ->forMember($organization, $request->user())
             ->active()
             ->firstOrFail()
-            ->update(['default_target_minutes' => $minutes === OrganizationUser::DEFAULT_TARGET_MINUTES ? null : $minutes]);
+            ->update(['default_target_minutes' => $minutes]);
+
+        return back();
+    }
+
+    public function destroyDefault(Request $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        OrganizationUser::query()
+            ->forMember($organization, $request->user())
+            ->active()
+            ->firstOrFail()
+            ->update(['default_target_minutes' => null]);
 
         return back();
     }
@@ -126,7 +146,7 @@ class TargetHoursController
         $allowed = array_column($this->monthOptions($current), 'month');
 
         if (!in_array($month, $allowed, true)) {
-            throw ValidationException::withMessages(['month' => 'Choose a month from the current month or the next 11.']);
+            throw ValidationException::withMessages(['month' => __('Choose a month from the current month or the next 11.')]);
         }
     }
 
@@ -139,7 +159,7 @@ class TargetHoursController
             $month     = $current->addMonths($index);
             $options[] = [
                 'month'    => $month->format('Y-m'),
-                'label'    => $month->format('F Y'),
+                'label'    => $month->translatedFormat('F Y'),
                 'workdays' => WorkdaysInMonth::count($month),
             ];
         }

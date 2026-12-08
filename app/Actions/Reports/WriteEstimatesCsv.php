@@ -9,13 +9,21 @@ use App\Enums\EstimateGroup;
 
 class WriteEstimatesCsv
 {
-    private const array HEADERS = [
-        'sprint' => ['Sprint', 'Tasks'],
-        'epic'   => ['Epic', 'Tasks'],
-        'task'   => ['Task', 'Title', 'Project'],
-    ];
+    /** @return array<string, list<string>> */
+    private static function headers(): array
+    {
+        return [
+            'sprint' => [__('Sprint'), __('Tasks')],
+            'epic'   => [__('Epic'), __('Tasks')],
+            'task'   => [__('Task'), __('Title'), __('Project')],
+        ];
+    }
 
-    private const array NUMBER_HEADERS = ['Points', 'Estimated h', 'Tracked h', 'Difference h', 'Accuracy'];
+    /** @return list<string> */
+    private static function numberHeaders(): array
+    {
+        return [__('Points'), __('Estimated h'), __('Tracked h'), __('Difference h'), __('Accuracy')];
+    }
 
     public function __construct(private readonly SanitizeCsvCell $sanitizeCsvCell) {}
 
@@ -27,7 +35,7 @@ class WriteEstimatesCsv
     {
         $isTask = $report['group'] === EstimateGroup::Task->value;
 
-        fputcsv($handle, [...self::HEADERS[$report['group']], ...self::NUMBER_HEADERS], escape: '');
+        fputcsv($handle, [...self::headers()[$report['group']], ...self::numberHeaders()], escape: '');
 
         foreach ($report['rows'] as $row) {
             $lead = $isTask
@@ -37,12 +45,13 @@ class WriteEstimatesCsv
             fputcsv($handle, [...$this->text($lead), ...$this->figures($row), $this->accuracy($row)], escape: '');
         }
 
-        $total = $report['total'];
+        $total      = $report['total'];
+        $totalLabel = (string) __('Total');
 
         fputcsv($handle, [
-            ...($isTask ? ['Total', '', ''] : ['Total', $total['taskCount']]),
+            ...($isTask ? [$totalLabel, '', ''] : [$totalLabel, $total['taskCount']]),
             ...$this->figures($total),
-            "{$total['percentOfEstimate']}% of estimate",
+            (string) __(':percent% of estimate', ['percent' => $total['percentOfEstimate']]),
         ], escape: '');
     }
 
@@ -78,9 +87,9 @@ class WriteEstimatesCsv
     private function accuracy(array $row): string
     {
         return match ($row['accuracy']) {
-            EstimateAccuracy::OnPlan->value => 'On plan',
-            EstimateAccuracy::Over->value   => "{$row['deviation']}% over",
-            default                         => -$row['deviation'] . '% under',
+            EstimateAccuracy::OnPlan->value => __('On plan'),
+            EstimateAccuracy::Over->value   => __(':deviation% over', ['deviation' => $row['deviation']]),
+            default                         => __(':deviation% under', ['deviation' => -$row['deviation']]),
         };
     }
 }

@@ -17,6 +17,6 @@ class SendOrganizationInvitation
         $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 
         Notification::route('mail', $invitation->email)
-            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl)->locale(app()->getLocale()));
     }
 }

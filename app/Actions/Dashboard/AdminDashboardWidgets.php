@@ -288,7 +288,7 @@ class AdminDashboardWidgets
         if ($otherSeconds > 0) {
             $slices->push([
                 'key'        => 'other',
-                'label'      => 'Other',
+                'label'      => __('Other'),
                 'hours'      => round($otherSeconds / 3600, 1),
                 'percentage' => (int) round($otherSeconds / $totalSeconds * 100),
             ]);
@@ -409,7 +409,7 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => is_null($row->project_id) ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
+                'label'     => (string) (is_null($row->project_id) ? __('PTO') : ($labels[(int) $row->project_id] ?? __('Unknown'))),
                 'seconds'   => (int) $row->total_seconds,
             ])
             ->sort(fn(array $firstRow, array $secondRow) => $secondRow['seconds'] <=> $firstRow['seconds'] ?: $firstRow['label'] <=> $secondRow['label'])

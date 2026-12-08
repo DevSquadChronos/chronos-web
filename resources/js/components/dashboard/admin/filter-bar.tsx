@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,6 +38,7 @@ export default function DashboardFilterBar({
     onClearFilters,
     daysLabel,
 }: DashboardFilterBarProps) {
+    const { t } = useTranslation();
     const hasActiveFilters =
         filters.projects.length > 0 ||
         (canFilterByRole && filters.roles.length > 0) ||
@@ -57,15 +59,15 @@ export default function DashboardFilterBar({
         () =>
             [
                 {
-                    heading: 'Active',
+                    heading: t('Active'),
                     options: personOptions.active.map(toComboboxOption),
                 },
                 {
-                    heading: 'Deactivated',
+                    heading: t('Deactivated'),
                     options: personOptions.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
-        [personOptions],
+        [personOptions, t],
     );
 
     return (
@@ -73,11 +75,14 @@ export default function DashboardFilterBar({
             <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
                 <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[640px]:flex @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
                     <MultiCombobox
-                        label="Project"
-                        allLabel="All projects"
+                        label={t('Project')}
+                        allLabel={t('All projects')}
                         value={filters.projects}
                         groups={[
-                            { heading: 'Projects', options: projectOptions },
+                            {
+                                heading: t('Projects'),
+                                options: projectOptions,
+                            },
                         ]}
                         onChange={(values) =>
                             onFilterChange('projects', values)
@@ -88,11 +93,14 @@ export default function DashboardFilterBar({
 
                     {canFilterByRole && (
                         <MultiCombobox
-                            label="Role"
-                            allLabel="All roles"
+                            label={t('Role')}
+                            allLabel={t('All roles')}
                             value={filters.roles}
                             groups={[
-                                { heading: 'Roles', options: roleOptions },
+                                {
+                                    heading: t('Roles'),
+                                    options: roleOptions,
+                                },
                             ]}
                             onChange={(values) =>
                                 onFilterChange('roles', values)
@@ -104,8 +112,8 @@ export default function DashboardFilterBar({
 
                     {canFilterByPerson && (
                         <Combobox
-                            label="Member"
-                            allLabel="All members"
+                            label={t('Member')}
+                            allLabel={t('All members')}
                             value={filters.person}
                             groups={personGroups}
                             onChange={(value) =>
@@ -122,7 +130,7 @@ export default function DashboardFilterBar({
                             size="sm"
                             onClick={onClearFilters}
                         >
-                            Clear filters
+                            {t('Clear filters')}
                         </Button>
                     )}
                 </div>

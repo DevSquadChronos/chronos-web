@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             can: {
                 accessAdmin: boolean;
+                createOrganization: boolean;
                 organization: {
                     manageOrganization: boolean;
                     manageMembers: boolean;
@@ -29,6 +30,7 @@ declare module '@inertiajs/core' {
                     viewSecurityEvents: boolean;
                     deleteOrganization: boolean;
                     viewCompanyInsights: boolean;
+                    manageWorkHours: boolean;
                     updateMonitoring: boolean;
                     manageFeatures: boolean;
                     viewReports: boolean;
@@ -39,6 +41,8 @@ declare module '@inertiajs/core' {
             notificationsCount: number;
             securityOpenEvents: number | null;
             sidebarOpen: boolean;
+            locale: 'en' | 'pt' | 'es';
+            availableLocales: { value: 'en' | 'pt' | 'es'; label: string }[];
             [key: string]: unknown;
         };
     }

@@ -47,7 +47,7 @@ class ListTasksRequest extends FormRequest
             }
 
             if ($window['from']->diffInSeconds($window['to']) > self::MAX_WINDOW_SECONDS) {
-                $validator->errors()->add('to', 'The window cannot span more than 48 hours.');
+                $validator->errors()->add('to', __('The window cannot span more than :hours hours.', ['hours' => intdiv(self::MAX_WINDOW_SECONDS, 3600)]));
             }
         });
     }
@@ -56,9 +56,9 @@ class ListTasksRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'from.required_with' => 'The window must report when it starts.',
-            'to.required_with'   => 'The window must report when it ends.',
-            'to.after'           => 'The window must end after it starts.',
+            'from.required_with' => __('The window must report when it starts.'),
+            'to.required_with'   => __('The window must report when it ends.'),
+            'to.after'           => __('The window must end after it starts.'),
         ];
     }
 

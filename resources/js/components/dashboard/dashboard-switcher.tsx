@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import PageTabs from '@/components/page-tabs';
 import {
     admin as adminDashboard,
@@ -20,46 +21,51 @@ export default function DashboardSwitcher({
     organization,
     query = {},
 }: Props) {
+    const { t } = useTranslation();
     const { can } = usePage().props;
 
     const options: readonly {
         kind: DashboardKind;
-        label: string;
+        labelKey: string;
         allowed: boolean;
         href: string;
     }[] = [
         {
             kind: 'company',
-            label: 'Company',
+            labelKey: 'Company',
             allowed: can.organization.viewCompanyInsights,
             href: companyDashboard.url({ organization }),
         },
         {
             kind: 'admin',
-            label: 'Admin',
+            labelKey: 'Admin',
             allowed: can.organization.viewAdminDashboard,
             href: adminDashboard.url({ organization }),
         },
         {
-            kind: 'user',
-            label: 'User',
-            allowed: can.organization.viewUserDashboard,
-            href: userDashboard.url({ organization }, { query }),
-        },
-        {
             kind: 'team',
-            label: 'Team',
+            labelKey: 'Team',
             allowed: can.organization.viewTeamDashboard,
             href: teamDashboard.url({ organization }, { query }),
+        },
+        {
+            kind: 'user',
+            labelKey: 'User',
+            allowed: can.organization.viewUserDashboard,
+            href: userDashboard.url({ organization }, { query }),
         },
     ];
 
     return (
         <PageTabs
-            label="Dashboard"
+            label={t('Dashboard')}
             tabs={options
                 .filter((option) => option.allowed)
-                .map(({ kind, label, href }) => ({ key: kind, label, href }))}
+                .map(({ kind, labelKey, href }) => ({
+                    key: kind,
+                    label: t(labelKey),
+                    href,
+                }))}
             current={current}
         />
     );

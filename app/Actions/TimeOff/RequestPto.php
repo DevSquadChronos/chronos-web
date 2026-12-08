@@ -83,7 +83,7 @@ class RequestPto
                     if ($seconds > $expected[0]) {
                         $errors['hours'] = __('You can take at most :hours hours off on :day.', [
                             'hours' => round($expected[0] / 3600, 2),
-                            'day'   => $days[0]->isoFormat(DateFormat::DAY_LABEL),
+                            'day'   => $this->formatDay($days[0], DateFormat::DAY_LABEL),
                         ]);
                     } else {
                         $expected[0] = $seconds;
@@ -139,7 +139,7 @@ class RequestPto
         $alreadyRequested = [];
 
         foreach ($days as $index => $day) {
-            $label = $day->isoFormat(DateFormat::DAY_LABEL);
+            $label = $this->formatDay($day, DateFormat::DAY_LABEL);
 
             $message = match (true) {
                 $day->toDateString() < $today->toDateString()   => __(':day is in the past.', ['day' => $label]),
@@ -190,10 +190,10 @@ class RequestPto
             [$first, $last] = $run;
 
             if ($first === $last) {
-                return $days[$first]->isoFormat(DateFormat::DAY_LABEL);
+                return $this->formatDay($days[$first], DateFormat::DAY_LABEL);
             }
 
-            return $days[$first]->isoFormat('MMM D, YYYY') . ' – ' . $days[$last]->isoFormat('MMM D, YYYY');
+            return $this->formatDay($days[$first], 'MMM D, YYYY') . ' – ' . $this->formatDay($days[$last], 'MMM D, YYYY');
         });
 
         if ($phrases->count() === 1) {
@@ -240,5 +240,11 @@ class RequestPto
             ->unique()
             ->values()
             ->all();
+    }
+
+    /** A day in the language of the person making the request. */
+    private function formatDay(CarbonImmutable $day, string $format): string
+    {
+        return $day->isoFormat($format);
     }
 }

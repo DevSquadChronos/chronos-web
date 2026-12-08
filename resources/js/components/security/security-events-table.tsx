@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import SecurityEventRow, {
     SECURITY_COLUMNS,
@@ -98,6 +99,7 @@ export default function SecurityEventsTable({
     empty,
     footer,
 }: Props) {
+    const { t } = useTranslation();
     const sortProps = { sort, direction, onSort };
     const message = failure ?? (events.length === 0 ? empty : null);
 
@@ -107,7 +109,7 @@ export default function SecurityEventsTable({
             aria-busy={loading ? true : undefined}
             footer={loading || failure ? undefined : footer}
         >
-            <caption className="sr-only">Security events</caption>
+            <caption className="sr-only">{t('Security events')}</caption>
             <colgroup>
                 <col className="w-12" />
                 <col className="w-32.5" />
@@ -121,28 +123,36 @@ export default function SecurityEventsTable({
             <TableHeader>
                 <TableRow>
                     <TableHead>
-                        <span className="sr-only">Details</span>
+                        <span className="sr-only">{t('Details')}</span>
                     </TableHead>
-                    <SortableHead column="time" label="Time" {...sortProps} />
                     <SortableHead
-                        column="severity"
-                        label="Severity"
+                        column="time"
+                        label={t('Time', { context: 'moment' })}
                         {...sortProps}
                     />
-                    <SortableHead column="type" label="Type" {...sortProps} />
-                    <TableHead>Event</TableHead>
+                    <SortableHead
+                        column="severity"
+                        label={t('Severity')}
+                        {...sortProps}
+                    />
+                    <SortableHead
+                        column="type"
+                        label={t('Type')}
+                        {...sortProps}
+                    />
+                    <TableHead>{t('Event')}</TableHead>
                     <SortableHead
                         column="person"
-                        label="Person"
+                        label={t('Person')}
                         {...sortProps}
                     />
                     <SortableHead
                         column="status"
-                        label="Status"
+                        label={t('Status')}
                         {...sortProps}
                     />
                     <TableHead>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('Actions')}</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>

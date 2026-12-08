@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -37,6 +38,7 @@ export default function ClearMonitoringOverridesSheet({
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     const minutesLabel = (
@@ -53,16 +55,16 @@ export default function ClearMonitoringOverridesSheet({
             return minutesLabel(idleReminderOptions, value as number);
         }
 
-        return value ? 'On' : 'Off';
+        return value ? t('On') : t('Off');
     };
 
     const labels: Record<FieldKey, string> = {
-        screenshotCapture: 'Screenshot capture',
-        blurScreenshots: 'Blur screenshots',
-        screenshotInterval: 'Screenshot interval',
-        idleReminder: 'Idle reminder after',
-        usbMonitoring: 'USB device monitoring',
-        gitRemoteMonitoring: 'Git remote monitoring',
+        screenshotCapture: t('Screenshot capture'),
+        blurScreenshots: t('Blur screenshots'),
+        screenshotInterval: t('Screenshot interval'),
+        idleReminder: t('Idle reminder after'),
+        usbMonitoring: t('USB device monitoring'),
+        gitRemoteMonitoring: t('Git remote monitoring'),
     };
 
     const entries = (Object.keys(labels) as FieldKey[])
@@ -88,7 +90,7 @@ export default function ClearMonitoringOverridesSheet({
                 className="text-destructive"
                 onClick={() => setOpen(true)}
             >
-                Clear overrides
+                {t('Clear overrides')}{' '}
             </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
@@ -98,9 +100,9 @@ export default function ClearMonitoringOverridesSheet({
                             {title}
                         </SheetTitle>
                         <SheetDescription>
-                            Removing these overrides cannot be undone — the
-                            values below are not kept. Each setting will go back
-                            to being inherited.
+                            {t(
+                                'Removing these overrides cannot be undone — the values below are not kept. Each setting will go back to being inherited.',
+                            )}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -115,8 +117,10 @@ export default function ClearMonitoringOverridesSheet({
                                         </p>
                                     ) : (
                                         <p className="text-muted-foreground">
-                                            {entry.from} — unchanged, but no
-                                            longer pinned
+                                            {t(
+                                                '{{value}} — unchanged, but no longer pinned',
+                                                { value: entry.from },
+                                            )}
                                         </p>
                                     )}
                                 </li>
@@ -130,7 +134,7 @@ export default function ClearMonitoringOverridesSheet({
                             variant="outline-neutral"
                             onClick={() => setOpen(false)}
                         >
-                            Cancel
+                            {t('Cancel')}{' '}
                         </Button>
 
                         <Button
@@ -143,7 +147,7 @@ export default function ClearMonitoringOverridesSheet({
                                 })
                             }
                         >
-                            Clear overrides
+                            {t('Clear overrides')}{' '}
                         </Button>
                     </SheetFooter>
                 </SheetContent>

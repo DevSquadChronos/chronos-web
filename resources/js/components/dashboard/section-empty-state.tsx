@@ -1,6 +1,7 @@
 import { Clock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -54,19 +55,16 @@ export default function SectionEmptyState({
     );
 }
 
-export const TEAM_NOTHING_TO_SHOW_BODY =
-    'This fills in once the selected people track time in the period.';
+export function NothingToShowYet({ body }: { readonly body?: string }) {
+    const { t } = useTranslation();
 
-export function NothingToShowYet({
-    body = 'This fills in once time is tracked in the period.',
-}: {
-    readonly body?: string;
-}) {
     return (
         <SectionEmptyState
             icon={Clock}
-            title="Nothing to show yet"
-            body={body}
+            title={t('Nothing to show yet')}
+            body={
+                body ?? t('This fills in once time is tracked in the period.')
+            }
         />
     );
 }

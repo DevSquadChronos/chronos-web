@@ -38,7 +38,7 @@ class StoreTargetMonth
                     ->first();
 
                 if (!is_null($target) && !$target->trashed()) {
-                    throw ValidationException::withMessages(['month' => 'This month already has a target.']);
+                    throw ValidationException::withMessages(['month' => __('This month already has a target.')]);
                 }
 
                 $target ??= new MonthlyHourTarget();
@@ -53,7 +53,7 @@ class StoreTargetMonth
                 $target->save();
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['month' => 'This month already has a target.']);
+            throw ValidationException::withMessages(['month' => __('This month already has a target.')]);
         }
     }
 }

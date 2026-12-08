@@ -13,13 +13,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildActivityBaselineExport
 {
-    public const array HEADER = ['Person', 'Activity %', 'Normal low', 'Normal high', 'Flagged periods'];
-
     public function __construct(
         private readonly BuildActivityBaselineReport $buildActivityBaselineReport,
         private readonly StreamCsvDownload $streamCsvDownload,
         private readonly SanitizeCsvCell $sanitizeCsvCell,
     ) {}
+
+    /** @return list<string> */
+    public static function header(): array
+    {
+        return [__('Person'), __('Activity %'), __('Normal low'), __('Normal high'), __('Flagged periods')];
+    }
 
     public function handle(User $viewer, ReportQueryDTO $query): StreamedResponse
     {
@@ -33,7 +37,7 @@ class BuildActivityBaselineExport
 
         return $this->streamCsvDownload->handle(
             "chronos-activity-baseline-{$query->window->startDate}-{$query->window->endDate}.csv",
-            self::HEADER,
+            self::header(),
             $rows,
         );
     }

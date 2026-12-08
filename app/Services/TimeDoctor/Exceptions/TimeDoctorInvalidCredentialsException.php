@@ -8,6 +8,6 @@ class TimeDoctorInvalidCredentialsException extends TimeDoctorException
 {
     public static function make(?int $status = null): self
     {
-        return new self('The Time Doctor email or password is incorrect.', $status);
+        return new self(__('The Time Doctor email or password is incorrect.'), $status);
     }
 }

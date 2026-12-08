@@ -43,7 +43,7 @@ class StoreTaskRequest extends FormRequest
             }
 
             if (!$this->project() instanceof Project) {
-                $validator->errors()->add('project_id', self::PROJECT_UNAVAILABLE_MESSAGE);
+                $validator->errors()->add('project_id', __(self::PROJECT_UNAVAILABLE_MESSAGE));
             }
         });
     }

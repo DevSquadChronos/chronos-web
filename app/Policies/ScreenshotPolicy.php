@@ -9,7 +9,6 @@ use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\Concerns\ResolvesCurrentOrganization;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Enums\OrganizationPermission;
-use App\Models\OrganizationUser;
 use App\Models\Screenshot;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -45,7 +44,7 @@ class ScreenshotPolicy
             return false;
         }
 
-        $role = OrganizationUser::roleSlugOf($organization, $user);
+        $role = $user->organizationRoleSlug($organization);
 
         return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
             || $this->resolveMonitoringSettings->handle()['membersCanDeleteScreenshots'];
