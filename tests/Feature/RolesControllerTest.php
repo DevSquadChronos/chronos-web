@@ -6,6 +6,8 @@ use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Jobs\RefreshRolePermissionsJob;
 use App\Jobs\RefreshUsersPermissions;
+use App\Models\OrganizationAllowedDomain;
+use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\RolePermission;
@@ -481,6 +483,39 @@ test('deleting a role reassigns its members to the default member role', functio
         ->firstOrFail();
 
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('deleting a role moves its pending invitations and allowed domains to the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $pending = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+    ]);
+    $accepted = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+        'accepted_at'     => now(),
+    ]);
+    $domain = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organization->id,
+        'default_role'    => $role->slug,
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('organization_invitations', ['id' => $pending->id, 'role' => DefaultOrganizationRoles::MEMBER]);
+    $this->assertDatabaseHas('organization_invitations', ['id' => $accepted->id, 'role' => $role->slug]);
+    $this->assertDatabaseHas('organization_allowed_domains', ['id' => $domain->id, 'default_role' => DefaultOrganizationRoles::MEMBER]);
 });
 
 test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function (): void {
