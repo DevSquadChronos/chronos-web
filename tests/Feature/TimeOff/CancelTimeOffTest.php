@@ -26,20 +26,25 @@ function cancelFixture(): array
 
 test('a member cancels their own pending request', function (): void {
     [$organization, $member] = cancelFixture();
-    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $member->id]));
+    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $member->id, 'date' => '2026-12-21']));
     Event::fake([PtoRequestCancelled::class]);
 
-    actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertRedirect();
+    actingAs($member)->post(cancelTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'Request withdrawn')
+        ->assertInertiaFlash('toast.description', 'Mon, Dec 21, 2026');
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe(PtoRequestStatus::Cancelled);
     Event::assertDispatchedTimes(PtoRequestCancelled::class, 1);
 });
 
-test('a decided request cannot be cancelled', function (string $state): void {
+test('a decided request cannot be cancelled, and the member is told why', function (string $state): void {
     [$organization, $member] = cancelFixture();
     $request                 = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $member->id]));
 
-    actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertForbidden();
+    actingAs($member)->post(cancelTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertSessionHasErrors(['request' => 'This request has already been decided.']);
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
 })->with(['approved', 'declined', 'cancelled']);

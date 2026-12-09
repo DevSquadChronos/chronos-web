@@ -6,8 +6,18 @@ export type PtoRequestRow = {
     endDate: string;
     dayCount: number;
     expectedSeconds: number;
+    /** A single day taken off for fewer hours than the member's working day. */
+    partOfDay: boolean;
     status: PtoRequestStatus;
+    /** Why an approver rejected it; only on the requester's own declined requests. */
+    reason: string | null;
+    requestedAt: string | null;
     canCancel: boolean;
+};
+
+export type BookedDay = {
+    date: string;
+    status: Extract<PtoRequestStatus, 'pending' | 'approved'>;
 };
 
 export type TimeOffBalances = {
@@ -20,7 +30,10 @@ export type TimeOffPageProps = {
     timezone: string;
     balances: TimeOffBalances | null;
     expectedDaySeconds: number;
-    requests: PtoRequestRow[];
+    bookedDays: BookedDay[];
+    /** Requests waiting on the viewer; null when they cannot approve. */
+    approvalsCount: number | null;
+    requests?: PtoRequestRow[];
 };
 
 export type PtoApprovalRow = {
@@ -29,22 +42,19 @@ export type PtoApprovalRow = {
     endDate: string;
     dayCount: number;
     expectedSeconds: number;
+    /** A single day taken off for fewer hours than the requester's working day. */
+    partOfDay: boolean;
     status: PtoRequestStatus;
-    requester: { id: number; name: string };
+    requester: { id: number; name: string; avatar: string | null };
+    approver: { id: number; name: string } | null;
+    decidedAt: string | null;
     canApprove: boolean;
     canDecline: boolean;
 };
 
-export type UpcomingTimeOffRow = {
-    id: number;
-    date: string;
-    seconds: number;
-    person: { id: number; name: string };
-};
-
 export type TimeOffApprovalsPageProps = {
     timezone: string;
-    pending: PtoApprovalRow[];
-    upcoming: UpcomingTimeOffRow[];
-    declined: PtoApprovalRow[];
+    approvalsCount: number;
+    toApprove?: PtoApprovalRow[];
+    approved?: PtoApprovalRow[];
 };

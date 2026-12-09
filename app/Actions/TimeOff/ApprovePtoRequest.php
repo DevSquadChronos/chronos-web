@@ -167,10 +167,11 @@ class ApprovePtoRequest
         ]);
 
         $day->update([
-            'status'        => PtoRequestStatus::Approved,
-            'decided_by'    => $approver->id,
-            'decided_at'    => now(),
-            'time_entry_id' => $entry->id,
+            'status'          => PtoRequestStatus::Approved,
+            'decided_by'      => $approver->id,
+            'decided_at'      => now(),
+            'decision_reason' => null,
+            'time_entry_id'   => $entry->id,
         ]);
     }
 

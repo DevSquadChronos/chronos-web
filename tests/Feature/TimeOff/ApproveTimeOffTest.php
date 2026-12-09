@@ -157,7 +157,18 @@ test('approving is forbidden', function (string $case): void {
     actingAs($actor)->post(approveTimeOffUrl($organization, $request))->assertForbidden();
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
-})->with(['no permission', 'own request', 'approved', 'cancelled']);
+})->with(['no permission', 'own request']);
+
+test('approving a request decided or withdrawn in the meantime says so instead of refusing access', function (string $state): void {
+    [$organization, $approver, $requester] = approvalFixture();
+    $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $requester->id]));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertSessionHasErrors(['request' => 'This request has already been decided.']);
+
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with(['approved', 'cancelled']);
 
 test('re-approving a declined request is refused when its hours no longer fit the balance', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
@@ -192,4 +203,23 @@ test('approving a pending request is not limited by the balance it already uses'
     actingAs($approver)->post(approveTimeOffUrl($organization, $pending))->assertSessionHasNoErrors();
 
     expect($organization->run(fn() => $pending->fresh()->status))->toBe(PtoRequestStatus::Approved);
+});
+
+test('approving records the approver and today, tells who and when, and clears an earlier rejection reason', function (): void {
+    $this->freezeSecond();
+    [$organization, $approver, $requester] = approvalFixture();
+    $request                               = $organization->run(fn() => PtoRequest::factory()->declined('Busy week')->create(['user_id' => $requester->id, 'date' => '2026-12-21']));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'Time off approved')
+        ->assertInertiaFlash('toast.description', "{$requester->name} · Mon, Dec 21, 2026");
+
+    $organization->run(function () use ($request, $approver): void {
+        $request->refresh();
+
+        expect($request->decided_by)->toBe($approver->id)
+            ->and($request->decided_at->toIso8601String())->toBe(now()->toIso8601String())
+            ->and($request->decision_reason)->toBeNull();
+    });
 });

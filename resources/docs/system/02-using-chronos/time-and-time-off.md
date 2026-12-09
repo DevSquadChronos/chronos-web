@@ -64,10 +64,12 @@ You can only review a deactivated member's time, not change it.
 
 ## Request time off
 
-1. Click **Time off** in the sidebar.
-2. Click the first day, then the last day. Click a single day to pick just that day.
-3. For one day, choose **Full day** or **Part of day**.
-4. Click **Request time off**.
+1. Click **Time off** in the sidebar. If you can approve time off, make sure **My requests** is selected at the top right.
+2. Choose **Full day** or **Part of day**.
+3. With **Full day**, click the first day, then the last day. With **Part of day**, click one day and set the hours with **−** and **+**, from 1h up to a full day, one hour at a time.
+4. Click the button, which reads what you are asking for, for example **Request 3 days · 24h** or **Request 4h on Tue, Dec 29**.
+
+A full day counts the hours you are expected to work that day: with a 40h week, 8h counts as one day, as the page subtitle says. Days that already have time off show a dot on the calendar: amber while pending, teal once approved.
 
 Approvers are notified. Some limits apply:
 
@@ -79,13 +81,13 @@ Approvers are notified. Some limits apply:
 
 ### Check your time off balance
 
-When an Owner or Workspace Admin\* sets a **Yearly time-off allowance (hours)** in [Organization settings](/docs/organization-settings), the **Request time off** card shows **Available this year**. It is worked out like this:
+When an Owner or Workspace Admin\* sets a **Yearly time-off allowance (hours)** in [Organization settings](/docs/organization-settings), the **My requests** card shows how many hours you have available this year. It is worked out like this:
 
 > available = yearly allowance − approved hours − pending hours
 
 For example, with 160h allowed, 32h approved and 24h waiting for approval, you have 104h available. Requesting 29–31 Dec (24h) leaves 80h.
 
-- Pending and approved requests use your balance. A request that is declined or cancelled gives its hours back.
+- Pending and approved requests use your balance. A request that is rejected or withdrawn gives its hours back.
 - Each day counts against the year it falls in, and the balance starts again on 1 January.
 - Weekends and other non-working days use no hours.
 - Without an allowance there is no limit and no balance is shown.
@@ -97,19 +99,21 @@ If the days you pick need more hours than you have, the button reads **Not enoug
 
 With **Part of day**, the hours you ask for can't be more than your available balance.
 
-### Follow or cancel a request
+### Follow or withdraw a request
 
-**My requests** shows each request as **Pending approval**, **Approved** or **Declined**. To withdraw a pending request, click **Cancel**, then **Cancel request**. You can't cancel a request that has been decided.
+**My requests** shows each request as **Pending**, **Approved** or **Rejected**. When an approver gives a reason for rejecting it, the reason shows under the request, and only you see it.
+
+To withdraw a pending request, point at it, click the withdraw icon, then **Withdraw request**. You can't withdraw a request that has been decided.
 
 ## Approve a time off request
 
 Owner, Workspace Admin\* and Product Manager\* can approve requests.
 
-1. Open **Time off**, then the **Approvals** tab.
-2. Find the request under **Pending**.
-3. Click **Approve**, or click **Decline** and confirm with **Decline request**.
+1. Open **Time off**, then click **Requests** at the top right. The number next to it is how many requests are waiting for you.
+2. Find the request in **To approve**.
+3. Click **Approve** and confirm with **Approve request**, or click **Reject**, optionally type a reason, and confirm with **Reject request**. The person is notified, and sees your reason if you gave one.
 
-**Upcoming time off** shows who on the team is away soon. You can't decide on your own requests. A declined request can still be approved later, unless the person has since used those hours: if their balance no longer covers it, Chronos refuses with a message saying how many hours they have left.
+**Approved** lists approved requests, newest first, with the date each one was approved and who approved it. You can't decide on your own requests, so they don't appear in **To approve**.
 
 Owners and Workspace Admins\* can turn time off requests on or off in [Organization settings](/docs/organization-settings). When they are off, **Time off** is hidden for everyone.
 

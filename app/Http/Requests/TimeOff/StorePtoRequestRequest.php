@@ -19,13 +19,12 @@ class StorePtoRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'dates'   => ['required', 'array', 'min:1', 'max:31'],
+            'dates'   => ['required', 'array', 'min:1', 'max:' . PtoRequest::MAX_PERIOD_DAYS],
             'dates.*' => ['required', 'date_format:Y-m-d', 'distinct'],
             'hours'   => [
                 'nullable',
-                'numeric',
-                'gt:0',
-                'max:24',
+                'integer',
+                'between:1,8',
                 Rule::prohibitedIf(fn(): bool => count((array) $this->input('dates')) > 1),
             ],
         ];

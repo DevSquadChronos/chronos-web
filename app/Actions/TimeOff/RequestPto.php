@@ -99,12 +99,13 @@ class RequestPto
 
             $batchId = (string) Str::uuid();
 
-            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId): Collection {
+            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId, $hours): Collection {
                 $created = collect($dates)->map(fn(string $date, int $index): PtoRequest => PtoRequest::query()->create([
                     'user_id'          => $member->id,
                     'batch_id'         => $batchId,
                     'date'             => $date,
                     'expected_seconds' => $expected[$index],
+                    'part_of_day'      => !is_null($hours),
                     'status'           => PtoRequestStatus::Pending,
                 ]));
 
