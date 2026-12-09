@@ -10,7 +10,6 @@ use App\Http\Controllers\CompanyDashboardExternalDeviceUsersController;
 use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
 use App\Http\Controllers\CompanyDashboardOverworkUsersController;
 use App\Http\Controllers\EditTimeController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberReportsToController;
 use App\Http\Controllers\MemberRoleController;
@@ -54,7 +53,6 @@ Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/', [UserDashboardController::class, 'index'])->name('index');
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
-    Route::get('/admin', HomeController::class);
     Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
     Route::get('/company/overwork/{signal}/users', CompanyDashboardOverworkUsersController::class)->name('company.overwork.users');
     Route::get('/company/manual-time/users', CompanyDashboardManualTimeUsersController::class)->name('company.manual-time.users');

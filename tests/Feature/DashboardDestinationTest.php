@@ -83,17 +83,3 @@ test('no default role is ever refused a dashboard page it reaches from the app',
     DefaultOrganizationRoles::MANAGER,
     DefaultOrganizationRoles::MEMBER,
 ]);
-
-test('the former admin dashboard address sends each default role to a dashboard it can open', function (string $role, string $destination): void {
-    $user         = User::factory()->withOrganization(role: $role)->create();
-    $organization = $user->currentOrganization;
-
-    actingAs($user)
-        ->get("/{$organization->slug}/dashboard/admin")
-        ->assertRedirect(route($destination, ['organization' => $organization->slug]));
-})->with([
-    'owner'     => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
-    'admin'     => [DefaultOrganizationRoles::ADMIN, 'dashboard.company'],
-    'manager'   => [DefaultOrganizationRoles::MANAGER, 'dashboard.company'],
-    'developer' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
-]);
