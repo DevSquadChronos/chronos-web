@@ -536,6 +536,32 @@ test('a member deactivated in their only organization is signed out from the hom
     $this->assertGuest();
 });
 
+test('the deactivation message is shown once and a fresh visit to the login page has no error', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('login'));
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('auth/login')
+            ->where('errors.email', __('Your account has been deactivated. Contact your organization administrator.')));
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('auth/login')
+            ->missing('errors.email'));
+});
+
 test('a user with no memberships at all still lands on onboarding', function (): void {
     $user = User::factory()->create(['current_organization_id' => null]);
 
