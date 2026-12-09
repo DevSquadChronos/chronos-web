@@ -37,7 +37,6 @@ declare module '@inertiajs/core' {
                     requestTimeOff: boolean;
                 };
             };
-            impersonating: boolean;
             notificationsCount: number;
             securityOpenEvents: number | null;
             sidebarOpen: boolean;

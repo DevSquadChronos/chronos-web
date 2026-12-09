@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\Can;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
@@ -325,57 +324,6 @@ test('a malformed code challenge is refused', function (string $challenge): void
     'too long'             => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cMx',
     'base64 not base64url' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+c=',
 ]);
-
-test('an admin impersonating a member is refused a desktop code', function (): void {
-    seedPermissions();
-
-    $impersonator = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
-    $target       = User::factory()->withOrganization('Target Org', DefaultOrganizationRoles::MEMBER)->create();
-
-    $this->actingAs($impersonator)
-        ->post(route('impersonation.store', ['user' => $target->id]))
-        ->assertRedirect(route('home'));
-
-    Cache::spy();
-
-    $response = $this->get(authorizeUrl());
-
-    $response->assertStatus(400);
-
-    $response->assertInertia(
-        fn(Assert $page) => $page
-            ->component('auth/desktop-authorized')
-            ->where('error', 'impersonating')
-            ->where('callbackUrl', null)
-            ->where('email', null),
-    );
-
-    Cache::shouldNotHaveReceived('put');
-});
-
-test('the refusal lifts as soon as impersonation stops', function (): void {
-    seedPermissions();
-
-    $impersonator = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
-    $target       = User::factory()->withOrganization('Target Org', DefaultOrganizationRoles::MEMBER)->create();
-
-    $this->actingAs($impersonator)
-        ->post(route('impersonation.store', ['user' => $target->id]));
-
-    $this->get(authorizeUrl())->assertStatus(400);
-
-    $this->delete(route('impersonation.destroy'))->assertRedirect(route('home'));
-
-    $response = $this->get(authorizeUrl());
-
-    $response->assertOk();
-
-    $response->assertInertia(
-        fn(Assert $page) => $page
-            ->where('error', null)
-            ->where('email', $impersonator->email),
-    );
-});
 
 test('a redirect uri that is not the configured callback is refused', function (string $redirectUri): void {
     $user = User::factory()->create();
