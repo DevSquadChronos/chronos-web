@@ -48,6 +48,8 @@ class EnsureOrganizationMembership
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('login')->withErrors([
+            'email' => __('Your account has been deactivated. Contact your organization administrator.'),
+        ]);
     }
 }

@@ -428,7 +428,8 @@ test('a deactivated member is signed out and sent to the login screen', function
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('Your account has been deactivated. Contact your organization administrator.')]);
 
     $this->assertGuest();
 });

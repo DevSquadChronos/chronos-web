@@ -1,5 +1,5 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Divider from '@/components/divider';
@@ -22,10 +22,11 @@ type Props = {
     readonly email?: string;
 };
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
 
 export default function Login({ status, canResetPassword, email }: Props) {
     const { t } = useTranslation();
+    const redirectedErrors = usePage().props.errors;
     const formRef = useRef<FormComponentRef>(null);
     const emailInputRef = useRef<HTMLInputElement>(null);
     const passwordInputRef = useRef<HTMLInputElement>(null);
@@ -89,14 +90,18 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                 defaultValue={email}
                                 readOnly={!!email}
                                 onChange={() => clearErrors('email')}
-                                aria-invalid={!!errors.email}
+                                aria-invalid={
+                                    !!(errors.email ?? redirectedErrors.email)
+                                }
                                 aria-describedby={
-                                    errors.email ? 'email-error' : undefined
+                                    (errors.email ?? redirectedErrors.email)
+                                        ? 'email-error'
+                                        : undefined
                                 }
                             />
                             <InputError
                                 id="email-error"
-                                message={errors.email}
+                                message={errors.email ?? redirectedErrors.email}
                             />
                         </div>
 
