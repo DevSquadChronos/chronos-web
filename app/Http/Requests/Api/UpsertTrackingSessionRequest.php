@@ -133,7 +133,12 @@ class UpsertTrackingSessionRequest extends FormRequest
         $this->projectArchivedAt = is_null($archivedAt) ? null : CarbonImmutable::parse($archivedAt);
     }
 
-    /** @return list<int> */
+    /**
+     * `archived_at` keeps whole seconds while periods keep milliseconds, so a period that starts
+     * within the archive's second may have started before it and is let through.
+     *
+     * @return list<int>
+     */
     private function periodIndexesBlockedByArchive(): array
     {
         if (!$this->projectArchivedAt instanceof CarbonImmutable) {
@@ -144,7 +149,7 @@ class UpsertTrackingSessionRequest extends FormRequest
             return $this->blockedPeriodIndexes;
         }
 
-        $archivedAt   = $this->projectArchivedAt;
+        $blockedFrom  = $this->projectArchivedAt->addSecond();
         $storedStarts = TrackingSessionPeriod::query()
             ->whereHas('trackingSession', fn(Builder $query) => $query
                 ->where('client_session_id', $this->validated('client_session_id'))
@@ -156,7 +161,7 @@ class UpsertTrackingSessionRequest extends FormRequest
         foreach ($this->toDTO()->periods as $index => $period) {
             $isAlreadyStored = $storedStarts->contains(fn(CarbonImmutable $storedStart): bool => $storedStart->equalTo($period->startedAt));
 
-            if ($period->startedAt->greaterThanOrEqualTo($archivedAt) && !$isAlreadyStored) {
+            if ($period->startedAt->greaterThanOrEqualTo($blockedFrom) && !$isAlreadyStored) {
                 $blocked[] = $index;
             }
         }

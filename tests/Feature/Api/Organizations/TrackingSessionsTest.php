@@ -477,6 +477,28 @@ test('periods that started before the archive are accepted when they sync after 
     expect(recordedTrackingSession($organization, $clientId)['periods'])->toHaveCount(2);
 });
 
+test('a period that starts within the second the project was archived counts as before the archive', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:30:00.500Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:30:01.000Z', null],
+        ]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('project');
+});
+
 test('a project restored after its archive accepts new sessions again', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
