@@ -17,6 +17,7 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
+use App\Models\TrackingSubmission;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -279,6 +280,219 @@ test('a session on a task whose project was archived can still be updated', func
 
     $response->assertAccepted();
     expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(25 * 60);
+});
+
+function archiveProjectOfTrackingTask(Organization $organization, int $taskId, ?string $archivedAt): void
+{
+    $organization->run(function () use ($taskId, $archivedAt): void {
+        Project::query()
+            ->whereKey(Task::query()->whereKey($taskId)->value('project_id'))
+            ->firstOrFail()
+            ->forceFill(['archived_at' => $archivedAt])
+            ->save();
+    });
+}
+
+/** @return array<int, string> */
+function trackedEntryStarts(Organization $organization): array
+{
+    return $organization->run(fn(): array => TimeEntry::query()
+        ->orderBy('started_at')
+        ->pluck('started_at')
+        ->map(fn(CarbonImmutable $startedAt): string => $startedAt->utc()->format('H:i'))
+        ->all());
+}
+
+test('a resumed period that starts after the project was archived is rejected', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:20:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:20:00Z'],
+            ['2026-09-04T14:00:00Z', null],
+        ], clientSessionId: $clientId));
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('project');
+    expect(recordedTrackingSession($organization, $clientId))
+        ->status->toBe('paused')
+        ->duration_seconds->toBe(20 * 60)
+        ->and(trackedEntryStarts($organization))->toBe(['13:00']);
+});
+
+test('an offline pause and resume after the archive keeps the time tracked before the archive', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:40:00Z'],
+            ['2026-09-04T14:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('project');
+
+    $session = recordedTrackingSession($organization, $clientId);
+
+    expect($session)
+        ->status->toBe('paused')
+        ->duration_seconds->toBe(40 * 60)
+        ->and($session['periods'])->toHaveCount(1)
+        ->and(trackedEntryStarts($organization))->toBe(['13:00']);
+});
+
+test('periods stored before the archive guard existed are kept when a new period is blocked', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:20:00Z'],
+            ['2026-09-04T13:40:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:20:00Z'],
+            ['2026-09-04T13:40:00Z', '2026-09-04T13:50:00Z'],
+            ['2026-09-04T14:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('project');
+
+    expect(recordedTrackingSession($organization, $clientId))
+        ->status->toBe('paused')
+        ->duration_seconds->toBe(30 * 60)
+        ->and(trackedEntryStarts($organization))->toBe(['13:00', '13:40']);
+});
+
+test('a new session on a task whose project was archived is rejected', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T14:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('project');
+
+    $organization->run(function () use ($clientId): void {
+        expect(TrackingSession::query()->forClientSession($clientId)->exists())->toBeFalse()
+            ->and(TrackingSubmission::query()->where('client_session_id', $clientId)->exists())->toBeFalse();
+    });
+});
+
+test('an archived project outside the caller projects is reported as an unavailable task', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskOutsideProjectsOf($organization);
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T14:00:00Z', null],
+        ]));
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('task_id');
+    $response->assertJsonMissingValidationErrors('project');
+});
+
+test('a period that started before the archive keeps running and closes after it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:50:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(50 * 60);
+});
+
+test('periods that started before the archive are accepted when they sync after it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:10:00Z'],
+            ['2026-09-04T13:15:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    expect(recordedTrackingSession($organization, $clientId)['periods'])->toHaveCount(2);
+});
+
+test('a project restored after its archive accepts new sessions again', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    archiveProjectOfTrackingTask($organization, $taskId, '2026-09-04 13:30:00');
+    archiveProjectOfTrackingTask($organization, $taskId, null);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T14:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    expect(recordedTrackingSession($organization, $clientId)['status'])->toBe('running');
 });
 
 test('a non-member is forbidden', function (): void {

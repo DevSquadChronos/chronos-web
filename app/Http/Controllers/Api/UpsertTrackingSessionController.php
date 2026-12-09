@@ -10,6 +10,7 @@ use App\Http\Requests\Api\UpsertTrackingSessionRequest;
 use App\Models\Organization;
 use App\Models\TrackingSession;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class UpsertTrackingSessionController
@@ -28,6 +29,23 @@ class UpsertTrackingSessionController
 
         if ($existing instanceof TrackingSession) {
             $this->authorize('update', $existing);
+        }
+
+        if ($request->tracksAfterArchive()) {
+            $payloadBeforeArchive = $request->payloadBeforeArchive();
+
+            if (!is_null($payloadBeforeArchive)) {
+                $acceptTrackingSubmission->handle(
+                    $member,
+                    TrackingSubmissionType::Session,
+                    $clientSessionId,
+                    $payloadBeforeArchive,
+                );
+            }
+
+            throw ValidationException::withMessages([
+                'project' => __('This project was archived. Time can no longer be tracked on it.'),
+            ]);
         }
 
         $acceptTrackingSubmission->handle(
