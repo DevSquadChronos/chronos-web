@@ -26,10 +26,8 @@ class UpsertTrackingSessionRequest extends FormRequest
 
     private const int CLOCK_SKEW_TOLERANCE_SECONDS = 5;
 
-    private ?CarbonImmutable $projectArchivedAt = null;
-
-    /** @var list<int>|null */
-    private ?array $blockedPeriodIndexes = null;
+    /** @var list<int> */
+    private array $blockedPeriodIndexes = [];
 
     public function authorize(): bool
     {
@@ -84,7 +82,7 @@ class UpsertTrackingSessionRequest extends FormRequest
      */
     public function tracksAfterArchive(): bool
     {
-        return $this->periodIndexesBlockedByArchive() !== [];
+        return $this->blockedPeriodIndexes !== [];
     }
 
     /**
@@ -100,7 +98,7 @@ class UpsertTrackingSessionRequest extends FormRequest
 
         $keptPeriods = array_values(array_diff_key(
             array_values($payload['periods']),
-            array_flip($this->periodIndexesBlockedByArchive()),
+            array_flip($this->blockedPeriodIndexes),
         ));
 
         if ($keptPeriods === []) {
@@ -130,29 +128,22 @@ class UpsertTrackingSessionRequest extends FormRequest
 
         $archivedAt = $task->getRawOriginal('archived_at');
 
-        $this->projectArchivedAt = is_null($archivedAt) ? null : CarbonImmutable::parse($archivedAt);
+        if (!is_null($archivedAt)) {
+            $this->blockedPeriodIndexes = $this->periodIndexesStartingFrom(CarbonImmutable::parse($archivedAt)->addSecond());
+        }
     }
 
     /**
-     * `archived_at` keeps whole seconds while periods keep milliseconds, so a period that starts
-     * within the archive's second may have started before it and is let through.
+     * Periods not stored yet that start at or after the given instant. `archived_at` keeps whole seconds
+     * while periods keep milliseconds, so callers pass the second after the archive.
      *
      * @return list<int>
      */
-    private function periodIndexesBlockedByArchive(): array
+    private function periodIndexesStartingFrom(CarbonImmutable $blockedFrom): array
     {
-        if (!$this->projectArchivedAt instanceof CarbonImmutable) {
-            return [];
-        }
-
-        if (!is_null($this->blockedPeriodIndexes)) {
-            return $this->blockedPeriodIndexes;
-        }
-
-        $blockedFrom  = $this->projectArchivedAt->addSecond();
         $storedStarts = TrackingSessionPeriod::query()
             ->whereHas('trackingSession', fn(Builder $query) => $query
-                ->where('client_session_id', $this->validated('client_session_id'))
+                ->where('client_session_id', $this->input('client_session_id'))
                 ->where('user_id', $this->user()->id))
             ->pluck('started_at');
 
@@ -166,7 +157,7 @@ class UpsertTrackingSessionRequest extends FormRequest
             }
         }
 
-        return $this->blockedPeriodIndexes = $blocked;
+        return $blocked;
     }
 
     private function validatePeriods(Validator $validator, TrackingSessionSyncDTO $sync): void
