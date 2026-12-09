@@ -19,20 +19,6 @@ use Database\Factories\JiraTaskFactory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
-/**
- * Local data to try the Reports "Estimates" tab and its CSV export.
- *
- * Run: ./vendor/bin/sail artisan db:seed --class=EstimatesReportSeeder
- *
- * It links the first project of the first organization to a Jira project and adds eight completed Jira tasks
- * across two sprints and two epics, with time tracked by three members. Tasks are completed on the eight days
- * before today, so use the "This month" period (or a date range when today is early in the month). Some tasks
- * run over their estimate, one has no tracked time and one has no sprint or epic.
- *
- * To try the emailed export, set ESTIMATES_EXPORT_SYNC_LIMIT=0 so every export is queued.
- *
- * Not part of DatabaseSeeder on purpose: it is demo data for a local environment.
- */
 class EstimatesReportSeeder extends Seeder
 {
     private const string PROJECT_KEY = 'CHR';
