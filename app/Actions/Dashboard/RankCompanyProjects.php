@@ -60,8 +60,7 @@ class RankCompanyProjects
     private function secondsByProjectAndPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds): Collection
     {
         $format = new TimeEntry()->getDateFormat();
-        $clock  = CarbonImmutable::now();
-        $now    = $clock->lessThan($window->to) ? $clock : $window->to;
+        $now    = CarbonImmutable::now()->min($window->to);
 
         /** @var Collection<int, object{project_id: int, user_id: int, seconds: int}> $rows */
         $rows = TimeEntry::query()

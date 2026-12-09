@@ -29,7 +29,7 @@ class EnsureOrganizationMembership
             return $this->sendDeactivatedMemberAway($request);
         }
 
-        abort_unless($membership instanceof OrganizationUser, 404);
+        abort_unless($membership instanceof OrganizationUser, Response::HTTP_NOT_FOUND);
 
         if ($user->current_organization_id !== $organization->id) {
             $user->update(['current_organization_id' => $organization->id]);

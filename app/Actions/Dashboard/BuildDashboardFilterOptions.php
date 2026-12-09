@@ -80,27 +80,21 @@ class BuildDashboardFilterOptions
     public function projectOptions(?array $visibleProjectIds): array
     {
         return Project::query()
+            ->selectRaw('CAST(id AS CHAR) as value, name as label')
             ->visibleTo($visibleProjectIds)
             ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn(Project $project) => [
-                'value' => (string) $project->id,
-                'label' => $project->name,
-            ])
-            ->all();
+            ->get()
+            ->toArray();
     }
 
     /** @return array<int, array{value: string, label: string}> */
     public function roleOptions(): array
     {
         return Role::query()
+            ->select(['slug as value', 'name as label'])
             ->orderBy('name')
-            ->get(['slug', 'name'])
-            ->map(fn(Role $role) => [
-                'value' => $role->slug,
-                'label' => $role->name,
-            ])
-            ->all();
+            ->get()
+            ->toArray();
     }
 
     /**
