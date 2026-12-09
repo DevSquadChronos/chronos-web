@@ -11,14 +11,14 @@ Dashboards give a quick picture. Reports let you dig deeper and export. Screenca
 
 ## Who sees what
 
-| Page                       | Who sees it                                   |
-| -------------------------- | --------------------------------------------- |
-| **User** dashboard         | Everyone                                      |
-| **Team** dashboard         | Owner, Workspace Admin\*, Product Manager\*   |
-| **Company** dashboard      | Owner, Workspace Admin\*, Product Manager\*   |
-| **Reports**                | Owner, Workspace Admin\*, Product Manager\*   |
-| Your own screencasts       | Everyone                                      |
-| Other people's screencasts | Owner, Workspace Admin\*, Product Manager\*   |
+| Page                       | Who sees it                                 |
+| -------------------------- | ------------------------------------------- |
+| **User** dashboard         | Everyone                                    |
+| **Team** dashboard         | Owner, Workspace Admin\*, Product Manager\* |
+| **Company** dashboard      | Owner, Workspace Admin\*, Product Manager\* |
+| **Reports**                | Owner, Workspace Admin\*, Product Manager\* |
+| Your own screencasts       | Everyone                                    |
+| Other people's screencasts | Owner, Workspace Admin\*, Product Manager\* |
 
 Owner and Workspace Admin\* open the Company, Team and User dashboards, and Company and Team cover the whole organization. A Product Manager\* opens the same three, but Company and Team only cover the projects they are part of and the people they manage. Developers\* open the User dashboard only. The User dashboard always shows your own time, whatever your role.
 
