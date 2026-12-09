@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
@@ -136,6 +137,31 @@ test('the scope follows the viewer role', function (string $role, string $scope)
 })->with([
     'manager' => [DefaultOrganizationRoles::MANAGER, 'projects'],
 ]);
+
+test('a deferred widget request does not rebuild the filter options', function (): void {
+    $lead = teamLead();
+    leadEveryProject($lead);
+
+    $url  = teamDashboardUrl($lead->currentOrganization);
+    $page = actingAs($lead)->get($url)->assertInertia(fn(Assert $assert) => $assert->has('projectOptions')->has('roleOptions')->has('personOptions'))->viewData('page');
+
+    DB::enableQueryLog();
+
+    actingAs($lead)
+        ->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/team',
+            'X-Inertia-Partial-Data'      => 'topProjects',
+        ])
+        ->assertOk();
+
+    $optionQueries = collect(DB::getQueryLog())->filter(fn(array $entry) => str_contains($entry['query'], 'select `slug`, `name` from `roles`') || str_contains($entry['query'], 'select `id`, `name` from `projects`'));
+
+    DB::disableQueryLog();
+
+    expect($optionQueries)->toBeEmpty();
+});
 
 test('the people sections share one deferred group and the others each get their own', function (): void {
     $lead = teamLead();

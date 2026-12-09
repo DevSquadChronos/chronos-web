@@ -40,8 +40,8 @@ class RankTrackedTime
             ->sort(fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
             ->values();
 
-        $totalSeconds = (int) $ranked->sum('seconds');
         $otherSeconds = (int) $ranked->slice(self::TOP_LIMIT)->sum('seconds');
+        $totalSeconds = (int) $totals->sum('seconds');
 
         $slices = $ranked->take(self::TOP_LIMIT)
             ->when($otherSeconds > 0, fn(Collection $slices) => $slices->push(['key' => 'other', 'label' => __('Other'), 'seconds' => $otherSeconds]))
@@ -99,7 +99,7 @@ class RankTrackedTime
     private function projectNames(Collection $projectIds): array
     {
         /** @var array<int, string> $names */
-        $names = Project::query()->whereIn('id', $projectIds)->pluck('name', 'id')->all();
+        $names = Project::query()->whereIn('id', $projectIds->filter()->unique()->values())->pluck('name', 'id')->all();
 
         return $names;
     }

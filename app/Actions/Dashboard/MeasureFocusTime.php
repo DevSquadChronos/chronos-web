@@ -31,17 +31,7 @@ class MeasureFocusTime
         $previousAverage = $this->average($previous);
         $roles           = $this->resolveMemberRoles->handle($query->organization, array_keys($current));
 
-        $byTeam = collect($current)
-            ->filter(fn(int $seconds, int $userId) => isset($roles[$userId]))
-            ->groupBy(fn(int $seconds, int $userId) => $roles[$userId]['slug'], preserveKeys: true)
-            ->map(fn(Collection $people, string $slug) => [
-                'slug'           => $slug,
-                'name'           => $roles[(int) $people->keys()->first()]['name'],
-                'averageSeconds' => (int) round((float) $people->avg()),
-            ])
-            ->sortBy([['averageSeconds', 'desc'], ['name', 'asc']])
-            ->values()
-            ->all();
+        $byTeam = $this->byTeam($current, $roles);
 
         return [
             'companyAverageSeconds' => $companyAverage,
@@ -51,6 +41,37 @@ class MeasureFocusTime
             ),
             'byTeam' => $byTeam,
         ];
+    }
+
+    /**
+     * @param array<int, int> $current
+     * @param array<int, array{slug: string, name: string}> $roles
+     *
+     * @return list<array{slug: string, name: string, averageSeconds: int}>
+     */
+    private function byTeam(array $current, array $roles): array
+    {
+        $teams = [];
+
+        foreach ($current as $userId => $seconds) {
+            if (!isset($roles[$userId])) {
+                continue;
+            }
+
+            $slug = $roles[$userId]['slug'];
+            $teams[$slug] ??= ['slug' => $slug, 'name' => $roles[$userId]['name'], 'total' => 0, 'people' => 0];
+            $teams[$slug]['total'] += $seconds;
+            $teams[$slug]['people']++;
+        }
+
+        return array_values(collect($teams)
+            ->map(fn(array $team) => [
+                'slug'           => $team['slug'],
+                'name'           => $team['name'],
+                'averageSeconds' => (int) round($team['total'] / $team['people']),
+            ])
+            ->sortBy([['averageSeconds', 'desc'], ['name', 'asc']])
+            ->all());
     }
 
     /** @param array<int, int> $perPerson */

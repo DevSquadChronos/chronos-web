@@ -22,6 +22,7 @@ class ResolveCompanyDashboardQuery
     public function handle(Organization $organization, CompanyDashboardRequest $request): CompanyDashboardQueryDTO
     {
         $window   = $request->window();
+        $previous = $window->previous();
         $roleSlug = $request->roleSlug();
 
         /** @var User $viewer */
@@ -31,19 +32,19 @@ class ResolveCompanyDashboardQuery
 
         if (in_array($viewer->organizationRoleSlug($organization), [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
             $userIds = is_null($roleSlug)
-                ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
+                ? $this->membersAndTrackers($organization, $previous->from, $window->to)
                 : $this->memberIds($organization, $roleSlug);
         } else {
             $reporting    = $this->reportingManagers($organization, $viewer);
             $projectIds   = $this->projectsOf($organization, [$viewer->id, ...$reporting]);
-            $scopeUserIds = $this->managedPeople($organization, $viewer, $reporting, $projectIds, $window->previous()->from, $window->to);
+            $scopeUserIds = $this->managedPeople($organization, $viewer, $reporting, $projectIds, $previous->from, $window->to);
             $userIds      = is_null($roleSlug) ? $scopeUserIds : array_values(array_intersect($scopeUserIds, $this->memberIds($organization, $roleSlug)));
         }
 
         return new CompanyDashboardQueryDTO(
             organization: $organization,
             window: $window,
-            previous: $window->previous(),
+            previous: $previous,
             roleSlug: $roleSlug,
             userIds: $userIds,
             viewer: $viewer,
@@ -112,6 +113,33 @@ class ResolveCompanyDashboardQuery
             [...$projectMembers, ...$this->trackerIds($organization, $from, $to, $projectIds), ...$reporting],
             $excluded,
         ));
+    }
+
+    /**
+     * Members and people who tracked time in the window, former members included, in one query.
+     *
+     * @return list<int>
+     */
+    private function membersAndTrackers(Organization $organization, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $format = new TimeEntry()->getDateFormat();
+
+        $trackers = TimeEntry::query()
+            ->where('organization_id', $organization->id)
+            ->where('started_at', '>=', $from->format($format))
+            ->where('started_at', '<', $to->format($format))
+            ->select('user_id')
+            ->toBase();
+
+        $userIds = OrganizationUser::query()
+            ->inOrganization($organization)
+            ->select('organization_user.user_id')
+            ->toBase()
+            ->union($trackers)
+            ->pluck('user_id')
+            ->all();
+
+        return $this->sorted($userIds);
     }
 
     /** @return list<int> */

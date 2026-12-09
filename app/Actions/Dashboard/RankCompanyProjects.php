@@ -35,7 +35,7 @@ class RankCompanyProjects
             ->sortByDesc('seconds')
             ->when($limit !== null, fn(Collection $projects) => $projects->take($limit));
 
-        $names = Project::query()->whereKey($top->keys()->all())->pluck('name', 'id');
+        $names = $top->isEmpty() ? collect() : Project::query()->whereKey($top->keys()->all())->pluck('name', 'id');
 
         return [
             'totalProjects' => $byProject->count(),
@@ -60,7 +60,8 @@ class RankCompanyProjects
     private function secondsByProjectAndPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds): Collection
     {
         $format = new TimeEntry()->getDateFormat();
-        $now    = CarbonImmutable::now()->lessThan($window->to) ? CarbonImmutable::now() : $window->to;
+        $clock  = CarbonImmutable::now();
+        $now    = $clock->lessThan($window->to) ? $clock : $window->to;
 
         /** @var Collection<int, object{project_id: int, user_id: int, seconds: int}> $rows */
         $rows = TimeEntry::query()

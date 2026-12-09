@@ -77,12 +77,12 @@ class BuildDashboardFilterOptions
      * @param ?array<int, int> $visibleProjectIds
      * @return array<int, array{value: string, label: string}>
      */
-    private function projectOptions(?array $visibleProjectIds): array
+    public function projectOptions(?array $visibleProjectIds): array
     {
         return Project::query()
             ->visibleTo($visibleProjectIds)
             ->orderBy('name')
-            ->get()
+            ->get(['id', 'name'])
             ->map(fn(Project $project) => [
                 'value' => (string) $project->id,
                 'label' => $project->name,
@@ -91,11 +91,11 @@ class BuildDashboardFilterOptions
     }
 
     /** @return array<int, array{value: string, label: string}> */
-    private function roleOptions(): array
+    public function roleOptions(): array
     {
         return Role::query()
             ->orderBy('name')
-            ->get()
+            ->get(['slug', 'name'])
             ->map(fn(Role $role) => [
                 'value' => $role->slug,
                 'label' => $role->name,
@@ -107,7 +107,7 @@ class BuildDashboardFilterOptions
      * @param ?array<int, int> $visibleUserIds
      * @return array{active: array<int, array{value: string, label: string, avatar: ?string}>, deactivated: array<int, array{value: string, label: string, avatar: ?string}>}
      */
-    private function personOptions(Organization $organization, ?array $visibleUserIds): array
+    public function personOptions(Organization $organization, ?array $visibleUserIds): array
     {
         $toOptions = fn(Collection $users) => $users
             ->map(fn(User $user) => [

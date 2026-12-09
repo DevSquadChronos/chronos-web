@@ -77,13 +77,13 @@ class ResolveDashboardFilters
             ->orderBy('name');
 
         if ($requestedIds !== []) {
-            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
+            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn(mixed $id): int => (int) $id)->all();
 
             if ($requested !== []) {
                 return $requested;
             }
         }
 
-        return $offered($organization->activeUsers())->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
+        return $offered($organization->activeUsers())->pluck('users.id')->map(fn(mixed $id): int => (int) $id)->all();
     }
 }
