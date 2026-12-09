@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\RankTrackedTime;
+use App\Enums\DashboardScope;
 use App\Enums\OrganizationPermission;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -23,20 +24,22 @@ test('managers open the team dashboard', function (): void {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
 
-test('owners are sent from the team dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination): void {
-    $user     = User::factory()->withOrganization(role: $role)->create();
-    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
+test('owners and workspace admins open the team dashboard and its export with the whole organization in scope', function (string $role): void {
+    $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
-        ->assertRedirect($expected);
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('dashboard/team')
+            ->where('scope', DashboardScope::Organization->value));
 
     actingAs($user)
         ->get(teamDashboardExportUrl($user->currentOrganization))
-        ->assertRedirect($expected);
+        ->assertOk();
 })->with([
-    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
-    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+    'owner' => DefaultOrganizationRoles::OWNER,
+    'admin' => DefaultOrganizationRoles::ADMIN,
 ]);
 
 test('a member is sent to their user dashboard and receives none of the team data', function (string $role): void {
@@ -67,7 +70,7 @@ test('a member granted the team dashboard permission opens it scoped to themselv
             ->where('scope', 'self'));
 });
 
-test('a manager whose team dashboard permission is revoked is sent to their user dashboard', function (): void {
+test('a manager whose team dashboard permission is revoked is sent to the company dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -76,11 +79,11 @@ test('a manager whose team dashboard permission is revoked is sent to their user
 
     actingAs($manager)
         ->get(teamDashboardUrl($organization))
-        ->assertRedirect(userDashboardUrl($organization));
+        ->assertRedirect(companyDashboardUrl($organization));
 
     actingAs($manager)
         ->get(teamDashboardExportUrl($organization))
-        ->assertRedirect(userDashboardUrl($organization));
+        ->assertRedirect(companyDashboardUrl($organization));
 });
 
 test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function (): void {

@@ -19,7 +19,7 @@ test('a newly created organization has the default roles seeded for it', functio
             DefaultOrganizationRoles::MANAGER,
             DefaultOrganizationRoles::MEMBER,
         ]))->toBeTrue()
-        ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()) - 2)
+        ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()))
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageRoles))->toBeTrue()
@@ -49,19 +49,18 @@ test('a newly created organization has the default roles seeded for it', functio
     }
 });
 
-test('each default role is granted the dashboards it can view', function (string $slug, bool $admin, bool $team, bool $user): void {
+test('each default role is granted the dashboards it can view', function (string $slug, bool $team, bool $user): void {
     $organization = Organization::factory()->create();
 
     $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $slug)->firstOrFail());
 
-    expect($role->hasPermission(OrganizationPermission::ViewAdminDashboard))->toBe($admin)
-        ->and($role->hasPermission(OrganizationPermission::ViewTeamDashboard))->toBe($team)
+    expect($role->hasPermission(OrganizationPermission::ViewTeamDashboard))->toBe($team)
         ->and($role->hasPermission(OrganizationPermission::ViewUserDashboard))->toBe($user);
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, true, false, false],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
-    'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
-    'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
+    'owner'   => [DefaultOrganizationRoles::OWNER, true, true],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, true, true],
+    'manager' => [DefaultOrganizationRoles::MANAGER, true, true],
+    'member'  => [DefaultOrganizationRoles::MEMBER, false, true],
 ]);
 
 test('every organization gets its own copy of the default roles', function (): void {

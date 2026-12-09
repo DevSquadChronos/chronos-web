@@ -29,7 +29,7 @@ class ResolveCompanyDashboardQuery
 
         $projectIds = $scopeUserIds = null;
 
-        if ($viewer->isOwnerOf($organization)) {
+        if (in_array($viewer->organizationRoleSlug($organization), [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
             $userIds = is_null($roleSlug)
                 ? $this->sorted([...$this->memberIds($organization, null), ...$this->trackerIds($organization, $window->previous()->from, $window->to, null)])
                 : $this->memberIds($organization, $roleSlug);

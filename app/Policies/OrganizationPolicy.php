@@ -132,15 +132,13 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
-    public function viewAdminDashboard(User $user, Organization $organization): bool
-    {
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard);
-    }
-
     public function viewCompanyInsights(User $user, Organization $organization): bool
     {
-        return $user->isOwnerOf($organization)
-            || $user->organizationRoleSlug($organization) === DefaultOrganizationRoles::MANAGER;
+        return in_array($user->organizationRoleSlug($organization), [
+            DefaultOrganizationRoles::OWNER,
+            DefaultOrganizationRoles::ADMIN,
+            DefaultOrganizationRoles::MANAGER,
+        ], true);
     }
 
     public function manageWorkHours(User $user, Organization $organization): bool
