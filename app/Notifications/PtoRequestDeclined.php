@@ -10,9 +10,9 @@ use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Support\HtmlString;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Queue;
+use Illuminate\Support\HtmlString;
 
 #[Queue(QueuePriority::GeneralNotification->value)]
 class PtoRequestDeclined extends Notification implements ShouldQueue

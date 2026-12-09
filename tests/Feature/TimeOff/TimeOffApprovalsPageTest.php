@@ -94,6 +94,7 @@ test('a period is listed once, with its first and last day, and the approved lis
     [$organization, $approver, $requester] = approvalFixture();
     $organization->run(function () use ($requester): void {
         $batch = (string) Str::uuid();
+
         foreach (['2027-01-04', '2027-01-05', '2027-01-06'] as $date) {
             PtoRequest::factory()->approved()->create(['user_id' => $requester->id, 'batch_id' => $batch, 'date' => $date]);
         }
@@ -124,6 +125,7 @@ test('the count shows periods, not days', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
     $organization->run(function () use ($requester): void {
         $batch = (string) Str::uuid();
+
         foreach (['2027-01-04', '2027-01-05'] as $date) {
             PtoRequest::factory()->create(['user_id' => $requester->id, 'batch_id' => $batch, 'date' => $date]);
         }
@@ -151,7 +153,7 @@ test('the approvals lists run the same queries however many requesters are liste
     };
     $seed = function () use ($organization): void {
         $organization->run(function () use ($organization): void {
-            $member = activeMemberOf($organization);
+            $member  = activeMemberOf($organization);
             $decider = User::factory()->create();
             PtoRequest::factory()->create(['user_id' => $member->id]);
             PtoRequest::factory()->approved()->create(['user_id' => $member->id, 'decided_by' => $decider->id]);
