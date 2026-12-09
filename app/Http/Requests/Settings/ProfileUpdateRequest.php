@@ -12,6 +12,11 @@ class ProfileUpdateRequest extends FormRequest
 {
     use ProfileValidationRules;
 
+    public function authorize(): bool
+    {
+        return !$this->session()->has('impersonate') || $this->input('email') === $this->user()->email;
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */

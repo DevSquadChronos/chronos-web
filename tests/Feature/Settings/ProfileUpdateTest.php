@@ -127,3 +127,29 @@ test('danger zone page reports whether the account has a password', function ():
         ->get(route('profile.dangerZone'))
         ->assertInertia(fn(Assert $page) => $page->where('hasPassword', false));
 });
+
+test('an impersonation session cannot change the email address', function (): void {
+    $user = User::factory()->create(['name' => 'Member', 'email' => 'member@example.com']);
+
+    actingAs($user)
+        ->withSession(['impersonate' => $user->id])
+        ->patch(route('profile.update'), ['name' => 'Renamed', 'email' => 'impersonator@example.com'])
+        ->assertForbidden();
+
+    expect($user->refresh())
+        ->email->toBe('member@example.com')
+        ->name->toBe('Member');
+});
+
+test('an impersonation session can still update the name when the email stays the same', function (): void {
+    $user = User::factory()->create(['email' => 'member@example.com']);
+
+    actingAs($user)
+        ->withSession(['impersonate' => $user->id])
+        ->patch(route('profile.update'), ['name' => 'Renamed', 'email' => 'member@example.com'])
+        ->assertRedirect(route('profile.edit'));
+
+    expect($user->refresh())
+        ->name->toBe('Renamed')
+        ->email_verified_at->not->toBeNull();
+});

@@ -220,6 +220,7 @@
     "This export is too large to download directly.": "Esta exportación es demasiado grande para descargarla directamente.",
     "Cannot impersonate a user with an unverified email.": "No se puede suplantar a un usuario con un correo electrónico sin verificar.",
     "Now impersonating :name.": "Ahora estás suplantando a :name.",
+    "Stop impersonating before impersonating someone else.": "Termina la suplantación actual antes de suplantar a otro usuario.",
     "We could not create your organization. Please try again.": "No pudimos crear tu organización. Inténtalo de nuevo.",
     ":name created": ":name creado",
     ":name paused": ":name pausado",

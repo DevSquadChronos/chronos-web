@@ -193,3 +193,34 @@ test('the security page tells the client whether a password confirmation applies
         ->get(route('security.edit'))
         ->assertInertia(fn(Assert $page) => $page->where('hasPassword', false));
 });
+
+test('an impersonation session cannot manage two-factor authentication, even with a confirmed password', function (string $method, string $routeName): void {
+    $user          = User::factory()->withTwoFactor()->create();
+    $originalCodes = $user->recoveryCodes();
+
+    actingAs($user)
+        ->withSession(['impersonate' => $user->id, 'auth.password_confirmed_at' => time()])
+        ->{$method}(route($routeName))
+        ->assertForbidden();
+
+    $user->refresh();
+
+    expect($user->hasEnabledTwoFactorAuthentication())->toBeTrue()
+        ->and($user->recoveryCodes())->toBe($originalCodes);
+})->with([
+    'enable'              => ['post', 'two-factor.enable'],
+    'disable'             => ['delete', 'two-factor.disable'],
+    'regenerate'          => ['post', 'two-factor.regenerate-recovery-codes'],
+    'show recovery codes' => ['getJson', 'two-factor.recovery-codes'],
+]);
+
+test('an impersonation session cannot set up two-factor authentication on an account without a password', function (): void {
+    $user = User::factory()->create(['password' => null]);
+
+    actingAs($user)
+        ->withSession(['impersonate' => $user->id])
+        ->post(route('two-factor.enable'))
+        ->assertForbidden();
+
+    expect($user->fresh()->two_factor_secret)->toBeNull();
+});

@@ -174,3 +174,24 @@ test('the generated key reaches the page as flash data after the redirect', func
         ->and($page['flash']['externalApiKey'] ?? null)->toMatch('/^chr_[A-Za-z0-9]{48}$/')
         ->and($page['props'])->not->toHaveKey('externalApiKey');
 });
+
+test('an impersonation session cannot generate or regenerate the api key', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->withSession(['impersonate' => $owner->id])
+        ->post(externalApiRoute('store', $organization))
+        ->assertForbidden();
+
+    expect(organizationApiKeyOf($organization))->toBeNull();
+
+    $existing = $organization->run(fn() => OrganizationApiKey::factory()->create(['connected_by_user_id' => $owner->id]));
+
+    actingAs($owner)
+        ->withSession(['impersonate' => $owner->id])
+        ->put(externalApiRoute('update', $organization))
+        ->assertForbidden();
+
+    expect(organizationApiKeyOf($organization)->key_hash)->toBe($existing->key_hash);
+});

@@ -19,6 +19,8 @@ class RequirePasswordWhenSet
 
     public function handle(Request $request, Closure $next, ?string $redirectToRoute = null, string | int | null $passwordTimeoutSeconds = null): Response
     {
+        abort_if($request->session()->has('impersonate'), 403);
+
         if ($request->user()?->password === null) {
             return $next($request);
         }

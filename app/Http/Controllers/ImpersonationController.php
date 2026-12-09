@@ -18,6 +18,8 @@ class ImpersonationController
     {
         $this->authorize(Can::Impersonate->value);
 
+        abort_if(session()->has('impersonate'), 403, __('Stop impersonating before impersonating someone else.'));
+
         abort_unless($user->hasVerifiedEmail(), 403, __('Cannot impersonate a user with an unverified email.'));
 
         session([

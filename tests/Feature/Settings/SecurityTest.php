@@ -177,3 +177,17 @@ test('the production password policy accepts a password that meets every rule', 
 
     expect(Hash::check('Correct-Horse-Battery-42', $user->refresh()->password))->toBeTrue();
 });
+
+test('an impersonation session cannot set a password on an account without one', function (): void {
+    $user = User::factory()->create(['password' => null]);
+
+    actingAs($user)
+        ->withSession(['impersonate' => $user->id])
+        ->put(route('user-password.update'), [
+            'password'              => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])
+        ->assertForbidden();
+
+    expect($user->refresh()->password)->toBeNull();
+});

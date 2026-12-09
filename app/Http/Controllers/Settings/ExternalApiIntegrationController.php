@@ -21,6 +21,7 @@ class ExternalApiIntegrationController
     public function store(Request $request, GenerateApiKey $generateApiKey): RedirectResponse
     {
         $this->authorizeOrganization();
+        abort_if($request->session()->has('impersonate'), 403);
 
         /** @var User $user */
         $user = $request->user();
@@ -41,6 +42,7 @@ class ExternalApiIntegrationController
     public function update(Request $request, RegenerateApiKey $regenerateApiKey): RedirectResponse
     {
         $this->authorizeOrganization();
+        abort_if($request->session()->has('impersonate'), 403);
 
         /** @var User $user */
         $user = $request->user();

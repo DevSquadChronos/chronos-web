@@ -41,3 +41,22 @@ test('an impersonator sees the impersonated member organization, and only that o
         ->assertOk()
         ->assertInertia(fn($page) => $page->where('auth.user.id', $impersonator->id));
 });
+
+test('an impersonator cannot start another impersonation from inside one and end up signed in as the member in the middle', function (): void {
+    seedPermissions();
+
+    $impersonator = User::factory()->can(Can::Impersonate)->create();
+    $middle       = User::factory()->can(Can::Impersonate)->create();
+    $target       = User::factory()->create();
+
+    actingAs($impersonator)
+        ->post(route('impersonation.store', ['user' => $middle->id]))
+        ->assertRedirect(route('home'));
+
+    $this->post(route('impersonation.store', ['user' => $target->id]))->assertForbidden();
+
+    $this->delete(route('impersonation.destroy'))->assertRedirect(route('home'));
+
+    $this->get(route('profile.edit'))
+        ->assertInertia(fn($page) => $page->where('auth.user.id', $impersonator->id));
+});
