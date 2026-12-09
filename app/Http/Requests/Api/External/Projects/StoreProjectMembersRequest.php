@@ -36,7 +36,7 @@ class StoreProjectMembersRequest extends FormRequest
                 ->count();
 
             if ($validCount !== count($userIds)) {
-                $validator->errors()->add('user_ids', 'One or more selected members are not active members of this organization.');
+                $validator->errors()->add('user_ids', __('One or more selected members are not active members of this organization.'));
             }
         });
     }
