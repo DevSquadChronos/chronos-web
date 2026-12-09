@@ -23,7 +23,7 @@ class UploadScreenshot
         UploadedFile $file,
         string $clientId,
     ): array {
-        $existing = Screenshot::query()->where('client_id', $clientId)->first();
+        $existing = Screenshot::query()->where('client_id', $clientId)->where('user_id', $user->id)->first();
 
         $path = $existing instanceof Screenshot ? $existing->path : sprintf(
             '%s/screenshot/%d-%s/%s.%s',
