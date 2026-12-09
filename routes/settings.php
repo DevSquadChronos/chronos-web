@@ -19,14 +19,14 @@ Route::middleware(['auth'])->group(function () use ($settingsProfilePath, $setti
     Route::patch($settingsProfilePath, [ProfileController::class, 'update'])->name('profile.update');
 
     Route::post($settingsAvatarPath, [AvatarController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,settings-profile')
         ->name('profile.avatar.update');
     Route::delete($settingsAvatarPath, [AvatarController::class, 'destroy'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,settings-profile')
         ->name('profile.avatar.destroy');
 
     Route::patch('settings/email-notifications', [EmailNotificationsController::class, 'update'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:30,1,settings-profile')
         ->name('email-notifications.update');
 });
 
@@ -37,13 +37,13 @@ Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfile
     Route::get('settings/security', [SecurityController::class, 'edit'])->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,password')
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 
     Route::inertia('settings/language', 'settings/language')->name('language.edit');
     Route::patch('settings/language', [LanguageController::class, 'update'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,settings-profile')
         ->name('language.update');
 });

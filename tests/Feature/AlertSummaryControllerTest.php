@@ -183,5 +183,5 @@ test('the summary runs a constant number of queries', function (): void {
 test('the summary endpoint is rate limited', function (): void {
     $route = app('router')->getRoutes()->getByName('alerts.summary');
 
-    expect($route->gatherMiddleware())->toContain('throttle:120,1');
+    expect($route->gatherMiddleware())->toContain('throttle:120,1,alerts');
 });
