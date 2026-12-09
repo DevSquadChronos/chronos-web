@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\PlatformSetting;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -414,6 +415,8 @@ test('the Owner role holds Deactivate members, which is what makes the last-admi
 });
 
 test('a deactivated member is signed out and sent to the login screen', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -435,6 +438,8 @@ test('a deactivated member is signed out and sent to the login screen', function
 });
 
 test('a deactivated member is told in their own language', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -519,7 +524,9 @@ test('a member deactivated in their current organization lands on one they still
         ->assertRedirect($other->dashboardUrl());
 });
 
-test('a member deactivated in their only organization is signed out from the home page with the deactivation message', function (): void {
+test('a member deactivated in their only organization is blocked from the home page when organization creation is off', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -537,6 +544,8 @@ test('a member deactivated in their only organization is signed out from the hom
 });
 
 test('the deactivation message is shown once and a fresh visit to the login page has no error', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -560,6 +569,40 @@ test('the deactivation message is shown once and a fresh visit to the login page
         ->assertInertia(fn(Assert $page) => $page
             ->component('auth/login')
             ->missing('errors.email'));
+});
+
+test('a member deactivated in their only organization is moved to onboarding when organization creation is available', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('onboarding.organization.create'));
+
+    $this->get(route('onboarding.organization.create'))->assertOk();
+
+    $this->assertAuthenticatedAs($member);
+});
+
+test('a deactivated member on an organization page is moved to onboarding when organization creation is available', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertRedirect(route('onboarding.organization.create'));
+
+    $this->assertAuthenticatedAs($member);
 });
 
 test('a user with no memberships at all still lands on onboarding', function (): void {

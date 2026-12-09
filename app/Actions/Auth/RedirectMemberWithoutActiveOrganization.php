@@ -4,14 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Actions\Auth;
 
+use App\Models\PlatformSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-class SignOutDeactivatedMember
+class RedirectMemberWithoutActiveOrganization
 {
     public function handle(Request $request): RedirectResponse
     {
+        if (PlatformSetting::current()->allow_organization_creation) {
+            return redirect()->route('onboarding.organization.create');
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

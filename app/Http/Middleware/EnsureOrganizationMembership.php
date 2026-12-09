@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Middleware;
 
-use App\Actions\Auth\SignOutDeactivatedMember;
+use App\Actions\Auth\RedirectMemberWithoutActiveOrganization;
 use App\Models\Organization;
 use Closure;
 use Illuminate\Http\Request;
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureOrganizationMembership
 {
-    public function __construct(private readonly SignOutDeactivatedMember $signOutDeactivatedMember) {}
+    public function __construct(private readonly RedirectMemberWithoutActiveOrganization $redirectMemberWithoutActiveOrganization) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -45,6 +45,6 @@ class EnsureOrganizationMembership
             return redirect($fallback->dashboardUrl());
         }
 
-        return $this->signOutDeactivatedMember->handle($request);
+        return $this->redirectMemberWithoutActiveOrganization->handle($request);
     }
 }
