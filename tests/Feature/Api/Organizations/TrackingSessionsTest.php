@@ -7,6 +7,8 @@ use App\Actions\Screencasts\RestoreScreencasts;
 use App\Actions\Tracking\UpsertTrackingSession;
 use App\Enums\MonitoringScope;
 use App\Http\Resources\Api\TrackingSessionResource;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Project;
@@ -222,6 +224,32 @@ test('a task in a project the caller does not belong to is rejected', function (
     $payload = trackingPayload($outsideTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('task_id');
+});
+
+test('a task that is a Jira epic is rejected', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+
+    $epicTaskId = $organization->run(function () use ($member): int {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        $epic = JiraTask::factory()->epic()->for(JiraProject::factory()->linkedTo($project))->create();
+
+        return Task::factory()->fromJira($epic)->create(['project_id' => $project->id])->id;
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), trackingPayload($epicTaskId, 'running', [['2026-09-04T13:00:00Z', null]]));
 
     $response->assertStatus(422);
     $response->assertJsonValidationErrors('task_id');

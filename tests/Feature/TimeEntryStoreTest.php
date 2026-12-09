@@ -260,3 +260,15 @@ test('a live jira task can be picked and a retired one is rejected', function ()
 
     expect($organization->run(fn() => TimeEntry::query()->sole()->task_id))->toBe($live->id);
 });
+
+test('a task of a Jira epic is rejected like a retired one', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $epicTask = $organization->run(fn() => Task::factory()->fromJira(JiraTask::factory()->epic()->for(JiraProject::factory()->linkedTo($project))->create())->create(['project_id' => $project->id]));
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => $epicTask->id]))
+        ->assertSessionHasErrors(['task_id' => 'Pick a task that belongs to the selected project.']);
+});

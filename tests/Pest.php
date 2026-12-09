@@ -63,6 +63,9 @@ pest()->extend(TestCase::class)
     ->beforeEach(function (): void {
         usePassportKeys();
         Http::preventStrayRequests();
+
+        // With `pnpm dev` running, page renders would call the Vite SSR endpoint, which stray-request prevention blocks.
+        config(['inertia.ssr.enabled' => false]);
     })
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
