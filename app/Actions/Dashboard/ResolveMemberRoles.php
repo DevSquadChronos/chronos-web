@@ -20,6 +20,8 @@ class ResolveMemberRoles
             return [];
         }
 
+        $defaultWeeklyHours = $organization->expectedWeeklyHours();
+
         return OrganizationUser::query()
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->where('organization_user.organization_id', $organization->id)
@@ -39,7 +41,7 @@ class ResolveMemberRoles
                 'active'              => $row->deactivated_at === null,
                 'expectedWeeklyHours' => $row->expected_weekly_hours !== null
                     ? (float) $row->expected_weekly_hours
-                    : $organization->expectedWeeklyHours(),
+                    : $defaultWeeklyHours,
             ]])
             ->all();
     }

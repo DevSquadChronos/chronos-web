@@ -36,16 +36,24 @@ class TeamDashboardPeople
     /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
     public function summary(TeamDashboardQueryDTO $query): array
     {
-        $stats = $this->stats($query);
-
-        return [
-            'trackedSeconds'  => (int) $stats->sum('trackedSeconds'),
-            'manualSeconds'   => (int) $stats->sum('manualSeconds'),
-            'idleSeconds'     => (int) $stats->sum('idleSeconds'),
-            'meetingSeconds'  => (int) $stats->sum('meetingSeconds'),
+        $summary = [
+            'trackedSeconds'  => 0,
+            'manualSeconds'   => 0,
+            'idleSeconds'     => 0,
+            'meetingSeconds'  => 0,
             'peopleCount'     => count($query->peopleIds),
-            'workingNowCount' => $stats->where('isWorkingNow', true)->count(),
+            'workingNowCount' => 0,
         ];
+
+        foreach ($this->stats($query) as $person) {
+            $summary['trackedSeconds'] += $person->trackedSeconds;
+            $summary['manualSeconds'] += $person->manualSeconds;
+            $summary['idleSeconds'] += $person->idleSeconds;
+            $summary['meetingSeconds'] += $person->meetingSeconds;
+            $summary['workingNowCount'] += $person->isWorkingNow ? 1 : 0;
+        }
+
+        return $summary;
     }
 
     /** @return array{rows: array<int, array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}>} */
@@ -132,7 +140,7 @@ class TeamDashboardPeople
     /**
      * @param array<int, int> $userIds
      * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $workdays
-     * @return array<int, array<int, string>>
+     * @return array<int, array<string, int>> Workday dates per user id, as array keys.
      */
     private function workedDays(array $userIds, array $workdays): array
     {
@@ -142,7 +150,7 @@ class TeamDashboardPeople
 
         [$workdayCase, $bindings] = DashboardWindowDTO::dayCase($workdays, 'started_at', new TimeEntry()->getDateFormat());
 
-        /** @var array<int, array<int, string>> $workedDays */
+        /** @var array<int, array<string, int>> $workedDays */
         $workedDays = TimeEntry::query()
             ->forPeopleBetween($userIds, $workdays[0]['from'], array_last($workdays)['to'])
             ->where('tracked_seconds', '>', 0)
@@ -152,7 +160,7 @@ class TeamDashboardPeople
             ->get()
             ->filter(fn(object $row) => $row->workday !== null)
             ->groupBy(fn(object $row) => (int) $row->user_id)
-            ->map(fn(Collection $rows) => $rows->pluck('workday')->all())
+            ->map(fn(Collection $rows) => array_flip($rows->pluck('workday')->all()))
             ->all();
 
         return $workedDays;
@@ -160,13 +168,13 @@ class TeamDashboardPeople
 
     /**
      * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $workdays
-     * @param array<int, string> $workedDates
+     * @param array<string, int> $workedDates
      */
     private function daysAbsent(array $workdays, array $workedDates, ?string $joinedDate): int
     {
         return count(array_filter(
             $workdays,
-            fn(array $workday) => ($joinedDate === null || $workday['date'] >= $joinedDate) && !in_array($workday['date'], $workedDates, true),
+            fn(array $workday) => ($joinedDate === null || $workday['date'] >= $joinedDate) && !isset($workedDates[$workday['date']]),
         ));
     }
 }

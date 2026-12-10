@@ -90,6 +90,32 @@ test('the owner still sees the whole workspace', function (): void {
     expect(companyDashboardSlot($owner, 'kpis')['trackedSeconds'])->toBe(15 * 3600);
 });
 
+test('a workspace admin sees the whole workspace like the owner', function (): void {
+    ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+
+    $admin = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $admin->update(['current_organization_id' => $organization->id]);
+
+    hoursOn($organization, $manager, $alpha, '2026-11-03 09:00', 2);
+    hoursOn($organization, $developer, $gamma, '2026-11-04 09:00', 7);
+    hoursOn($organization, $outsider, $gamma, '2026-11-04 09:00', 6);
+
+    expect(companyDashboardSlot($admin, 'kpis')['trackedSeconds'])->toBe(15 * 3600)
+        ->and(companyDashboardSlot($admin, 'timeByProject')['totalProjects'])->toBe(2);
+});
+
+test('a product manager on no project sees an empty company dashboard', function (): void {
+    ['organization' => $organization, 'developer' => $developer, 'alpha' => $alpha] = productManagerWorkspace();
+
+    $loner = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $loner->update(['current_organization_id' => $organization->id]);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+
+    expect(companyDashboardSlot($loner, 'kpis')['trackedSeconds'])->toBe(0)
+        ->and(companyDashboardSlot($loner, 'timeByProject')['totalProjects'])->toBe(0);
+});
+
 test('overwork counts every hour of a managed person, on any project', function (): void {
     ['organization' => $organization, 'manager' => $manager, 'developer' => $developer, 'outsider' => $outsider, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
 

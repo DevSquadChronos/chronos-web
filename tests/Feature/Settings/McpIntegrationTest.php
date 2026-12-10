@@ -30,6 +30,8 @@ function mcpTokensOf(User $user): int
 }
 
 test('a member creates an mcp token and sees it once', function (): void {
+    $this->freezeTime();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);

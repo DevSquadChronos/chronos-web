@@ -35,7 +35,7 @@ class FinishTimeDoctorImport
                     'failedJobs' => $batch->failedJobs,
                     'finishedAt' => now()->toIso8601ZuluString('millisecond'),
                     'notes'      => [
-                        __('Imported members have the Developer role. The Admin Dashboard only counts Developer-role hours until an admin changes their roles.'),
+                        __('Imported members have the Developer role until an admin changes their roles.'),
                     ],
                 ],
             ]);

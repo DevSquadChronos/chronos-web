@@ -19,6 +19,7 @@ import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import { useFormat } from '@/lib/format';
 import {
     aiAssistants,
     formatIntegrationDate,
@@ -48,24 +49,24 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-function tokenMeta(token: McpToken, t: TFunction): string {
+function tokenMeta(token: McpToken, t: TFunction, locale: string): string {
     const created =
         token.createdAt === null
             ? null
             : t('Created on {{date}}', {
-                  date: formatIntegrationDate(token.createdAt),
+                  date: formatIntegrationDate(token.createdAt, locale),
               });
     const lastUsed =
         token.lastUsedAt === null
             ? t('never used')
             : t('last used {{time}}', {
-                  time: formatLastUsed(token.lastUsedAt),
+                  time: formatLastUsed(token.lastUsedAt, locale),
               });
     const expires =
         token.expiresAt === null
             ? null
             : t('expires on {{date}}', {
-                  date: formatIntegrationDate(token.expiresAt),
+                  date: formatIntegrationDate(token.expiresAt, locale),
               });
 
     return [created, lastUsed, expires]
@@ -81,6 +82,7 @@ function PersonalTokenCard({
     readonly organization: Organization;
 }) {
     const { t } = useTranslation();
+    const { locale } = useFormat();
     const { flash } = usePage();
     const [dismissedToken, setDismissedToken] = useState<string | null>(null);
     const [newTokenOpen, setNewTokenOpen] = useState(false);
@@ -131,7 +133,7 @@ function PersonalTokenCard({
                 ) : (
                     <>
                         <p className="text-xs text-muted-foreground">
-                            {tokenMeta(mcp.token, t)}
+                            {tokenMeta(mcp.token, t, locale)}
                         </p>
                         <div className="flex flex-wrap gap-2">
                             <Button

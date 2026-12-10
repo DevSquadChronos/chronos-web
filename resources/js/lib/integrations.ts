@@ -8,6 +8,7 @@ import {
     Timer,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { formatDate } from '@/lib/format';
 
 export type IntegrationId =
     | 'jira'
@@ -93,21 +94,15 @@ export const integrations: readonly Integration[] = [
     },
 ];
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
-export function formatIntegrationDate(date: string): string {
-    return dateFormat.format(new Date(date));
+export function formatIntegrationDate(date: string, locale: string): string {
+    return formatDate(date, { dateStyle: 'medium' }, locale);
 }
 
-export function formatLastUsed(lastUsedAt: string | null): string {
-    if (lastUsedAt === null) {
-        return 'never';
-    }
-
+export function formatLastUsed(lastUsedAt: string, locale: string): string {
     const minutes = Math.round(
         (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
     );
-    const relative = new Intl.RelativeTimeFormat(undefined, {
+    const relative = new Intl.RelativeTimeFormat(locale, {
         numeric: 'auto',
     });
 

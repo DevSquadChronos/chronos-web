@@ -167,6 +167,7 @@ return [
     ],
 
     'attributes' => [
+        'dates.*'                 => 'día',
         'email'                   => 'correo electrónico',
         'password'                => 'contraseña',
         'password_confirmation'   => 'confirmación de la contraseña',
