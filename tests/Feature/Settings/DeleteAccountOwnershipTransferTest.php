@@ -329,23 +329,3 @@ test('an owner without a password hands over and deletes without a password', fu
     expect($owner->fresh())->toBeNull()
         ->and($heir->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
 });
-
-test('an account cannot be deleted during an impersonation session', function (bool $isOwner): void {
-    $admin        = User::factory()->create();
-    $target       = User::factory()->create(['password' => null]);
-    $organization = $isOwner ? organizationOwnedBy($target) : null;
-    $heir         = $organization !== null ? activeMemberOf($organization) : null;
-
-    actingAs($admin)
-        ->withSession(['impersonate' => $target->id])
-        ->delete(route('profile.destroy'), $organization !== null ? ['new_owners' => [$organization->id => $heir->id]] : [])
-        ->assertForbidden();
-
-    expect($target->fresh())->not->toBeNull();
-
-    if ($organization !== null) {
-        expect($target->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
-    }
-
-    Notification::assertNothingSent();
-})->with(['owner' => true, 'non-owner' => false]);

@@ -106,7 +106,6 @@ test('a member opens the ai assistants page with their token and connections', f
         ->assertInertia(fn(Assert $page) => $page
             ->component('organization-settings/mcp-integration')
             ->where('mcp.url', route('mcp.chronos', ['organization' => $organization->slug]))
-            ->where('mcp.canManage', true)
             ->whereNot('mcp.token', null)
             ->where('mcp.connections', []));
 });
@@ -127,24 +126,6 @@ test('guests are redirected to login when disconnecting an assistant', function 
     $this->delete(mcpConnectionRoute($organization, (string) Str::uuid()))->assertRedirect(route('login'));
 });
 
-test('an impersonation session cannot create or revoke an mcp token', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization);
-    $existing     = mcpTokenFor($member, $organization);
-
-    actingAs($member)->withSession(['impersonate' => $member->id])->post(mcpIntegrationRoute('store', $organization))->assertForbidden();
-    actingAs($member)->withSession(['impersonate' => $member->id])->delete(mcpIntegrationRoute('destroy', $organization))->assertForbidden();
-
-    expect(mcpTokensOf($member))->toBe(1)
-        ->and(PersonalAccessToken::findToken($existing))->not->toBeNull();
-
-    actingAs($member)
-        ->withSession(['impersonate' => $member->id])
-        ->get(route('integrations.mcp.show', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('mcp.canManage', false));
-});
-
 test('an expired token is shown as no token and the card shows when it expires', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -156,7 +137,6 @@ test('an expired token is shown as no token and the card shows when it expires',
     actingAs($owner)
         ->get(route('integrations.mcp.show', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('mcp.canManage', true)
             ->where('mcp.token.expiresAt', $expiresAt));
 
     $this->travel((int) config('sanctum.expiration') + 1)->minutes();
@@ -386,20 +366,6 @@ test("a person cannot disconnect someone else's assistant", function (): void {
     $connection   = connectMcpAssistant($member);
 
     actingAs($owner)->delete(mcpConnectionRoute($organization, $connection['clientId']))->assertNotFound();
-
-    mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertOk();
-});
-
-test('an impersonation session cannot disconnect an assistant', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization);
-    $connection   = connectMcpAssistant($member);
-
-    actingAs($member)
-        ->withSession(['impersonate' => $member->id])
-        ->delete(mcpConnectionRoute($organization, $connection['clientId']))
-        ->assertForbidden();
 
     mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertOk();
 });

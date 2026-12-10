@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
@@ -55,6 +56,41 @@ test('an existing password account is linked, not duplicated, when the same emai
         ->and($existing->refresh()->google_id)->toBe('google-456')
         ->and($existing->email_verified_at)->not->toBeNull()
         ->and($existing->avatar)->toBe('https://lh3.googleusercontent.com/a/avatar-url');
+});
+
+test('linking Google to an unverified account discards the password, two-factor and remember token it was registered with', function (): void {
+    $existing = User::factory()->unverified()->withTwoFactor()->create([
+        'email'          => 'claimed@example.com',
+        'password'       => 'registered-by-someone-else',
+        'remember_token' => 'remember-token-of-registrant',
+    ]);
+
+    mockGoogleUser('google-654', 'claimed@example.com', 'Real Owner');
+
+    $this->get(route('auth.google.callback'));
+
+    $this->assertAuthenticatedAs($existing);
+
+    $existing->refresh();
+
+    expect($existing->password)->toBeNull()
+        ->and($existing->two_factor_secret)->toBeNull()
+        ->and($existing->two_factor_recovery_codes)->toBeNull()
+        ->and($existing->two_factor_confirmed_at)->toBeNull()
+        ->and($existing->remember_token)->not->toBe('remember-token-of-registrant');
+});
+
+test('linking Google to a verified account keeps its password', function (): void {
+    $existing = User::factory()->create([
+        'email'    => 'verified@example.com',
+        'password' => 'owner-password',
+    ]);
+
+    mockGoogleUser('google-655', 'verified@example.com', 'Verified Owner');
+
+    $this->get(route('auth.google.callback'));
+
+    expect(Hash::check('owner-password', (string) $existing->refresh()->password))->toBeTrue();
 });
 
 test('a returning Google admin is recognized by google_id on subsequent sign-ins', function (): void {

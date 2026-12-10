@@ -22,7 +22,6 @@ export type McpConnection = {
 
 type Props = {
     readonly connections: readonly McpConnection[];
-    readonly canManage: boolean;
     readonly onDisconnect: (connection: McpConnection) => void;
 };
 
@@ -65,11 +64,7 @@ function connectionMeta(
     return [since, active].filter((part) => part !== null).join(' · ');
 }
 
-export default function McpConnections({
-    connections,
-    canManage,
-    onDisconnect,
-}: Props) {
+export default function McpConnections({ connections, onDisconnect }: Props) {
     const { t } = useTranslation();
     const { locale } = useFormat();
 
@@ -127,23 +122,16 @@ export default function McpConnections({
                                             )}
                                         </span>
                                     </div>
-                                    {canManage && (
-                                        <Button
-                                            size="xs"
-                                            variant="ghost"
-                                            aria-label={t(
-                                                'Disconnect {{name}}',
-                                                {
-                                                    name: connection.name,
-                                                },
-                                            )}
-                                            onClick={() =>
-                                                onDisconnect(connection)
-                                            }
-                                        >
-                                            {t('Disconnect')}
-                                        </Button>
-                                    )}
+                                    <Button
+                                        size="xs"
+                                        variant="ghost"
+                                        aria-label={t('Disconnect {{name}}', {
+                                            name: connection.name,
+                                        })}
+                                        onClick={() => onDisconnect(connection)}
+                                    >
+                                        {t('Disconnect')}
+                                    </Button>
                                 </li>
                             );
                         })}

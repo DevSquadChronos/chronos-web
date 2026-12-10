@@ -19,6 +19,10 @@ Only one timer runs at a time. Starting a task stops the one that is running.
 - **Switch task:** start another task. The first one is stopped and saved.
 - **Stop:** choose **Stop timer** from the menu bar icon.
 
+## When a project is archived
+
+An admin can archive a project while you track time on it. Your timer keeps running, and all of that time is saved. Once you pause or stop it, you can't resume it or start a new timer on the project: the timer stays stopped, the time you tracked before the archive is kept, and the project and its tasks leave your list. Ask an admin to restore the project if you still need it.
+
 ## Use the menu bar
 
 Chronos adds an icon to the macOS menu bar with the running time next to it. Click it to:

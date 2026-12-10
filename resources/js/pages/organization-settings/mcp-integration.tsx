@@ -1,12 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { TFunction } from 'i18next';
-import {
-    Building2,
-    ChevronRight,
-    Eye,
-    KeyRound,
-    RefreshCw,
-} from 'lucide-react';
+import { Building2, ChevronRight, KeyRound, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DisconnectMcpConnectionDialog from '@/components/organization-settings/disconnect-mcp-connection-dialog';
@@ -43,7 +37,6 @@ export type McpToken = {
 
 export type Mcp = {
     readonly url: string;
-    readonly canManage: boolean;
     readonly connected: boolean;
     readonly connectedBySignIn: boolean;
     readonly tokenLifetimeDays: number;
@@ -128,43 +121,39 @@ function PersonalTokenCard({
                         <p className="text-sm text-muted-foreground">
                             {t('No token.')}
                         </p>
-                        {mcp.canManage && (
-                            <Button
-                                size="sm"
-                                disabled={creating}
-                                onClick={createToken}
-                            >
-                                {creating ? <Spinner /> : <KeyRound />}
-                                {t('Create token')}
-                            </Button>
-                        )}
+                        <Button
+                            size="sm"
+                            disabled={creating}
+                            onClick={createToken}
+                        >
+                            {creating ? <Spinner /> : <KeyRound />}
+                            {t('Create token')}
+                        </Button>
                     </div>
                 ) : (
                     <>
                         <p className="text-xs text-muted-foreground">
                             {tokenMeta(mcp.token, t, locale)}
                         </p>
-                        {mcp.canManage && (
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    size="sm"
-                                    variant="outline-neutral"
-                                    disabled={creating}
-                                    onClick={() => setNewTokenOpen(true)}
-                                >
-                                    <RefreshCw />
-                                    {t('New token')}
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={creating}
-                                    onClick={() => setRevokeOpen(true)}
-                                >
-                                    {t('Revoke')}
-                                </Button>
-                            </div>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                size="sm"
+                                variant="outline-neutral"
+                                disabled={creating}
+                                onClick={() => setNewTokenOpen(true)}
+                            >
+                                <RefreshCw />
+                                {t('New token')}
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={creating}
+                                onClick={() => setRevokeOpen(true)}
+                            >
+                                {t('Revoke')}
+                            </Button>
+                        </div>
                     </>
                 )}
             </CardContent>
@@ -190,8 +179,7 @@ function PersonalTokenCard({
 
 export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId, auth } =
-        usePage<PageProps>().props;
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -244,28 +232,6 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         )}
                     </p>
                 </div>
-
-                {!mcp.canManage && (
-                    <div
-                        role="status"
-                        className="flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100"
-                    >
-                        <Eye className="mt-0.5 size-4 shrink-0" aria-hidden />
-                        <div className="flex flex-col gap-0.5">
-                            <p className="font-semibold">
-                                {t('You’re viewing as {{name}}', {
-                                    name: auth.user.name,
-                                })}
-                            </p>
-                            <p>
-                                {t(
-                                    'Only {{name}} can create tokens or disconnect assistants.',
-                                    { name: auth.user.name },
-                                )}
-                            </p>
-                        </div>
-                    </div>
-                )}
 
                 <Card>
                     <CardContent className="flex flex-col gap-2">
@@ -320,7 +286,6 @@ export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
                         <div className="flex flex-col gap-4">
                             <McpConnections
                                 connections={mcp.connections}
-                                canManage={mcp.canManage}
                                 onDisconnect={setDisconnecting}
                             />
                             <PersonalTokenCard
