@@ -31,12 +31,6 @@ class StorePtoRequestRequest extends FormRequest
     }
 
     /** @return array<string, string> */
-    public function attributes(): array
-    {
-        return ['dates.*' => 'day'];
-    }
-
-    /** @return array<string, string> */
     public function messages(): array
     {
         return ['hours.prohibited' => __('Hours can only be set when requesting a single day.')];

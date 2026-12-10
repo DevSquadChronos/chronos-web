@@ -68,7 +68,7 @@ class RecordScreenshot
         $values['keystrokes']      = $keystrokesSum === null ? null : (int) $keystrokesSum;
         $values['mouse_movements'] = $mouseMovementsSum === null ? null : (int) $mouseMovementsSum;
 
-        $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $capture->clientId], $values);
+        $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $capture->clientId, 'user_id' => $user->id], $values);
 
         if (is_null($screenshot->thumbnail_path)) {
             GenerateScreenshotThumbnailJob::dispatch($screenshot)->afterCommit();

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\QueuePriority;
 use App\Jobs\ExportEstimatesJob;
 use App\Models\User;
 use App\Notifications\EstimatesExportFailed;
@@ -64,7 +65,8 @@ test('the job stores the same csv as the direct download and emails a link', fun
     expect(Storage::get($path))->toBe($direct)
         ->and(readyExportUrl($owner))->toContain("/reports/estimates/exports/{$job->uuid}");
 
-    Queue::assertPushed(CallQueuedClosure::class, fn(CallQueuedClosure $closure) => $closure->delay?->toDateString() === now()->addDays(7)->toDateString());
+    Queue::assertPushed(CallQueuedClosure::class, fn(CallQueuedClosure $closure) => $closure->queue === QueuePriority::LowPriority->value
+        && $closure->delay?->toDateString() === now()->addDays(7)->toDateString());
 });
 
 test('a failed export emails the user and stores nothing', function (): void {

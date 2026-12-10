@@ -50,7 +50,7 @@ class MeasureCompanyKpis
     {
         $tracked  = array_sum(array_column($measured, 'trackedSeconds'));
         $idle     = array_sum(array_column($measured, 'idleSeconds'));
-        $tracking = count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
+        $tracking = $this->trackingCount($measured);
 
         return [
             'tracked'         => $tracked,
@@ -75,13 +75,25 @@ class MeasureCompanyKpis
         );
 
         $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, $query->projectIds, withActivity: false);
-        $tracking = count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
+        $tracking = $this->trackingCount($measured);
 
         return $tracking === 0 ? 0 : (int) round(array_sum(array_column($measured, 'trackedSeconds')) / $tracking);
     }
 
+    /**
+     * @param array<int, array{trackedSeconds: int}> $measured
+     */
+    private function trackingCount(array $measured): int
+    {
+        return count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
+    }
+
     private function activeMembers(CompanyDashboardQueryDTO $query): int
     {
+        if ($query->userIds === []) {
+            return 0;
+        }
+
         return OrganizationUser::query()
             ->where('organization_id', $query->organization->id)
             ->whereIn('user_id', $query->userIds)

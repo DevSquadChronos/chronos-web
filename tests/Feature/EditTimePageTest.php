@@ -6,6 +6,7 @@ use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Organization;
+use App\Models\PlatformSetting;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -254,6 +255,8 @@ test('a member of another organization is refused with a not found response', fu
 });
 
 test('a deactivated member is sent away from the page', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 

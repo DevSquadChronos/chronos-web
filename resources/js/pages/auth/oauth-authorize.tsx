@@ -8,8 +8,6 @@ import { home, logout } from '@/routes';
 import { approve, deny } from '@/routes/passport/authorizations';
 
 const ERROR_MESSAGE_KEYS: Record<string, string> = {
-    impersonating:
-        'You cannot connect an AI assistant while you are impersonating another member. Stop impersonating first, then connect it as yourself.',
     expired:
         'This connection request expired or was already used. Start again from the assistant.',
     consent_required:

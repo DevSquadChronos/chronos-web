@@ -248,6 +248,53 @@ test('resending the same client_id updates the existing row instead of duplicati
     });
 });
 
+test('a member cannot overwrite another member screenshot by reusing its client_id', function (): void {
+    Storage::fake(config('filesystems.default'));
+
+    $organization                   = Organization::factory()->create();
+    $owner                          = activeMemberOf($organization);
+    $intruder                       = activeMemberOf($organization);
+    ['session' => $ownerSession]    = openTrackingPeriodFor($organization, $owner);
+    ['session' => $intruderSession] = openTrackingPeriodFor($organization, $intruder);
+
+    $clientId = newClientId();
+
+    $this->withHeaders(tokenHeaderFor($owner))->post(
+        screenshotUploadUrl($organization, $ownerSession->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('owner.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => $clientId,
+        ],
+    )->assertAccepted();
+
+    $ownerScreenshot = $organization->run(fn() => Screenshot::query()->where('client_id', $clientId)->sole());
+    $ownerImage      = Storage::disk(config('filesystems.default'))->get($ownerScreenshot->path);
+
+    $response = $this->withHeaders(tokenHeaderFor($intruder))->post(
+        screenshotUploadUrl($organization, $intruderSession->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('intruder.png', 40, 40),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => $clientId,
+        ],
+    );
+
+    $response->assertUnprocessable();
+    $response->assertJsonValidationErrors('client_id');
+
+    $organization->run(function () use ($clientId, $ownerScreenshot, $owner): void {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
+
+        expect($screenshot->user_id)->toBe($owner->id)
+            ->and($screenshot->path)->toBe($ownerScreenshot->path);
+    });
+
+    expect(Storage::disk(config('filesystems.default'))->get($ownerScreenshot->path))->toBe($ownerImage);
+});
+
 test('two uploads with different client_ids create two separate rows, even with identical metadata (DTT-103)', function (): void {
     Storage::fake(config('filesystems.default'));
 

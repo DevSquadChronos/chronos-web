@@ -84,7 +84,7 @@ class ExportEstimatesJob implements ShouldQueue
             $expiresAt,
         ));
 
-        dispatch(fn() => Storage::delete($path))->delay($expiresAt);
+        dispatch(fn() => Storage::delete($path))->onQueue(QueuePriority::LowPriority->value)->delay($expiresAt);
     }
 
     public function failed(?Throwable $exception): void

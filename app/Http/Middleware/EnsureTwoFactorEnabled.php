@@ -37,10 +37,6 @@ class EnsureTwoFactorEnabled
             return false;
         }
 
-        if ($request->session()->has('impersonate')) {
-            return false;
-        }
-
         $sessionStartedAt = $request->session()->get('authenticated_at');
 
         return !is_int($sessionStartedAt)

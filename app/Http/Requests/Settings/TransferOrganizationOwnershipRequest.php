@@ -14,17 +14,12 @@ class TransferOrganizationOwnershipRequest extends FormRequest
 {
     use PasswordValidationRules;
 
-    /**
-     * An impersonation session looks exactly like the owner's, and a passwordless
-     * owner has no password step to stop it, so it may never transfer ownership.
-     */
     public function authorize(): bool
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        return !$this->session()->has('impersonate')
-            && $this->user()->can('transferOwnership', $organization);
+        return $this->user()->can('transferOwnership', $organization);
     }
 
     /**

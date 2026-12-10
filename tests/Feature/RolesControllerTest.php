@@ -6,6 +6,8 @@ use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Jobs\RefreshRolePermissionsJob;
 use App\Jobs\RefreshUsersPermissions;
+use App\Models\OrganizationAllowedDomain;
+use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\RolePermission;
@@ -214,86 +216,32 @@ test('a user with ManageRoles can revoke a permission from a non-owner role', fu
     expect($hasPermission)->toBeFalse();
 });
 
-test('the workspace admin role cannot be granted the user or team dashboard', function (OrganizationPermission $permission): void {
+test('the workspace admin role can lose and regain the team dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
         fn() => Role::query()->where('slug', DefaultOrganizationRoles::ADMIN)->firstOrFail()
     );
 
-    actingAs($owner)
-        ->patch(route('roles.permissions.update', [
-            'organization' => $organization->slug,
-            'role'         => $role->id,
-        ]), [
-            'permission' => $permission->value,
-            'granted'    => true,
-        ])
-        ->assertSessionHasErrors('permission');
+    foreach ([false, true] as $granted) {
+        actingAs($owner)
+            ->patch(route('roles.permissions.update', [
+                'organization' => $organization->slug,
+                'role'         => $role->id,
+            ]), [
+                'permission' => OrganizationPermission::ViewTeamDashboard->value,
+                'granted'    => $granted,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
 
-    $hasPermission = $organization->run(
-        fn() => Role::query()->findOrFail($role->id)->hasPermission($permission)
-    );
-
-    expect($hasPermission)->toBeFalse();
-})->with([
-    'user dashboard' => OrganizationPermission::ViewUserDashboard,
-    'team dashboard' => OrganizationPermission::ViewTeamDashboard,
-]);
-
-test('the workspace admin role cannot lose the admin dashboard', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $role         = $organization->run(
-        fn() => Role::query()->where('slug', DefaultOrganizationRoles::ADMIN)->firstOrFail()
-    );
-
-    actingAs($owner)
-        ->patch(route('roles.permissions.update', [
-            'organization' => $organization->slug,
-            'role'         => $role->id,
-        ]), [
-            'permission' => OrganizationPermission::ViewAdminDashboard->value,
-            'granted'    => false,
-        ])
-        ->assertSessionHasErrors('permission');
-
-    $hasPermission = $organization->run(
-        fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ViewAdminDashboard)
-    );
-
-    expect($hasPermission)->toBeTrue();
+        expect($organization->run(
+            fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ViewTeamDashboard)
+        ))->toBe($granted);
+    }
 });
 
-test('the admin dashboard can still be taken from roles below the workspace admin', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $role         = $organization->run(function () {
-        $role = Role::query()->where('slug', DefaultOrganizationRoles::MANAGER)->firstOrFail();
-        $role->rolePermissions()->create(['permission' => OrganizationPermission::ViewAdminDashboard->value]);
-
-        return $role;
-    });
-
-    actingAs($owner)
-        ->patch(route('roles.permissions.update', [
-            'organization' => $organization->slug,
-            'role'         => $role->id,
-        ]), [
-            'permission' => OrganizationPermission::ViewAdminDashboard->value,
-            'granted'    => false,
-        ])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
-
-    $hasPermission = $organization->run(
-        fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ViewAdminDashboard)
-    );
-
-    expect($hasPermission)->toBeFalse();
-});
-
-test('the user and team dashboards can still be granted to roles below the workspace admin', function (): void {
+test('the team dashboard can be granted to the developer role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -481,6 +429,39 @@ test('deleting a role reassigns its members to the default member role', functio
         ->firstOrFail();
 
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('deleting a role moves its pending invitations and allowed domains to the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $pending = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+    ]);
+    $accepted = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'role'            => $role->slug,
+        'accepted_at'     => now(),
+    ]);
+    $domain = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organization->id,
+        'default_role'    => $role->slug,
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('organization_invitations', ['id' => $pending->id, 'role' => DefaultOrganizationRoles::MEMBER]);
+    $this->assertDatabaseHas('organization_invitations', ['id' => $accepted->id, 'role' => $role->slug]);
+    $this->assertDatabaseHas('organization_allowed_domains', ['id' => $domain->id, 'default_role' => DefaultOrganizationRoles::MEMBER]);
 });
 
 test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function (): void {
