@@ -215,8 +215,6 @@
     "View and compare the team's time and activity": "Ver e comparar o tempo e a atividade da equipe",
     "View their own time and activity": "Ver o próprio tempo e atividade",
     "This export is too large to download directly.": "Esta exportação é grande demais para baixar diretamente.",
-    "Cannot impersonate a user with an unverified email.": "Não é possível personificar um usuário com e-mail não verificado.",
-    "Now impersonating :name.": "Agora você está personificando :name.",
     "We could not create your organization. Please try again.": "Não foi possível criar sua organização. Tente novamente.",
     ":name created": ":name criado",
     ":name paused": ":name pausado",

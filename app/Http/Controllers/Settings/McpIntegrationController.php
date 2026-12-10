@@ -8,7 +8,6 @@ use App\Actions\Mcp\CreateMcpToken;
 use App\Actions\Mcp\ResolveMcpIntegration;
 use App\Actions\Mcp\RevokeMcpOAuthConnection;
 use App\Actions\Mcp\RevokeMcpToken;
-use App\Http\Requests\Settings\ManageMcpTokenRequest;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,14 +28,11 @@ class McpIntegrationController
         $user = $request->user();
 
         return Inertia::render('organization-settings/mcp-integration', [
-            'mcp' => [
-                ...$resolveMcpIntegration->handle($user, $organization),
-                'canManage' => !$request->session()->has('impersonate'),
-            ],
+            'mcp' => $resolveMcpIntegration->handle($user, $organization),
         ]);
     }
 
-    public function store(ManageMcpTokenRequest $request, CreateMcpToken $createMcpToken): RedirectResponse
+    public function store(Request $request, CreateMcpToken $createMcpToken): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -50,7 +46,7 @@ class McpIntegrationController
         return back();
     }
 
-    public function destroy(ManageMcpTokenRequest $request, RevokeMcpToken $revokeMcpToken): RedirectResponse
+    public function destroy(Request $request, RevokeMcpToken $revokeMcpToken): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -65,7 +61,7 @@ class McpIntegrationController
         return back();
     }
 
-    public function destroyConnection(ManageMcpTokenRequest $request, string $client, RevokeMcpOAuthConnection $revokeMcpOAuthConnection): RedirectResponse
+    public function destroyConnection(Request $request, string $client, RevokeMcpOAuthConnection $revokeMcpOAuthConnection): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();

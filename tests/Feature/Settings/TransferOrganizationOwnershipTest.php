@@ -89,19 +89,6 @@ test('a member who is not the owner cannot transfer ownership', function (string
     'member'  => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('an owner cannot transfer ownership while being impersonated', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization);
-
-    actingAs($owner)
-        ->withSession(['impersonate' => $owner->id, 'impersonator' => User::factory()->create()->id])
-        ->put(transferOwnershipUrl($organization), ['user_id' => $member->id, 'password' => 'password'])
-        ->assertForbidden();
-
-    expect($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER);
-});
-
 test('ownership cannot be transferred to an ineligible user', function (Closure $makeTarget): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

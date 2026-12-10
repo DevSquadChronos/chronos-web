@@ -277,33 +277,6 @@ test('an old or already used consent page shows a message instead of an error', 
         ->assertInertia(fn(Assert $page) => $page->component('auth/oauth-authorize')->where('error', 'expired'));
 });
 
-test('an impersonation session cannot connect an assistant', function (): void {
-    $owner    = User::factory()->withOrganization()->create();
-    $member   = activeMemberOf($owner->currentOrganization);
-    $clientId = registerMcpClient();
-
-    actingAs($member)
-        ->withSession(['impersonate' => $member->id])
-        ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($clientId)))
-        ->assertForbidden()
-        ->assertInertia(fn(Assert $page) => $page
-            ->component('auth/oauth-authorize')
-            ->where('error', 'impersonating')
-            ->where('authToken', null));
-
-    actingAs($member)
-        ->withSession(['impersonate' => $member->id])
-        ->post(route('passport.authorizations.approve'), ['auth_token' => 'anything'])
-        ->assertForbidden()
-        ->assertInertia(fn(Assert $page) => $page->where('error', 'impersonating'));
-
-    actingAs($member)
-        ->withSession(['impersonate' => $member->id])
-        ->delete(route('passport.authorizations.deny'), ['auth_token' => 'anything'])
-        ->assertForbidden()
-        ->assertInertia(fn(Assert $page) => $page->where('error', 'impersonating'));
-});
-
 test('a connected assistant reads chronos through mcp', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
