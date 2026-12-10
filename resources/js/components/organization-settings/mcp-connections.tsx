@@ -10,6 +10,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { useFormat } from '@/lib/format';
 import { formatIntegrationDate, formatLastUsed } from '@/lib/integrations';
 
 export type McpConnection = {
@@ -43,18 +44,22 @@ function assistantIcon(name: string): LucideIcon {
     return Bot;
 }
 
-function connectionMeta(connection: McpConnection, t: TFunction): string {
+function connectionMeta(
+    connection: McpConnection,
+    t: TFunction,
+    locale: string,
+): string {
     const since =
         connection.connectedAt === null
             ? null
             : t('Since {{date}}', {
-                  date: formatIntegrationDate(connection.connectedAt),
+                  date: formatIntegrationDate(connection.connectedAt, locale),
               });
     const active =
         connection.lastUsedAt === null
             ? t('not active yet')
             : t('active {{lastUsed}}', {
-                  lastUsed: formatLastUsed(connection.lastUsedAt),
+                  lastUsed: formatLastUsed(connection.lastUsedAt, locale),
               });
 
     return [since, active].filter((part) => part !== null).join(' · ');
@@ -66,6 +71,7 @@ export default function McpConnections({
     onDisconnect,
 }: Props) {
     const { t } = useTranslation();
+    const { locale } = useFormat();
 
     return (
         <Card>
@@ -114,7 +120,11 @@ export default function McpConnections({
                                             {connection.name}
                                         </span>
                                         <span className="text-xs text-muted-foreground">
-                                            {connectionMeta(connection, t)}
+                                            {connectionMeta(
+                                                connection,
+                                                t,
+                                                locale,
+                                            )}
                                         </span>
                                     </div>
                                     {canManage && (

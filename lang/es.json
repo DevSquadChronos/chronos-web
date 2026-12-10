@@ -571,10 +571,16 @@
     "Organization creation unavailable": "Creación de organizaciones no disponible",
     "You are not part of an organization yet.": "Aún no formas parte de ninguna organización.",
     "Creating organizations is currently unavailable. Ask your organization admin for an invite.": "Por ahora, la creación de organizaciones no está disponible. Pídele una invitación al administrador de tu organización.",
+    "Creating organizations is currently unavailable.": "Por ahora, la creación de organizaciones no está disponible.",
+    "Organization creation updated.": "Creación de organizaciones actualizada.",
+    "Token created": "Token creado",
+    "Token revoked": "Token revocado",
+    ":name disconnected": ":name desconectado",
     "Log out": "Cerrar sesión",
     "Organization creation": "Creación de organizaciones",
     "Control whether new organizations can be created on the platform": "Controla si se pueden crear nuevas organizaciones en la plataforma",
     "Allow organization creation": "Permitir la creación de organizaciones",
     "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Cuando está desactivado, nadie puede crear una nueva organización. Las organizaciones existentes y sus miembros no se ven afectados.",
-    "Save": "Guardar"
+    "Save": "Guardar",
+    "One or more selected members are not active members of this organization.": "Uno o más miembros seleccionados no están activos en esta organización."
 }
