@@ -63,6 +63,9 @@ pest()->extend(TestCase::class)
     ->beforeEach(function (): void {
         usePassportKeys();
         Http::preventStrayRequests();
+
+        // With `pnpm dev` running, page renders would call the Vite SSR endpoint, which stray-request prevention blocks.
+        config(['inertia.ssr.enabled' => false]);
     })
     ->afterEach(function (): void {
         if (tenancy()->initialized) {
@@ -470,12 +473,6 @@ function activitySamples(Organization $organization, User $member, CarbonInterfa
 
         return $session;
     });
-}
-
-/** @param array<string, mixed> $query */
-function adminDashboardUrl(Organization $organization, array $query = []): string
-{
-    return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);
 }
 
 function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void

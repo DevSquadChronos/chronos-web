@@ -6,11 +6,13 @@ namespace App\Http\Requests\Api;
 
 use App\Http\Requests\Concerns\AuthorizesTrackingSession;
 use App\Http\Requests\Concerns\ResolvesRouteOrganization;
+use App\Models\Screenshot;
 use App\Models\TrackingSession;
 use App\Models\TrackingSubmission;
 use App\Support\DateFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UploadScreenshotRequest extends FormRequest
 {
@@ -24,7 +26,7 @@ class UploadScreenshotRequest extends FormRequest
             'image'         => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
             'captured_at'   => ['required', 'date_format:' . DateFormat::ISO_8601_OFFSET],
             'display_index' => ['required', 'integer', 'min:0'],
-            'client_id'     => ['required', 'uuid'],
+            'client_id'     => ['required', 'uuid', Rule::unique(Screenshot::class)->whereNot('user_id', $this->user()->id)],
         ];
     }
 

@@ -65,7 +65,6 @@ type PageProps = {
             manageIntegrations: boolean;
             viewReports: boolean;
             viewCompanyInsights: boolean;
-            viewAdminDashboard: boolean;
             viewTeamDashboard: boolean;
             viewUserDashboard: boolean;
             viewSecurityEvents: boolean;
@@ -99,10 +98,6 @@ function settingsRoute(permissions: Permissions): OrganizationRoute {
 function dashboardRoute(permissions: Permissions): OrganizationRoute {
     if (permissions.viewCompanyInsights) {
         return dashboard.company;
-    }
-
-    if (permissions.viewAdminDashboard) {
-        return dashboard.admin;
     }
 
     return permissions.viewTeamDashboard ? dashboard.team : dashboard.index;

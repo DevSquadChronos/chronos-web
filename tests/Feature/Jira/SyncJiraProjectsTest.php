@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Jira\SyncJiraProjects;
+use App\Enums\JiraSprintState;
 use App\Enums\JiraSyncStatus;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
@@ -14,69 +15,11 @@ use App\Models\TimeEntry;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
+require_once __DIR__ . '/../../Support/JiraSite.php';
+
 beforeEach(function (): void {
     Http::preventStrayRequests();
 });
-
-/** @return array{id: string, key: string, name: string} */
-function jiraProjectPayload(string $id, string $key, string $name): array
-{
-    return ['id' => $id, 'key' => $key, 'name' => $name];
-}
-
-/** @return array<string, mixed> */
-function jiraIssuePayload(string $id, string $key, string $summary, string $projectId, array $estimate = []): array
-{
-    return ['id' => $id, 'key' => $key, 'fields' => ['summary' => $summary, 'project' => ['id' => $projectId], ...$estimate]];
-}
-
-/**
- * @param  list<array{id: string, key: string, name: string}>  $projects
- * @param  list<array<string, mixed>>  $issues
- * @param  list<string>  $doneIssueIds
- */
-function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null, array $doneIssueIds = []): void
-{
-    $projectIds    = array_column($projects, 'id');
-    $lastProjectId = end($projectIds);
-
-    Http::fake([
-        'api.atlassian.com/ex/jira/*/rest/api/3/project/search*' => function (Request $request) use ($projects) {
-            $startAt = (int) $request->data()['startAt'];
-
-            return Http::response(['values' => array_slice($projects, $startAt, 1), 'isLast' => $startAt + 1 >= count($projects)]);
-        },
-        'api.atlassian.com/ex/jira/*/rest/api/3/field' => Http::response([
-            ['id' => 'summary', 'name' => 'Summary', 'schema' => ['system' => 'summary']],
-            ['id' => 'customfield_10016', 'name' => 'Story point estimate', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:jsw-story-points']],
-            ['id' => 'customfield_10026', 'name' => 'Story Points', 'schema' => ['custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:float']],
-            ['id' => 'customfield_10020', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
-        ]),
-        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage, $doneIssueIds) {
-            if (preg_match('/^id in \(([\d,]+)\) AND statusCategory = Done$/', $request->data()['jql'], $matches) === 1) {
-                $doneIssueIdsInChunk = array_values(array_intersect(explode(',', $matches[1]), $doneIssueIds));
-
-                return Http::response(['issues' => array_map(fn(string $id) => ['id' => $id], $doneIssueIdsInChunk), 'isLast' => true]);
-            }
-
-            preg_match('/^project = (\d+) AND \(statusCategory != Done OR statusCategoryChangedDate >= "\d{4}-\d{2}-\d{2}"\)$/', $request->data()['jql'], $matches);
-
-            $projectIssues = array_values(array_filter($issues, fn(array $issue) => $issue['fields']['project']['id'] === $matches[1]));
-            $offset        = (int) ($request->data()['nextPageToken'] ?? 0);
-            $next          = $offset + 2 < count($projectIssues) ? (string) ($offset + 2) : null;
-
-            if ($next === null && $matches[1] === $lastProjectId && $beforeLastIssuesPage instanceof Closure) {
-                $beforeLastIssuesPage();
-            }
-
-            return Http::response(array_filter([
-                'issues'        => array_slice($projectIssues, $offset, 2),
-                'nextPageToken' => $next,
-                'isLast'        => $next === null,
-            ], fn($value) => $value !== null));
-        },
-    ]);
-}
 
 function fakeDefaultJiraSite(?Closure $beforeLastIssuesPage = null): void
 {
@@ -124,7 +67,7 @@ test('a first sync stores every project and open task of the site', function ():
 
     Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql')
         && $request->data()['jql'] === 'project = 10001 AND (statusCategory != Done OR statusCategoryChangedDate >= "' . now()->subDays(90)->toDateString() . '")'
-        && $request->data()['fields'] === 'summary,project,status,statuscategorychangedate,parent,customfield_10016,customfield_10026,customfield_10020');
+        && $request->data()['fields'] === 'summary,project,issuetype,status,statuscategorychangedate,parent,customfield_10016,customfield_10026,customfield_10020');
 
     foreach (Http::recorded() as [$request]) {
         expect($request->url())->toStartWith('https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/')
@@ -330,15 +273,16 @@ function jiraDoneFields(string $completedAt): array
     return ['status' => ['statusCategory' => ['key' => 'done']], 'statuscategorychangedate' => $completedAt];
 }
 
-test('a sync stores when an issue was completed, its last sprint and its epic', function (): void {
+test('a sync stores when an issue was completed, its sprint, its type and its epic', function (): void {
     fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
         jiraIssuePayload('20001', 'WEB-1', 'Still open', '10001', ['status' => ['statusCategory' => ['key' => 'indeterminate']], 'statuscategorychangedate' => '2026-10-01T10:00:00.000+0000']),
         jiraIssuePayload('20002', 'WEB-2', 'Shipped', '10001', [
             ...jiraDoneFields('2026-10-21T14:30:00.000+0000'),
             'customfield_10016' => 8,
+            'issuetype'         => ['name' => 'Story', 'hierarchyLevel' => 0],
             'customfield_10020' => [
-                ['id' => 41, 'name' => 'Sprint 41', 'startDate' => '2026-10-06T09:00:00.000Z'],
-                ['id' => 42, 'name' => 'Sprint 42', 'startDate' => '2026-10-20T09:00:00.000Z'],
+                jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z'),
+                jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z'),
             ],
             'parent' => ['id' => '30001', 'key' => 'WEB-100', 'fields' => ['summary' => 'Reports', 'issuetype' => ['hierarchyLevel' => 1]]],
         ]),
@@ -347,6 +291,7 @@ test('a sync stores when an issue was completed, its last sprint and its epic', 
             'customfield_10020' => null,
             'parent'            => ['id' => '20002', 'key' => 'WEB-2', 'fields' => ['summary' => 'Shipped', 'issuetype' => ['hierarchyLevel' => 0]]],
         ]),
+        jiraIssuePayload('20004', 'WEB-100', 'Reports', '10001', ['issuetype' => ['name' => 'Epic', 'hierarchyLevel' => 1]]),
     ]);
 
     $organization = Organization::factory()->create();
@@ -360,17 +305,126 @@ test('a sync stores when an issue was completed, its last sprint and its epic', 
 
         expect($tasks['WEB-1']->completed_at)->toBeNull()
             ->and($tasks['WEB-1']->sprint_jira_id)->toBeNull()
+            ->and($tasks['WEB-1']->sprint_state)->toBeNull()
             ->and($tasks['WEB-2']->completed_at?->toIso8601String())->toBe('2026-10-21T14:30:00+00:00')
             ->and($tasks['WEB-2']->sprint_jira_id)->toBe('42')
             ->and($tasks['WEB-2']->sprint_name)->toBe('Sprint 42')
+            ->and($tasks['WEB-2']->sprint_state)->toBe(JiraSprintState::Active)
             ->and($tasks['WEB-2']->sprint_started_at?->toIso8601String())->toBe('2026-10-20T09:00:00+00:00')
+            ->and($tasks['WEB-2']->sprint_ended_at?->toIso8601String())->toBe('2026-11-03T09:00:00+00:00')
+            ->and($tasks['WEB-2']->issue_type)->toBe('Story')
+            ->and($tasks['WEB-2']->is_epic)->toBeFalse()
             ->and($tasks['WEB-2']->epic_key)->toBe('WEB-100')
             ->and($tasks['WEB-2']->epic_name)->toBe('Reports')
             ->and($tasks['WEB-3']->completed_at)->not->toBeNull()
             ->and($tasks['WEB-3']->sprint_jira_id)->toBeNull()
-            ->and($tasks['WEB-3']->epic_key)->toBeNull();
+            ->and($tasks['WEB-3']->epic_key)->toBeNull()
+            ->and($tasks['WEB-100']->is_epic)->toBeTrue()
+            ->and($tasks['WEB-100']->issue_type)->toBe('Epic');
     });
 });
+
+test('a sync closes a sprint whose done issues are older than the sync window', function (): void {
+    fakeJiraSite(
+        [jiraProjectPayload('10001', 'WEB', 'Website')],
+        [],
+        sprints: ['42' => jiraSprintPayload(42, 'closed', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')],
+    );
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $connection  = JiraConnection::factory()->syncing()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        JiraTask::factory()->for($jiraProject)->completed(now()->subDays(120))->inSprint('42', 'Sprint 42', now()->subDays(140), JiraSprintState::Active)->create(['key' => 'WEB-1']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $tasks = JiraTask::query()->get()->keyBy('key');
+
+        expect($tasks['WEB-1']->sprint_state)->toBe(JiraSprintState::Closed)
+            ->and($tasks['WEB-1']->sprint_ended_at?->toIso8601String())->toBe('2026-11-03T09:00:00+00:00');
+    });
+
+    Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql') && $request->data()['jql'] === 'sprint = 42');
+});
+
+test('a sync takes the state of a sprint from the fetched issues to its stored tasks that were not fetched', function (): void {
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Shipped last week', '10001', [
+            ...jiraDoneFields(now()->subDay()->toIso8601String()),
+            'customfield_10020' => [jiraSprintPayload(42, 'closed', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')],
+        ]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $connection  = JiraConnection::factory()->syncing()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        JiraTask::factory()->for($jiraProject)->completed(now()->subDays(120))->inSprint('42', 'Sprint 42', now()->subDays(140), JiraSprintState::Active)->create(['key' => 'WEB-9']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraTask::query()->where('key', 'WEB-9')->sole()->sprint_state)->toBe(JiraSprintState::Closed);
+    });
+
+    Http::assertNotSent(fn(Request $request) => str_contains($request->url(), '/search/jql') && $request->data()['jql'] === 'sprint = 42');
+});
+
+test('a sync treats every issue type above a story as an epic', function (int $hierarchyLevel, bool $isEpic): void {
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Issue', '10001', ['issuetype' => ['name' => 'Type', 'hierarchyLevel' => $hierarchyLevel]]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($isEpic): void {
+        app(SyncJiraProjects::class)->handle(JiraConnection::factory()->syncing()->create());
+
+        expect(JiraTask::query()->sole()->is_epic)->toBe($isEpic);
+    });
+})->with([
+    'a subtask'     => [-1, false],
+    'a story'       => [0, false],
+    'an epic'       => [1, true],
+    'an initiative' => [2, true],
+]);
+
+test('a sync picks the one sprint an issue belongs to', function (bool $done, array $sprints, ?string $expectedSprintId, ?JiraSprintState $expectedState): void {
+    $status = $done
+        ? jiraDoneFields('2026-10-21T14:30:00.000+0000')
+        : ['status' => ['statusCategory' => ['key' => 'indeterminate']]];
+
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Issue', '10001', [...$status, 'customfield_10020' => $sprints]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($expectedSprintId, $expectedState): void {
+        app(SyncJiraProjects::class)->handle(JiraConnection::factory()->syncing()->create());
+
+        $task = JiraTask::query()->firstOrFail();
+
+        expect($task->sprint_jira_id)->toBe($expectedSprintId)
+            ->and($task->sprint_state)->toBe($expectedState);
+    });
+})->with([
+    'carried over from a closed sprint to the active one'   => [false, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z'), jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')], '42', JiraSprintState::Active],
+    'the active sprint wins over a later listed closed one' => [false, [jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z'), jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z')], '42', JiraSprintState::Active],
+    'the active sprint wins over a future one'              => [false, [jiraSprintPayload(43, 'future', '2026-11-03T09:00:00.000Z'), jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')], '42', JiraSprintState::Active],
+    'parallel active sprints take the latest start'         => [false, [jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z'), jiraSprintPayload(44, 'active', '2026-10-27T09:00:00.000Z')], '44', JiraSprintState::Active],
+    'a future sprint when none is active'                   => [false, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z'), jiraSprintPayload(43, 'future', '2026-11-03T09:00:00.000Z')], '43', JiraSprintState::Future],
+    'several future sprints take the earliest start'        => [false, [jiraSprintPayload(45, 'future', '2026-11-17T09:00:00.000Z'), jiraSprintPayload(43, 'future', '2026-11-03T09:00:00.000Z')], '43', JiraSprintState::Future],
+    'an open issue with only closed sprints has none'       => [false, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z')], null, null],
+    'a done issue takes its most recent closed sprint'      => [true, [jiraSprintPayload(40, 'closed', '2026-09-22T09:00:00.000Z', '2026-10-06T09:00:00.000Z'), jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z')], '41', JiraSprintState::Closed],
+    'a done issue still prefers an active sprint'           => [true, [jiraSprintPayload(41, 'closed', '2026-10-06T09:00:00.000Z', '2026-10-20T09:00:00.000Z'), jiraSprintPayload(42, 'active', '2026-10-20T09:00:00.000Z', '2026-11-03T09:00:00.000Z')], '42', JiraSprintState::Active],
+    'a sprint without a state counts as closed'             => [true, [['id' => 41, 'name' => 'Sprint 41', 'startDate' => '2026-10-06T09:00:00.000Z']], '41', JiraSprintState::Closed],
+    'no sprint'                                             => [false, [], null, null],
+]);
 
 test('a sync keeps completed tasks jira no longer returns and drops open ones', function (): void {
     $organization = Organization::factory()->create();
@@ -419,11 +473,6 @@ test('the closed issue window reaches back to the last successful sync and never
     'synced 10 days ago'  => [10, 90],
     'synced 200 days ago' => [200, 201],
 ]);
-
-function isDoneLookup(Request $request): bool
-{
-    return str_contains($request->url(), '/search/jql') && str_ends_with($request->data()['jql'], 'AND statusCategory = Done');
-}
 
 test('a sync marks the tasks whose jira issue closed as done', function (): void {
     $organization = Organization::factory()->create();

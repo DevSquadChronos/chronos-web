@@ -18,6 +18,7 @@ use App\Models\TrackingSession;
 use App\Models\TrackingSubmission;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -272,6 +273,37 @@ test('a screenshot accepted right after its session is recorded against the peri
             ->and($screenshot->time_entry_id)->not->toBeNull();
     });
     Storage::disk(config('filesystems.default'))->assertExists($path);
+});
+
+test('a screenshot submission cannot take over another member screenshot that has the same client_id', function (): void {
+    Storage::fake(config('filesystems.default'));
+
+    $organization = Organization::factory()->create();
+    $owner        = activeMemberOf($organization);
+    $intruder     = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $captureId    = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $intruder);
+
+    $ownerScreenshot = $organization->run(fn(): Screenshot => Screenshot::factory()->withClientId($captureId)->create([
+        'user_id' => $owner->id,
+        'path'    => 'org/screenshot/owner.png',
+    ]));
+
+    processSubmit($organization, $intruder, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $intruder, 'screenshot', $clientId, [
+        'client_id'     => $captureId,
+        'captured_at'   => now()->subMinutes(10)->toIso8601String(),
+        'display_index' => 0,
+        'disk'          => config('filesystems.default'),
+        'path'          => 'org/screenshot/intruder.png',
+    ]);
+
+    expect(fn() => processDrain($organization, $clientId))->toThrow(UniqueConstraintViolationException::class);
+
+    $organization->run(fn() => expect($ownerScreenshot->fresh())
+        ->user_id->toBe($owner->id)
+        ->path->toBe('org/screenshot/owner.png'));
 });
 
 /** @param array<int, array{minutesAgo: int, keystrokes: ?int, mouseMovements: ?int}> $samples */

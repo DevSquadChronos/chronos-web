@@ -62,9 +62,9 @@ export default function ForgotPassword({
 
                 <p className="text-center text-[13px] text-muted-foreground">
                     <Trans
-                        i18nKey="Or, return to <link>log in</link>"
+                        i18nKey="Or, return to <a>log in</a>"
                         components={{
-                            link: <TextLink href={login()} />,
+                            a: <TextLink href={login()} />,
                         }}
                     />
                 </p>

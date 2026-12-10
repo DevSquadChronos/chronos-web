@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Building2, CalendarRange, Gauge, PenLine, Timer } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -20,34 +21,38 @@ export type McpAssistant = {
     readonly token: readonly McpStep[] | null;
 };
 
-const firstPrompt = 'What can you do in Chronos for me?';
-
 export function mcpAssistants(
+    t: TFunction,
     url: string,
     organizationSlug: string,
     hasToken: boolean,
 ): readonly McpAssistant[] {
+    const firstPrompt = t('What can you do in Chronos for me?');
     const signIn: readonly McpStep[] = [
         {
-            label: 'Sign in to Chronos',
-            text: 'Use your usual Chronos account and check what the assistant can do.',
+            label: t('Sign in to Chronos'),
+            text: t(
+                'Use your usual Chronos account and check what the assistant can do.',
+            ),
         },
         {
-            label: 'Click Connect',
-            text: 'You go back to the assistant, ready to ask.',
+            label: t('Click Connect'),
+            text: t('You go back to the assistant, ready to ask.'),
         },
     ];
     const ask: McpStep = {
-        label: 'Ask it something',
-        text: 'Start with:',
+        label: t('Ask it something'),
+        text: t('Start with:'),
         value: { kind: 'line', value: firstPrompt, what: 'Prompt' },
     };
     const createToken: readonly McpStep[] = hasToken
         ? []
         : [
               {
-                  label: 'Create a token',
-                  text: 'In Personal token, on this page. You see it once, so copy it.',
+                  label: t('Create a token'),
+                  text: t(
+                      'In Personal token, on this page. You see it once, so copy it.',
+                  ),
               },
           ];
     const serverName = `chronos-${organizationSlug}`;
@@ -74,8 +79,10 @@ export function mcpAssistants(
             label: 'Claude',
             signIn: [
                 {
-                    label: 'Add Chronos in Claude',
-                    text: 'In claude.ai or the desktop app, add a custom connector with this URL and click Connect.',
+                    label: t('Add Chronos in Claude'),
+                    text: t(
+                        'In claude.ai or the desktop app, add a custom connector with this URL and click Connect.',
+                    ),
                     value: { kind: 'line', value: url, what: 'URL' },
                 },
                 ...signIn,
@@ -88,8 +95,10 @@ export function mcpAssistants(
             label: 'ChatGPT',
             signIn: [
                 {
-                    label: 'Add Chronos in ChatGPT',
-                    text: 'Turn on Developer mode in settings, then add this URL as a custom connector. Custom connectors work only on chatgpt.com, not in the mobile app.',
+                    label: t('Add Chronos in ChatGPT'),
+                    text: t(
+                        'Turn on Developer mode in settings, then add this URL as a custom connector. Custom connectors work only on chatgpt.com, not in the mobile app.',
+                    ),
                     value: { kind: 'line', value: url, what: 'URL' },
                 },
                 ...signIn,
@@ -102,12 +111,15 @@ export function mcpAssistants(
             label: 'Claude Code',
             signIn: [
                 {
-                    label: 'Run this command',
+                    label: t('Run this command'),
                     value: { kind: 'line', value: command, what: 'Command' },
                 },
                 {
-                    label: 'Run /mcp',
-                    text: `In Claude Code, pick ${serverName} and choose Authenticate. Your browser opens.`,
+                    label: t('Run /mcp'),
+                    text: t(
+                        'In Claude Code, pick {{serverName}} and choose Authenticate. Your browser opens.',
+                        { serverName },
+                    ),
                 },
                 ...signIn,
                 ask,
@@ -115,7 +127,7 @@ export function mcpAssistants(
             token: [
                 ...createToken,
                 {
-                    label: 'Run this command with your token',
+                    label: t('Run this command with your token'),
                     value: {
                         kind: 'line',
                         value: `${command} --header "Authorization: Bearer <token>"`,
@@ -130,7 +142,7 @@ export function mcpAssistants(
             label: 'Cursor',
             signIn: [
                 {
-                    label: 'Add the server to Cursor’s mcp.json',
+                    label: t('Add the server to Cursor’s mcp.json'),
                     value: {
                         kind: 'block',
                         value: config(false),
@@ -143,7 +155,7 @@ export function mcpAssistants(
             token: [
                 ...createToken,
                 {
-                    label: 'Add this to mcp.json with your token',
+                    label: t('Add this to mcp.json with your token'),
                     value: {
                         kind: 'block',
                         value: config(true),
@@ -155,11 +167,11 @@ export function mcpAssistants(
         },
         {
             key: 'other',
-            label: 'Other clients',
+            label: t('Other clients'),
             signIn: [
                 {
-                    label: 'Add the server URL as a remote MCP server',
-                    text: 'In VS Code or any client that supports sign-in.',
+                    label: t('Add the server URL as a remote MCP server'),
+                    text: t('In VS Code or any client that supports sign-in.'),
                     value: { kind: 'line', value: url, what: 'URL' },
                 },
                 ...signIn,
@@ -168,8 +180,10 @@ export function mcpAssistants(
             token: [
                 ...createToken,
                 {
-                    label: 'Use the server URL with this header',
-                    text: 'In any client that accepts a remote (Streamable HTTP) server, such as Windsurf. Claude Desktop needs the mcp-remote bridge.',
+                    label: t('Use the server URL with this header'),
+                    text: t(
+                        'In any client that accepts a remote (Streamable HTTP) server, such as Windsurf. Claude Desktop needs the mcp-remote bridge.',
+                    ),
                     value: {
                         kind: 'line',
                         value: 'Authorization: Bearer <token>',
@@ -208,7 +222,7 @@ export const mcpHowItWorks: readonly {
 }[] = [
     {
         label: 'Add the server',
-        description: 'Paste the {organization} URL into your assistant.',
+        description: 'Paste the {{organization}} URL into your assistant.',
     },
     {
         label: 'Sign in to Chronos',
@@ -324,7 +338,7 @@ export const mcpLimits: readonly McpLimit[] = [
     {
         icon: Timer,
         title: 'Tokens expire',
-        body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last {tokenDays} days.',
+        body: 'Sign-in tokens renew on their own; after 30 days without use you sign in again. Personal tokens last {{tokenDays}} days.',
     },
     {
         icon: PenLine,
@@ -362,7 +376,7 @@ export const mcpTroubleshooting: readonly McpTroubleshootingEntry[] = [
     },
     {
         title: 'My token stopped working',
-        body: 'Personal tokens last {tokenDays} days, and a new token replaces the old one. Create a token and paste it into every assistant that used the old one.',
+        body: 'Personal tokens last {{tokenDays}} days, and a new token replaces the old one. Create a token and paste it into every assistant that used the old one.',
     },
     {
         title: '“Too many requests”',

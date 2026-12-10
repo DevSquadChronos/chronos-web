@@ -6,6 +6,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 class ResolveGoogleUser
@@ -26,6 +27,10 @@ class ResolveGoogleUser
                 return null;
             }
 
+            if (!$user->hasVerifiedEmail()) {
+                $this->discardUnprovenCredentials($user);
+            }
+
             $user->update([
                 'google_id'         => $googleUser->getId(),
                 'avatar'            => $googleUser->getAvatar(),
@@ -42,6 +47,18 @@ class ResolveGoogleUser
             'avatar'            => $googleUser->getAvatar(),
             'email_verified_at' => Carbon::now(),
         ]);
+    }
+
+    private function discardUnprovenCredentials(User $user): void
+    {
+        $user->forceFill([
+            'password'                  => null,
+            'two_factor_secret'         => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at'   => null,
+        ]);
+
+        $user->setRememberToken(Str::random(60));
     }
 
     private function isEmailVerified(SocialiteUser $googleUser): bool

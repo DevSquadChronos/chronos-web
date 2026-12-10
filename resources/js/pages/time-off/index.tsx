@@ -25,6 +25,7 @@ import { eachDay, formatDateRange } from '@/lib/calendar';
 import { formatHoursMinutes, SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
 import { formatDayLabel, todayIn } from '@/lib/time-entries';
+import { findBalanceShortfall } from '@/lib/time-off';
 import { cn } from '@/lib/utils';
 import { cancel as cancelRoute, store as storeRoute } from '@/routes/timeOff';
 import type { Organization } from '@/types';
@@ -58,6 +59,7 @@ const STATUS_BADGES: Record<
 
 export default function TimeOff({
     timezone,
+    balances,
     expectedDaySeconds,
     requests,
 }: TimeOffPageProps) {
@@ -88,6 +90,46 @@ export default function TimeOff({
 
     const dayCount = data.dates.length;
     const partialHours = dayCount === 1 ? data.hours : null;
+    const shortfall =
+        balances === null
+            ? null
+            : findBalanceShortfall(
+                  data.dates,
+                  partialHours,
+                  expectedDaySeconds,
+                  balances.available,
+              );
+    const availableThisYear = balances?.available[today.slice(0, 4)];
+    const hoursLabel = (seconds: number) =>
+        `${number(Math.round(seconds / 36) / 100)}h`;
+    const shortfallValues =
+        shortfall === null
+            ? null
+            : {
+                  available: hoursLabel(shortfall.available),
+                  requested: hoursLabel(shortfall.requested),
+              };
+    let shortfallMessage: string | null = null;
+
+    if (shortfall !== null && shortfallValues !== null) {
+        if (shortfall.available === 0) {
+            shortfallMessage = t(
+                "You've used all your time off for {{year}}. It resets on 1 Jan.",
+                { year: shortfall.year },
+            );
+        } else if (partialHours !== null) {
+            shortfallMessage = t(
+                'You have {{available}} available and this asks for {{requested}}. Pick fewer hours.',
+                shortfallValues,
+            );
+        } else {
+            shortfallMessage = t(
+                'You have {{available}} available and this asks for {{requested}}. Pick fewer days, or switch to Part of day.',
+                shortfallValues,
+            );
+        }
+    }
+
     const dateErrors = Object.entries(errors)
         .filter(([key]) => key === 'dates' || key.startsWith('dates.'))
         .map(([key, message]) => ({ key, message }));
@@ -171,6 +213,18 @@ export default function TimeOff({
                             {t('Request time off')}
                         </h2>
 
+                        {availableThisYear !== undefined && (
+                            <p
+                                className="text-sm text-muted-foreground"
+                                data-test="time-off-balance"
+                            >
+                                {t('Available this year:')}{' '}
+                                <span className="font-semibold text-foreground">
+                                    {hoursLabel(availableThisYear)}
+                                </span>
+                            </p>
+                        )}
+
                         <DateRangePicker
                             range={range}
                             today={today}
@@ -190,6 +244,15 @@ export default function TimeOff({
                             </div>
                         )}
 
+                        {shortfallMessage !== null && (
+                            <p
+                                className="text-sm text-danger-600 dark:text-danger-400"
+                                data-test="time-off-shortfall"
+                            >
+                                {shortfallMessage}
+                            </p>
+                        )}
+
                         {dateErrors.map(({ key, message }) => (
                             <InputError key={key} message={message} />
                         ))}
@@ -197,18 +260,24 @@ export default function TimeOff({
                         <Button
                             type="button"
                             onClick={submit}
-                            disabled={processing || dayCount === 0}
+                            disabled={
+                                processing ||
+                                dayCount === 0 ||
+                                shortfall !== null
+                            }
                         >
                             {dayCount === 0
                                 ? t('Request time off')
-                                : partialHours !== null
-                                  ? t('Request {{hours}} hours', {
-                                        count: partialHours,
-                                        hours: number(partialHours),
-                                    })
-                                  : t('Request {{count}} days', {
-                                        count: dayCount,
-                                    })}
+                                : shortfall !== null
+                                  ? t('Not enough time off')
+                                  : partialHours !== null
+                                    ? t('Request {{hours}} hours', {
+                                          count: partialHours,
+                                          hours: number(partialHours),
+                                      })
+                                    : t('Request {{count}} days', {
+                                          count: dayCount,
+                                      })}
                         </Button>
                     </Card>
 

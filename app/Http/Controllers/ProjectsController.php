@@ -5,6 +5,9 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\AttachProjectMemberPreviews;
+use App\Actions\Projects\GetProjectJiraSync;
+use App\Actions\Projects\ListProjectJiraTaskRows;
+use App\Actions\Projects\ListProjectJiraTasks;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
 use App\Http\Requests\Projects\IndexRequest;
@@ -22,6 +25,8 @@ use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -152,31 +157,63 @@ class ProjectsController
         ShowRequest $request,
         Project $project,
         ListProjectMembers $listProjectMembers,
-        ListProjectTasks $listProjectTasks
+        ListProjectTasks $listProjectTasks,
+        ListProjectJiraTasks $listProjectJiraTasks,
+        GetProjectJiraSync $getProjectJiraSync,
+        ListProjectJiraTaskRows $listProjectJiraTaskRows
     ): Response {
         $this->authorize('view', $project);
 
         /** @var Organization $organization */
         $organization = tenant();
 
-        $joinedAtByUserId = $project->memberJoinDates();
-        $memberIds        = $joinedAtByUserId->keys()->all();
-        $roles            = Role::query()->get()->keyBy('id');
+        $isJiraResolved = false;
+        $jiraTabs       = null;
+        $jira           = function () use (&$isJiraResolved, &$jiraTabs, $listProjectJiraTasks, $project, $request): ?array {
+            if (!$isJiraResolved) {
+                $jiraTabs       = $listProjectJiraTasks->handle($project, $request->jiraSprint());
+                $isJiraResolved = true;
+            }
+
+            return $jiraTabs;
+        };
+
+        $joinedAtByUserId = null;
+        $memberJoinDates  = function () use (&$joinedAtByUserId, $project): Collection {
+            return $joinedAtByUserId ??= $project->memberJoinDates();
+        };
 
         return Inertia::render('projects/show', [
-            'project'          => new ProjectResource($project)->resolve(),
-            'members'          => $listProjectMembers->handle($joinedAtByUserId, $roles),
-            'tasks'            => $listProjectTasks->handle($project),
+            'project'      => fn() => new ProjectResource($project)->resolve(),
+            'members'      => fn() => $listProjectMembers->handle($memberJoinDates(), Role::query()->get()->keyBy('id')),
+            'chronosTasks' => fn() => $listProjectTasks->handle($project),
+            'jira'         => fn() => $jira(),
+            'jiraSync'     => fn() => $getProjectJiraSync->handle($project),
+            'jiraSearch'   => $request->jiraSearch(),
+            'jiraTasks'    => Inertia::scroll(function () use ($jira, $project, $request, $listProjectJiraTaskRows): Paginator {
+                // Later pages and search reloads carry the tab the page already chose, so they skip rebuilding the tab counts.
+                // An unknown tab id only yields no rows: it is a bound parameter on a tenant-scoped query.
+                if ($request->jiraSprint() !== null && ($request->jiraPage() > 1 || !$request->asksForProp('jira'))) {
+                    return $listProjectJiraTaskRows->handle($project, $request->jiraSprint(), $request->jiraSearch());
+                }
+
+                $tabs = $jira();
+
+                return $tabs === null || !$tabs['isLinked']
+                    ? new Paginator([], ListProjectJiraTaskRows::PER_PAGE)
+                    : $listProjectJiraTaskRows->handle($project, $tabs['selectedSprintId'], $request->jiraSearch());
+            })->matchOn('data.id'),
+            'canSyncJira'      => fn() => $request->user()->can('syncJira', $project),
             'availableMembers' => Inertia::scroll(
                 fn() => $organization->users()
-                    ->forAvailableProjectMembersListing($memberIds, $request->availableSearch())
+                    ->forAvailableProjectMembersListing($memberJoinDates()->keys()->all(), $request->availableSearch())
                     ->paginate(20, ['*'], 'availablePage')
                     ->withQueryString()
                     ->through(fn(User $user) => AvailableMemberResource::forUser($user))
             )->matchOn('data.id'),
             'availableSearch' => $request->availableSearch(),
-            'canAddMembers'   => $request->user()->can('addMembers', $project),
-            'canManageTasks'  => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'canAddMembers'   => fn() => $request->user()->can('addMembers', $project),
+            'canManageTasks'  => fn() => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
     }
 

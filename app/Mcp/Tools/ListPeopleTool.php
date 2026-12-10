@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list-people')]
-#[Description('Lists the organization members whose time the signed-in user can see, with their ids and roles. Like the dashboards: owners and admins see everyone and managers see the people on their projects, as long as their role can open the admin or team dashboard; everyone else only sees themselves. Deactivated members are listed with isDeactivated true.')]
+#[Description('Lists the organization members whose time the signed-in user can see, with their ids and roles. Like the dashboards: owners and admins see everyone and managers see the people on their projects, as long as their role can open the company or team dashboard; everyone else only sees themselves. Deactivated members are listed with isDeactivated true.')]
 #[IsReadOnly]
 class ListPeopleTool extends Tool
 {

@@ -34,12 +34,12 @@ class DeleteRole
 
             OrganizationInvitation::query()
                 ->where('organization_id', $organization->id)
-                ->whereNull('accepted_at')
                 ->where('role', $role->slug)
+                ->whereNull('accepted_at')
                 ->update(['role' => DefaultOrganizationRoles::MEMBER]);
 
             OrganizationAllowedDomain::query()
-                ->forOrganization($organization)
+                ->where('organization_id', $organization->id)
                 ->where('default_role', $role->slug)
                 ->update(['default_role' => DefaultOrganizationRoles::MEMBER]);
 

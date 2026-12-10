@@ -14,9 +14,9 @@ Use **Members** to manage the people in your organization and **Roles** to decid
 
 These are the default roles. Your organization can change what each role can do. If a page is missing from your sidebar, ask an admin.
 
-- **Owner**: everything. The Owner role can't be changed.
-- **Workspace Admin**\*: manages settings, members, roles, projects and alerts. Reviews team time and approves time off. Sees the Admin dashboard.
-- **Product Manager**\*: manages members, reviews team time, approves time off and views team screencasts. Sees the Team dashboard.
+- **Owner**: everything, including the Company, Team and User dashboards for the whole organization. The Owner role can't be changed.
+- **Workspace Admin**\*: manages settings, members, roles, projects and alerts. Reviews team time and approves time off. Opens the Company, Team and User dashboards for the whole organization.
+- **Product Manager**\*: manages members, reviews team time, approves time off and views team screencasts. Opens the Company, Team and User dashboards for their projects and the people they manage.
 - **Developer**\*: tracks their own time and sees their own dashboard.
 
 \* Default role names. Each organization can rename its roles, so the names in your organization may differ. The same applies to every page in this guide that mentions a role.
@@ -76,7 +76,7 @@ To bring them back, open the **Deactivated** tab and choose **Reactivate**.
 2. Flip a switch. It saves immediately.
 
 > [!NOTE]
-> Owner and Workspace Admin always see the Admin dashboard, and never the Team or User dashboards. Those switches are locked.
+> Owner permissions are fixed. Everyone can always open their own User dashboard.
 
 ### Create a role
 

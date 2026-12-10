@@ -75,6 +75,27 @@ Approvers are notified. Some limits apply:
 - No days in the past, and none more than a year ahead.
 - Weekends and other non-working days are skipped.
 - A day that already has a request or time off can't be requested again.
+- If your organization sets a yearly allowance, you can only request time off you still have. See [Check your time off balance](#check-your-time-off-balance).
+
+### Check your time off balance
+
+When an Owner or Workspace Admin\* sets a **Yearly time-off allowance (hours)** in [Organization settings](/docs/organization-settings), the **Request time off** card shows **Available this year**. It is worked out like this:
+
+> available = yearly allowance − approved hours − pending hours
+
+For example, with 160h allowed, 32h approved and 24h waiting for approval, you have 104h available. Requesting 29–31 Dec (24h) leaves 80h.
+
+- Pending and approved requests use your balance. A request that is declined or cancelled gives its hours back.
+- Each day counts against the year it falls in, and the balance starts again on 1 January.
+- Weekends and other non-working days use no hours.
+- Without an allowance there is no limit and no balance is shown.
+
+If the days you pick need more hours than you have, the button reads **Not enough time off** and can't be clicked. A message tells you what to do:
+
+- **You have 6h available and this asks for 16h. Pick fewer days, or switch to Part of day.** Choose fewer days, or ask for part of a single day.
+- **You've used all your time off for 2026. It resets on 1 Jan.** Nothing is left this year. You can still request days in the next year.
+
+With **Part of day**, the hours you ask for can't be more than your available balance.
 
 ### Follow or cancel a request
 
@@ -88,7 +109,7 @@ Owner, Workspace Admin\* and Product Manager\* can approve requests.
 2. Find the request under **Pending**.
 3. Click **Approve**, or click **Decline** and confirm with **Decline request**.
 
-**Upcoming time off** shows who on the team is away soon. You can't decide on your own requests. A declined request can still be approved later.
+**Upcoming time off** shows who on the team is away soon. You can't decide on your own requests. A declined request can still be approved later, unless the person has since used those hours: if their balance no longer covers it, Chronos refuses with a message saying how many hours they have left.
 
 Owners and Workspace Admins\* can turn time off requests on or off in [Organization settings](/docs/organization-settings). When they are off, **Time off** is hidden for everyone.
 

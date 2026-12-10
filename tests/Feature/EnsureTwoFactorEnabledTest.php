@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\Can;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -93,20 +92,6 @@ test('the security settings stay reachable for a blocked member', function (): v
 
     actingAs($member)
         ->get(route('security.edit'))
-        ->assertOk();
-});
-
-test('an impersonator is not blocked while viewing as a member without two-factor authentication', function (): void {
-    seedPermissions();
-
-    [$member, $organization] = memberOfRequiringOrganization();
-    $impersonator            = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
-
-    actingAs($impersonator)
-        ->post(route('impersonation.store', ['user' => $member->id]))
-        ->assertRedirect(route('home'));
-
-    $this->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertOk();
 });
 

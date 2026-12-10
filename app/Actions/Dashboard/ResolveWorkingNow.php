@@ -31,15 +31,15 @@ class ResolveWorkingNow
             return [];
         }
 
-        $recentlyActive = Activity::query()
+        $recentlyActive = array_flip(Activity::query()
             ->whereIn('tracking_session_id', $running->modelKeys())
             ->where('captured_at', '>=', $since->format(new Activity()->getDateFormat()))
             ->distinct()
             ->pluck('tracking_session_id')
-            ->all();
+            ->all());
 
         return $running
-            ->filter(fn(TrackingSession $session) => $session->updated_at?->gte($since) || in_array($session->id, $recentlyActive, true))
+            ->filter(fn(TrackingSession $session) => $session->updated_at?->gte($since) || isset($recentlyActive[$session->id]))
             ->pluck('user_id')
             ->unique()
             ->values()

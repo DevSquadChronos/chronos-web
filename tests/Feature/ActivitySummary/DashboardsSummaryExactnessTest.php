@@ -10,8 +10,6 @@ use App\Models\Project;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
-use function Pest\Laravel\actingAs;
-
 /** @return array{owner: User, organization: Organization, apollo: Project, people: list<User>} */
 function dashboardsSummaryFixture(): array
 {
@@ -39,23 +37,6 @@ function dashboardsSummaryFixture(): array
     return ['owner' => $owner, 'organization' => $organization, 'apollo' => $apollo, 'people' => [$ana, $bea]];
 }
 
-/**
- * @param array<string, mixed> $query
- * @return array<string, mixed>
- */
-function adminDashboardSlot(User $viewer, string $slot, array $query = []): array
-{
-    $url  = route('dashboard.admin', ['organization' => $viewer->currentOrganization->slug, ...$query]);
-    $page = actingAs($viewer)->get($url)->viewData('page');
-
-    /** @var array<string, mixed> */
-    return actingAs($viewer)->get($url, [
-        'X-Inertia-Version'           => $page['version'],
-        'X-Inertia-Partial-Component' => 'dashboard/admin',
-        'X-Inertia-Partial-Data'      => $slot,
-    ])->viewData('page')['props'][$slot];
-}
-
 /** @return array<string, mixed> */
 function dashboardFigures(User $owner, Organization $organization, Project $apollo, array $people): array
 {
@@ -63,10 +44,7 @@ function dashboardFigures(User $owner, Organization $organization, Project $apol
     $window  = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-10-20', '2026-11-05', 'UTC');
 
     return [
-        'admin 7'          => adminDashboardSlot($owner, 'idleTime', ['range' => 7]),
-        'admin 30'         => adminDashboardSlot($owner, 'idleTime', ['range' => 30]),
-        'admin 30 project' => adminDashboardSlot($owner, 'idleTime', ['range' => 30, 'project' => [$apollo->id]]),
-        'company'          => array_map(
+        'company' => array_map(
             fn(string $slot) => companyDashboardSlot($owner, $slot, ['period' => 'range', 'start' => '2026-10-20', 'end' => '2026-11-05']),
             ['kpis' => 'kpis', 'timeAllocation' => 'timeAllocation', 'utilization' => 'utilization', 'focus' => 'focus'],
         ),
@@ -88,7 +66,7 @@ test('dashboard figures from the summary equal the raw calculation', function (s
     $summarized = dashboardFigures($owner, $organization, $apollo, $people);
 
     expect($summarized)->toBe($live)
-        ->and($live['admin 30']['hours'])->toBeGreaterThan(0)
+        ->and($live['tracked'])->not->toBeEmpty()
         ->and($live['company']['focus']['companyAverageSeconds'])->not->toBeNull();
 })->with([
     'summary up to the grace period' => '2026-11-05 14:45:00',

@@ -14,7 +14,7 @@ class ListProjectTasks
     /** @return Collection<int, array<string, mixed>> */
     public function handle(Project $project): Collection
     {
-        return Task::forProjectTasksListing($project)
+        return Task::manualForProjectListing($project)
             ->get()
             ->map(fn(Task $task) => ProjectTaskResource::forTask($task));
     }

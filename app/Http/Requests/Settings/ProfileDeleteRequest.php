@@ -13,11 +13,6 @@ class ProfileDeleteRequest extends FormRequest
 {
     use PasswordValidationRules;
 
-    public function authorize(): bool
-    {
-        return !$this->session()->has('impersonate');
-    }
-
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
