@@ -21,18 +21,20 @@ test('managers can switch to the team dashboard, members cannot', function (stri
     'member'  => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
-test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role): void {
+test('every default role but the developer gets the company, team and user dashboards to switch between', function (string $role, bool $canViewAll): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
-        ->get(adminDashboardUrl($user->currentOrganization))
+        ->get(userDashboardUrl($user->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('can.organization.viewAdminDashboard', true)
-            ->where('can.organization.viewUserDashboard', false)
-            ->where('can.organization.viewTeamDashboard', false));
+            ->where('can.organization.viewCompanyInsights', $canViewAll)
+            ->where('can.organization.viewTeamDashboard', $canViewAll)
+            ->where('can.organization.viewUserDashboard', true));
 })->with([
-    DefaultOrganizationRoles::OWNER,
-    DefaultOrganizationRoles::ADMIN,
+    'owner'     => [DefaultOrganizationRoles::OWNER, true],
+    'admin'     => [DefaultOrganizationRoles::ADMIN, true],
+    'manager'   => [DefaultOrganizationRoles::MANAGER, true],
+    'developer' => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
 test('the switcher follows the team dashboard permission rather than the role', function (): void {

@@ -47,7 +47,8 @@ class MeasureTimeAllocation
 
         foreach ($measured as $userId => $person) {
             if (isset($roles[$userId])) {
-                $byTeam[$roles[$userId]['name']] = ($byTeam[$roles[$userId]['name']] ?? 0) + $person['idleSeconds'];
+                $name          = $roles[$userId]['name'];
+                $byTeam[$name] = ($byTeam[$name] ?? 0) + $person['idleSeconds'];
             }
         }
 

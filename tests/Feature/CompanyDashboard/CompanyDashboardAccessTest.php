@@ -9,7 +9,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('owners and product managers open the company dashboard', function (string $role): void {
+test('owners, workspace admins and product managers open the company dashboard', function (string $role): void {
     $viewer       = User::factory()->withOrganization(role: $role)->create();
     $organization = $viewer->currentOrganization;
 
@@ -20,10 +20,11 @@ test('owners and product managers open the company dashboard', function (string 
             ->where('can.organization.viewCompanyInsights', true));
 })->with([
     'owner'   => [DefaultOrganizationRoles::OWNER],
+    'admin'   => [DefaultOrganizationRoles::ADMIN],
     'manager' => [DefaultOrganizationRoles::MANAGER],
 ]);
 
-test('other roles are sent to the dashboard they may open, without company data', function (string $role, string $expectedRoute): void {
+test('developers are sent to the dashboard they may open, without company data', function (string $role, string $expectedRoute): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = activeMemberOf($organization, $role);
@@ -35,18 +36,17 @@ test('other roles are sent to the dashboard they may open, without company data'
     actingAs($viewer)->followingRedirects()->get(companyDashboardUrl($organization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewCompanyInsights', false));
 })->with([
-    'admin'  => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
     'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
 
-test('owning one workspace does not open another workspace company dashboard', function (): void {
+test('owning one workspace does not open the company dashboard of a workspace where they are a developer', function (): void {
     $owner      = User::factory()->withOrganization()->create();
     $otherOwner = User::factory()->withOrganization()->create();
     $other      = $otherOwner->currentOrganization;
-    $other->users()->attach($owner, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
+    $other->users()->attach($owner, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)->get(companyDashboardUrl($other))
-        ->assertRedirect(adminDashboardUrl($other));
+        ->assertRedirect(userDashboardUrl($other));
 });
 
 test('a product manager in one workspace does not open the company dashboard of a workspace where they are a member', function (): void {
@@ -59,7 +59,7 @@ test('a product manager in one workspace does not open the company dashboard of 
         ->assertRedirect(userDashboardUrl($other));
 });
 
-test('other roles asking for the security items are sent away without them', function (string $role, string $expectedRoute): void {
+test('developers asking for the security items are sent away without them', function (string $role, string $expectedRoute): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = activeMemberOf($organization, $role);
@@ -80,6 +80,5 @@ test('other roles asking for the security items are sent away without them', fun
         ->assertRedirect(route($expectedRoute, ['organization' => $organization->slug]))
         ->assertDontSee('Robert Grey');
 })->with([
-    'admin'  => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
     'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);

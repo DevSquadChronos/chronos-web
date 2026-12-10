@@ -28,14 +28,14 @@ class ResolveDashboardVisibility
         $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($scope === DashboardScope::Projects) {
-            $userIds = ProjectUser::query()
+            $projectMemberIds = ProjectUser::query()
                 ->where('organization_id', $organization->id)
                 ->whereIn('project_id', $projectIds)
+                ->distinct()
                 ->pluck('user_id')
-                ->push($actor->id)
-                ->unique()
-                ->values()
                 ->all();
+
+            $userIds = array_values(array_unique([...$projectMemberIds, $actor->id]));
 
             return DashboardVisibilityDTO::manager($projectIds, $userIds);
         }
@@ -69,9 +69,6 @@ class ResolveDashboardVisibility
             ->pluck('project_id')
             ->all();
 
-        /** @var array<int, int> $visible */
-        $visible = collect($memberProjectIds)->merge($trackedProjectIds)->unique()->values()->all();
-
-        return $visible;
+        return array_values(array_unique([...$memberProjectIds, ...$trackedProjectIds]));
     }
 }

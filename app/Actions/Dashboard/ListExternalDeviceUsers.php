@@ -45,24 +45,18 @@ class ListExternalDeviceUsers
                 continue;
             }
 
-            $rows[] = [
-                'id'          => $user->id,
-                'name'        => $user->name,
-                'avatarUrl'   => $user->avatar,
-                'value'       => trans_choice('{1} :count connection|[2,*] :count connections', $connections, ['count' => $connections]),
-                'connections' => $connections,
-            ];
+            $rows[] = ['user' => $user, 'connections' => $connections];
         }
 
-        usort($rows, fn(array $a, array $b) => $b['connections'] <=> $a['connections'] ?: $a['name'] <=> $b['name']);
+        usort($rows, fn(array $a, array $b) => $b['connections'] <=> $a['connections'] ?: $a['user']->name <=> $b['user']->name);
 
         return [
             'label' => __('people who connected an external device'),
             'users' => array_map(fn(array $row) => [
-                'id'        => $row['id'],
-                'name'      => $row['name'],
-                'avatarUrl' => $row['avatarUrl'],
-                'value'     => $row['value'],
+                'id'        => $row['user']->id,
+                'name'      => $row['user']->name,
+                'avatarUrl' => $row['user']->avatar,
+                'value'     => trans_choice('{1} :count connection|[2,*] :count connections', $row['connections'], ['count' => $row['connections']]),
             ], $rows),
         ];
     }

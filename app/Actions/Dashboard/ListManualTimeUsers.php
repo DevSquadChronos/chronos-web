@@ -15,13 +15,18 @@ class ListManualTimeUsers
      */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $manualSeconds = collect($query->trackedTime())
-            ->map(fn(array $person) => $person['manualSeconds'])
-            ->filter(fn(int $seconds) => $seconds > 0);
+        $manualSeconds = array_filter(
+            array_map(fn(array $person) => $person['manualSeconds'], $query->trackedTime()),
+            fn(int $seconds) => $seconds > 0,
+        );
+
+        if ($manualSeconds === []) {
+            return ['label' => __('people with manually adjusted time'), 'users' => []];
+        }
 
         /** @var Collection<int, User> $users */
         $users = User::query()
-            ->whereKey($manualSeconds->keys()->all())
+            ->whereKey(array_keys($manualSeconds))
             ->get(['id', 'name', 'avatar', 'avatar_path'])
             ->keyBy('id');
 

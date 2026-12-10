@@ -29,20 +29,22 @@ test('managers, developers and custom roles open the user dashboard', function (
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('owners are sent from the user dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination): void {
-    $user     = User::factory()->withOrganization(role: $role)->create();
-    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
+test('owners and workspace admins open their own user dashboard and its export', function (string $role): void {
+    $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
-        ->assertRedirect($expected);
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('dashboard/user')
+            ->where('viewer.id', $user->id));
 
     actingAs($user)
         ->get(userDashboardExportUrl($user->currentOrganization))
-        ->assertRedirect($expected);
+        ->assertOk();
 })->with([
-    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
-    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
+    'owner' => DefaultOrganizationRoles::OWNER,
+    'admin' => DefaultOrganizationRoles::ADMIN,
 ]);
 
 test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function (): void {
