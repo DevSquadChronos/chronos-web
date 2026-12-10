@@ -147,6 +147,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->exists();
     }
 
+    public function hasDeactivatedMembership(): bool
+    {
+        return $this->organizations()
+            ->wherePivotNotNull('deactivated_at')
+            ->exists();
+    }
+
     public function firstActiveOrganization(): ?Organization
     {
         /** @var Organization|null */
