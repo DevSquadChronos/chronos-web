@@ -316,7 +316,7 @@ class ReportsController
             return ReportTab::cases();
         }
 
-        return array_filter(ReportTab::cases(), fn(ReportTab $tab) => $tab !== ReportTab::SuspiciousActivity);
+        return collect(ReportTab::cases())->reject(fn(ReportTab $tab): bool => $tab === ReportTab::SuspiciousActivity)->values()->all();
     }
 
     /** @return array<string, DeferProp> */
