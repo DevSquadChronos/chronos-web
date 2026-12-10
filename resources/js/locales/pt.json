@@ -285,7 +285,7 @@
     "Forgot password": "Esqueci a senha",
     "Enter your email to receive a password reset link": "Digite seu e-mail para receber um link de redefinição de senha",
     "Email password reset link": "Enviar link de redefinição de senha",
-    "Or, return to <link>log in</link>": "Ou volte para <link>entrar</link>",
+    "Or, return to <a>log in</a>": "Ou volte para <a>entrar</a>",
     "Reset password": "Redefinir senha",
     "Please enter your new password below": "Digite sua nova senha abaixo",
     "This is a secure area of the application. Please confirm your password before continuing.": "Esta é uma área segura do aplicativo. Confirme sua senha antes de continuar.",
