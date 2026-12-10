@@ -48,8 +48,8 @@ test('a decided or withdrawn request cannot be cancelled, and the member is told
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
 })->with([
-    'approved' => ['approved', 'This request has already been decided.'],
-    'declined' => ['declined', 'This request has already been decided.'],
+    'approved'  => ['approved', 'This request has already been decided.'],
+    'declined'  => ['declined', 'This request has already been decided.'],
     'cancelled' => ['cancelled', 'This request was withdrawn.'],
 ]);
 

@@ -26,8 +26,8 @@ test('single-day requests shorter than the member\'s day become part of a day, a
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $organization->update(['expected_weekly_hours' => 40]);
-    $member     = activeMemberOf($organization);
-    $partTimer  = activeMemberOf($organization);
+    $member    = activeMemberOf($organization);
+    $partTimer = activeMemberOf($organization);
     $organization->users()->updateExistingPivot($partTimer->id, ['expected_weekly_hours' => 20]);
 
     $partOfDay        = existingPtoRequest($organization, $member, 3 * 3600);
