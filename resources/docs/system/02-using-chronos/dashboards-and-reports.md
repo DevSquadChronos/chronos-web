@@ -11,16 +11,20 @@ Dashboards give a quick picture. Reports let you dig deeper and export. Screenca
 
 ## Who sees what
 
-| Page                       | Who sees it                                 |
-| -------------------------- | ------------------------------------------- |
-| **User** dashboard         | Everyone                                    |
-| **Team** dashboard         | Owner, Workspace Admin\*, Product Manager\* |
-| **Company** dashboard      | Owner, Workspace Admin\*, Product Manager\* |
-| **Reports**                | Owner, Workspace Admin\*, Product Manager\* |
-| Your own screencasts       | Everyone                                    |
-| Other people's screencasts | Owner, Workspace Admin\*, Product Manager\* |
+| Page                                   | Who sees it                                    |
+| -------------------------------------- | ---------------------------------------------- |
+| **User** dashboard                     | Everyone                                       |
+| **Team** dashboard                     | Owner, and roles with **View team dashboard**  |
+| **Company** dashboard                  | Owner, and roles with **View team dashboard**  |
+| **Reports**                            | Owner, and roles with **View team dashboard**  |
+| Security data on the Company dashboard | Owner, and roles with **View security events** |
+| The **Suspicious activity** report tab | Owner, and roles with **View security events** |
+| Your own screencasts                   | Everyone                                       |
+| Other people's screencasts             | Owner, Workspace Admin\*, Product Manager\*    |
 
-Owner and Workspace Admin\* open the Company, Team and User dashboards, and Company and Team cover the whole organization. A Product Manager\* opens the same three, but Company and Team only cover the projects they are part of and the people they manage. Developers\* open the User dashboard only. The User dashboard always shows your own time, whatever your role.
+What you can open follows the permissions of your role, set on **Roles**. The Owner always has every permission. By default, Workspace Admin\* and Product Manager\* have **View team dashboard**, and Workspace Admin\* also has **View security events**.
+
+With **View team dashboard**, you open the Company, Team and User dashboards and Reports. Owners and Workspace Admins\* see the whole organization. Every other role with it, Product Manager\* or a role your organization created, sees the projects they are part of and the people they manage. Without it, you open the User dashboard only. The User dashboard always shows your own time, whatever your role.
 
 \* Default role names. Each organization can rename its roles. See [Members and roles](/docs/members-and-roles).
 
@@ -53,7 +57,8 @@ Times use your time zone. See [Time and time off](/docs/time-and-time-off).
 - A short checklist helps new organizations get started: add a project, add a task and invite your team.
 - **Tracked hours**, **Time by project** and **Utilization by team**.
 - **Overwork signals**, **Manual time** and **Focus time**.
-- Risk cards such as **External devices connected**. Click a tile to see the people behind it.
+- **Needs attention** lists people with a lot of manual time.
+- **Risk and security**, only with **View security events**: risk cards such as **External devices connected** and the latest security events. Click a tile to see the people behind it. Without the permission, the section isn't shown.
 
 ## Use reports
 
@@ -62,16 +67,16 @@ Times use your time zone. See [Time and time off](/docs/time-and-time-off).
 3. Narrow the data with **Team**, **Person** and **Project**.
 4. Open a tab.
 
-| Tab                     | What it tells you                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Overview**            | Tracked time, activity and manual time per person, with flags such as **Below expected** or **Low activity**. |
-| **Today**               | Who is working right now, and who is on a pause or off.                                                       |
-| **Activity baseline**   | How each person's activity compares with their usual level.                                                   |
-| **Apps & meetings**     | Time in meetings and the top unproductive apps and sites.                                                     |
-| **Manual time**         | Time added by hand, with a log of every change and its reason.                                                |
-| **Paid time off**       | Who had paid time off in the period.                                                                          |
-| **Estimates**           | Jira story-point estimates against tracked time.                                                              |
-| **Suspicious activity** | Events flagged by the desktop app, such as an external device being connected.                                |
+| Tab                     | What it tells you                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Overview**            | Tracked time, activity and manual time per person, with flags such as **Below expected** or **Low activity**.      |
+| **Today**               | Who is working right now, and who is on a pause or off.                                                            |
+| **Activity baseline**   | How each person's activity compares with their usual level.                                                        |
+| **Apps & meetings**     | Time in meetings and the top unproductive apps and sites.                                                          |
+| **Manual time**         | Time added by hand, with a log of every change and its reason.                                                     |
+| **Paid time off**       | Who had paid time off in the period.                                                                               |
+| **Estimates**           | Jira story-point estimates against tracked time.                                                                   |
+| **Suspicious activity** | Events flagged by the desktop app, such as an external device being connected. Only with **View security events**. |
 
 Most tabs have **Export CSV**. The file follows your filters. A large **Estimates** export is emailed to you instead of downloaded.
 
