@@ -13,6 +13,7 @@ use App\Enums\CompanyDashboardWidget;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Inertia\DeferProp;
 use Inertia\Inertia;
@@ -30,6 +31,8 @@ class CompanyDashboardController
 
         $query = $resolveQuery->handle($organization, $request);
 
+        $canViewSecurityEvents = $user->can('viewAny', SuspiciousActivityEvent::class);
+
         return Inertia::render('dashboard/company', [
             'period'           => $query->window->period,
             'window'           => [...$query->window->toArray(), 'days' => count($query->window->days())],
@@ -40,10 +43,12 @@ class CompanyDashboardController
             'companyName'      => $organization->name,
             'getStarted'       => fn() => $checklist->handle($user, $organization),
             'timeByProjectAll' => Inertia::optional(fn() => $rankProjects->handle($query, null)),
-            ...$this->deferredWidgets($query),
-            'securityItems' => Inertia::scroll(fn() => $listSecurityItems->handle($query))
-                ->matchOn('data.id')
-                ->defer('securityItems'),
+            ...$this->deferredWidgets($query, $canViewSecurityEvents),
+            ...($canViewSecurityEvents ? [
+                'securityItems' => Inertia::scroll(fn() => $listSecurityItems->handle($query))
+                    ->matchOn('data.id')
+                    ->defer('securityItems'),
+            ] : []),
         ]);
     }
 
@@ -67,10 +72,15 @@ class CompanyDashboardController
         return $roles;
     }
 
-    /** @return array<string, DeferProp> */
-    private function deferredWidgets(CompanyDashboardQueryDTO $query): array
+    /**
+     * The Risk widget counts external devices, which is security data, so it is only sent with view security events.
+     *
+     * @return array<string, DeferProp>
+     */
+    private function deferredWidgets(CompanyDashboardQueryDTO $query, bool $canViewSecurityEvents): array
     {
         return collect(CompanyDashboardWidget::cases())
+            ->reject(fn(CompanyDashboardWidget $widget) => $widget === CompanyDashboardWidget::Risk && !$canViewSecurityEvents)
             ->mapWithKeys(fn(CompanyDashboardWidget $widget) => [
                 $widget->value => Inertia::defer(fn() => $widget->measure($query), $widget->group()),
             ])
