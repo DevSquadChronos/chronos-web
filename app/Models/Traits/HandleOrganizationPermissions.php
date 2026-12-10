@@ -142,6 +142,10 @@ trait HandleOrganizationPermissions
     {
         $role = $this->organizationRole($organization);
 
+        if ($role?->slug === DefaultOrganizationRoles::OWNER) {
+            return array_column(OrganizationPermission::cases(), 'value');
+        }
+
         $permissions = $role?->rolePermissions
             ->pluck('permission')
             ->map->value
