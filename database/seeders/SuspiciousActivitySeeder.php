@@ -12,6 +12,8 @@ use App\Models\User;
 use Database\Factories\SuspiciousActivityEventFactory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
+use RuntimeException;
+use Throwable;
 
 class SuspiciousActivitySeeder extends Seeder
 {
@@ -27,8 +29,13 @@ class SuspiciousActivitySeeder extends Seeder
         'logs'    => [SuspiciousCommandRule::SystemLogTampering, 'sudo rm -rf /var/log/*'],
     ];
 
+    /**
+     * @throws Throwable
+     */
     public function run(): void
     {
+        throw_if(app()->isProduction(), RuntimeException::class, 'The suspicious activity seeder must not run in production.');
+
         /** @var Collection<int, Organization> $organizations */
         $organizations = Organization::query()->get();
 
