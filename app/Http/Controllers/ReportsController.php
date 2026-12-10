@@ -34,6 +34,7 @@ use App\Http\Resources\Reports\TodayRowResource;
 use App\Jobs\ExportEstimatesJob;
 use App\Models\JiraTask;
 use App\Models\Organization;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -79,7 +80,7 @@ class ReportsController
         return Inertia::render('reports/index', [
             'period'            => $request->period(),
             'tab'               => $query->tab,
-            'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], ReportTab::cases()),
+            'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], $this->visibleTabs($user)),
             'window'            => $query->window->toArray(),
             'timezone'          => $query->window->timezone,
             'hasStoredTimezone' => !is_null($user->timezone),
@@ -302,6 +303,20 @@ class ReportsController
         }
 
         return ['paidTimeOff' => Inertia::defer(fn(): array => $buildPaidTimeOffReport->handle($query), 'paid-time-off')];
+    }
+
+    /**
+     * Suspicious activity is security data, so its tab is only offered with view security events.
+     *
+     * @return array<int, ReportTab>
+     */
+    private function visibleTabs(User $user): array
+    {
+        if ($user->can('viewAny', SuspiciousActivityEvent::class)) {
+            return ReportTab::cases();
+        }
+
+        return array_filter(ReportTab::cases(), fn(ReportTab $tab) => $tab !== ReportTab::SuspiciousActivity);
     }
 
     /** @return array<string, DeferProp> */

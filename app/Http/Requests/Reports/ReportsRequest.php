@@ -8,6 +8,7 @@ use App\Enums\EstimateGroup;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,7 +27,11 @@ class ReportsRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('viewReports', $organization);
+        /** @var User $user */
+        $user = $this->user();
+
+        return $user->can('viewReports', $organization)
+            && ($this->tab() !== ReportTab::SuspiciousActivity || $user->can('viewAny', SuspiciousActivityEvent::class));
     }
 
     protected function prepareForValidation(): void
