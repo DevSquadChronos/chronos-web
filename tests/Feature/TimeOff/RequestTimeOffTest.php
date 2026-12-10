@@ -104,6 +104,19 @@ test('a single day can ask for part of its expected hours', function (): void {
         ->and($request->part_of_day)->toBeTrue();
 });
 
+test('asking for all of the expected hours as part of a day is a full day', function (): void {
+    [$organization, $member] = timeOffFixture();
+
+    actingAs($member)
+        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 8])
+        ->assertSessionHasNoErrors();
+
+    $request = ptoRequestsOf($organization, $member)[0];
+
+    expect($request->expected_seconds)->toBe(8 * 3600)
+        ->and($request->part_of_day)->toBeFalse();
+});
+
 test('part of a day is asked in whole hours from 1h to 8h', function (float | int $hours): void {
     [$organization, $member] = timeOffFixture();
 
@@ -291,4 +304,13 @@ test('the sent toast names the period first day to last, whatever order the days
 
     expect(data_get(session()->get(Inertia\Support\SessionKey::FLASH_DATA), 'toast.description'))
         ->toBe('Tue, Dec 29, 2026 – Thu, Dec 31, 2026 · Your approvers review it next.');
+});
+
+test('the sent toast names only the period when nobody can approve it', function (): void {
+    [$organization, $member] = timeOffFixture();
+    DB::table('role_permissions')->where('permission', App\Enums\OrganizationPermission::ApproveTimeOff->value)->delete();
+
+    requestTimeOff($organization, $member, ['2026-12-29'])->assertSessionHasNoErrors();
+
+    expect(data_get(session()->get(Inertia\Support\SessionKey::FLASH_DATA), 'toast.description'))->toBe('Tue, Dec 29, 2026');
 });

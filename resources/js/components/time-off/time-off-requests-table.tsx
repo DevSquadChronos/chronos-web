@@ -45,6 +45,18 @@ export default function TimeOffRequestsTable({
 }: Props) {
     const { t } = useTranslation();
     const { date } = useFormat();
+    const yearIn = (value: Date | string): string =>
+        date(value, { year: 'numeric', timeZone: timezone });
+    const decidedOn = (decidedAt: string): string =>
+        date(decidedAt, {
+            day: 'numeric',
+            month: 'short',
+            year:
+                yearIn(decidedAt) === yearIn(new Date())
+                    ? undefined
+                    : 'numeric',
+            timeZone: timezone,
+        });
     const labels = useTimeOffLabels();
 
     return (
@@ -124,11 +136,7 @@ export default function TimeOffRequestsTable({
                                 <TableCell className="py-3">
                                     {row.decidedAt === null
                                         ? null
-                                        : date(row.decidedAt, {
-                                              day: 'numeric',
-                                              month: 'short',
-                                              timeZone: timezone,
-                                          })}
+                                        : decidedOn(row.decidedAt)}
                                     {row.approver === null
                                         ? null
                                         : ` · ${row.approver.name}`}

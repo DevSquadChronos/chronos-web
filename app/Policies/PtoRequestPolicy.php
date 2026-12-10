@@ -42,7 +42,7 @@ class PtoRequestPolicy
 
     public function approve(User $user, PtoRequest $ptoRequest): bool
     {
-        return $this->decides($user, $ptoRequest) && ($ptoRequest->isPending() || $ptoRequest->isDeclined());
+        return $this->decides($user, $ptoRequest) && $ptoRequest->isPending();
     }
 
     public function decline(User $user, PtoRequest $ptoRequest): bool

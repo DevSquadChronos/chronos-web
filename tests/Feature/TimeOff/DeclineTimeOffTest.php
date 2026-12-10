@@ -45,16 +45,20 @@ test('declining is forbidden', function (string $case): void {
     expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
 })->with(['no permission', 'own request']);
 
-test('declining a request decided in the meantime says so instead of refusing access', function (string $state): void {
+test('declining a request decided or withdrawn in the meantime says so instead of refusing access', function (string $state, string $message): void {
     [$organization, $approver, $requester] = approvalFixture();
     $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $requester->id]));
 
     actingAs($approver)->post(declineTimeOffUrl($organization, $request))
         ->assertRedirect()
-        ->assertSessionHasErrors(['request' => 'This request has already been decided.']);
+        ->assertSessionHasErrors(['request' => $message]);
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
-})->with(['approved', 'declined', 'cancelled']);
+})->with([
+    'approved' => ['approved', 'This request has already been decided.'],
+    'declined' => ['declined', 'This request has already been decided.'],
+    'cancelled' => ['cancelled', 'This request was withdrawn.'],
+]);
 
 test('a rejection reason is kept on every day of the period and the requester is told it', function (): void {
     [$organization, $approver, $requester] = approvalFixture();

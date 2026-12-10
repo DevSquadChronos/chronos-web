@@ -32,15 +32,34 @@ type DialogProps<Row> = {
 
 const REASON_MAX_LENGTH = 500;
 
-/** The row a dialog last opened with, so its text stays put while it animates closed. */
-function useShownRow<Row>(row: Row | null): Row | null {
+/**
+ * The row a dialog last opened with, so its text stays put while it animates closed, and a
+ * close handler that gives focus back to the button that opened it while that button is still there.
+ */
+function useShownRow<Row>(row: Row | null): {
+    shown: Row | null;
+    returnFocus: (event: Event) => void;
+} {
     const [shown, setShown] = useState(row);
+    const [opener, setOpener] = useState<HTMLElement | null>(null);
 
     if (row !== null && row !== shown) {
         setShown(row);
+        setOpener(
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null,
+        );
     }
 
-    return row ?? shown;
+    const returnFocus = (event: Event) => {
+        if (opener?.isConnected) {
+            event.preventDefault();
+            opener.focus();
+        }
+    };
+
+    return { shown: row ?? shown, returnFocus };
 }
 
 export function WithdrawRequestDialog({
@@ -50,7 +69,7 @@ export function WithdrawRequestDialog({
 }: DialogProps<PtoRequestRow>) {
     const { t } = useTranslation();
     const labels = useTimeOffLabels();
-    const shown = useShownRow(row);
+    const { shown, returnFocus } = useShownRow(row);
     const { submit, processing } = useForm();
 
     const withdraw = () => {
@@ -73,7 +92,7 @@ export function WithdrawRequestDialog({
             open={row !== null}
             onOpenChange={(open) => !open && onClose()}
         >
-            <AlertDialogContent>
+            <AlertDialogContent onCloseAutoFocus={returnFocus}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {shown
@@ -122,7 +141,7 @@ export function ApproveRequestDialog({
 }: DialogProps<PtoApprovalRow>) {
     const { t } = useTranslation();
     const labels = useTimeOffLabels();
-    const shown = useShownRow(row);
+    const { shown, returnFocus } = useShownRow(row);
     const { submit, processing } = useForm();
 
     const approve = () => {
@@ -145,7 +164,7 @@ export function ApproveRequestDialog({
             open={row !== null}
             onOpenChange={(open) => !open && onClose()}
         >
-            <AlertDialogContent>
+            <AlertDialogContent onCloseAutoFocus={returnFocus}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {shown
@@ -194,7 +213,7 @@ export function RejectRequestDialog({
 }: DialogProps<PtoApprovalRow>) {
     const { t } = useTranslation();
     const labels = useTimeOffLabels();
-    const shown = useShownRow(row);
+    const { shown, returnFocus } = useShownRow(row);
     const { data, setData, post, processing, errors, reset, clearErrors } =
         useForm<{ reason: string }>({ reason: '' });
 
@@ -226,7 +245,7 @@ export function RejectRequestDialog({
             open={row !== null}
             onOpenChange={(open) => !open && close()}
         >
-            <AlertDialogContent>
+            <AlertDialogContent onCloseAutoFocus={returnFocus}>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {shown

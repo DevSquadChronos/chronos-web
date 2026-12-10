@@ -86,7 +86,7 @@ export default function MyRequestsList({ requests, onWithdraw }: Props) {
                             </p>
                             {request.reason !== null && (
                                 <p
-                                    className="mt-1 text-xs break-words whitespace-pre-line text-danger-700 dark:text-danger-300"
+                                    className="mt-1 text-xs [overflow-wrap:anywhere] whitespace-pre-line text-danger-700 dark:text-danger-300"
                                     data-test="time-off-rejection-reason"
                                 >
                                     {t('Reason: {{reason}}', {

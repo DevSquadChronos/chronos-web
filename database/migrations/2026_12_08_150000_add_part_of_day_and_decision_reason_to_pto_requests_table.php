@@ -17,6 +17,16 @@ return new class extends Migration {
             $table->text('decision_reason')->nullable()->after('decided_at');
         });
 
+        $this->backfillPartOfDay();
+    }
+
+    /**
+     * Existing single-day requests shorter than the member's day were asked as part of a day. Only the
+     * stored seconds are known, so the day is the member's current one: weekly hours that changed since
+     * the request can misjudge it.
+     */
+    public function backfillPartOfDay(): void
+    {
         DB::table('pto_requests')
             ->join('organizations', 'organizations.id', '=', 'pto_requests.organization_id')
             ->leftJoin('organization_user', fn(JoinClause $join) => $join

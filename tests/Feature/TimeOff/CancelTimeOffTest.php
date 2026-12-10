@@ -38,16 +38,20 @@ test('a member cancels their own pending request', function (): void {
     Event::assertDispatchedTimes(PtoRequestCancelled::class, 1);
 });
 
-test('a decided request cannot be cancelled, and the member is told why', function (string $state): void {
+test('a decided or withdrawn request cannot be cancelled, and the member is told why', function (string $state, string $message): void {
     [$organization, $member] = cancelFixture();
     $request                 = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $member->id]));
 
     actingAs($member)->post(cancelTimeOffUrl($organization, $request))
         ->assertRedirect()
-        ->assertSessionHasErrors(['request' => 'This request has already been decided.']);
+        ->assertSessionHasErrors(['request' => $message]);
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
-})->with(['approved', 'declined', 'cancelled']);
+})->with([
+    'approved' => ['approved', 'This request has already been decided.'],
+    'declined' => ['declined', 'This request has already been decided.'],
+    'cancelled' => ['cancelled', 'This request was withdrawn.'],
+]);
 
 test('another member\'s request cannot be cancelled', function (): void {
     [$organization, $member] = cancelFixture();

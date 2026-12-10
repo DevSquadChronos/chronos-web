@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeOff\Concerns;
 
+use App\Models\PtoRequest;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -16,8 +17,10 @@ trait ExplainsStalePtoRequest
 
     protected function failedAuthorization(): void
     {
-        if ($this->user()?->can($this->anyStatusAbility(), $this->route('ptoRequest')) ?? false) {
-            throw ValidationException::withMessages(['request' => __('This request has already been decided.')]);
+        $ptoRequest = $this->route('ptoRequest');
+
+        if ($ptoRequest instanceof PtoRequest && ($this->user()?->can($this->anyStatusAbility(), $ptoRequest) ?? false)) {
+            throw ValidationException::withMessages(['request' => $ptoRequest->notPendingMessage()]);
         }
 
         parent::failedAuthorization();

@@ -514,6 +514,7 @@
     "This Time Doctor account is not an owner or admin of any company. Sign in with an owner or admin account.": "Esta conta do Time Doctor não é proprietária nem administradora de nenhuma empresa. Entre com uma conta de proprietário ou administrador.",
     "This Time Doctor account is not an owner or admin of that company.": "Esta conta do Time Doctor não é proprietária nem administradora dessa empresa.",
     "This request has already been decided.": "Esta solicitação já foi decidida.",
+    "This request was withdrawn.": "Esta solicitação foi retirada.",
     "Time": "Horário",
     "Time Doctor could not be reached. Try again in a few minutes.": "Não foi possível acessar o Time Doctor. Tente novamente em alguns minutos.",
     "Time Doctor is unavailable (:reason). Retry in :seconds s.": "O Time Doctor está indisponível (:reason). Tente novamente em :seconds s.",

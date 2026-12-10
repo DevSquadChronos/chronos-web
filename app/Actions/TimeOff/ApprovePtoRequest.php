@@ -14,17 +14,15 @@ use App\Models\User;
 use App\Notifications\PtoRequestApproved;
 use App\Support\DateFormat;
 use App\Support\PtoDayLock;
-use App\Support\PtoHours;
 use App\Support\PtoMemberLock;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Approves a Pending or Declined request, every day of its period at once, and records each
+ * Approves a Pending request, every day of its period at once, and records each
  * day off as its own PTO entry of the requested hours, starting at midnight (00:00) of that
  * local day in the organization's timezone, so a period never becomes one entry spanning days.
  *
@@ -37,10 +35,7 @@ class ApprovePtoRequest
 {
     private const string START_TIME = '00:00';
 
-    public function __construct(
-        private readonly CreateTimeEntry $createTimeEntry,
-        private readonly CheckPtoBalance $checkPtoBalance,
-    ) {}
+    public function __construct(private readonly CreateTimeEntry $createTimeEntry) {}
 
     /** @throws ValidationException */
     public function handle(PtoRequest $ptoRequest, User $approver): PtoRequest
@@ -62,10 +57,10 @@ class ApprovePtoRequest
                 throw new ModelNotFoundException()->setModel(PtoRequest::class, [$ptoRequest->id]);
             }
 
-            foreach ($days as $day) {
-                if (!$day->isPending() && !$day->isDeclined()) {
-                    throw ValidationException::withMessages(['request' => __('This request has already been decided.')]);
-                }
+            $notPending = $days->first(fn(PtoRequest $day): bool => !$day->isPending());
+
+            if ($notPending !== null) {
+                throw ValidationException::withMessages(['request' => $notPending->notPendingMessage()]);
             }
 
             $requester = $days->first()->user;
@@ -73,8 +68,6 @@ class ApprovePtoRequest
             /** @var Organization $organization */
             $organization = tenant();
             $timezone     = $organization->resolvedTimezone();
-
-            $this->ensureDeclinedDaysFitBalance($organization, $requester, $days);
 
             foreach ($days as $day) {
                 $this->approveDay($day, $requester, $approver, $timezone);
@@ -94,46 +87,6 @@ class ApprovePtoRequest
 
             return $first;
         });
-    }
-
-    /**
-     * A declined day gave its hours back, so approving it again takes them from the balance
-     * once more. Pending days are already counted.
-     *
-     * @param Collection<int, PtoRequest> $days
-     *
-     * @throws ValidationException
-     */
-    private function ensureDeclinedDaysFitBalance(Organization $organization, User $requester, Collection $days): void
-    {
-        $secondsByDate = $days->filter(fn(PtoRequest $day): bool => $day->isDeclined())
-            ->mapWithKeys(fn(PtoRequest $day): array => [$day->date->toDateString() => $day->expected_seconds])
-            ->all();
-
-        $shortfall = $secondsByDate === [] ? null : $this->checkPtoBalance->handle($organization, $requester, $secondsByDate);
-
-        if ($shortfall === null) {
-            return;
-        }
-
-        $message = $shortfall['available'] === 0
-            ? __(':name has used all their time off for :year.', ['name' => $requester->name, 'year' => $shortfall['year']])
-            : __(':name has :available available for :year, and this request asks for :requested.', [
-                'name'      => $requester->name,
-                'available' => PtoHours::format($shortfall['available']),
-                'year'      => $shortfall['year'],
-                'requested' => PtoHours::format($shortfall['requested']),
-            ]);
-
-        Log::info('PTO approval refused', [
-            'organization_id' => $organization->id,
-            'user_id'         => $requester->id,
-            'year'            => $shortfall['year'],
-            'available'       => $shortfall['available'],
-            'requested'       => $shortfall['requested'],
-        ]);
-
-        throw ValidationException::withMessages(['request' => $message]);
     }
 
     /** @throws ValidationException */
@@ -170,7 +123,6 @@ class ApprovePtoRequest
             'status'          => PtoRequestStatus::Approved,
             'decided_by'      => $approver->id,
             'decided_at'      => now(),
-            'decision_reason' => null,
             'time_entry_id'   => $entry->id,
         ]);
     }

@@ -30,8 +30,10 @@ class DeclinePtoRequest
                 throw new ModelNotFoundException()->setModel(PtoRequest::class, [$ptoRequest->id]);
             }
 
-            if ($days->contains(fn(PtoRequest $day): bool => !$day->isPending())) {
-                throw ValidationException::withMessages(['request' => __('This request has already been decided.')]);
+            $notPending = $days->first(fn(PtoRequest $day): bool => !$day->isPending());
+
+            if ($notPending !== null) {
+                throw ValidationException::withMessages(['request' => $notPending->notPendingMessage()]);
             }
 
             $decidedAt = now();

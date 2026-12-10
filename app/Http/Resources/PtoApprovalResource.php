@@ -35,7 +35,7 @@ class PtoApprovalResource extends JsonResource
             'requester'       => ['id' => $this->user_id, 'name' => $this->user->name, 'avatar' => $this->user->avatar],
             'approver'        => $this->isApproved() && $this->decider !== null ? ['id' => $this->decider->id, 'name' => $this->decider->name] : null,
             'decidedAt'       => $this->isApproved() ? $this->decided_at?->toIso8601String() : null,
-            'canApprove'      => $isOthers && ($this->isPending() || $this->isDeclined()),
+            'canApprove'      => $isOthers && $this->isPending(),
             'canDecline'      => $isOthers && $this->isPending(),
         ];
     }

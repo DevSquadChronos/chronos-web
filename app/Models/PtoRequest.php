@@ -141,6 +141,14 @@ class PtoRequest extends Model
         return $this->status === PtoRequestStatus::Declined;
     }
 
+    /** Why a request that is no longer Pending can't be approved, rejected or withdrawn. */
+    public function notPendingMessage(): string
+    {
+        return $this->status === PtoRequestStatus::Cancelled
+            ? __('This request was withdrawn.')
+            : __('This request has already been decided.');
+    }
+
     /**
      * Requests that still hold their day: Pending or Approved. Declined and Cancelled free it.
      *

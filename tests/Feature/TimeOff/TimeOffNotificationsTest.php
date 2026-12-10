@@ -129,3 +129,15 @@ test('a reason is shown as typed, never as a link in the rejection mail', functi
         ->not->toContain('<strong>')
         ->and(html_entity_decode(strip_tags($html)))->toContain('Reason: [Reset your password](https://evil.example) **now**');
 });
+
+test('a reason typed on several lines stays one line of the rejection mail, never a heading or code block', function (): void {
+    app()->setLocale('en');
+
+    $html = (string) new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'), null, "Busy week\n===\n\n    no cover")
+        ->toMail(new User())
+        ->render();
+
+    expect($html)->not->toMatch('/<h1[^>]*>[^<]*Busy week/')
+        ->not->toContain('<code>')
+        ->and(html_entity_decode(strip_tags($html)))->toContain('Reason: Busy week === no cover');
+});

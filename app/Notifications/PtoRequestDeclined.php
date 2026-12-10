@@ -53,9 +53,14 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
         return $mail->line(self::asTyped(__('Reason: :reason', ['reason' => $this->reason])));
     }
 
-    /** Typed text shows as written: every character Markdown or HTML would act on is encoded, so no link, image or emphasis. */
+    /**
+     * Typed text shows as written, on one line like every other mail line: every character Markdown or HTML
+     * would act on is encoded, so no link, image, emphasis, heading or code block.
+     */
     private static function asTyped(string $text): HtmlString
     {
-        return new HtmlString((string) preg_replace_callback('/[\\\\`*_{}\[\]()#+\-.!|~<>&"\']/', fn(array $match): string => '&#' . ord($match[0]) . ';', $text));
+        $line = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        return new HtmlString((string) preg_replace_callback('/[\\\\`*_{}\[\]()#+\-.!|~<>&"\'=]/', fn(array $match): string => '&#' . ord($match[0]) . ';', $line));
     }
 }

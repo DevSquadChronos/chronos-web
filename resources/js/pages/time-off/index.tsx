@@ -67,7 +67,7 @@ export default function TimeOff({
             />
 
             <div className="@container">
-                <div className="grid items-start gap-4 @min-[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
+                <div className="grid grid-cols-1 items-start gap-4 @min-[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
                     <RequestTimeOffCard
                         organization={organization.slug}
                         today={today}

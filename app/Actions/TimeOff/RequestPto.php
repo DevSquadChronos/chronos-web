@@ -72,7 +72,8 @@ class RequestPto
             $days     = array_map(fn(int $index): CarbonImmutable => $days[$index], $working);
             $expected = array_map(fn(int $index): int => $expected[$index], $working);
 
-            $errors = $this->errorsFor($organization, $member, $dates, $days, $expected);
+            $errors    = $this->errorsFor($organization, $member, $dates, $days, $expected);
+            $partOfDay = false;
 
             if ($hours !== null && $errors === []) {
                 $seconds = (int) round($hours * 3600);
@@ -83,6 +84,7 @@ class RequestPto
                         'day'   => $this->formatDay($days[0], DateFormat::DAY_LABEL),
                     ]);
                 } else {
+                    $partOfDay   = $seconds < $expected[0];
                     $expected[0] = $seconds;
                 }
             }
@@ -99,13 +101,13 @@ class RequestPto
 
             $batchId = (string) Str::uuid();
 
-            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId, $hours): Collection {
+            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId, $partOfDay): Collection {
                 $created = collect($dates)->map(fn(string $date, int $index): PtoRequest => PtoRequest::query()->create([
                     'user_id'          => $member->id,
                     'batch_id'         => $batchId,
                     'date'             => $date,
                     'expected_seconds' => $expected[$index],
-                    'part_of_day'      => !is_null($hours),
+                    'part_of_day'      => $partOfDay,
                     'status'           => PtoRequestStatus::Pending,
                 ]));
 
