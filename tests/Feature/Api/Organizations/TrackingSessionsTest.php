@@ -323,8 +323,8 @@ test('a resumed period that starts after the project was archived is rejected', 
             ['2026-09-04T14:00:00Z', null],
         ], clientSessionId: $clientId));
 
-    $response->assertStatus(422);
-    $response->assertJsonValidationErrors('project');
+    $response->assertUnprocessable();
+    $response->assertJsonValidationErrors(['project' => 'This project was archived. Time can no longer be tracked on it.']);
     expect(recordedTrackingSession($organization, $clientId))
         ->status->toBe('paused')
         ->duration_seconds->toBe(20 * 60)
@@ -350,8 +350,8 @@ test('an offline pause and resume after the archive keeps the time tracked befor
             ['2026-09-04T13:00:00Z', '2026-09-04T13:40:00Z'],
             ['2026-09-04T14:00:00Z', null],
         ], clientSessionId: $clientId))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('project');
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['project' => 'This project was archived. Time can no longer be tracked on it.']);
 
     $session = recordedTrackingSession($organization, $clientId);
 
@@ -383,8 +383,8 @@ test('periods stored before the archive guard existed are kept when a new period
             ['2026-09-04T13:40:00Z', '2026-09-04T13:50:00Z'],
             ['2026-09-04T14:00:00Z', null],
         ], clientSessionId: $clientId))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('project');
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['project' => 'This project was archived. Time can no longer be tracked on it.']);
 
     expect(recordedTrackingSession($organization, $clientId))
         ->status->toBe('paused')
@@ -404,8 +404,8 @@ test('a new session on a task whose project was archived is rejected', function 
         ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
             ['2026-09-04T14:00:00Z', null],
         ], clientSessionId: $clientId))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('project');
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['project' => 'This project was archived. Time can no longer be tracked on it.']);
 
     $organization->run(function () use ($clientId): void {
         expect(TrackingSession::query()->forClientSession($clientId)->exists())->toBeFalse()
@@ -425,7 +425,7 @@ test('an archived project outside the caller projects is reported as an unavaila
             ['2026-09-04T14:00:00Z', null],
         ]));
 
-    $response->assertStatus(422);
+    $response->assertUnprocessable();
     $response->assertJsonValidationErrors('task_id');
     $response->assertJsonMissingValidationErrors('project');
 });
@@ -495,8 +495,8 @@ test('a period that starts within the second the project was archived counts as 
         ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
             ['2026-09-04T13:30:01.000Z', null],
         ]))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('project');
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['project' => 'This project was archived. Time can no longer be tracked on it.']);
 });
 
 test('a project restored after its archive accepts new sessions again', function (): void {
