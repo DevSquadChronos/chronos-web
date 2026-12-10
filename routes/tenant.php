@@ -66,7 +66,7 @@ Route::prefix('reports')->as('reports.')->group(function (): void {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
     Route::get('/estimates/export', [ReportsController::class, 'exportEstimates'])->middleware('throttle:10,1,exports')->name('estimates.export');
     Route::post('/estimates/export', [ReportsController::class, 'queueEstimatesExport'])->middleware('throttle:10,1,exports')->name('estimates.export.queue');
-    Route::get('/estimates/exports/{export}', [ReportsController::class, 'downloadEstimatesExport'])->whereUuid('export')->middleware('throttle:30,1,exports')->name('estimates.download');
+    Route::get('/estimates/exports/{export}', [ReportsController::class, 'downloadEstimatesExport'])->whereUuid('export')->middleware('throttle:30,1,exports-downloads')->name('estimates.download');
     Route::get('/activity-baseline/export', [ReportsActivityBaselineExportController::class, 'baseline'])->middleware('throttle:10,1,exports')->name('activity-baseline.export');
     Route::get('/activity-baseline/flagged-periods/export', [ReportsActivityBaselineExportController::class, 'flaggedPeriods'])->middleware('throttle:10,1,exports')->name('activity-baseline.flagged-periods.export');
     Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1,exports')->name('manual-time.summary-export');
@@ -152,8 +152,8 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::post('/jira/connect', [JiraIntegrationController::class, 'connect'])->middleware('throttle:10,1,integrations')->name('jira.connect');
     Route::get('/jira/callback', [JiraIntegrationController::class, 'callback'])->middleware('throttle:10,1,integrations')->name('jira.callback');
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1,integrations')->name('jira.sync');
-    Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1,integrations')->name('jira.projects.link');
-    Route::put('/jira/projects/{jiraProject}/rate', [JiraIntegrationController::class, 'updateRate'])->middleware('throttle:60,1,integrations')->name('jira.projects.rate');
+    Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1,integrations-jira-projects')->name('jira.projects.link');
+    Route::put('/jira/projects/{jiraProject}/rate', [JiraIntegrationController::class, 'updateRate'])->middleware('throttle:60,1,integrations-jira-projects')->name('jira.projects.rate');
     Route::post('/google-calendar/connect', [GoogleCalendarIntegrationController::class, 'connect'])->middleware('throttle:10,1,integrations')->name('google-calendar.connect');
     Route::delete('/google-calendar', [GoogleCalendarIntegrationController::class, 'destroy'])->middleware('throttle:10,1,integrations')->name('google-calendar.destroy');
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1,api-credentials')->name('external-api.store');
@@ -164,7 +164,7 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function (): 
     Route::delete('/mcp', [McpIntegrationController::class, 'destroy'])->middleware('throttle:10,1,api-credentials')->name('mcp.destroy');
     Route::delete('/mcp/connections/{client}', [McpIntegrationController::class, 'destroyConnection'])->whereUuid('client')->middleware('throttle:10,1,api-credentials')->name('mcp.connections.destroy');
 
-    Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
+    Route::prefix('time-doctor')->as('time-doctor.')->group(function (): void {
         Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
         Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->name('connect');
         Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->name('company');
@@ -240,7 +240,7 @@ Route::prefix('alerts')->as('alerts.')->group(function (): void {
     Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
 });
 
-Route::prefix('security')->as('security.')->group(function () {
+Route::prefix('security')->as('security.')->group(function (): void {
     Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
     Route::get('/export', [SecurityEventsController::class, 'export'])->middleware('throttle:10,1,exports')->name('export');
     Route::patch('/events/{event}', [SecurityEventsController::class, 'update'])->name('events.update');

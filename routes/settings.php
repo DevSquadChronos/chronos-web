@@ -26,7 +26,7 @@ Route::middleware(['auth'])->group(function () use ($settingsProfilePath, $setti
         ->name('profile.avatar.destroy');
 
     Route::patch('settings/email-notifications', [EmailNotificationsController::class, 'update'])
-        ->middleware('throttle:30,1,settings-profile')
+        ->middleware('throttle:30,1,settings-email-notifications')
         ->name('email-notifications.update');
 });
 
