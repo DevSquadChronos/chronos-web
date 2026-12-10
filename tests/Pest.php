@@ -475,12 +475,6 @@ function activitySamples(Organization $organization, User $member, CarbonInterfa
     });
 }
 
-/** @param array<string, mixed> $query */
-function adminDashboardUrl(Organization $organization, array $query = []): string
-{
-    return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);
-}
-
 function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
 {
     $permissions = $user->organizationRole($organization)->rolePermissions();

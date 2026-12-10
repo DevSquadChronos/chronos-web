@@ -42,7 +42,7 @@ test('a custom role is refused even when it holds the dashboard permissions', fu
     $organization = $owner->currentOrganization;
 
     $role = $organization->run(fn() => Role::factory()
-        ->withPermissions(OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard)
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
         ->create(['name' => 'Analyst', 'slug' => 'analyst']));
 
     actingAs(activeMemberOf($organization, $role->slug))

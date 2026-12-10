@@ -41,11 +41,12 @@ class MeasureTrackedTime
         $measured = [];
 
         foreach ($userIds as $userId) {
-            $trackedSeconds = (int) ($totals->get($userId)->tracked_seconds ?? 0);
+            $total          = $totals->get($userId);
+            $trackedSeconds = (int) ($total->tracked_seconds ?? 0);
 
             $measured[$userId] = [
                 'trackedSeconds' => $trackedSeconds,
-                'manualSeconds'  => (int) ($totals->get($userId)->manual_seconds ?? 0),
+                'manualSeconds'  => (int) ($total->manual_seconds ?? 0),
                 'idleSeconds'    => max(0, min((int) round($activitySeconds[$userId]['idleSeconds'] ?? 0.0), $trackedSeconds)),
                 'meetingSeconds' => max(0, min((int) round($activitySeconds[$userId]['meetingSeconds'] ?? 0.0), $trackedSeconds)),
             ];
@@ -63,7 +64,7 @@ class MeasureTrackedTime
     private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning, bool $withPto): Collection
     {
         $format = new TimeEntry()->getDateFormat();
-        $now    = CarbonImmutable::now()->lessThan($window->to) ? CarbonImmutable::now() : $window->to;
+        $now    = CarbonImmutable::now()->min($window->to);
 
         /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> $totals */
         $totals = TimeEntry::query()
