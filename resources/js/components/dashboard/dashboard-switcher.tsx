@@ -2,13 +2,12 @@ import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import PageTabs from '@/components/page-tabs';
 import {
-    admin as adminDashboard,
     company as companyDashboard,
     index as userDashboard,
     team as teamDashboard,
 } from '@/routes/dashboard';
 
-export type DashboardKind = 'company' | 'admin' | 'user' | 'team';
+export type DashboardKind = 'company' | 'user' | 'team';
 
 type Props = {
     readonly current: DashboardKind;
@@ -35,12 +34,6 @@ export default function DashboardSwitcher({
             labelKey: 'Company',
             allowed: can.organization.viewCompanyInsights,
             href: companyDashboard.url({ organization }),
-        },
-        {
-            kind: 'admin',
-            labelKey: 'Admin',
-            allowed: can.organization.viewAdminDashboard,
-            href: adminDashboard.url({ organization }),
         },
         {
             kind: 'team',

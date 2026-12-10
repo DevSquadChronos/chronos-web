@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
@@ -54,7 +53,6 @@ Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/', [UserDashboardController::class, 'index'])->name('index');
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1,exports')->name('team.export');
-    Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
     Route::get('/company/overwork/{signal}/users', CompanyDashboardOverworkUsersController::class)->name('company.overwork.users');
     Route::get('/company/manual-time/users', CompanyDashboardManualTimeUsersController::class)->name('company.manual-time.users');

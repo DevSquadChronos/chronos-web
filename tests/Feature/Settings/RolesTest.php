@@ -96,24 +96,18 @@ test('the roles matrix reflects the real permission mapping', function (): void 
         );
 });
 
-test('the roles matrix locks the dashboards of owners and workspace admins only', function (): void {
+test('the workspace admin role holds the team and user dashboards in the roles matrix', function (): void {
     $owner = User::factory()->withOrganization()->create();
-
-    $locked = [
-        OrganizationPermission::ViewAdminDashboard->value,
-        OrganizationPermission::ViewTeamDashboard->value,
-        OrganizationPermission::ViewUserDashboard->value,
-    ];
 
     actingAs($owner)
         ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->where('roles', fn($roles) => collect($roles)->pluck('lockedPermissions', 'value')->all() === [
-                    DefaultOrganizationRoles::OWNER   => $locked,
-                    DefaultOrganizationRoles::ADMIN   => $locked,
-                    DefaultOrganizationRoles::MANAGER => [],
-                    DefaultOrganizationRoles::MEMBER  => [],
-                ])
+                ->where('roles', function ($roles): bool {
+                    $permissions = collect($roles)->firstWhere('value', DefaultOrganizationRoles::ADMIN)['permissions'];
+
+                    return $permissions[OrganizationPermission::ViewTeamDashboard->value] === true
+                        && $permissions[OrganizationPermission::ViewUserDashboard->value] === true;
+                })
         );
 });

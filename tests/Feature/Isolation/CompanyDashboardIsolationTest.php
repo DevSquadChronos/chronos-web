@@ -12,6 +12,8 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
+use function Pest\Laravel\actingAs;
+
 function seedCompanyDashboardOrganization(Organization $organization, User $shared, int $hours, int $idleMinutes, int $usbEvents): void
 {
     $start = CarbonImmutable::parse('2026-11-03 09:00', 'UTC');
@@ -45,6 +47,28 @@ test('the company dashboard only measures the current organization, even for a p
         ->and(companyDashboardSlot($ownerA, 'focus')['companyAverageSeconds'])->toBe(30 * 60)
         ->and(companyDashboardSlot($ownerB, 'kpis')['trackedSeconds'])->toBe(5 * 3600)
         ->and(companyDashboardSlot($ownerB, 'risk')['externalDevices']['count'])->toBe(4);
+});
+
+test('a workspace admin only sees their own organization on the company and team dashboards', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+    $admin  = activeMemberOf($a, DefaultOrganizationRoles::ADMIN);
+    $admin->update(['current_organization_id' => $a->id]);
+    $b->users()->attach($admin, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $shared = activeMemberOf($a);
+    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    seedCompanyDashboardOrganization($a, $shared, hours: 2, idleMinutes: 12, usbEvents: 1);
+    seedCompanyDashboardOrganization($b, $shared, hours: 5, idleMinutes: 30, usbEvents: 4);
+
+    expect(companyDashboardSlot($admin, 'kpis')['trackedSeconds'])->toBe(2 * 3600);
+
+    actingAs($admin)->get(companyDashboardUrl($b))->assertRedirect(userDashboardUrl($b));
+    actingAs($admin)->get(teamDashboardUrl($b))->assertRedirect(userDashboardUrl($b));
 });
 
 test('the security items only list the current organization, even for a person in both', function (): void {

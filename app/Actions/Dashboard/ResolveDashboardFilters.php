@@ -50,21 +50,6 @@ class ResolveDashboardFilters
         return $roles === [] ? null : $roles;
     }
 
-    /** @param ?array<int, int> $visibleUserIds */
-    public function person(?int $requestedPersonId, ?array $visibleUserIds, Organization $organization): ?int
-    {
-        if (is_null($requestedPersonId)) {
-            return null;
-        }
-
-        $exists = $organization->users()
-            ->wherePivot('user_id', $requestedPersonId)
-            ->when(!is_null($visibleUserIds), fn(Builder $query) => $query->whereIn('users.id', $visibleUserIds))
-            ->exists();
-
-        return $exists ? $requestedPersonId : null;
-    }
-
     /**
      * @param array<int, int> $requestedIds
      * @param ?array<int, int> $offeredIds
@@ -77,13 +62,13 @@ class ResolveDashboardFilters
             ->orderBy('name');
 
         if ($requestedIds !== []) {
-            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
+            $requested = $offered($organization->users())->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn(mixed $id): int => (int) $id)->all();
 
             if ($requested !== []) {
                 return $requested;
             }
         }
 
-        return $offered($organization->activeUsers())->pluck('users.id')->map(fn(mixed $id) => (int) $id)->all();
+        return $offered($organization->activeUsers())->pluck('users.id')->map(fn(mixed $id): int => (int) $id)->all();
     }
 }

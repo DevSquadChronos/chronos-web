@@ -13,15 +13,14 @@ Dashboards give a quick picture. Reports let you dig deeper and export. Screenca
 
 | Page                       | Who sees it                                 |
 | -------------------------- | ------------------------------------------- |
-| **User** dashboard         | Everyone except Owner and Workspace Admin\* |
-| **Team** dashboard         | Product Manager\*                           |
-| **Admin** dashboard        | Owner, Workspace Admin\*                    |
-| **Company** dashboard      | Owner                                       |
+| **User** dashboard         | Everyone                                    |
+| **Team** dashboard         | Owner, Workspace Admin\*, Product Manager\* |
+| **Company** dashboard      | Owner, Workspace Admin\*, Product Manager\* |
 | **Reports**                | Owner, Workspace Admin\*, Product Manager\* |
 | Your own screencasts       | Everyone                                    |
 | Other people's screencasts | Owner, Workspace Admin\*, Product Manager\* |
 
-Owner and Workspace Admin\* see the whole organization. A Product Manager\* sees the people and projects they share. Everyone else sees only themselves.
+Owner and Workspace Admin\* open the Company, Team and User dashboards, and Company and Team cover the whole organization. A Product Manager\* opens the same three, but Company and Team only cover the projects they are part of and the people they manage. Developers\* open the User dashboard only. The User dashboard always shows your own time, whatever your role.
 
 \* Default role names. Each organization can rename its roles. See [Members and roles](/docs/members-and-roles).
 
@@ -42,21 +41,16 @@ Times use your time zone. See [Time and time off](/docs/time-and-time-off).
 - Your recent screencasts and top websites, applications and tasks.
 - **Export** downloads your time as a CSV file.
 
-**Team** compares the people you manage.
+**Team** compares the people you manage. Owners and Workspace Admins\* compare everyone in the organization.
 
 - Filter by **Project**, **Role** and people.
 - **Compare people** ranks everyone by tracked, productive, idle and meeting time.
 - **Unusual activity** points out things worth a look.
 - **Export** downloads a CSV file.
 
-**Admin** shows time and activity for the whole organization.
+**Company** is an overview of the organization. Owners and Workspace Admins\* see everyone. A Product Manager\* sees the projects they are part of and the people they manage.
 
-- Cards such as **Total tracked** and **Idle time**.
-- **Hours per day**, **By project** and **Team activity**.
 - A short checklist helps new organizations get started: add a project, add a task and invite your team.
-
-**Company** is an overview for the Owner.
-
 - **Tracked hours**, **Time by project** and **Utilization by team**.
 - **Overwork signals**, **Manual time** and **Focus time**.
 - Risk cards such as **External devices connected**. Click a tile to see the people behind it.

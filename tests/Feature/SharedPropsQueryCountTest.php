@@ -54,7 +54,7 @@ test('G1 a redirect response resolves no shared props', function (): void {
 
     expect(sharedPropQueries($queries))->toBe(0)
         ->and(organizationListQueries($queries))->toBe(0)
-        ->and($queries)->toHaveCount(8);
+        ->and($queries)->toHaveCount(7);
 });
 
 test('G2 a partial reload resolves only the requested prop', function (): void {
@@ -81,7 +81,7 @@ test('G2 a partial reload resolves only the requested prop', function (): void {
 
     expect(sharedPropQueries($queries))->toBe(0)
         ->and(organizationListQueries($queries))->toBe(0)
-        ->and($queries)->toHaveCount(9);
+        ->and($queries)->toHaveCount(8);
 });
 
 test('G3 a full page load still delivers every shared prop', function (): void {
@@ -94,7 +94,7 @@ test('G3 a full page load still delivers every shared prop', function (): void {
     $definitions = DefaultOrganizationRoles::definitions();
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
@@ -116,7 +116,7 @@ test('G4 the organization list is queried at most once per request', function ()
     actingAs($owner);
 
     $queries = capturedQueries(function () use ($organization): void {
-        get(route('dashboard.admin', ['organization' => $organization->slug]))->assertOk();
+        get(route('dashboard.index', ['organization' => $organization->slug]))->assertOk();
     });
 
     expect(organizationListQueries($queries))->toBe(1);
@@ -169,7 +169,7 @@ test('G5 role lookups do not grow with the number of organizations', function ()
         actingAs(User::findOrFail($userId));
 
         return roleLookupQueries(capturedQueries(
-            fn() => get(route('dashboard.admin', ['organization' => $slug]))->assertOk()
+            fn() => get(route('dashboard.index', ['organization' => $slug]))->assertOk()
         ));
     };
 

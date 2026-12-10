@@ -57,20 +57,11 @@ test('a user removed from their current organization is redirected to onboarding
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
-test('an owner can visit their organization admin dashboard', function (): void {
-    $user = User::factory()->withOrganization()->create();
-
-    actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
-});
-
 test('the get started checklist reflects an organization with nothing set up yet', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.company', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', false)
             ->where('getStarted.taskAdded', false)
@@ -87,7 +78,7 @@ test('the get started checklist ignores the google calendar project and its even
     });
 
     actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', false)
             ->where('getStarted.taskAdded', false));
@@ -98,7 +89,7 @@ test('a new owner lands on the company dashboard and sees the get started checkl
 
     actingAs($owner)
         ->followingRedirects()
-        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('home'))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('dashboard/company')
@@ -118,7 +109,7 @@ test('the get started checklist marks steps done as the organization fills them 
     OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
 
     actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', true)
             ->where('getStarted.taskAdded', false)
@@ -134,7 +125,7 @@ test('the get started checklist marks a task as done once one exists', function 
     });
 
     actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
 });
 
@@ -146,7 +137,7 @@ test('the get started checklist counts a second member as an invited team', func
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
 });
 
@@ -158,7 +149,7 @@ test('the get started checklist is hidden from members who are not the organizat
     $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -187,7 +178,7 @@ test('an owner whose organization finished every step no longer sees the checkli
     completeGetStartedSteps($organization);
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     expect(getStartedDismissedAt($organization, $owner))->not->toBeNull();
@@ -199,12 +190,12 @@ test('the checklist stays hidden after a finished step is undone', function (): 
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->get(route('dashboard.admin', ['organization' => $organization->slug]));
+    actingAs($owner)->get(route('dashboard.company', ['organization' => $organization->slug]));
 
     $organization->run(fn() => Project::query()->delete());
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -217,12 +208,12 @@ test('finishing the checklist hides it for every owner of the organization', fun
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->get(route('dashboard.admin', ['organization' => $organization->slug]));
+    actingAs($owner)->get(route('dashboard.company', ['organization' => $organization->slug]));
 
     $organization->run(fn() => Project::query()->delete());
 
     actingAs($coOwner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     expect(getStartedDismissedAt($organization, $coOwner))->not->toBeNull();
@@ -237,7 +228,7 @@ test('an owner with a step outstanding sees progress and nothing is recorded', f
     });
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', true)
             ->where('getStarted.taskAdded', false)
@@ -257,7 +248,7 @@ test('a non-owner visit does not record the checklist as finished', function ():
     completeGetStartedSteps($organization);
 
     actingAs($admin)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     expect(getStartedDismissedAt($organization, $owner))->toBeNull();
@@ -278,7 +269,7 @@ test('an earlier dismissal keeps its original moment', function (): void {
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->get(route('dashboard.admin', ['organization' => $organization->slug]));
+    actingAs($owner)->get(route('dashboard.company', ['organization' => $organization->slug]));
 
     expect(getStartedDismissedAt($organization, $coOwner)?->equalTo($earlier))->toBeTrue()
         ->and(getStartedDismissedAt($organization, $owner))->not->toBeNull();
@@ -294,13 +285,13 @@ test('finishing the checklist in one organization leaves another organization al
     completeGetStartedSteps($organization);
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.company', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     expect(getStartedDismissedAt($other, $owner))->toBeNull();
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $other->slug]))
+        ->get(route('dashboard.company', ['organization' => $other->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
 });
 
