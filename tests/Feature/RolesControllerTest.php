@@ -791,3 +791,33 @@ test('a custom role can be created with the view team screencasts permission', f
 
     expect($role->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
 });
+
+test('deleting a role only moves invitations and allowed domains within the same organization', function (): void {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $sharedSlug = 'shared-slug';
+
+    $roleA = $organizationA->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+    $organizationB->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+
+    $invitationB = OrganizationInvitation::factory()->create([
+        'organization_id' => $organizationB->id,
+        'role'            => $sharedSlug,
+        'invited_by'      => $ownerB->id,
+    ]);
+
+    $allowedDomainB = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organizationB->id,
+        'default_role'    => $sharedSlug,
+        'created_by'      => $ownerB->id,
+    ]);
+
+    $organizationA->run(fn() => app(DeleteRole::class)->handle($organizationA, $roleA));
+
+    expect($invitationB->fresh()->role)->toBe($sharedSlug)
+        ->and($allowedDomainB->fresh()->default_role)->toBe($sharedSlug);
+});

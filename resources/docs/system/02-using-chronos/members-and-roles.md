@@ -89,4 +89,4 @@ To bring them back, open the **Deactivated** tab and choose **Reactivate**.
 - To rename, click the role's name at the top of its column.
 - To delete, click the trash icon next to a custom role, then **Delete role**.
 
-People with a deleted role move to Developer. The four default roles can't be deleted.
+People with a deleted role move to Developer. Invitations not yet accepted and allowed domains that used the role also move to Developer. The four default roles can't be deleted.

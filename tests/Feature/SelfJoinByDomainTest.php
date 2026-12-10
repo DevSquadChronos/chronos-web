@@ -73,6 +73,34 @@ test('choosing an organization creates a membership with the role the domain nam
         ->and($newcomer->fresh()->current_organization_id)->toBe($organization->id);
 });
 
+test('joining through a domain whose default role was deleted grants the default member role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(fn(): Role => Role::factory()->create());
+
+    OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organization->id,
+        'domain'          => 'acme.com',
+        'default_role'    => $role->slug,
+        'created_by'      => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertRedirect();
+
+    $newcomer = googleUser('newcomer@acme.com');
+
+    actingAs($newcomer)
+        ->post(route('join.store'), ['organization_id' => $organization->id])
+        ->assertRedirect($organization->dashboardUrl());
+
+    $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
+
+    expect($membership)->not->toBeNull()
+        ->and($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
 test('posting an organization that does not allow the domain is refused', function (): void {
     organizationAllowing('acme.com');
 
