@@ -37,7 +37,7 @@ test('an impersonator sees the impersonated member organization, and only that o
 
     $this->delete(route('impersonation.destroy'))->assertRedirect(route('home'));
 
-    $this->get(route('dashboard.admin', ['organization' => $ownOrg->slug]))
+    $this->get(route('dashboard.index', ['organization' => $ownOrg->slug]))
         ->assertOk()
         ->assertInertia(fn($page) => $page->where('auth.user.id', $impersonator->id));
 });

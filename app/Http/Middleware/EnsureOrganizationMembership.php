@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,14 +20,16 @@ class EnsureOrganizationMembership
 
         $user = $request->user();
 
-        if ($user->isDeactivatedIn($organization)) {
+        $membership = OrganizationUser::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->first(['id', 'deactivated_at']);
+
+        if ($membership?->isDeactivated()) {
             return $this->sendDeactivatedMemberAway($request);
         }
 
-        abort_unless(
-            $user->can('view', $organization),
-            404
-        );
+        abort_unless($membership instanceof OrganizationUser, Response::HTTP_NOT_FOUND);
 
         if ($user->current_organization_id !== $organization->id) {
             $user->update(['current_organization_id' => $organization->id]);

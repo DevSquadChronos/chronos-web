@@ -82,10 +82,15 @@ class ListSecurityItems
      */
     private function usbDevices(Collection $events): SupportCollection
     {
-        $clientEventIds = $this->clientEventIds($events, SuspiciousActivityPattern::ExternalDevice);
+        $sources = $this->sourcesFor($events, SuspiciousActivityPattern::ExternalDevice);
 
-        return $clientEventIds === [] ? collect() : UsbDeviceEvent::query()
-            ->whereIn('client_event_id', $clientEventIds)
+        if ($sources->isEmpty()) {
+            return collect();
+        }
+
+        return UsbDeviceEvent::query()
+            ->whereIn('user_id', $sources->pluck('user_id')->unique()->all())
+            ->whereIn('client_event_id', $sources->pluck('client_event_id')->unique()->all())
             ->get()
             ->keyBy(fn(UsbDeviceEvent $device) => "{$device->user_id}:{$device->client_event_id}")
             ->toBase();
@@ -100,27 +105,37 @@ class ListSecurityItems
      */
     private function gitRemotes(Collection $events): SupportCollection
     {
-        $clientEventIds = $this->clientEventIds($events, SuspiciousActivityPattern::GitRemoteChanged);
+        $sources = $this->sourcesFor($events, SuspiciousActivityPattern::GitRemoteChanged);
 
-        return $clientEventIds === [] ? collect() : GitRemoteEvent::query()
-            ->whereIn('client_event_id', $clientEventIds)
+        if ($sources->isEmpty()) {
+            return collect();
+        }
+
+        return GitRemoteEvent::query()
+            ->whereIn('user_id', $sources->pluck('user_id')->unique()->all())
+            ->whereIn('client_event_id', $sources->pluck('client_event_id')->unique()->all())
             ->get()
             ->keyBy(fn(GitRemoteEvent $remote) => "{$remote->user_id}:{$remote->client_event_id}")
             ->toBase();
     }
 
     /**
+     * Person and client event id of the first trigger of each event of the pattern that has one.
+     *
      * @param Collection<int, SuspiciousActivityEvent> $events
      *
-     * @return list<string>
+     * @return SupportCollection<int, array{user_id: int, client_event_id: string}>
      */
-    private function clientEventIds(Collection $events, SuspiciousActivityPattern $pattern): array
+    private function sourcesFor(Collection $events, SuspiciousActivityPattern $pattern): SupportCollection
     {
-        return array_values($events
-            ->filter(fn(SuspiciousActivityEvent $event) => $event->pattern === $pattern)
-            ->map(fn(SuspiciousActivityEvent $event) => $event->firstTrigger?->client_event_id)
-            ->filter()
-            ->all());
+        return $events
+            ->toBase()
+            ->filter(fn(SuspiciousActivityEvent $event) => $event->pattern === $pattern && $event->firstTrigger?->client_event_id)
+            ->map(fn(SuspiciousActivityEvent $event) => [
+                'user_id'         => $event->user_id,
+                'client_event_id' => $event->firstTrigger->client_event_id,
+            ])
+            ->values();
     }
 
     private function sourceKey(SuspiciousActivityEvent $event): string

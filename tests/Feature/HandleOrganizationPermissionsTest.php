@@ -179,7 +179,7 @@ test('an owner holds view team screencasts', function (): void {
     expect($owner->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
 });
 
-test('a member without the admin dashboard keeps the user dashboard even when it is revoked', function (string $role): void {
+test('a member keeps the user dashboard even when it is revoked', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -188,8 +188,21 @@ test('a member without the admin dashboard keeps the user dashboard even when it
 
     expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeTrue();
 })->with([
+    'admin'   => DefaultOrganizationRoles::ADMIN,
     'manager' => DefaultOrganizationRoles::MANAGER,
     'member'  => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('owners and workspace admins hold the team and user dashboards', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = $role === DefaultOrganizationRoles::OWNER ? $owner : activeMemberOf($organization, $role);
+
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeTrue()
+        ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeTrue();
+})->with([
+    'owner' => DefaultOrganizationRoles::OWNER,
+    'admin' => DefaultOrganizationRoles::ADMIN,
 ]);
 
 test('a custom role created without any dashboard still opens the user dashboard', function (): void {
@@ -204,46 +217,11 @@ test('a custom role created without any dashboard still opens the user dashboard
     expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeTrue();
 });
 
-test('a workspace admin can give up the user dashboard while they keep the admin one', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
-
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewUserDashboard, granted: false);
-
-    expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse()
-        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue();
-});
-
-test('a workspace admin who loses the admin dashboard falls back to the user dashboard', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
-
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewAdminDashboard, granted: false);
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewUserDashboard, granted: false);
-
-    expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeTrue()
-        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeFalse();
-});
-
 test('a non-member is not given the user dashboard', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $stranger = User::factory()->create();
 
     expect($stranger->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
-});
-
-test('a manager granted the admin dashboard keeps only the admin dashboard', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-
-    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewAdminDashboard, granted: true);
-
-    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue()
-        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeFalse()
-        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
 });
 
 test('two custom roles with the same permissions are peers, so neither outranks the other', function (): void {
@@ -290,17 +268,4 @@ test('nobody outranks the owner role, not even a workspace admin', function (): 
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
 
     expect($admin->outranksRole($organization, $owner->organizationRole($organization)))->toBeFalse();
-});
-
-test('a workspace admin granted the user and team dashboards still only gets the admin dashboard', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
-
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewUserDashboard, granted: true);
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
-
-    expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue()
-        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeFalse()
-        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
 });

@@ -77,37 +77,31 @@ class BuildDashboardFilterOptions
      * @param ?array<int, int> $visibleProjectIds
      * @return array<int, array{value: string, label: string}>
      */
-    private function projectOptions(?array $visibleProjectIds): array
+    public function projectOptions(?array $visibleProjectIds): array
     {
         return Project::query()
+            ->selectRaw('CAST(id AS CHAR) as value, name as label')
             ->visibleTo($visibleProjectIds)
             ->orderBy('name')
             ->get()
-            ->map(fn(Project $project) => [
-                'value' => (string) $project->id,
-                'label' => $project->name,
-            ])
-            ->all();
+            ->toArray();
     }
 
     /** @return array<int, array{value: string, label: string}> */
-    private function roleOptions(): array
+    public function roleOptions(): array
     {
         return Role::query()
+            ->select(['slug as value', 'name as label'])
             ->orderBy('name')
             ->get()
-            ->map(fn(Role $role) => [
-                'value' => $role->slug,
-                'label' => $role->name,
-            ])
-            ->all();
+            ->toArray();
     }
 
     /**
      * @param ?array<int, int> $visibleUserIds
      * @return array{active: array<int, array{value: string, label: string, avatar: ?string}>, deactivated: array<int, array{value: string, label: string, avatar: ?string}>}
      */
-    private function personOptions(Organization $organization, ?array $visibleUserIds): array
+    public function personOptions(Organization $organization, ?array $visibleUserIds): array
     {
         $toOptions = fn(Collection $users) => $users
             ->map(fn(User $user) => [

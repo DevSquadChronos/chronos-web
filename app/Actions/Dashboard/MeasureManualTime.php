@@ -11,13 +11,14 @@ class MeasureManualTime
     /** @return array{people: int, totalSeconds: int} */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $manualSeconds = collect($query->trackedTime())
-            ->map(fn(array $person) => $person['manualSeconds'])
-            ->filter(fn(int $seconds) => $seconds > 0);
+        $manualSeconds = array_filter(
+            array_map(fn(array $person) => $person['manualSeconds'], $query->trackedTime()),
+            fn(int $seconds) => $seconds > 0,
+        );
 
         return [
-            'people'       => $manualSeconds->count(),
-            'totalSeconds' => (int) $manualSeconds->sum(),
+            'people'       => count($manualSeconds),
+            'totalSeconds' => array_sum($manualSeconds),
         ];
     }
 }

@@ -10,7 +10,6 @@
     "{{from}}–{{to}} of {{total}} entries_one": "{{from}}–{{to}} of {{total}} entry",
     "Top {{shown}} of {{total}} projects, sorted by hours_one": "Top {{shown}} of {{total}} project, sorted by hours",
     "people over 45h in a week_one": "person over 45h in a week",
-    "{{count}} contributors_one": "{{count}} contributor",
     "Captured every {{count}} minutes while tracking_one": "Captured every minute while tracking",
     "{{count}} people · {{duration}} per person_one": "{{count}} person · {{duration}} per person",
     "{{selected}} of {{count}} people_one": "{{selected}} of {{count}} person",

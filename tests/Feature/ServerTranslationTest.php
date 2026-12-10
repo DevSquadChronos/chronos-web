@@ -143,7 +143,7 @@ test('role names are shown as stored whatever the member language', function ():
         ->assertInertia(fn($page) => $page->where('roles.0.label', 'Owner'));
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(fn($page) => $page->where('organizations.0.role', 'Owner'));
 });
 
