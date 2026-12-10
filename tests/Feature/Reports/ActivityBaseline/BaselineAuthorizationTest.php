@@ -23,7 +23,7 @@ test('owners, workspace admins and product managers get the baseline rows', func
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a developer and a custom role are refused', function (): void {
+test('a developer is refused while a custom role with view team dashboard opens the report', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(fn() => Role::factory()
@@ -31,7 +31,7 @@ test('a developer and a custom role are refused', function (): void {
         ->create(['name' => 'Analyst', 'slug' => 'analyst']));
 
     actingAs(activeMemberOf($organization))->get(ActivityBaselineReport::url($organization))->assertForbidden();
-    actingAs(activeMemberOf($organization, $role->slug))->get(ActivityBaselineReport::url($organization))->assertForbidden();
+    actingAs(activeMemberOf($organization, $role->slug))->get(ActivityBaselineReport::url($organization))->assertOk();
 });
 
 test('a guest is sent to the login page', function (): void {

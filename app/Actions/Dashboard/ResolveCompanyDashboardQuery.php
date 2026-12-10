@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
+use App\Enums\DashboardScope;
 use App\Features\ProductManagerReportingLine;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
@@ -19,6 +20,8 @@ use Laravel\Pennant\Feature;
 
 class ResolveCompanyDashboardQuery
 {
+    public function __construct(private readonly ResolveDashboardVisibility $resolveDashboardVisibility) {}
+
     public function handle(Organization $organization, CompanyDashboardRequest $request): CompanyDashboardQueryDTO
     {
         $window   = $request->window();
@@ -30,7 +33,7 @@ class ResolveCompanyDashboardQuery
 
         $projectIds = $scopeUserIds = null;
 
-        if (in_array($viewer->organizationRoleSlug($organization), [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
+        if ($this->resolveDashboardVisibility->scopeFor($organization, $viewer) === DashboardScope::Organization) {
             $userIds = is_null($roleSlug)
                 ? $this->membersAndTrackers($organization, $previous->from, $window->to)
                 : $this->memberIds($organization, $roleSlug);

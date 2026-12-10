@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Enums\DashboardScope;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\ProjectUser;
 use App\Models\TimeEntry;
@@ -46,13 +47,19 @@ class ResolveDashboardVisibility
         );
     }
 
+    /**
+     * Access follows the "View team dashboard" permission. With it, the Owner and Workspace Admins see the whole
+     * organization and every other role, custom roles included, sees the projects they are part of.
+     */
     public function scopeFor(Organization $organization, User $actor): DashboardScope
     {
-        return match ($actor->organizationRoleSlug($organization)) {
-            DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN => DashboardScope::Organization,
-            DefaultOrganizationRoles::MANAGER                                => DashboardScope::Projects,
-            default                                                          => DashboardScope::Self,
-        };
+        if (!$actor->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard)) {
+            return DashboardScope::Self;
+        }
+
+        return in_array($actor->organizationRoleSlug($organization), [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
+            ? DashboardScope::Organization
+            : DashboardScope::Projects;
     }
 
     /**

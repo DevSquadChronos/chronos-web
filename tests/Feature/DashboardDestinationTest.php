@@ -30,7 +30,7 @@ function viewerWithDashboards(Organization $organization, array $dashboards): Us
     return $viewer;
 }
 
-test('a refused dashboard sends the viewer to the dashboard they can open, company first, then team, user', function (string $requested, array $dashboards, string $expected): void {
+test('a refused dashboard sends the viewer to the dashboard they can open', function (string $requested, array $dashboards, string $expected): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = viewerWithDashboards($organization, $dashboards);
@@ -45,11 +45,9 @@ test('a refused dashboard sends the viewer to the dashboard they can open, compa
         ->get($urls[$requested])
         ->assertRedirect($urls[$expected]);
 })->with([
-    'team refused, user allowed'           => ['team', [OrganizationPermission::ViewUserDashboard], 'user'],
-    'team refused, nothing granted'        => ['team', [], 'user'],
-    'company refused, user and team given' => ['company', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard], 'team'],
-    'company refused, only team granted'   => ['company', [OrganizationPermission::ViewTeamDashboard], 'team'],
-    'company refused, nothing granted'     => ['company', [], 'user'],
+    'team refused, user allowed'       => ['team', [OrganizationPermission::ViewUserDashboard], 'user'],
+    'team refused, nothing granted'    => ['team', [], 'user'],
+    'company refused, nothing granted' => ['company', [], 'user'],
 ]);
 
 test('each default role lands on its own dashboard after signing in', function (string $role, string $component): void {
