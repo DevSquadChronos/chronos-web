@@ -312,11 +312,10 @@ class ReportsController
      */
     private function visibleTabs(User $user): array
     {
-        if ($user->can('viewAny', SuspiciousActivityEvent::class)) {
-            return ReportTab::cases();
-        }
-
-        return collect(ReportTab::cases())->reject(fn(ReportTab $tab): bool => $tab === ReportTab::SuspiciousActivity)->values()->all();
+        return collect(ReportTab::cases())
+            ->reject(fn(ReportTab $tab): bool => $tab === ReportTab::SuspiciousActivity && !$user->can('viewAny', SuspiciousActivityEvent::class))
+            ->values()
+            ->all();
     }
 
     /** @return array<string, DeferProp> */

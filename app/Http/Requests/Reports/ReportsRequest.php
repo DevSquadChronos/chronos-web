@@ -27,11 +27,8 @@ class ReportsRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        /** @var User $user */
-        $user = $this->user();
-
-        return $user->can('viewReports', $organization)
-            && ($this->tab() !== ReportTab::SuspiciousActivity || $user->can('viewAny', SuspiciousActivityEvent::class));
+        return $this->user()->can('viewReports', $organization)
+            && ($this->tab() !== ReportTab::SuspiciousActivity || $this->user()->can('viewAny', SuspiciousActivityEvent::class));
     }
 
     protected function prepareForValidation(): void
