@@ -306,8 +306,6 @@ class ReportsController
     }
 
     /**
-     * Suspicious activity is security data, so its tab is only offered with view security events.
-     *
      * @return array<int, ReportTab>
      */
     private function visibleTabs(User $user): array

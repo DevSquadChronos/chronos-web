@@ -72,11 +72,7 @@ class CompanyDashboardController
         return $roles;
     }
 
-    /**
-     * The Risk widget counts external devices, which is security data, so it is only sent with view security events.
-     *
-     * @return array<string, DeferProp>
-     */
+    /** @return array<string, DeferProp> */
     private function deferredWidgets(CompanyDashboardQueryDTO $query, bool $canViewSecurityEvents): array
     {
         return collect(CompanyDashboardWidget::cases())

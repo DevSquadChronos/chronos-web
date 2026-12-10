@@ -16,9 +16,5 @@ return new class extends Migration {
         );
     }
 
-    /**
-     * Nothing to undo: organizations created after the permission existed already gave it to these roles, and
-     * other roles may have been granted it by hand, so deleting the rows would take it from them too.
-     */
     public function down(): void {}
 };

@@ -47,10 +47,6 @@ class ResolveDashboardVisibility
         );
     }
 
-    /**
-     * Access follows the "View team dashboard" permission. With it, the Owner and Workspace Admins see the whole
-     * organization and every other role, custom roles included, sees the projects they are part of.
-     */
     public function scopeFor(Organization $organization, User $actor): DashboardScope
     {
         if (!$actor->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard)) {
