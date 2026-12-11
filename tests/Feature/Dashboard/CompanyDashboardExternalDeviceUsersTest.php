@@ -2,8 +2,11 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
+use App\Models\Project;
 use App\Models\UsbDeviceEvent;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
 
 use function Pest\Laravel\actingAs;
@@ -78,4 +81,40 @@ test('breaks equal connection-count ties by name', function (): void {
 
     $response->assertOk()->assertJsonCount(2, 'users');
     expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
+});
+
+test('refuses a product manager without view security events', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    actingAs($manager)
+        ->getJson(externalDeviceUsersUrl($organization->slug, ['period' => 'month']))
+        ->assertForbidden();
+});
+
+test('lists only the managed people to a product manager with view security events', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
+
+    $managed  = activeMemberOf($organization);
+    $stranger = activeMemberOf($organization);
+    $project  = $organization->run(fn() => Project::factory()->create());
+    attachToProject($organization, $project, $manager);
+    attachToProject($organization, $project, $managed);
+
+    $organization->run(function () use ($managed, $stranger): void {
+        UsbDeviceEvent::factory()->by($managed)->create(['occurred_at' => '2026-11-18 10:00:00']);
+        UsbDeviceEvent::factory()->by($stranger)->create(['occurred_at' => '2026-11-18 10:00:00']);
+    });
+
+    actingAs($manager)
+        ->getJson(externalDeviceUsersUrl($organization->slug, ['period' => 'month']))
+        ->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $managed->id);
 });

@@ -142,10 +142,7 @@ trait HandleOrganizationPermissions
     {
         $role = $this->organizationRole($organization);
 
-        $permissions = $role?->rolePermissions
-            ->pluck('permission')
-            ->map->value
-            ->all() ?? [];
+        $permissions = $role?->permissionKeys() ?? [];
 
         if (!$role instanceof Role) {
             return $permissions;
