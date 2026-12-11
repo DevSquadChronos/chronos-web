@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\PlatformSetting;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
@@ -414,6 +415,8 @@ test('the Owner role holds Deactivate members, which is what makes the last-admi
 });
 
 test('a deactivated member is signed out and sent to the login screen', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -428,9 +431,26 @@ test('a deactivated member is signed out and sent to the login screen', function
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('Your account has been deactivated. Contact your organization administrator.')]);
 
     $this->assertGuest();
+});
+
+test('a deactivated member is told in their own language', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'language' => 'pt']);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertSessionHasErrors(['email' => 'Sua conta foi desativada. Entre em contato com o administrador da sua organização.']);
 });
 
 test('a stranger still gets a not found response, so deactivation does not leak which organizations exist', function (): void {
@@ -504,7 +524,54 @@ test('a member deactivated in their current organization lands on one they still
         ->assertRedirect($other->dashboardUrl());
 });
 
-test('a member deactivated in their only organization lands on onboarding', function (): void {
+test('a member deactivated in their only organization is blocked from the home page when organization creation is off', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('Your account has been deactivated. Contact your organization administrator.')]);
+
+    $this->assertGuest();
+});
+
+test('the deactivation message is shown once and a fresh visit to the login page has no error', function (): void {
+    PlatformSetting::factory()->organizationCreationDisabled()->create();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('login'));
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('auth/login')
+            ->where('errors.email', __('Your account has been deactivated. Contact your organization administrator.')));
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('auth/login')
+            ->missing('errors.email'));
+});
+
+test('a member deactivated in their only organization is moved to onboarding when organization creation is available', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -516,6 +583,36 @@ test('a member deactivated in their only organization lands on onboarding', func
     actingAs($member)
         ->get(route('home'))
         ->assertRedirect(route('onboarding.organization.create'));
+
+    $this->get(route('onboarding.organization.create'))->assertOk();
+
+    $this->assertAuthenticatedAs($member);
+});
+
+test('a deactivated member on an organization page is moved to onboarding when organization creation is available', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertRedirect(route('onboarding.organization.create'));
+
+    $this->assertAuthenticatedAs($member);
+});
+
+test('a user with no memberships at all still lands on onboarding', function (): void {
+    $user = User::factory()->create(['current_organization_id' => null]);
+
+    actingAs($user)
+        ->get(route('home'))
+        ->assertRedirect(route('onboarding.organization.create'));
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('a deactivated member cannot be invited back in, because reactivation is the way back', function (): void {

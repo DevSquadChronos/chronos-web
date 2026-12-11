@@ -173,5 +173,5 @@ test('someone who cannot view reports cannot export the estimates', function ():
 });
 
 test('the estimates exports are throttled', function (string $route): void {
-    expect(app('router')->getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:10,1');
+    expect(app('router')->getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:10,1,exports');
 })->with(['reports.estimates.export', 'reports.estimates.export.queue']);

@@ -24,7 +24,6 @@ declare module '@inertiajs/core' {
                     manageTeamTime: boolean;
                     approveTimeOff: boolean;
                     viewTeamScreencasts: boolean;
-                    viewAdminDashboard: boolean;
                     viewTeamDashboard: boolean;
                     viewUserDashboard: boolean;
                     viewSecurityEvents: boolean;
@@ -37,7 +36,6 @@ declare module '@inertiajs/core' {
                     requestTimeOff: boolean;
                 };
             };
-            impersonating: boolean;
             notificationsCount: number;
             securityOpenEvents: number | null;
             sidebarOpen: boolean;

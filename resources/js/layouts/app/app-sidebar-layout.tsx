@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
 import { Navbar } from '@/components/navbar';
@@ -12,8 +13,13 @@ export default function AppSidebarLayout({
     children,
     scene = false,
 }: Readonly<Props>) {
+    const { sidebarOpen } = usePage().props;
+
     return (
-        <SidebarProvider className={cn(scene && 'bg-background')}>
+        <SidebarProvider
+            defaultOpen={sidebarOpen}
+            className={cn(scene && 'bg-background')}
+        >
             <AppSidebar />
             <SidebarInset className={cn(scene && 'bg-transparent')}>
                 <Navbar />

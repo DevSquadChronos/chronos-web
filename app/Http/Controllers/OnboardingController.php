@@ -16,9 +16,10 @@ class OnboardingController
 {
     public function create(): Response | RedirectResponse
     {
-        $organization = auth()->user()?->currentOrganization;
+        $user         = auth()->user();
+        $organization = $user?->currentOrganization;
 
-        if (!is_null($organization)) {
+        if (!is_null($organization) && $user->isMemberOf($organization)) {
             return redirect($organization->dashboardUrl());
         }
 

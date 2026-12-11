@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\DashboardScope;
 use App\Enums\OrganizationPermission;
+use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -37,18 +39,43 @@ test('a developer is refused and receives no report data', function (): void {
         ->assertDontSee('Olivia Owner');
 });
 
-test('a custom role is refused even when it holds the dashboard permissions', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
+test('a custom role with view team dashboard opens reports scoped to the people it manages', function (): void {
+    ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $role = $organization->run(fn() => Role::factory()
-        ->withPermissions(OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard)
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
         ->create(['name' => 'Analyst', 'slug' => 'analyst']));
 
-    actingAs(activeMemberOf($organization, $role->slug))
+    $analyst  = reportsMember($organization, 'Ana Analyst', $role->slug);
+    $managed  = reportsMember($organization, 'Mia Managed');
+    $stranger = reportsMember($organization, 'Sam Stranger');
+    $analyst->update(['current_organization_id' => $organization->id]);
+    attachToProject($organization, $project, $analyst);
+    attachToProject($organization, $project, $managed);
+    reportsTrack($organization, $managed, $project);
+    reportsTrack($organization, $stranger, $organization->run(fn() => Project::factory()->create()));
+
+    $props = reportsProps($analyst);
+
+    expect($props['scope'])->toBe(DashboardScope::Projects)
+        ->and(reportsOfferedPeople($props))->toContain('Mia Managed')
+        ->and(reportsOfferedPeople($props))->not->toContain('Sam Stranger');
+});
+
+test('a workspace admin or product manager whose role lost view team dashboard is refused', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $viewer       = activeMemberOf($organization, $role);
+    $viewer->update(['current_organization_id' => $organization->id]);
+    overrideOrganizationPermission($organization, $viewer, OrganizationPermission::ViewTeamDashboard, false);
+
+    actingAs($viewer)
         ->get(reportsUrl($organization))
         ->assertForbidden();
-});
+})->with([
+    'workspace admin' => [DefaultOrganizationRoles::ADMIN],
+    'product manager' => [DefaultOrganizationRoles::MANAGER],
+]);
 
 test('a guest is sent to the login page', function (): void {
     $owner = User::factory()->withOrganization()->create();

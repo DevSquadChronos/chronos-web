@@ -8,8 +8,6 @@ import { home, logout } from '@/routes';
 const ERROR_MESSAGE_KEYS: Record<string, string> = {
     invalid_request:
         'This sign-in link is missing something or is no longer valid. Start the sign-in again from the Chronos desktop app.',
-    impersonating:
-        'Desktop sign-in is unavailable while you are impersonating another member. Stop impersonating first, then sign in to the desktop app as yourself.',
 };
 
 const FALLBACK_ERROR_MESSAGE_KEY =

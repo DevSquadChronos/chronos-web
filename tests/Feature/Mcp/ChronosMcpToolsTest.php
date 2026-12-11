@@ -7,6 +7,7 @@ use App\Enums\TimeEntrySource;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
@@ -92,6 +93,29 @@ test('a manager only sees the people on their projects', function (): void {
         ->and($report['totals']['trackedSeconds'])->toBe(1800)
         ->and(array_column(mcpTool($lead, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website'])
         ->and(array_column(mcpTool($lead, $organization, 'list-people')['people'], 'id'))->toEqualCanonicalizing([$lead->id, $teammate->id]);
+});
+
+test('a custom role with view team dashboard sees the people and projects it manages, like a manager', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(fn() => Role::factory()
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
+        ->create(['name' => 'Analyst', 'slug' => 'analyst']));
+
+    $analyst  = activeMemberOf($organization, $role->slug);
+    $teammate = activeMemberOf($organization);
+    $outsider = activeMemberOf($organization);
+    $analyst->update(['current_organization_id' => $organization->id, 'timezone' => 'UTC']);
+
+    $website  = mcpProject($organization, 'Website');
+    $internal = mcpProject($organization, 'Internal');
+    attachToProject($organization, $website, $analyst);
+    attachToProject($organization, $website, $teammate);
+    attachToProject($organization, $internal, $outsider);
+
+    expect(mcpTool($analyst, $organization, 'list-people')['scope'])->toBe('projects')
+        ->and(array_column(mcpTool($analyst, $organization, 'list-people')['people'], 'id'))->toEqualCanonicalizing([$analyst->id, $teammate->id])
+        ->and(array_column(mcpTool($analyst, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website']);
 });
 
 test('a member only sees their own time and cannot ask for someone else', function (): void {

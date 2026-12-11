@@ -11,6 +11,7 @@ use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -19,7 +20,7 @@ test('can.organization reflects every permission for a user with all of them', f
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', true)
@@ -191,7 +192,7 @@ test('can.createOrganization is true while organization creation has not been tu
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', true));
 });
 
@@ -202,7 +203,7 @@ test('can.createOrganization is false for every user once organization creation 
     PlatformSetting::factory()->organizationCreationDisabled()->create();
 
     actingAs($owner)
-        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('can.createOrganization', false));
 
     actingAs($userWithoutAnyOrganization)
@@ -214,7 +215,7 @@ test('shares the member language and the available languages', function (): void
     $user = User::factory()->withOrganization()->speaking(Language::Pt)->create();
 
     actingAs($user)
-        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('locale', 'pt')
@@ -303,7 +304,6 @@ test('can.organization turns every permission and ability off for a user with no
             'manageTeamTime'      => false,
             'approveTimeOff'      => false,
             'viewTeamScreencasts' => false,
-            'viewAdminDashboard'  => false,
             'viewTeamDashboard'   => false,
             'viewUserDashboard'   => false,
             'viewSecurityEvents'  => false,
@@ -335,7 +335,6 @@ test('can.organization grants a developer only their own dashboard and time off 
             'manageTeamTime'      => false,
             'approveTimeOff'      => false,
             'viewTeamScreencasts' => false,
-            'viewAdminDashboard'  => false,
             'viewTeamDashboard'   => false,
             'viewUserDashboard'   => true,
             'viewSecurityEvents'  => false,
@@ -350,13 +349,13 @@ test('can.organization grants a developer only their own dashboard and time off 
         ]));
 });
 
-test('can.organization grants a workspace admin everything but the owner abilities and the personal dashboards', function (): void {
+test('can.organization grants a workspace admin every dashboard but not the owner abilities', function (): void {
     $organization = Organization::factory()->create();
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
     $admin->update(['current_organization_id' => $organization->id]);
 
     actingAs($admin)
-        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization', [
             'manageOrganization'  => true,
             'manageMembers'       => true,
@@ -367,17 +366,32 @@ test('can.organization grants a workspace admin everything but the owner abiliti
             'manageTeamTime'      => true,
             'approveTimeOff'      => true,
             'viewTeamScreencasts' => true,
-            'viewAdminDashboard'  => true,
-            'viewTeamDashboard'   => false,
-            'viewUserDashboard'   => false,
+            'viewTeamDashboard'   => true,
+            'viewUserDashboard'   => true,
             'viewSecurityEvents'  => true,
             'updateMonitoring'    => true,
             'manageIntegrations'  => true,
             'manageFeatures'      => true,
             'deleteOrganization'  => false,
-            'viewCompanyInsights' => false,
+            'viewCompanyInsights' => true,
             'manageWorkHours'     => false,
             'viewReports'         => true,
             'requestTimeOff'      => true,
         ]));
+});
+
+test('can.organization grants every permission to an owner whose role is missing some of them', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    overrideOrganizationPermission($organization, $owner, OrganizationPermission::ViewSecurityEvents, false);
+    overrideOrganizationPermission($organization, $owner, OrganizationPermission::ViewTeamDashboard, false);
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(function (Assert $page): void {
+            foreach (OrganizationPermission::cases() as $permission) {
+                $page->where('can.organization.' . Str::camel($permission->name), true);
+            }
+        });
 });

@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Enums\DashboardScope;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\ProjectUser;
 use App\Models\TimeEntry;
@@ -28,14 +29,14 @@ class ResolveDashboardVisibility
         $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($scope === DashboardScope::Projects) {
-            $userIds = ProjectUser::query()
+            $projectMemberIds = ProjectUser::query()
                 ->where('organization_id', $organization->id)
                 ->whereIn('project_id', $projectIds)
+                ->distinct()
                 ->pluck('user_id')
-                ->push($actor->id)
-                ->unique()
-                ->values()
                 ->all();
+
+            $userIds = array_values(array_unique([...$projectMemberIds, $actor->id]));
 
             return DashboardVisibilityDTO::manager($projectIds, $userIds);
         }
@@ -48,11 +49,13 @@ class ResolveDashboardVisibility
 
     public function scopeFor(Organization $organization, User $actor): DashboardScope
     {
-        return match ($actor->organizationRoleSlug($organization)) {
-            DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN => DashboardScope::Organization,
-            DefaultOrganizationRoles::MANAGER                                => DashboardScope::Projects,
-            default                                                          => DashboardScope::Self,
-        };
+        if (!$actor->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard)) {
+            return DashboardScope::Self;
+        }
+
+        return in_array($actor->organizationRoleSlug($organization), [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
+            ? DashboardScope::Organization
+            : DashboardScope::Projects;
     }
 
     /**
@@ -69,9 +72,6 @@ class ResolveDashboardVisibility
             ->pluck('project_id')
             ->all();
 
-        /** @var array<int, int> $visible */
-        $visible = collect($memberProjectIds)->merge($trackedProjectIds)->unique()->values()->all();
-
-        return $visible;
+        return array_values(array_unique([...$memberProjectIds, ...$trackedProjectIds]));
     }
 }

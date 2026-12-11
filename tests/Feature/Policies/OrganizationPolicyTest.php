@@ -207,19 +207,31 @@ test('updateMemberRole is false for a membership belonging to a different organi
     expect($ownerA->can('updateMemberRole', [$organizationA, $membershipInB]))->toBeFalse();
 });
 
-test('the dashboards each role can view follow its permissions', function (string $role, bool $admin, bool $team, bool $user): void {
+test('the dashboards each role can view follow its permissions', function (string $role, bool $team, bool $user): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
 
-    expect($member->can('viewAdminDashboard', $organization))->toBe($admin)
-        ->and($member->can('viewTeamDashboard', $organization))->toBe($team)
+    expect($member->can('viewTeamDashboard', $organization))->toBe($team)
         ->and($member->can('viewUserDashboard', $organization))->toBe($user);
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, true, false, false],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
-    'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
-    'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
+    'owner'   => [DefaultOrganizationRoles::OWNER, true, true],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, true, true],
+    'manager' => [DefaultOrganizationRoles::MANAGER, true, true],
+    'member'  => [DefaultOrganizationRoles::MEMBER, false, true],
+]);
+
+test('owner, workspace admin and product manager can view company insights, a developer cannot', function (string $role, bool $expected): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, $role);
+
+    expect($member->can('viewCompanyInsights', $organization))->toBe($expected);
+})->with([
+    'owner'     => [DefaultOrganizationRoles::OWNER, true],
+    'admin'     => [DefaultOrganizationRoles::ADMIN, true],
+    'manager'   => [DefaultOrganizationRoles::MANAGER, true],
+    'developer' => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
 test('a non-member can view none of the dashboards', function (): void {
@@ -227,8 +239,7 @@ test('a non-member can view none of the dashboards', function (): void {
     $organization = $owner->currentOrganization;
     $stranger     = User::factory()->create();
 
-    expect($stranger->can('viewAdminDashboard', $organization))->toBeFalse()
-        ->and($stranger->can('viewTeamDashboard', $organization))->toBeFalse()
+    expect($stranger->can('viewTeamDashboard', $organization))->toBeFalse()
         ->and($stranger->can('viewUserDashboard', $organization))->toBeFalse();
 });
 
@@ -252,18 +263,19 @@ test('a member and a non-member cannot view reports', function (): void {
         ->and(User::factory()->create()->can('viewReports', $organization))->toBeFalse();
 });
 
-test('a custom role cannot view reports even when it holds the dashboard permissions', function (): void {
+test('a custom role with view team dashboard can view reports and company insights', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $role = $organization->run(fn() => Role::factory()
-        ->withPermissions(OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard)
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
         ->create(['name' => 'Analyst', 'slug' => 'analyst']));
 
     $analyst = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($analyst, ['role_id' => $organization->roleIdFor($role->slug)]);
 
-    expect($analyst->can('viewReports', $organization))->toBeFalse();
+    expect($analyst->can('viewReports', $organization))->toBeTrue()
+        ->and($analyst->can('viewCompanyInsights', $organization))->toBeTrue();
 });
 
 test('member deactivation and reactivation refuse a membership the actor may not manage', function (string $ability, string $target): void {

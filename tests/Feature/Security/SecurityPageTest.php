@@ -573,3 +573,14 @@ test('a command with a rule Chronos does not know shows the rule the desktop app
             ['label' => 'Command', 'value' => 'mystery --flag'],
         ]);
 });
+
+test('an owner whose role is missing the view security events permission still opens the security page', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    overrideOrganizationPermission($organization, $owner, OrganizationPermission::ViewSecurityEvents, false);
+
+    actingAs($owner)
+        ->get(securityUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('security'));
+});

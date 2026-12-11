@@ -125,8 +125,7 @@ trait HandleOrganizationPermissions
     }
 
     /**
-     * Normalizes a role's permission keys so two roles compare fairly: every role sees its own dashboard,
-     * and the admin dashboard already covers the team dashboard.
+     * Normalizes a role's permission keys so two roles compare fairly: every role sees its own dashboard.
      *
      * @param  array<int, string>  $keys
      * @return array<int, string>
@@ -134,10 +133,6 @@ trait HandleOrganizationPermissions
     private static function comparablePermissions(array $keys): array
     {
         $keys[] = OrganizationPermission::ViewUserDashboard->value;
-
-        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $keys, true)) {
-            $keys[] = OrganizationPermission::ViewTeamDashboard->value;
-        }
 
         return array_values(array_unique($keys));
     }
@@ -147,20 +142,10 @@ trait HandleOrganizationPermissions
     {
         $role = $this->organizationRole($organization);
 
-        $permissions = $role?->rolePermissions
-            ->pluck('permission')
-            ->map->value
-            ->all() ?? [];
+        $permissions = $role?->permissionKeys() ?? [];
 
         if (!$role instanceof Role) {
             return $permissions;
-        }
-
-        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $permissions, true)) {
-            return array_values(array_diff($permissions, [
-                OrganizationPermission::ViewTeamDashboard->value,
-                OrganizationPermission::ViewUserDashboard->value,
-            ]));
         }
 
         if (!in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true)) {

@@ -39,10 +39,6 @@ export const PERMISSION_COPY: Readonly<
         labelKey: 'View team screencasts',
         descriptionKey: "View other members' screencasts",
     },
-    'view admin dashboard': {
-        labelKey: 'View admin dashboard',
-        descriptionKey: 'View organization-wide time and activity',
-    },
     'view team dashboard': {
         labelKey: 'View team dashboard',
         descriptionKey: "View and compare the team's time and activity",

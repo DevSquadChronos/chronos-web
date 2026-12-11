@@ -31,18 +31,18 @@ class DetectOverworkSignals
         $over45h = $weekends = $lateNights = [];
 
         foreach ($entries as $userId => $personEntries) {
-            $userId   = (int) $userId;
-            $timezone = $timezones->get($userId, 'UTC');
+            $userId        = (int) $userId;
+            $personEntries = $this->localized($personEntries, $timezones->get($userId, 'UTC'));
 
-            if ($this->peakWeeklySeconds($personEntries, $timezone) > self::WEEKLY_HOURS_LIMIT * 3600) {
+            if ($this->peakWeeklySeconds($personEntries) > self::WEEKLY_HOURS_LIMIT * 3600) {
                 $over45h[] = $userId;
             }
 
-            if ($this->weekendDayCount($personEntries, $timezone) > 0) {
+            if ($this->weekendDayCount($personEntries) > 0) {
                 $weekends[] = $userId;
             }
 
-            if ($this->lateNightPeakDays($personEntries, $timezone) >= self::LATE_DAYS_PER_WEEK) {
+            if ($this->lateNightPeakDays($personEntries) >= self::LATE_DAYS_PER_WEEK) {
                 $lateNights[] = $userId;
             }
         }
@@ -68,10 +68,8 @@ class DetectOverworkSignals
         $flagged = [];
 
         foreach ($entries as $userId => $personEntries) {
-            $userId   = (int) $userId;
-            $timezone = $timezones->get($userId, 'UTC');
-
-            [$severity, $value] = $this->measureSignal($personEntries, $timezone, $signal);
+            $userId             = (int) $userId;
+            [$severity, $value] = $this->measureSignal($this->localized($personEntries, $timezones->get($userId, 'UTC')), $signal);
 
             if ($severity > 0) {
                 $flagged[] = ['user_id' => $userId, 'severity' => $severity, 'value' => $value];
@@ -80,34 +78,74 @@ class DetectOverworkSignals
 
         usort($flagged, fn(array $a, array $b) => $b['severity'] <=> $a['severity'] ?: $a['user_id'] <=> $b['user_id']);
 
-        return array_map(fn(array $row) => ['user_id' => $row['user_id'], 'severity' => $row['severity'], 'value' => $row['value']], $flagged);
+        return $flagged;
+    }
+
+    /**
+     * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries entries already in the person's local timezone
+     *
+     * @return array{0: int, 1: string} severity (0 = not flagged) and display value
+     */
+    private function measureSignal(Collection $entries, OverworkSignal $signal): array
+    {
+        return match ($signal) {
+            OverworkSignal::Over45h    => $this->measureOver45h($entries),
+            OverworkSignal::Weekends   => $this->measureWeekends($entries),
+            OverworkSignal::LateNights => $this->measureLateNights($entries),
+        };
     }
 
     /**
      * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
      *
-     * @return array{0: int, 1: string} severity (0 = not flagged) and display value
+     * @return array{0: int, 1: string}
      */
-    private function measureSignal(Collection $entries, string $timezone, OverworkSignal $signal): array
+    private function measureOver45h(Collection $entries): array
     {
-        return match ($signal) {
-            OverworkSignal::Over45h => (function () use ($entries, $timezone): array {
-                $seconds = $this->peakWeeklySeconds($entries, $timezone);
-                $hours   = (int) round($seconds / 3600);
+        $seconds = $this->peakWeeklySeconds($entries);
+        $hours   = (int) round($seconds / 3600);
 
-                return $seconds > self::WEEKLY_HOURS_LIMIT * 3600 ? [$seconds, __(':hours in a week', ['hours' => "{$hours}h"])] : [0, ''];
-            })(),
-            OverworkSignal::Weekends => (function () use ($entries, $timezone): array {
-                $days = $this->weekendDayCount($entries, $timezone);
+        return $seconds > self::WEEKLY_HOURS_LIMIT * 3600 ? [$seconds, __(':hours in a week', ['hours' => "{$hours}h"])] : [0, ''];
+    }
 
-                return $days > 0 ? [$days, trans_choice('{1} :count weekend day|[2,*] :count weekend days', $days, ['count' => $days])] : [0, ''];
-            })(),
-            OverworkSignal::LateNights => (function () use ($entries, $timezone): array {
-                $days = $this->lateNightPeakDays($entries, $timezone);
+    /**
+     * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
+     *
+     * @return array{0: int, 1: string}
+     */
+    private function measureWeekends(Collection $entries): array
+    {
+        $days = $this->weekendDayCount($entries);
 
-                return $days >= self::LATE_DAYS_PER_WEEK ? [$days, __(':count late nights in a week', ['count' => $days])] : [0, ''];
-            })(),
-        };
+        return $days > 0 ? [$days, trans_choice('{1} :count weekend day|[2,*] :count weekend days', $days, ['count' => $days])] : [0, ''];
+    }
+
+    /**
+     * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
+     *
+     * @return array{0: int, 1: string}
+     */
+    private function measureLateNights(Collection $entries): array
+    {
+        $days = $this->lateNightPeakDays($entries);
+
+        return $days >= self::LATE_DAYS_PER_WEEK ? [$days, __(':count late nights in a week', ['count' => $days])] : [0, ''];
+    }
+
+    /**
+     * Re-expresses every entry's start and end in the person's timezone once, so the measures do not repeat it.
+     *
+     * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
+     *
+     * @return Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}>
+     */
+    private function localized(Collection $entries, string $timezone): Collection
+    {
+        return $entries->map(fn(array $entry) => [
+            ...$entry,
+            'start' => $entry['start']->setTimezone($timezone),
+            'end'   => $entry['end']->setTimezone($timezone),
+        ]);
     }
 
     /**
@@ -146,14 +184,14 @@ class DetectOverworkSignals
     }
 
     /**
-     * Highest single-week tracked total, in seconds.
+     * Highest single-week tracked total, in seconds. Entries are in the person's local timezone.
      *
      * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
      */
-    private function peakWeeklySeconds(Collection $entries, string $timezone): int
+    private function peakWeeklySeconds(Collection $entries): int
     {
         return (int) $entries
-            ->groupBy(fn(array $entry) => $entry['start']->setTimezone($timezone)->format('o-W'))
+            ->groupBy(fn(array $entry) => $entry['start']->format('o-W'))
             ->map(fn(Collection $week) => $week->sum('seconds'))
             ->max();
     }
@@ -163,18 +201,13 @@ class DetectOverworkSignals
      *
      * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
      */
-    private function weekendDayCount(Collection $entries, string $timezone): int
+    private function weekendDayCount(Collection $entries): int
     {
         return $entries
-            ->flatMap(function (array $entry) use ($timezone): array {
-                $start = $entry['start']->setTimezone($timezone);
-                $end   = $entry['end']->setTimezone($timezone);
-
-                return collect([$start, $end])
-                    ->filter(fn(CarbonImmutable $moment) => $moment->isWeekend())
-                    ->map(fn(CarbonImmutable $moment) => $moment->toDateString())
-                    ->all();
-            })
+            ->flatMap(fn(array $entry) => collect([$entry['start'], $entry['end']])
+                ->filter(fn(CarbonImmutable $moment) => $moment->isWeekend())
+                ->map(fn(CarbonImmutable $moment) => $moment->toDateString())
+                ->all())
             ->unique()
             ->count();
     }
@@ -184,15 +217,11 @@ class DetectOverworkSignals
      *
      * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
      */
-    private function lateNightPeakDays(Collection $entries, string $timezone): int
+    private function lateNightPeakDays(Collection $entries): int
     {
         return (int) $entries
-            ->filter(function (array $entry) use ($timezone): bool {
-                $lateMark = $this->nightOf($entry['start']->setTimezone($timezone))->setTime(self::LATE_HOUR, 0);
-
-                return $entry['end']->setTimezone($timezone)->gt($lateMark);
-            })
-            ->map(fn(array $entry) => $this->nightOf($entry['start']->setTimezone($timezone)))
+            ->filter(fn(array $entry): bool => $entry['end']->gt($this->nightOf($entry['start'])->setTime(self::LATE_HOUR, 0)))
+            ->map(fn(array $entry) => $this->nightOf($entry['start']))
             ->unique(fn(CarbonImmutable $night) => $night->toDateString())
             ->countBy(fn(CarbonImmutable $night) => $night->format('o-W'))
             ->max();

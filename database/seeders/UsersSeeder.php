@@ -15,7 +15,7 @@ class UsersSeeder extends Seeder
     {
         $adminPassword = $this->adminPassword();
 
-        $devs = User::factory()->can([Can::AccessAdmin, Can::Impersonate, Can::ManageOrganizationCreation])->withOrganization('DevSquad')->create([
+        $devs = User::factory()->can([Can::AccessAdmin, Can::ManageOrganizationCreation])->withOrganization('DevSquad')->create([
             'name'  => 'DevSquad Devs',
             'email' => 'dev@devsquad.com',
             ...$adminPassword,
@@ -25,7 +25,7 @@ class UsersSeeder extends Seeder
             fn() => MonitoringSetting::factory()->create(['members_can_delete_screenshots' => true]),
         );
 
-        User::factory()->can([Can::AccessAdmin, Can::Impersonate])->create([
+        User::factory()->can([Can::AccessAdmin])->create([
             'name'  => 'Another Admin User',
             'email' => 'another-admin@devsquad.com',
             ...$adminPassword,

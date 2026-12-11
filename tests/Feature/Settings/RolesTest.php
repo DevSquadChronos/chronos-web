@@ -96,24 +96,35 @@ test('the roles matrix reflects the real permission mapping', function (): void 
         );
 });
 
-test('the roles matrix locks the dashboards of owners and workspace admins only', function (): void {
+test('the workspace admin role holds the team and user dashboards in the roles matrix', function (): void {
     $owner = User::factory()->withOrganization()->create();
-
-    $locked = [
-        OrganizationPermission::ViewAdminDashboard->value,
-        OrganizationPermission::ViewTeamDashboard->value,
-        OrganizationPermission::ViewUserDashboard->value,
-    ];
 
     actingAs($owner)
         ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->where('roles', fn($roles) => collect($roles)->pluck('lockedPermissions', 'value')->all() === [
-                    DefaultOrganizationRoles::OWNER   => $locked,
-                    DefaultOrganizationRoles::ADMIN   => $locked,
-                    DefaultOrganizationRoles::MANAGER => [],
-                    DefaultOrganizationRoles::MEMBER  => [],
-                ])
+                ->where('roles', function ($roles): bool {
+                    $permissions = collect($roles)->firstWhere('value', DefaultOrganizationRoles::ADMIN)['permissions'];
+
+                    return $permissions[OrganizationPermission::ViewTeamDashboard->value] === true
+                        && $permissions[OrganizationPermission::ViewUserDashboard->value] === true;
+                })
+        );
+});
+
+test('the owner role shows every permission as granted in the roles matrix, even when its rows are missing', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
+        ->rolePermissions()
+        ->whereIn('permission', [OrganizationPermission::ManageAlerts, OrganizationPermission::ApproveTimeOff])
+        ->delete());
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('roles', fn($roles): bool => !in_array(false, collect($roles)->firstWhere('value', DefaultOrganizationRoles::OWNER)['permissions'], true))
         );
 });

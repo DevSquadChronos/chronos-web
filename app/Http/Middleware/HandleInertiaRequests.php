@@ -72,7 +72,6 @@ class HandleInertiaRequests extends Middleware
                 'createOrganization' => fn(): bool => PlatformSetting::current()->allow_organization_creation,
                 'organization'       => fn(): array => $this->organizationPermissions($user),
             ],
-            'impersonating'         => $request->session()->has('impersonate'),
             'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,
             'securityOpenEvents'    => fn(): ?int => $this->securityOpenEvents($user),
             'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
