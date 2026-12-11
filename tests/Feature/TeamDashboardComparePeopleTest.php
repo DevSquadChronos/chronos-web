@@ -6,6 +6,7 @@ use App\Actions\Dashboard\ResolveTeamDashboardQuery;
 use App\Actions\Dashboard\TeamDashboardWidgets;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
@@ -270,13 +271,10 @@ test('every selected person gets a row with their tracked, manual and capped idl
     $organization->run(function () use ($busy): void {
         $session = TrackingSession::factory()->startedBy($busy)->paused()->create();
 
-        foreach ([0, 30, 60, 90] as $second) {
-            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-08 08:00')->addSeconds($second))->create();
-        }
-
-        foreach (range(0, 9) as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-08 09:00')->addMinutes($minute))->create();
-        }
+        insertActivities($session, [
+            ...array_map(fn(int $second) => compareLocal('2026-10-08 08:00')->addSeconds($second), [0, 30, 60, 90]),
+            ...activityMinutes(compareLocal('2026-10-08 09:00'), 10),
+        ]);
     });
 
     leadEveryProject($lead);
@@ -317,9 +315,7 @@ test('the rows add up to the summary', function (): void {
     $organization->run(function () use ($member): void {
         $session = TrackingSession::factory()->startedBy($member)->paused()->create();
 
-        foreach (range(1, 5) as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
+        insertActivities($session, activityMinutes(compareLocal('2026-10-07 08:00'), 5, firstMinute: 1));
     });
 
     leadEveryProject($lead);
@@ -502,9 +498,7 @@ test('each row carries its own meeting time and the rows add up to the summary',
         foreach ([[$lead, 4], [$member, 9]] as [$person, $minutes]) {
             $session = TrackingSession::factory()->startedBy($person)->paused()->create();
 
-            foreach (range(1, $minutes) as $minute) {
-                Activity::factory()->forSession($session)->idle()->inMeeting()->at(compareLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-            }
+            insertActivities($session, activityMinutes(compareLocal('2026-10-07 08:00'), $minutes, firstMinute: 1), meetingApp: MeetingApp::Zoom);
         }
     });
 

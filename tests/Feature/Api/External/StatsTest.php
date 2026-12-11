@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
 use App\Models\TimeEntry;
@@ -52,11 +51,8 @@ function idleMinutes(User $member, string $from, int $minutes): void
         $session = TrackingSession::factory()->startedBy($member)->create();
         $start   = CarbonImmutable::parse($from);
 
-        foreach (range(0, $minutes - 1) as $minute) {
-            Activity::factory()->forSession($session)->idle()->at($start->addMinutes($minute))->create();
-        }
-
-        Activity::factory()->forSession($session)->active()->at($start->addMinutes($minutes))->create();
+        insertActivities($session, activityMinutes($start, $minutes));
+        insertActivities($session, [$start->addMinutes($minutes)], active: true);
     });
 }
 

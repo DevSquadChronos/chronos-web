@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Models\Activity;
+use App\Enums\MeetingApp;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -30,10 +30,8 @@ function seedUserDashboardOrganization(Organization $organization, User $user, s
     $screenshotId = $organization->run(function () use ($user, $entry, $startedAt, $idleSamples) {
         $session = TrackingSession::factory()->startedBy($user)->create();
 
-        foreach (range(1, $idleSamples) as $minute) {
-            Activity::factory()->forSession($session)->idle()->at($startedAt->addMinutes($minute))->create();
-            Activity::factory()->forSession($session)->idle()->inMeeting()->at($startedAt->addMinutes(4 + $minute))->create();
-        }
+        insertActivities($session, activityMinutes($startedAt, $idleSamples, firstMinute: 1));
+        insertActivities($session, activityMinutes($startedAt, $idleSamples, firstMinute: 5), meetingApp: MeetingApp::Zoom);
 
         return Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => $startedAt->addMinutes(5)])->id;
     });
