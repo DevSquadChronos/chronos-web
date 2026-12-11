@@ -21,7 +21,7 @@ export default function Heading({
                 {title}
             </h2>
             {description && (
-                <p className="text-muted-foreground text-sm">{description}</p>
+                <p className="text-sm text-muted-foreground">{description}</p>
             )}
         </header>
     );

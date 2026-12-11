@@ -1,6 +1,14 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import Divider from '@/components/divider';
+import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import PasswordRequirements, {
+    isPasswordPolicySatisfied,
+} from '@/components/password-requirements';
+import type { PasswordPolicy } from '@/components/password-requirements';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,31 +19,44 @@ import { store } from '@/routes/register';
 
 type Props = {
     readonly passwordRules: string;
+    readonly passwordPolicy: PasswordPolicy;
+    readonly status?: string;
+    readonly email?: string;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({
+    passwordRules,
+    passwordPolicy,
+    status,
+    email,
+}: Props) {
+    const { t } = useTranslation();
+    const [password, setPassword] = useState('');
+    const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
+
     return (
         <>
-            <Head title="Register" />
+            <Head title={t('Create an account')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('Name')}</Label>
                                 <Input
                                     id="name"
+                                    maxLength={255}
                                     type="text"
                                     required
                                     autoFocus
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Full name"
+                                    placeholder={t('Full name')}
                                 />
                                 <InputError
                                     message={errors.name}
@@ -44,7 +65,9 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('Email address')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -52,63 +75,85 @@ export default function Register({ passwordRules }: Props) {
                                     autoComplete="email"
                                     name="email"
                                     placeholder="email@example.com"
+                                    defaultValue={email}
+                                    readOnly={!!email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">
+                                    {t('Password')}
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     required
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder={t('Password')}
                                     passwordrules={passwordRules}
+                                    onChange={(event) =>
+                                        setPassword(event.target.value)
+                                    }
                                 />
                                 <InputError message={errors.password} />
+                                <PasswordRequirements
+                                    policy={passwordPolicy}
+                                    password={password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    {t('Confirm password')}
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder={t('Confirm password')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
                                     message={errors.password_confirmation}
                                 />
                             </div>
-
-                            <Button
-                                type="submit"
-                                primary
-                                className="mt-2 w-full"
-                                data-test="register-user-button"
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
                         </div>
 
-                        <div className="text-muted-foreground text-center text-sm">
-                            Already have an account?{' '}
-                            <TextLink href={login()}>Log in</TextLink>
-                        </div>
+                        <Button
+                            type="submit"
+                            size="lg"
+                            display="block"
+                            data-test="register-user-button"
+                            disabled={!passwordValid}
+                        >
+                            {processing && <Spinner />}
+                            {t('Create account')}
+                        </Button>
+
+                        <Divider />
+
+                        <GoogleAuthButton intent="register" />
+
+                        <p className="text-center text-[13px] text-muted-foreground">
+                            {t('Already have an account?')}{' '}
+                            <TextLink href={login()}>{t('Sign in')}</TextLink>
+                        </p>
                     </>
                 )}
             </Form>
+
+            {status && (
+                <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-400">
+                    {status}
+                </div>
+            )}
         </>
     );
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    titleKey: 'Create an account',
+    descriptionKey: 'Enter your details below to create your account',
 };

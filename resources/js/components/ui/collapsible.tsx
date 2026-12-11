@@ -1,15 +1,31 @@
-import * as React from 'react';
+import { Collapsible as CollapsiblePrimitive } from "radix-ui"
 
-function Collapsible({ children, open, onOpenChange: _onOpenChange, defaultOpen: _defaultOpen, ...props }: React.ComponentProps<'div'> & { open?: boolean; onOpenChange?: (open: boolean) => void; defaultOpen?: boolean }) {
-    return <div {...props}>{children}</div>;
+function Collapsible({
+  ...props
+}: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
+  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />
 }
 
-function CollapsibleTrigger({ children, asChild: _asChild, ...props }: React.ComponentProps<'button'> & { asChild?: boolean }) {
-    return <button type="button" {...props}>{children}</button>;
+function CollapsibleTrigger({
+  ...props
+}: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleTrigger>) {
+  return (
+    <CollapsiblePrimitive.CollapsibleTrigger
+      data-slot="collapsible-trigger"
+      {...props}
+    />
+  )
 }
 
-function CollapsibleContent({ children, ...props }: React.ComponentProps<'div'>) {
-    return <div {...props}>{children}</div>;
+function CollapsibleContent({
+  ...props
+}: React.ComponentProps<typeof CollapsiblePrimitive.CollapsibleContent>) {
+  return (
+    <CollapsiblePrimitive.CollapsibleContent
+      data-slot="collapsible-content"
+      {...props}
+    />
+  )
 }
 
-export { Collapsible, CollapsibleContent, CollapsibleTrigger };
+export { Collapsible, CollapsibleTrigger, CollapsibleContent }

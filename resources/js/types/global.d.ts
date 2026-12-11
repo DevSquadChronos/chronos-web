@@ -14,10 +14,33 @@ declare module '@inertiajs/core' {
             auth: Auth;
             can: {
                 accessAdmin: boolean;
+                createOrganization: boolean;
+                organization: {
+                    manageOrganization: boolean;
+                    manageMembers: boolean;
+                    manageRoles: boolean;
+                    manageProjects: boolean;
+                    manageAlerts: boolean;
+                    manageTeamTime: boolean;
+                    approveTimeOff: boolean;
+                    viewTeamScreencasts: boolean;
+                    viewTeamDashboard: boolean;
+                    viewUserDashboard: boolean;
+                    viewSecurityEvents: boolean;
+                    deleteOrganization: boolean;
+                    viewCompanyInsights: boolean;
+                    manageWorkHours: boolean;
+                    updateMonitoring: boolean;
+                    manageFeatures: boolean;
+                    viewReports: boolean;
+                    requestTimeOff: boolean;
+                };
             };
-            impersonating: boolean;
             notificationsCount: number;
+            securityOpenEvents: number | null;
             sidebarOpen: boolean;
+            locale: 'en' | 'pt' | 'es';
+            availableLocales: { value: 'en' | 'pt' | 'es'; label: string }[];
             [key: string]: unknown;
         };
     }

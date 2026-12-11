@@ -18,10 +18,29 @@ return [
     */
 
     'ssr' => [
-        'enabled' => true,
+        'enabled' => env('INERTIA_SSR_ENABLED', true),
         'url'     => 'http://127.0.0.1:13714',
         // 'bundle' => base_path('bootstrap/ssr/ssr.mjs'),
 
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | History
+    |--------------------------------------------------------------------------
+    |
+    | Encrypting the browser history state prevents privileged pages from
+    | being readable via the back button after logout: the decryption key
+    | lives in session storage, and Inertia::clearHistory() rotates it on
+    | logout so the previous, still-cached history state can no longer be
+    | decrypted and a fresh request is made instead.
+    |
+    | See: https://inertiajs.com/history-encryption
+    |
+    */
+
+    'history' => [
+        'encrypt' => true,
     ],
 
     /*

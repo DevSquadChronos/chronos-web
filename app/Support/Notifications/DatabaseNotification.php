@@ -6,15 +6,15 @@ namespace App\Support\Notifications;
 
 class DatabaseNotification
 {
-    public string $color;
+    public ?string $color = null;
 
-    public string $title;
+    public ?string $title = null;
 
     /** @var array<string, string> */
-    public array $details;
+    public array $details = [];
 
-    /** @var array{action: string, path: string} */
-    public array $actionButton;
+    /** @var array{action: string, path: string}|array{} */
+    public array $actionButton = [];
 
     public function success(): self
     {

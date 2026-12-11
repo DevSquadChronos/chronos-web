@@ -1,0 +1,39 @@
+[data-sonner-toast][data-styled='true'] {
+    box-shadow: var(--shadow-lg) !important;
+}
+
+[data-sonner-toaster] {
+    --success-bg: var(--color-green-50) !important;
+    --success-border: var(--color-green-200) !important;
+    --success-text: var(--color-green-700) !important;
+
+    --warning-bg: var(--color-amber-50) !important;
+    --warning-border: var(--color-amber-200) !important;
+    --warning-text: var(--color-amber-700) !important;
+
+    --info-bg: var(--color-sky-50) !important;
+    --info-border: var(--color-sky-200) !important;
+    --info-text: var(--color-sky-700) !important;
+
+    --error-bg: var(--color-danger-50) !important;
+    --error-border: var(--color-danger-200) !important;
+    --error-text: var(--color-danger-700) !important;
+}
+
+.dark [data-sonner-toaster] {
+    --success-bg: var(--color-green-950) !important;
+    --success-border: var(--color-green-800) !important;
+    --success-text: var(--color-green-400) !important;
+
+    --warning-bg: var(--color-amber-950) !important;
+    --warning-border: var(--color-amber-800) !important;
+    --warning-text: var(--color-amber-400) !important;
+
+    --info-bg: var(--color-sky-950) !important;
+    --info-border: var(--color-sky-800) !important;
+    --info-text: var(--color-sky-400) !important;
+
+    --error-bg: var(--color-danger-950) !important;
+    --error-border: var(--color-danger-800) !important;
+    --error-text: var(--color-danger-400) !important;
+}

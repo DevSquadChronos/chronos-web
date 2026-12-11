@@ -9,8 +9,19 @@ export type UseAppearanceReturn = {
     readonly updateAppearance: (mode: Appearance) => void;
 };
 
+const APPEARANCE_VALUES: readonly Appearance[] = ['light', 'dark', 'system'];
+
+const isAppearance = (value: unknown): value is Appearance =>
+    APPEARANCE_VALUES.includes(value as Appearance);
+
+export const nextAppearance = (mode: Appearance): Appearance =>
+    APPEARANCE_VALUES[
+        (APPEARANCE_VALUES.indexOf(mode) + 1) % APPEARANCE_VALUES.length
+    ];
+
 const listeners = new Set<() => void>();
-let currentAppearance: Appearance = 'system';
+let currentAppearance: Appearance = 'light';
+let themeInitialized = false;
 
 const prefersDark = (): boolean => {
     if (typeof globalThis.window === 'undefined') {
@@ -29,12 +40,30 @@ const setCookie = (name: string, value: string, days = 365): void => {
     document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
 };
 
-const getStoredAppearance = (): Appearance => {
+const readStoredAppearance = (): Appearance | null => {
     if (typeof globalThis.window === 'undefined') {
-        return 'system';
+        return null;
     }
 
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
+    try {
+        const stored = globalThis.localStorage.getItem('appearance');
+
+        return isAppearance(stored) ? stored : null;
+    } catch {
+        return null;
+    }
+};
+
+const getStoredAppearance = (): Appearance => readStoredAppearance() ?? 'light';
+
+const saveAppearance = (mode: Appearance): void => {
+    try {
+        globalThis.localStorage.setItem('appearance', mode);
+    } catch {
+        // Storage can be blocked (private mode); the choice then lasts for this page only.
+    }
+
+    setCookie('appearance', mode);
 };
 
 const isDarkMode = (appearance: Appearance): boolean => {
@@ -51,6 +80,7 @@ const applyTheme = (appearance: Appearance): void => {
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    document.documentElement.dataset.appearance = appearance;
 };
 
 const subscribe = (callback: () => void) => {
@@ -69,44 +99,60 @@ const mediaQuery = (): MediaQueryList | null => {
     return globalThis.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const handleSystemThemeChange = (): void => applyTheme(currentAppearance);
+const handleSystemThemeChange = (): void => {
+    applyTheme(currentAppearance);
+    notify();
+};
+
+const handleStorageChange = (event: StorageEvent): void => {
+    if (event.key !== null && event.key !== 'appearance') {
+        return;
+    }
+
+    currentAppearance = getStoredAppearance();
+    applyTheme(currentAppearance);
+    notify();
+};
 
 export function initializeTheme(): void {
     if (typeof globalThis.window === 'undefined') {
         return;
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
-
     currentAppearance = getStoredAppearance();
     applyTheme(currentAppearance);
 
-    // Set up system theme change listener
+    if (themeInitialized) {
+        return;
+    }
+
+    themeInitialized = true;
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
+    globalThis.addEventListener('storage', handleStorageChange);
 }
 
 export function useAppearance(): UseAppearanceReturn {
     const appearance: Appearance = useSyncExternalStore(
         subscribe,
         () => currentAppearance,
-        () => 'system',
+        () => 'light',
     );
 
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
+    const systemPrefersDark: boolean = useSyncExternalStore(
+        subscribe,
+        prefersDark,
+        () => false,
+    );
+
+    const resolvedAppearance: ResolvedAppearance =
+        appearance === 'dark' || (appearance === 'system' && systemPrefersDark)
+            ? 'dark'
+            : 'light';
 
     const updateAppearance = (mode: Appearance): void => {
         currentAppearance = mode;
 
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
-        setCookie('appearance', mode);
+        saveAppearance(mode);
 
         applyTheme(mode);
         notify();

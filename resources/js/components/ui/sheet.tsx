@@ -1,144 +1,176 @@
-import { Slot } from '@radix-ui/react-slot';
-import * as React from 'react';
+"use client"
 
-import { cn } from '@/lib/utils';
+import * as React from "react"
+import { XIcon } from "lucide-react"
+import { Dialog as SheetPrimitive } from "radix-ui"
+import { useTranslation } from "react-i18next"
 
-type SheetContextValue = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-};
+import { PortalContainerContext } from "@/hooks/use-portal-container"
+import { cn } from "@/lib/utils"
 
-const SheetContext = React.createContext<SheetContextValue>({
-    open: false,
-    onOpenChange: () => {},
-});
-
-function Sheet({
-    children,
-    open,
-    onOpenChange,
-}: Readonly<{
-    children: React.ReactNode;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-}>) {
-    const [internalOpen, setInternalOpen] = React.useState(false);
-    const isOpen = open ?? internalOpen;
-    const setOpen = React.useCallback(
-        (val: boolean) => {
-            setInternalOpen(val);
-            onOpenChange?.(val);
-        },
-        [onOpenChange],
-    );
-
-    const contextValue = React.useMemo(
-        () => ({ open: isOpen, onOpenChange: setOpen }),
-        [isOpen, setOpen],
-    );
-
-    return (
-        <SheetContext.Provider value={contextValue}>
-            {children}
-        </SheetContext.Provider>
-    );
+function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
 function SheetTrigger({
-    children,
-    asChild = false,
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'button'> & { asChild?: boolean }>) {
-    const { onOpenChange } = React.useContext(SheetContext);
-    const Comp = asChild ? Slot : 'button';
-    return (
-        <Comp
-            type="button"
-            className={cn(!asChild && 'inline-flex', className)}
-            onClick={() => onOpenChange(true)}
-            {...props}
-        >
-            {children}
-        </Comp>
-    );
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
-const slideOut: Record<string, string> = {
-    left: '-translate-x-full',
-    right: 'translate-x-full',
-    top: '-translate-y-full',
-    bottom: 'translate-y-full',
-};
+function SheetClose({
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Close>) {
+  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
+}
 
-const sideClasses: Record<string, string> = {
-    left: 'inset-y-0 left-0 w-96 max-w-full h-full',
-    right: 'inset-y-0 right-0 w-96 max-w-full h-full',
-    top: 'inset-x-0 top-0 w-full',
-    bottom: 'inset-x-0 bottom-0 w-full',
-};
+function SheetPortal({
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Portal>) {
+  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+}
+
+function SheetOverlay({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+  return (
+    <SheetPrimitive.Overlay
+      data-slot="sheet-overlay"
+      className={cn(
+        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
 function SheetContent({
-    children,
-    className,
-    side = 'right',
-    ...props
-}: Readonly<
-    React.ComponentProps<'div'> & {
-        side?: 'left' | 'right' | 'top' | 'bottom';
-    }
->) {
-    const { open, onOpenChange } = React.useContext(SheetContext);
+  className,
+  children,
+  side = "right",
+  showCloseButton = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+  side?: "top" | "right" | "bottom" | "left"
+  showCloseButton?: boolean
+}) {
+  const { t } = useTranslation()
+  // Radix's scroll-lock only recognizes elements nested inside the modal dialog's own DOM as
+  // "allowed" to scroll via mouse wheel. Popovers (Combobox/Select dropdowns) portal to
+  // document.body by default, landing outside that boundary as a sibling instead of a
+  // descendant. Exposing this node lets nested popovers portal into the sheet itself so their
+  // own lists keep scrolling with the mouse wheel while the sheet stays modal.
+  const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
 
-    return (
-        <div inert={!open} className="fixed inset-0 z-50">
-            <button
-                type="button"
-                aria-label="Close"
-                className={cn(
-                    'absolute inset-0 cursor-default border-0 bg-black/50 p-0 transition-opacity duration-200',
-                    open ? 'opacity-100' : 'opacity-0',
-                )}
-                onClick={() => onOpenChange(false)}
-            />
-            <div
-                className={cn(
-                    'absolute z-50 flex flex-col bg-base-100 shadow-xl',
-                    'transition-transform duration-200 ease-in-out',
-                    sideClasses[side],
-                    open ? 'translate-x-0 translate-y-0' : slideOut[side],
-                    className,
-                )}
-                {...props}
-            >
-                {children}
-            </div>
-        </div>
-    );
+  return (
+    <SheetPortal>
+      <SheetOverlay />
+      <SheetPrimitive.Content
+        ref={setContainer}
+        data-slot="sheet-content"
+        className={cn(
+          "fixed z-50 flex flex-col gap-4 bg-white text-slate-900 shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500 dark:bg-slate-800 dark:text-slate-50",
+          side === "right" &&
+            "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+          side === "left" &&
+            "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+          side === "top" &&
+            "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+          side === "bottom" &&
+            "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          className
+        )}
+        {...props}
+      >
+        <PortalContainerContext.Provider value={container}>
+          {children}
+          {showCloseButton && (
+            <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+              <XIcon className="size-4" />
+              <span className="sr-only">{t('Close')}</span>
+            </SheetPrimitive.Close>
+          )}
+        </PortalContainerContext.Provider>
+      </SheetPrimitive.Content>
+    </SheetPortal>
+  )
 }
 
-function SheetHeader({ className, ...props }: Readonly<React.ComponentProps<'div'>>) {
-    return <div className={cn('flex flex-col gap-1 p-4', className)} {...props} />;
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
-function SheetFooter({ className, ...props }: Readonly<React.ComponentProps<'div'>>) {
-    return <div className={cn('flex flex-col gap-2 p-4', className)} {...props} />;
+function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-header"
+      className={cn(
+        "flex flex-col gap-1.5 border-b border-slate-200 p-4 dark:border-slate-700",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-footer"
+      className={cn(
+        "mt-auto flex flex-row items-center justify-end gap-2 border-t border-slate-200 bg-[#f5f6f7] p-4 dark:border-slate-700 dark:bg-slate-900",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function SheetTitle({
-    className,
-    children,
-    ...props
-}: Readonly<React.ComponentProps<'h2'>>) {
-    return (
-        <h2 className={cn('text-base font-semibold', className)} {...props}>
-            {children}
-        </h2>
-    );
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Title>) {
+  return (
+    <SheetPrimitive.Title
+      data-slot="sheet-title"
+      className={cn("font-semibold text-slate-900 dark:text-slate-50", className)}
+      {...props}
+    />
+  )
 }
 
-function SheetDescription({ className, ...props }: Readonly<React.ComponentProps<'p'>>) {
-    return <p className={cn('text-sm text-base-content/60', className)} {...props} />;
+function SheetDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+  return (
+    <SheetPrimitive.Description
+      data-slot="sheet-description"
+      className={cn("text-sm text-slate-500 dark:text-slate-400", className)}
+      {...props}
+    />
+  )
 }
 
-export { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger };
+export {
+  Sheet,
+  SheetTrigger,
+  SheetClose,
+  SheetContent,
+  SheetBody,
+  SheetHeader,
+  SheetFooter,
+  SheetTitle,
+  SheetDescription,
+}

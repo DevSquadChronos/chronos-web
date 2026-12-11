@@ -1,56 +1,34 @@
 import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
-
+import type { PropsWithChildren } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
-import { StopImpersonation } from '@/components/stop-impersonation';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { Navbar } from '@/components/navbar';
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import type { AppLayoutProps } from '@/types';
+
+type Props = PropsWithChildren<{
+    scene?: boolean;
+}>;
 
 export default function AppSidebarLayout({
     children,
-    breadcrumbs = [],
-}: AppLayoutProps) {
-    const sidebarOpen = usePage().props.sidebarOpen ?? true;
-    const [open, setOpen] = useState(sidebarOpen);
+    scene = false,
+}: Readonly<Props>) {
+    const { sidebarOpen } = usePage().props;
 
     return (
-        <SidebarProvider defaultOpen={open}>
-            <div
-                className={cn(
-                    'drawer min-h-screen lg:drawer-open',
-                    open && 'drawer-open',
-                )}
-            >
-                <input
-                    id="sidebar-drawer"
-                    type="checkbox"
-                    className="drawer-toggle"
-                    checked={open}
-                    onChange={(e) => setOpen(e.target.checked)}
-                />
-
-                <div className="drawer-content flex min-h-screen flex-col bg-base-200">
-                    <StopImpersonation />
-                    <AppSidebarHeader
-                        breadcrumbs={breadcrumbs}
-                        onToggle={() => setOpen((p) => !p)}
-                    />
-                    <main className="flex-1 py-10">
-                        <div className="px-4 sm:px-6 lg:px-8">{children}</div>
-                    </main>
+        <SidebarProvider
+            defaultOpen={sidebarOpen}
+            className={cn(scene && 'bg-background')}
+        >
+            <AppSidebar />
+            <SidebarInset className={cn(scene && 'bg-transparent')}>
+                <Navbar />
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                    <div className="@container mx-auto flex w-full max-w-[100rem] flex-col gap-4 p-4">
+                        {children}
+                    </div>
                 </div>
-
-                <div className="drawer-side z-50">
-                    <label
-                        htmlFor="sidebar-drawer"
-                        aria-label="close sidebar"
-                        className="drawer-overlay"
-                    />
-                    <AppSidebar />
-                </div>
-            </div>
+            </SidebarInset>
         </SidebarProvider>
     );
 }

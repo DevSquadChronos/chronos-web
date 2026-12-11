@@ -7,18 +7,31 @@
     "mcp": true,
     "nightwatch": false,
     "packages": [
-        "spatie/laravel-pdf"
+        "spatie/laravel-pdf",
+        "fruitcake/laravel-debugbar",
+        "spatie/laravel-ray"
     ],
     "sail": false,
     "skills": [
+        "infer-conventions",
         "fortify-development",
         "laravel-best-practices",
+        "testing-best-practices",
         "configuring-horizon",
+        "mcp-development",
+        "passport-development",
         "pennant-development",
+        "socialite-development",
         "wayfinder-development",
-        "pest-testing",
+        "telescope-debugging",
         "inertia-react-development",
+        "echo-react-development",
+        "echo-development",
         "tailwindcss-development",
-        "laravel-pdf"
+        "laravel-pdf",
+        "debug-using-debugbar",
+        "debugging-output-and-previewing-html-using-ray",
+        "how-to-test",
+        "pr-description-compact"
     ]
 }

@@ -2,11 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Can;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('profile page is displayed', function () {
+test('profile page is displayed', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -14,7 +16,7 @@ test('profile page is displayed', function () {
         ->assertOk();
 });
 
-test('profile information can be updated', function () {
+test('profile information can be updated', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -34,7 +36,7 @@ test('profile information can be updated', function () {
         ->and($user->email_verified_at)->toBeNull();
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('email verification status is unchanged when the email address is unchanged', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -48,7 +50,7 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('user can delete their account', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -60,11 +62,25 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
 
-    expect($user->fresh())->not->toBeNull()
-        ->and($user->fresh()->deleted_at)->not->toBeNull();
+    expect($user->fresh())->toBeNull();
 });
 
-test('correct password must be provided to delete account', function () {
+test('deleting an account with permissions assigned removes it without a foreign key error', function (): void {
+    seedPermissions();
+
+    $user = User::factory()->can(Can::AccessAdmin)->create();
+
+    actingAs($user)
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('home'));
+
+    expect($user->fresh())->toBeNull();
+});
+
+test('correct password must be provided to delete account', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -76,4 +92,38 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('a Google-only account can delete itself without a password', function (): void {
+    $user = User::factory()->create(['password' => null]);
+
+    actingAs($user)
+        ->delete(route('profile.destroy'))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
+
+    expect($user->fresh())->toBeNull();
+});
+
+test('danger zone page is displayed', function (): void {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->get(route('profile.dangerZone'))
+        ->assertOk();
+});
+
+test('danger zone page reports whether the account has a password', function (): void {
+    $withPassword    = User::factory()->create();
+    $withoutPassword = User::factory()->create(['password' => null]);
+
+    actingAs($withPassword)
+        ->get(route('profile.dangerZone'))
+        ->assertInertia(fn(Assert $page) => $page->where('hasPassword', true));
+
+    actingAs($withoutPassword)
+        ->get(route('profile.dangerZone'))
+        ->assertInertia(fn(Assert $page) => $page->where('hasPassword', false));
 });

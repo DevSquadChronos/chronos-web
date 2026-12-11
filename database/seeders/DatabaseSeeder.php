@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() || (bool) config('app.production_seeder')) {
             $this->call([ProductionSeeder::class]);
 
             return;
@@ -19,7 +19,14 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PermissionsSeeder::class,
             UsersSeeder::class,
+            MemberSeeder::class,
+            ProjectSeeder::class,
+            TimeEntrySeeder::class,
+            AppUsageSeeder::class,
+            TaskTemplateSeeder::class,
+            AlertSeeder::class,
             NotificationsSeeder::class,
+            ActivityBaselineSeeder::class,
         ]);
     }
 }

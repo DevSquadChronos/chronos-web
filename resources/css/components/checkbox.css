@@ -1,0 +1,40 @@
+@layer components {
+    .checkbox-primary,
+    .checkbox-neutral {
+        @apply border border-solid border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800;
+    }
+    .checkbox-primary:hover,
+    .checkbox-neutral:hover {
+        @apply border-slate-400 dark:border-slate-500;
+    }
+    .checkbox-primary:disabled,
+    .checkbox-neutral:disabled {
+        @apply cursor-not-allowed border-slate-300 bg-slate-50 opacity-80! dark:border-slate-600 dark:bg-slate-800;
+    }
+
+    .checkbox-primary[data-state='checked'],
+    .checkbox-primary[data-state='indeterminate'] {
+        @apply border-0 bg-indigo-700 text-white [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)];
+    }
+    .checkbox-primary[data-state='checked']:hover,
+    .checkbox-primary[data-state='indeterminate']:hover {
+        @apply bg-indigo-800;
+    }
+    .checkbox-primary[data-state='checked']:disabled,
+    .checkbox-primary[data-state='indeterminate']:disabled {
+        @apply bg-indigo-200 dark:bg-indigo-500/20;
+    }
+
+    .checkbox-neutral[data-state='checked'],
+    .checkbox-neutral[data-state='indeterminate'] {
+        @apply border-0 bg-slate-800 text-white [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)] dark:bg-white dark:text-slate-900;
+    }
+    .checkbox-neutral[data-state='checked']:hover,
+    .checkbox-neutral[data-state='indeterminate']:hover {
+        @apply bg-slate-950 dark:bg-white/90;
+    }
+    .checkbox-neutral[data-state='checked']:disabled,
+    .checkbox-neutral[data-state='indeterminate']:disabled {
+        @apply bg-slate-300 dark:bg-slate-600;
+    }
+}

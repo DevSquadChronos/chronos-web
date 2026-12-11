@@ -1,15 +1,54 @@
-import * as React from 'react';
+import * as React from "react"
 
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
-    return (
-        <input
-            type={type}
-            className={cn('input input-bordered w-full', className)}
-            {...props}
-        />
-    );
+function Input({
+  className,
+  type,
+  size = "default",
+  icon,
+  iconTrailing,
+  ...props
+}: Omit<React.ComponentProps<"input">, "size"> & {
+  size?: "sm" | "default"
+  icon?: React.ReactNode
+  iconTrailing?: React.ReactNode
+}) {
+  const inputElement = (
+    <input
+      type={type}
+      data-slot="input"
+      data-size={size}
+      className={cn(
+        "input",
+        size === "sm" && "input-sm",
+        icon && "pl-10",
+        iconTrailing && "pr-10",
+        !icon && !iconTrailing && className
+      )}
+      {...props}
+    />
+  )
+
+  if (!icon && !iconTrailing) {
+    return inputElement
+  }
+
+  return (
+    <div className={cn("relative", className)} data-slot="input-wrapper">
+      {icon && (
+        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground [&>svg]:size-4">
+          {icon}
+        </span>
+      )}
+      {inputElement}
+      {iconTrailing && (
+        <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground [&>svg]:size-4">
+          {iconTrailing}
+        </span>
+      )}
+    </div>
+  )
 }
 
-export { Input };
+export { Input }

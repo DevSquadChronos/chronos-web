@@ -8,7 +8,7 @@ STAGED_PHP=$(git diff --cached --name-only --diff-filter=ACM | grep ".php\{0,1\}
 
 for FILE in $STAGED_PHP
 do
-    $sailCommand ./vendor/bin/pint "${FILE}" > /dev/null >&1;
+    $sailCommand php ./vendor/bin/pint "${FILE}" > /dev/null 2>&1;
     git add "${FILE}";
 done;
 

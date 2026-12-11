@@ -1,32 +1,28 @@
 import { Head } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import AppearanceTabs from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
-import { edit as editAppearance } from '@/routes/appearance';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function Appearance() {
+    const { t } = useTranslation();
+
     return (
-        <>
-            <Head title="Appearance settings" />
+        <Card className="max-w-3xl">
+            <CardContent>
+                <Head title={t('Appearance settings')} />
 
-            <h1 className="sr-only">Appearance settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Appearance settings"
-                    description="Update the appearance settings for your account"
-                />
-                <AppearanceTabs />
-            </div>
-        </>
+                <div className="space-y-6">
+                    <Heading
+                        variant="small"
+                        title={t('Appearance settings')}
+                        description={t(
+                            'Update the appearance settings for your account',
+                        )}
+                    />
+                    <AppearanceTabs />
+                </div>
+            </CardContent>
+        </Card>
     );
 }
-
-Appearance.layout = {
-    breadcrumbs: [
-        {
-            title: 'Appearance settings',
-            href: editAppearance(),
-        },
-    ],
-};

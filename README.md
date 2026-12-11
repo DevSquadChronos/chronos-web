@@ -37,6 +37,9 @@ pnpm install
 cp .env.example .env
 # Edit .env as needed
 ```
+
+> **Multitenancy note:** All organizations share one MySQL database. Organization data is isolated by an `organization_id` column, which `stancl/tenancy` (single-database mode) fills and filters automatically. No extra database privileges are needed, and `php artisan migrate` is the only deploy step.
+
 5. **Generate application key**
 ```sh
 php artisan key:generate

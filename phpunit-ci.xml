@@ -18,6 +18,7 @@
         <server name="PHPUNIT_PRETTY_PRINT_PROGRESS" value="true" />
         <server name="APP_ENV" value="testing"/>
         <server name="APP_KEY" value="base64:wQFAmJrx3nLiCEc8Q6NKpfqhr3N7FFOZ9fqWa2Yvaj8="/>
+        <server name="AUDIT_CONSOLE_ENABLED" value="true"/>
         <server name="BCRYPT_ROUNDS" value="12"/>
         <server name="CACHE_STORE" value="array"/>
         <server name="BROADCAST_CONNECTION" value="log"/>
@@ -32,8 +33,9 @@
         <server name="SCOUT_DRIVER" value="null"/>
         <server name="TESTS_SKIP_LONG" value="false"/>
         <server name="SCOUT_PREFIX" value="ci_"/>
-        <server name="PENNANT_STORE" value="array"/>
+        <server name="TIME_DOCTOR_BASE_URL" value="https://td.test"/>
         <server name="PULSE_ENABLED" value="false"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
+        <server name="DS_SIDECAR_ENABLED" value="false"/>
     </php>
 </phpunit>

@@ -1,0 +1,123 @@
+@property --ang {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@keyframes zap {
+    0% {
+        --ang: 0deg;
+        opacity: 0;
+    }
+    8% {
+        opacity: 1;
+    }
+    88% {
+        opacity: 1;
+    }
+    100% {
+        --ang: 360deg;
+        opacity: 0;
+    }
+}
+
+@layer components {
+    .btn-primary,
+    .btn-neutral,
+    .btn-danger,
+    .btn-secondary,
+    .btn-outline,
+    .btn-outline-neutral,
+    .btn-ghost,
+    .btn-link {
+        @apply relative rounded-full border border-solid border-transparent font-semibold;
+    }
+
+    .btn-primary,
+    .btn-neutral,
+    .btn-danger {
+        @apply text-white;
+    }
+
+    .btn-primary {
+        border-width: 0;
+        background-image: linear-gradient(
+            135deg,
+            var(--color-tekhelet-2),
+            var(--color-tekhelet) 55%,
+            var(--color-violet-deep)
+        );
+    }
+    .btn-primary:hover {
+        @apply brightness-110;
+    }
+    .btn-primary[aria-busy='true'] {
+        @apply pointer-events-none opacity-100;
+    }
+    .btn-primary[aria-busy='true']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        pointer-events: none;
+        opacity: 0;
+        background: conic-gradient(
+            from var(--ang),
+            transparent 0 70%,
+            rgb(83 244 255 / 0.25) 80%,
+            var(--color-electric) 92%,
+            #fff 95%,
+            transparent 96%
+        );
+        -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        filter: drop-shadow(0 0 4px rgb(83 244 255 / 0.9));
+        animation: zap 1.3s cubic-bezier(0.55, 0.1, 0.35, 1) 1 forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .btn-primary[aria-busy='true']::after {
+            animation: none;
+        }
+    }
+
+    .btn-neutral {
+        @apply bg-oxford hover:bg-[#1c2640] dark:bg-white/10 dark:hover:bg-white/16;
+    }
+
+    .btn-danger {
+        @apply bg-[#b42318] hover:bg-[#8f1a12];
+    }
+
+    .btn-secondary {
+        @apply bg-muted text-foreground hover:bg-divider dark:hover:bg-white/14;
+    }
+
+    .btn-outline {
+        @apply border-input bg-transparent text-brand hover:bg-accent;
+    }
+
+    .btn-outline-neutral {
+        @apply border-input bg-transparent text-foreground hover:bg-muted;
+    }
+
+    .btn-ghost {
+        @apply bg-transparent text-brand hover:bg-accent;
+    }
+
+    .btn-link {
+        @apply h-auto! bg-transparent px-1.5! text-brand underline-offset-4 hover:underline;
+    }
+
+    .btn-join-l {
+        @apply rounded-l-none!;
+    }
+    .btn-join-r {
+        @apply rounded-r-none!;
+    }
+}

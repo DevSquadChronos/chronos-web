@@ -6,13 +6,16 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/debugbar
 /storage/pail
 /resources/js/actions
 /resources/js/routes
 /resources/js/wayfinder
+/specs
 /vendor
 .DS_Store
 .env
+.env.testing
 .env.backup
 .env.production
 .phpactor.json
@@ -27,3 +30,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+.pnpm-store
+laradumps.yaml
+/.playwright-mcp

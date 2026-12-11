@@ -1,132 +1,135 @@
-import { router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
-import type { Paginator } from '@/types';
 
-interface PaginationProps {
-    readonly paginator: Paginator;
-    readonly className?: string;
+const PAGINATION_STEP_CLASSES =
+    'inline-flex h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-divider bg-secondary px-2.5 text-[13px]/[18px] font-semibold text-body transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:text-border aria-disabled:pointer-events-none aria-disabled:text-border dark:disabled:text-foreground/40 dark:aria-disabled:text-foreground/40';
+
+function paginationLinkClassName(isActive?: boolean): string {
+    return cn(
+        'flex size-9 shrink-0 items-center justify-center rounded-full px-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        isActive &&
+            'bg-foreground text-white hover:bg-foreground dark:text-background',
+    );
 }
 
-function navigate(url: string | null) {
-    if (url) router.get(url, {}, { preserveScroll: true });
-}
-
-function Pagination({ paginator, className }: PaginationProps) {
-    if (paginator.last_page <= 1) return null;
-
-    const prevLink = paginator.links[0];
-    const nextLink = paginator.links.at(-1)!;
-    const pageLinks = paginator.links.slice(1, -1);
+function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
+    const { t } = useTranslation();
 
     return (
         <nav
             role="navigation"
-            aria-label="Pagination Navigation"
-            className={cn('flex items-center justify-between my-4', className)}
-        >
-            {/* Mobile */}
-            <div className="flex justify-between flex-1 sm:hidden">
-                <button
-                    className={cn(
-                        'relative inline-flex items-center px-4 py-2 text-sm font-medium leading-5 rounded-md border border-base-300',
-                        prevLink.url
-                            ? 'text-base-content bg-base-100 hover:bg-base-200 transition ease-in-out duration-150 cursor-pointer'
-                            : 'text-base-content/40 bg-base-100 cursor-default',
-                    )}
-                    onClick={() => navigate(prevLink.url)}
-                    disabled={!prevLink.url}
-                >
-                    Previous
-                </button>
-                <button
-                    className={cn(
-                        'relative inline-flex items-center px-4 py-2 text-sm font-medium leading-5 rounded-md border border-base-300',
-                        nextLink.url
-                            ? 'text-base-content bg-base-100 hover:bg-base-200 transition ease-in-out duration-150 cursor-pointer'
-                            : 'text-base-content/40 bg-base-100 cursor-default',
-                    )}
-                    onClick={() => navigate(nextLink.url)}
-                    disabled={!nextLink.url}
-                >
-                    Next
-                </button>
-            </div>
-
-            {/* Desktop */}
-            <div className="hidden sm:flex w-full justify-between items-center">
-                <div className="flex items-center">
-                    <p className="text-sm text-base-content/70 leading-5">
-                        Showing{' '}
-                        {paginator.from ? (
-                            <>
-                                <span className="font-semibold">{paginator.from}</span>
-                                {' to '}
-                                <span className="font-semibold">{paginator.to}</span>
-                            </>
-                        ) : (
-                            paginator.total
-                        )}{' '}
-                        of <span className="font-medium">{paginator.total}</span> results
-                    </p>
-                </div>
-
-                <div>
-                    <span className="relative z-0 flex rounded-md">
-                        <button
-                            className={cn(
-                                'relative inline-flex items-center px-2 py-2 text-sm font-medium leading-5 rounded-l-md border border-base-300 transition ease-in-out duration-150',
-                                prevLink.url
-                                    ? 'text-base-content/60 bg-base-100 hover:bg-base-200 cursor-pointer'
-                                    : 'text-base-content/20 bg-base-100 cursor-default',
-                            )}
-                            onClick={() => navigate(prevLink.url)}
-                            disabled={!prevLink.url}
-                            aria-label="Previous page"
-                        >
-                            <ChevronLeft className="w-5 h-5" />
-                        </button>
-
-                        {pageLinks.map((link, i) => {
-                            const key = `${link.label}-${i}`;
-
-                            return link.active ? (
-                                <span key={key} aria-current="page">
-                                    <span className="relative inline-flex items-center px-4 py-2 -ml-px text-sm bg-primary border border-base-300 cursor-default leading-5 text-primary-content font-medium">
-                                        {link.label}
-                                    </span>
-                                </span>
-                            ) : (
-                                <button
-                                    key={key}
-                                    className="relative inline-flex items-center px-4 py-2 -ml-px text-sm font-medium text-base-content bg-base-100 border border-base-300 leading-5 hover:bg-base-200 transition ease-in-out duration-150 cursor-pointer"
-                                    onClick={() => navigate(link.url)}
-                                    disabled={!link.url}
-                                >
-                                    {link.label}
-                                </button>
-                            );
-                        })}
-
-                        <button
-                            className={cn(
-                                'relative inline-flex items-center px-2 py-2 -ml-px text-sm font-medium leading-5 rounded-r-md border border-base-300 transition ease-in-out duration-150',
-                                nextLink.url
-                                    ? 'text-base-content/60 bg-base-100 hover:bg-base-200 cursor-pointer'
-                                    : 'text-base-content/20 bg-base-100 cursor-default',
-                            )}
-                            onClick={() => navigate(nextLink.url)}
-                            disabled={!nextLink.url}
-                            aria-label="Next page"
-                        >
-                            <ChevronRight className="w-5 h-5" />
-                        </button>
-                    </span>
-                </div>
-            </div>
-        </nav>
+            aria-label={t('Pagination')}
+            data-slot="pagination"
+            className={cn('mx-auto flex w-full justify-center', className)}
+            {...props}
+        />
     );
 }
 
-export { Pagination };
+function PaginationContent({
+    className,
+    ...props
+}: React.ComponentProps<'ul'>) {
+    return (
+        <ul
+            data-slot="pagination-content"
+            className={cn('flex flex-row items-center gap-0.5', className)}
+            {...props}
+        />
+    );
+}
+
+function PaginationItem({ ...props }: React.ComponentProps<'li'>) {
+    return <li data-slot="pagination-item" {...props} />;
+}
+
+type PaginationLinkProps = {
+    isActive?: boolean;
+} & React.ComponentProps<'a'>;
+
+function PaginationLink({
+    className,
+    isActive,
+    ...props
+}: PaginationLinkProps) {
+    return (
+        <a
+            aria-current={isActive ? 'page' : undefined}
+            data-slot="pagination-link"
+            data-active={isActive}
+            className={cn(paginationLinkClassName(isActive), className)}
+            {...props}
+        />
+    );
+}
+
+function PaginationPrevious({
+    className,
+    ...props
+}: React.ComponentProps<'a'>) {
+    const { t } = useTranslation();
+
+    return (
+        <a
+            data-slot="pagination-previous"
+            aria-label={t('Go to previous page')}
+            className={cn(PAGINATION_STEP_CLASSES, className)}
+            {...props}
+        >
+            {t('Previous')}
+        </a>
+    );
+}
+
+function PaginationNext({
+    className,
+    ...props
+}: React.ComponentProps<'a'>) {
+    const { t } = useTranslation();
+
+    return (
+        <a
+            data-slot="pagination-next"
+            aria-label={t('Go to next page')}
+            className={cn(PAGINATION_STEP_CLASSES, className)}
+            {...props}
+        >
+            {t('Next')}
+        </a>
+    );
+}
+
+function PaginationEllipsis({
+    className,
+    ...props
+}: React.ComponentProps<'span'>) {
+    const { t } = useTranslation();
+
+    return (
+        <span
+            data-slot="pagination-ellipsis"
+            className={cn(
+                'flex size-9 shrink-0 items-center justify-center text-sm font-semibold text-body',
+                className,
+            )}
+            {...props}
+        >
+            <span aria-hidden="true">…</span>
+            <span className="sr-only">{t('More pages')}</span>
+        </span>
+    );
+}
+
+export {
+    PAGINATION_STEP_CLASSES,
+    paginationLinkClassName,
+    Pagination,
+    PaginationContent,
+    PaginationLink,
+    PaginationItem,
+    PaginationPrevious,
+    PaginationNext,
+    PaginationEllipsis,
+};

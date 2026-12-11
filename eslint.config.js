@@ -108,6 +108,7 @@ export default [
     },
     {
         ignores: [
+            '.worktrees',
             'vendor',
             'node_modules',
             'public',
@@ -119,6 +120,26 @@ export default [
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
         ],
+    },
+    {
+        files: ['resources/js/**/*.tsx'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        'JSXText[value=/^(?!\\s*Chronos\\s*$)[\\s\\S]*[A-Za-z]{2,}/]',
+                    message:
+                        'Hardcoded UI text. Translate it with t() from react-i18next (DTT-309).',
+                },
+                {
+                    selector:
+                        "JSXAttribute[name.name=/^(placeholder|aria-label|title|alt)$/][value.type='Literal'][value.value=/^(?!Chronos$|[^\\s@]+@[^\\s@]+$|[a-z0-9-]+(\\.[a-z0-9-]+)+$)[\\s\\S]*[A-Za-z]{2,}/]",
+                    message:
+                        'Hardcoded UI text in an attribute. Translate it with t() from react-i18next (DTT-309).',
+                },
+            ],
+        },
     },
     prettier,
     {

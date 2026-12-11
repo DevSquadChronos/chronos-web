@@ -32,7 +32,6 @@ return [
         'morph_prefix' => 'user',
         'guards'       => [
             'web',
-            'api',
         ],
         'resolver' => OwenIt\Auditing\Resolvers\UserResolver::class,
     ],
@@ -46,10 +45,9 @@ return [
     |
     */
     'resolvers' => [
-        'ip_address'        => OwenIt\Auditing\Resolvers\IpAddressResolver::class,
-        'user_agent'        => OwenIt\Auditing\Resolvers\UserAgentResolver::class,
-        'url'               => OwenIt\Auditing\Resolvers\UrlResolver::class,
-        'impersonated_user' => App\Audit\ImpersonatorResolver::class,
+        'ip_address' => OwenIt\Auditing\Resolvers\IpAddressResolver::class,
+        'user_agent' => OwenIt\Auditing\Resolvers\UserAgentResolver::class,
+        'url'        => OwenIt\Auditing\Resolvers\UrlResolver::class,
     ],
 
     /*
@@ -145,7 +143,7 @@ return [
     |
     */
 
-    'threshold' => 15,
+    'threshold' => 0,
 
     /*
     |--------------------------------------------------------------------------
@@ -185,7 +183,7 @@ return [
 
     'queue' => [
         'enable'     => true,
-        'connection' => 'redis',
+        'connection' => env('QUEUE_CONNECTION', 'redis'),
         'queue'      => QueuePriority::Audits->value,
         'delay'      => 0,
     ],
@@ -199,5 +197,5 @@ return [
     |
     */
 
-    'console' => false,
+    'console' => env('AUDIT_CONSOLE_ENABLED', false),
 ];
