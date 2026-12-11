@@ -8,7 +8,9 @@ use App\Actions\Dashboard\ListExternalDeviceUsers;
 use App\Actions\Dashboard\ResolveCompanyDashboardQuery;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
+use App\Models\SuspiciousActivityEvent;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 
 class CompanyDashboardExternalDeviceUsersController
 {
@@ -17,6 +19,8 @@ class CompanyDashboardExternalDeviceUsersController
         ResolveCompanyDashboardQuery $resolveQuery,
         ListExternalDeviceUsers $listUsers,
     ): JsonResponse {
+        Gate::authorize('viewAny', SuspiciousActivityEvent::class);
+
         /** @var Organization $organization */
         $organization = tenant();
 

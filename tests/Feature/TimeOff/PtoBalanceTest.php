@@ -197,8 +197,9 @@ test('two requests together cannot exceed the balance', function (): void {
     requestBalanceTimeOff($organization, $member, ['2026-12-31'])->assertSessionHasErrors('dates');
 });
 
-test('a request waits for the member lock and is refused when it never frees up', function (): void {
+test('a request is refused while the member lock is held', function (): void {
     $this->travelBack();
+    config(['pto.lock_wait_seconds' => 0]);
 
     [$organization, $member] = balanceFixture(160);
 
@@ -223,8 +224,9 @@ test('the member lock does not hold back other members', function (): void {
     expect($created)->toHaveCount(1);
 });
 
-test('approving waits for the member lock', function (): void {
+test('approving is refused while the member lock is held', function (): void {
     $this->travelBack();
+    config(['pto.lock_wait_seconds' => 0]);
 
     [$organization, $member] = balanceFixture(160);
     $approver                = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);

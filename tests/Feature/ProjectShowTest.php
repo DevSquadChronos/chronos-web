@@ -229,7 +229,7 @@ test('a created task appears in the project task list immediately', function ():
 });
 
 test('available members excludes members already on the project and supports search', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'email' => 'olivia.owner@example.test']);
     $organization = $owner->currentOrganization;
 
     $onProject = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);

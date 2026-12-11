@@ -11,6 +11,7 @@ use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -377,4 +378,20 @@ test('can.organization grants a workspace admin every dashboard but not the owne
             'viewReports'         => true,
             'requestTimeOff'      => true,
         ]));
+});
+
+test('can.organization grants every permission to an owner whose role is missing some of them', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    overrideOrganizationPermission($organization, $owner, OrganizationPermission::ViewSecurityEvents, false);
+    overrideOrganizationPermission($organization, $owner, OrganizationPermission::ViewTeamDashboard, false);
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(function (Assert $page): void {
+            foreach (OrganizationPermission::cases() as $permission) {
+                $page->where('can.organization.' . Str::camel($permission->name), true);
+            }
+        });
 });

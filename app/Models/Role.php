@@ -38,14 +38,20 @@ class Role extends Model
 
     public function hasPermission(OrganizationPermission $permission): bool
     {
-        return $this->rolePermissions->contains(
-            fn(RolePermission $rolePermission) => $rolePermission->permission === $permission
-        );
+        return in_array($permission->value, $this->permissionKeys(), true);
     }
 
-    /** @return array<int, string> */
+    /**
+     * The Owner holds every permission, whatever rows its role has stored.
+     *
+     * @return array<int, string>
+     */
     public function permissionKeys(): array
     {
+        if ($this->slug === DefaultOrganizationRoles::OWNER) {
+            return array_column(OrganizationPermission::cases(), 'value');
+        }
+
         return $this->rolePermissions
             ->map(fn(RolePermission $rolePermission) => $rolePermission->permission->value)
             ->values()

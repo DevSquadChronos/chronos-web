@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
@@ -72,9 +73,7 @@ test('idle time is capped per person at that person tracked time', function (): 
         $ownerSession  = TrackingSession::factory()->startedBy($lead)->create();
         $memberSession = TrackingSession::factory()->startedBy($member)->create();
 
-        foreach (range(1, 10) as $minute) {
-            Activity::factory()->forSession($ownerSession)->idle()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
+        insertActivities($ownerSession, activityMinutes(teamSummaryLocal('2026-10-07 08:00'), 10, firstMinute: 1));
 
         Activity::factory()->forSession($memberSession)->idle()->at(teamSummaryLocal('2026-10-07 08:00')->addSeconds(30))->create();
         Activity::factory()->forSession($memberSession)->idle()->at(teamSummaryLocal('2026-10-07 08:01'))->create();
@@ -213,17 +212,9 @@ test('meeting time sums the selected people and follows the people and project f
         $alphaSession = TrackingSession::factory()->startedBy($member)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $alpha->id])->id]);
         $betaSession  = TrackingSession::factory()->startedBy($member)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $beta->id])->id]);
 
-        foreach (range(1, 10) as $minute) {
-            Activity::factory()->forSession($leadSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
-
-        foreach (range(1, 20) as $minute) {
-            Activity::factory()->forSession($alphaSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
-
-        foreach (range(1, 5) as $minute) {
-            Activity::factory()->forSession($betaSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 10:00')->addMinutes($minute))->create();
-        }
+        insertActivities($leadSession, activityMinutes(teamSummaryLocal('2026-10-07 08:00'), 10, firstMinute: 1), meetingApp: MeetingApp::Zoom);
+        insertActivities($alphaSession, activityMinutes(teamSummaryLocal('2026-10-07 08:00'), 20, firstMinute: 1), meetingApp: MeetingApp::Zoom);
+        insertActivities($betaSession, activityMinutes(teamSummaryLocal('2026-10-07 10:00'), 5, firstMinute: 1), meetingApp: MeetingApp::Zoom);
     });
 
     leadEveryProject($lead);

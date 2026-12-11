@@ -2,18 +2,19 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntrySource;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -92,6 +93,29 @@ test('a manager only sees the people on their projects', function (): void {
         ->and($report['totals']['trackedSeconds'])->toBe(1800)
         ->and(array_column(mcpTool($lead, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website'])
         ->and(array_column(mcpTool($lead, $organization, 'list-people')['people'], 'id'))->toEqualCanonicalizing([$lead->id, $teammate->id]);
+});
+
+test('a custom role with view team dashboard sees the people and projects it manages, like a manager', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(fn() => Role::factory()
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
+        ->create(['name' => 'Analyst', 'slug' => 'analyst']));
+
+    $analyst  = activeMemberOf($organization, $role->slug);
+    $teammate = activeMemberOf($organization);
+    $outsider = activeMemberOf($organization);
+    $analyst->update(['current_organization_id' => $organization->id, 'timezone' => 'UTC']);
+
+    $website  = mcpProject($organization, 'Website');
+    $internal = mcpProject($organization, 'Internal');
+    attachToProject($organization, $website, $analyst);
+    attachToProject($organization, $website, $teammate);
+    attachToProject($organization, $internal, $outsider);
+
+    expect(mcpTool($analyst, $organization, 'list-people')['scope'])->toBe('projects')
+        ->and(array_column(mcpTool($analyst, $organization, 'list-people')['people'], 'id'))->toEqualCanonicalizing([$analyst->id, $teammate->id])
+        ->and(array_column(mcpTool($analyst, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website']);
 });
 
 test('a member only sees their own time and cannot ask for someone else', function (): void {
@@ -544,13 +568,8 @@ test('idle and meeting time are reported apart, like on the dashboards', functio
     $organization->run(function () use ($owner, $checkout): void {
         $session = TrackingSession::factory()->startedBy($owner)->create(['task_id' => $checkout->id]);
 
-        Activity::factory()->idle()->forSession($session)->count(15)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:00')->addMinutes($sequence->index)])
-            ->create();
-
-        Activity::factory()->idle()->inMeeting()->forSession($session)->count(30)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:20')->addMinutes($sequence->index)])
-            ->create();
+        insertActivities($session, activityMinutes(mcpAt('2026-10-15 09:00'), 15));
+        insertActivities($session, activityMinutes(mcpAt('2026-10-15 09:20'), 30), meetingApp: MeetingApp::Zoom);
     });
 
     $report = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'today', 'include_idle' => true]);
@@ -566,15 +585,8 @@ function mcpIdleDay(Organization $organization, User $user, Task $task, string $
     $organization->run(function () use ($user, $task, $start, $idleMinutes, $meetingMinutes): void {
         $session = TrackingSession::factory()->startedBy($user)->create(['task_id' => $task->id]);
 
-        Activity::factory()->idle()->forSession($session)->count($idleMinutes)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($sequence->index)])
-            ->create();
-
-        if ($meetingMinutes > 0) {
-            Activity::factory()->idle()->inMeeting()->forSession($session)->count($meetingMinutes)
-                ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($idleMinutes + $sequence->index)])
-                ->create();
-        }
+        insertActivities($session, activityMinutes(mcpAt($start), $idleMinutes));
+        insertActivities($session, activityMinutes(mcpAt($start), $meetingMinutes, firstMinute: $idleMinutes), meetingApp: MeetingApp::Zoom);
     });
 }
 
