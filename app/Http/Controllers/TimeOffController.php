@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\TimeOff\CancelPtoRequest;
 use App\Actions\TimeOff\CountPtoRequestsToApprove;
 use App\Actions\TimeOff\RequestPto;
-use App\Actions\TimeOff\ResolveExpectedDaySeconds;
 use App\Actions\TimeOff\ResolvePtoApprovers;
 use App\Actions\TimeOff\ResolvePtoBalance;
 use App\Enums\PtoRequestStatus;
@@ -31,7 +30,6 @@ class TimeOffController
 
     public function index(
         Request $request,
-        ResolveExpectedDaySeconds $resolveExpectedDaySeconds,
         ResolvePtoBalance $resolvePtoBalance,
         CountPtoRequestsToApprove $countPtoRequestsToApprove,
     ): Response {
@@ -55,7 +53,7 @@ class TimeOffController
                     $thisYear + 1 => $resolvePtoBalance->handle($organization, $member, $thisYear + 1),
                 ],
             ],
-            'expectedDaySeconds' => $resolveExpectedDaySeconds->handle($organization, $member, CarbonImmutable::now()->startOfWeek()),
+            'expectedDaySeconds' => PtoRequest::DAY_SECONDS,
             'bookedDays'         => PtoRequest::query()
                 ->where('user_id', $member->id)
                 ->where('date', '>=', $today->toDateString())

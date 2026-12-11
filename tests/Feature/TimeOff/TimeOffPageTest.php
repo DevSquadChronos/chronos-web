@@ -96,3 +96,13 @@ test('the shared prop follows the organization toggle', function (bool $enabled)
     actingAs($member)->followingRedirects()->get(companyDashboardUrl($organization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.requestTimeOff', $enabled));
 })->with([true, false]);
+
+test('a day of time off is 8h on the page whatever the member\'s weekly hours', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 20]);
+
+    actingAs($member)->get(route('timeOff.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('expectedDaySeconds', 8 * 3600));
+});

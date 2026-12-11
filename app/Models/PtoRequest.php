@@ -54,6 +54,9 @@ class PtoRequest extends Model
     /** The most days one request may cover. */
     public const int MAX_PERIOD_DAYS = 31;
 
+    /** A full day of time off, the same for every member whatever their weekly hours. */
+    public const int DAY_SECONDS = 8 * 3600;
+
     /** @var array<string, mixed> */
     #[\Override]
     protected $attributes = [

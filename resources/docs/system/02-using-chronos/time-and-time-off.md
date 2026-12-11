@@ -66,10 +66,10 @@ You can only review a deactivated member's time, not change it.
 
 1. Click **Time off** in the sidebar. If you can approve time off, make sure **My requests** is selected at the top right.
 2. Choose **Full day** or **Part of day**.
-3. With **Full day**, click the first day, then the last day. With **Part of day**, click one day and set the hours with **−** and **+**, from 1h up to a full day, one hour at a time.
+3. With **Full day**, click the first day, then the last day. With **Part of day**, click one day and set the hours with **−** and **+**, from 1h up to 8h, one hour at a time.
 4. Click the button, which reads what you are asking for, for example **Request 3 days · 24h** or **Request 4h on Tue, Dec 29**.
 
-A full day counts the hours you are expected to work that day: with a 40h week, 8h counts as one day, as the page subtitle says. Days that already have time off show a dot on the calendar: amber while pending, teal once approved.
+A full day counts as 8h for everyone, whatever your weekly hours, as the page subtitle says. Days that already have time off show a dot on the calendar: amber while pending, teal once approved.
 
 Approvers are notified. Some limits apply:
 

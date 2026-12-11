@@ -63,14 +63,18 @@ test('several days become one request each', function (): void {
         ->toBe([MONDAY, '2026-12-08', '2026-12-09']);
 });
 
-test('the expected hours follow the member override', function (): void {
+test('a full day is 8h whatever the member\'s weekly hours', function (int $weeklyHours): void {
     [$organization, $member] = timeOffFixture();
-    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 20]);
+    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => $weeklyHours]);
 
     requestTimeOff($organization, $member, [MONDAY])->assertSessionHasNoErrors();
 
-    expect(ptoRequestsOf($organization, $member)[0]->expected_seconds)->toBe(14400);
-});
+    expect(ptoRequestsOf($organization, $member)[0]->expected_seconds)->toBe(8 * 3600);
+})->with([
+    'part time' => [20],
+    'no hours'  => [0],
+    'long week' => [50],
+]);
 
 test('weekend days inside a period are skipped without adding hours', function (): void {
     [$organization, $member] = timeOffFixture();
@@ -131,17 +135,6 @@ test('part of a day is asked in whole hours from 1h to 8h', function (float | in
     'zero'         => [0],
     'over 8h'      => [9],
 ]);
-
-test('hours above the expected day are refused', function (): void {
-    [$organization, $member] = timeOffFixture();
-    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 20]);
-
-    actingAs($member)
-        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 6])
-        ->assertSessionHasErrors(['hours' => 'You can take at most 4 hours off on Mon, Dec 7, 2026.']);
-
-    expect(ptoRequestsOf($organization, $member))->toBeEmpty();
-});
 
 test('hours are refused when several days are requested', function (): void {
     [$organization, $member] = timeOffFixture();
@@ -224,13 +217,6 @@ test('a day more than a year away or in the past is refused', function (): void 
     requestTimeOff($organization, $member, [$past])->assertSessionHasErrors(['dates.0']);
 
     expect(ptoRequestsOf($organization, $member))->toBeEmpty();
-});
-
-test('a member whose weekly hours are zero cannot request any day', function (): void {
-    [$organization, $member] = timeOffFixture();
-    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 0]);
-
-    requestTimeOff($organization, $member, [MONDAY])->assertSessionHasErrors(['dates']);
 });
 
 test('requests are refused when the organization turned them off', function (): void {
