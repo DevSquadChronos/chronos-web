@@ -31,19 +31,20 @@ test('an approver declines a pending request without creating an entry', functio
     });
 });
 
-test('declining is forbidden', function (string $case): void {
+test('declining is forbidden, whatever the request\'s status', function (string $case, string $state): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $request                               = $organization->run(fn() => PtoRequest::factory()->{in_array($case, ['approved', 'declined'], true) ? $case : 'pending'}()->create(['user_id' => $requester->id]));
+    $owner                                 = $case === 'own request' ? $approver : $requester;
+    $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $owner->id]));
 
-    if ($case === 'own request') {
-        $request->update(['user_id' => $approver->id]);
-    }
-
-    $before = $organization->run(fn() => $request->fresh()->status);
     actingAs($case === 'no permission' ? $requester : $approver)->post(declineTimeOffUrl($organization, $request))->assertForbidden();
 
-    expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
-})->with(['no permission', 'own request']);
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with([
+    'no permission, pending' => ['no permission', 'pending'],
+    'no permission, decided' => ['no permission', 'approved'],
+    'own request, pending'   => ['own request', 'pending'],
+    'own request, decided'   => ['own request', 'declined'],
+]);
 
 test('declining a request decided or withdrawn in the meantime says so instead of refusing access', function (string $state, string $message): void {
     [$organization, $approver, $requester] = approvalFixture();

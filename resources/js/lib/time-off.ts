@@ -53,9 +53,8 @@ export const findBalanceShortfall = (
 export const countWeekdays = (dates: readonly string[]): number =>
     dates.filter((date) => !isWeekend(date)).length;
 
-/** Whole hours a part of a day may ask for: 1h up to 8h, never more than the day expects. */
-export const partOfDayMaxHours = (expectedDaySeconds: number): number =>
-    Math.max(1, Math.min(8, Math.floor(expectedDaySeconds / 3600)));
+/** Whole hours a part of a day may ask for, from 1h; 8h is the full day. */
+export const PART_OF_DAY_MAX_HOURS = 8;
 
 /**
  * How long ago an instant was: null under a minute (shown as "Just now"),

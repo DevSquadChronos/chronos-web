@@ -50,13 +50,9 @@ export default function TimeOff({
 
             <PageHeader
                 title={t('Time off')}
-                description={
-                    expectedDaySeconds > 0
-                        ? t('{{hours}} counts as one day.', {
-                              hours: labels.hours(expectedDaySeconds),
-                          })
-                        : undefined
-                }
+                description={t('{{hours}} counts as one day.', {
+                    hours: labels.hours(expectedDaySeconds),
+                })}
                 actions={
                     <TimeOffTabs
                         current="requests"

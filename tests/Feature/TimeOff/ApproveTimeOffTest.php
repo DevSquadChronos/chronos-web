@@ -112,25 +112,20 @@ test('the approved entry is locked against edits and deletes', function (): void
         ->and($requester->can('delete', $entry))->toBeFalse();
 });
 
-test('approving is forbidden', function (string $case): void {
+test('approving is forbidden, whatever the request\'s status', function (string $case, string $state): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $request                               = $organization->run(fn() => PtoRequest::factory()->{$case === 'approved' || $case === 'cancelled' ? $case : 'pending'}()->create(['user_id' => $requester->id]));
+    $owner                                 = $case === 'own request' ? $approver : $requester;
+    $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $owner->id]));
 
-    $actor = match ($case) {
-        'no permission' => $requester,
-        'own request'   => $approver,
-        default         => $approver,
-    };
+    actingAs($case === 'no permission' ? $requester : $approver)->post(approveTimeOffUrl($organization, $request))->assertForbidden();
 
-    if ($case === 'own request') {
-        $request->update(['user_id' => $approver->id]);
-    }
-
-    $before = $organization->run(fn() => $request->fresh()->status);
-    actingAs($actor)->post(approveTimeOffUrl($organization, $request))->assertForbidden();
-
-    expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
-})->with(['no permission', 'own request']);
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with([
+    'no permission, pending' => ['no permission', 'pending'],
+    'no permission, decided' => ['no permission', 'approved'],
+    'own request, pending'   => ['own request', 'pending'],
+    'own request, decided'   => ['own request', 'declined'],
+]);
 
 test('approving a request decided or withdrawn in the meantime says so instead of refusing access', function (string $state, string $message): void {
     [$organization, $approver, $requester] = approvalFixture();
@@ -172,5 +167,22 @@ test('approving records the approver and today, and tells who and when', functio
 
         expect($request->decided_by)->toBe($approver->id)
             ->and($request->decided_at->toIso8601String())->toBe(now()->toIso8601String());
+    });
+});
+
+test('an approved full day records 8h of time off whatever the member\'s weekly hours', function (): void {
+    $this->travelTo('2026-12-01 12:00:00');
+    [$organization, $approver, $requester] = approvalFixture();
+    $organization->users()->updateExistingPivot($requester->id, ['expected_weekly_hours' => 20]);
+
+    actingAs($requester)->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => ['2026-12-07']])->assertSessionHasNoErrors();
+    $request = $organization->run(fn() => PtoRequest::query()->where('user_id', $requester->id)->sole());
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($request): void {
+        $entry = TimeEntry::query()->findOrFail($request->fresh()->time_entry_id);
+
+        expect((int) $entry->started_at->diffInSeconds($entry->ended_at))->toBe(8 * 3600);
     });
 });

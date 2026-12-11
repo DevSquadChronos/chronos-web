@@ -1,5 +1,7 @@
+import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import { useFormat } from '@/lib/format';
+import { formatUnit, useFormat } from '@/lib/format';
+import { todayIn } from '@/lib/time-entries';
 
 type Period = {
     readonly date: string;
@@ -14,11 +16,15 @@ const dayOf = (date: string): Date => new Date(`${date}T00:00:00Z`);
 export function useTimeOffLabels() {
     const { t } = useTranslation();
     const { locale, duration } = useFormat();
+    const { timezone } = usePage<{ timezone: string }>().props;
 
-    const hours = (seconds: number): string => duration(seconds, 'compact');
+    const hours = (seconds: number): string =>
+        seconds === 0
+            ? formatUnit('hour', 0, locale)
+            : duration(seconds, 'compact');
 
     const period = (row: Pick<Period, 'date' | 'endDate'>): string => {
-        const thisYear = new Date().getUTCFullYear();
+        const thisYear = Number(todayIn(timezone).slice(0, 4));
         const showYear =
             Number(row.date.slice(0, 4)) !== thisYear ||
             Number(row.endDate.slice(0, 4)) !== thisYear;

@@ -69,13 +69,13 @@ You can only review a deactivated member's time, not change it.
 3. With **Full day**, click the first day, then the last day. With **Part of day**, click one day and set the hours with **−** and **+**, from 1h up to 8h, one hour at a time.
 4. Click the button, which reads what you are asking for, for example **Request 3 days · 24h** or **Request 4h on Tue, Dec 29**.
 
-A full day counts as 8h for everyone, whatever your weekly hours, as the page subtitle says. Days that already have time off show a dot on the calendar: amber while pending, teal once approved.
+A full day counts as 8h for everyone, whatever your weekly hours, as the page subtitle says. Days you already requested show a dot on the calendar: amber while pending, teal once approved.
 
 Approvers are notified. Some limits apply:
 
 - Up to 31 days per request.
 - No days in the past, and none more than a year ahead.
-- Weekends and other non-working days are skipped.
+- Weekends are skipped.
 - A day that already has a request or time off can't be requested again.
 - If your organization sets a yearly allowance, you can only request time off you still have. See [Check your time off balance](#check-your-time-off-balance).
 
@@ -89,7 +89,7 @@ For example, with 160h allowed, 32h approved and 24h waiting for approval, you h
 
 - Pending and approved requests use your balance. A request that is rejected or withdrawn gives its hours back.
 - Each day counts against the year it falls in, and the balance starts again on 1 January.
-- Weekends and other non-working days use no hours.
+- Weekends use no hours.
 - Without an allowance there is no limit and no balance is shown.
 
 If the days you pick need more hours than you have, the button reads **Not enough time off** and can't be clicked. A message tells you what to do:
@@ -113,7 +113,7 @@ Owner, Workspace Admin\* and Product Manager\* can approve requests.
 2. Find the request in **To approve**.
 3. Click **Approve** and confirm with **Approve request**, or click **Reject**, optionally type a reason, and confirm with **Reject request**. The person is notified, and sees your reason if you gave one.
 
-**Approved** lists approved requests, newest first, with the date each one was approved and who approved it. You can't decide on your own requests, so they don't appear in **To approve**.
+**Approved** lists the latest 50 approved requests, latest days first, with the date each one was approved and who approved it. You can't decide on your own requests, so they don't appear in **To approve**.
 
 Owners and Workspace Admins\* can turn time off requests on or off in [Organization settings](/docs/organization-settings). When they are off, **Time off** is hidden for everyone.
 

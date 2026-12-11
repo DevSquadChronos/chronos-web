@@ -16,7 +16,7 @@ import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import {
     countWeekdays,
     findBalanceShortfall,
-    partOfDayMaxHours,
+    PART_OF_DAY_MAX_HOURS,
 } from '@/lib/time-off';
 import { cn } from '@/lib/utils';
 import { store as storeRoute } from '@/routes/timeOff';
@@ -31,7 +31,6 @@ type Props = {
 };
 
 const MAX_DAYS = 31;
-const HOUR_SECONDS = 3600;
 
 function DangerAlert({
     title,
@@ -84,7 +83,6 @@ export default function RequestTimeOffCard({
     }));
 
     const isPartOfDay = data.hours !== null;
-    const maxHours = partOfDayMaxHours(expectedDaySeconds);
     const weekdays = countWeekdays(data.dates);
     const bookedDates = new Set(bookedDays.map((day) => day.date));
     const alreadyBooked = data.dates.filter((date) => bookedDates.has(date));
@@ -121,10 +119,12 @@ export default function RequestTimeOffCard({
     if (alreadyBooked.length > 0) {
         problems.push(
             t('You already asked for {{period}}.', {
-                period: labels.period({
-                    date: alreadyBooked[0],
-                    endDate: alreadyBooked[0],
-                }),
+                period: labels
+                    .period({
+                        date: alreadyBooked[0],
+                        endDate: alreadyBooked[0],
+                    })
+                    .replace(/\.$/, ''),
             }),
         );
     }
@@ -231,13 +231,11 @@ export default function RequestTimeOffCard({
                 {t('Request time off')}
             </h2>
 
-            {expectedDaySeconds >= HOUR_SECONDS && (
-                <DayPortionToggle
-                    hours={data.hours}
-                    maxHours={maxHours}
-                    onChange={changePortion}
-                />
-            )}
+            <DayPortionToggle
+                hours={data.hours}
+                maxHours={PART_OF_DAY_MAX_HOURS}
+                onChange={changePortion}
+            />
 
             <DateRangePicker
                 range={range}
@@ -250,7 +248,7 @@ export default function RequestTimeOffCard({
             {data.hours !== null && (
                 <HoursStepper
                     hours={data.hours}
-                    maxHours={maxHours}
+                    maxHours={PART_OF_DAY_MAX_HOURS}
                     onChange={(hours) => {
                         clearErrors();
                         setData('hours', hours);

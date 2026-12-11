@@ -53,15 +53,15 @@ test('a decided or withdrawn request cannot be cancelled, and the member is told
     'cancelled' => ['cancelled', 'This request was withdrawn.'],
 ]);
 
-test('another member\'s request cannot be cancelled', function (): void {
+test('another member\'s request cannot be cancelled, whatever its status', function (string $state): void {
     [$organization, $member] = cancelFixture();
     $other                   = activeMemberOf($organization);
-    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $other->id]));
+    $request                 = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $other->id]));
 
     actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertForbidden();
 
-    expect($organization->run(fn() => $request->fresh()->status))->toBe(PtoRequestStatus::Pending);
-});
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with(['pending', 'approved']);
 
 test('cancelling is refused when the organization turned requests off', function (): void {
     [$organization, $member] = cancelFixture();

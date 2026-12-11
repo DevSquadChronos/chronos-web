@@ -6,7 +6,7 @@ export type PtoRequestRow = {
     endDate: string;
     dayCount: number;
     expectedSeconds: number;
-    /** A single day taken off for fewer hours than the member's working day. */
+    /** A single day taken off for fewer than 8 hours. */
     partOfDay: boolean;
     status: PtoRequestStatus;
     /** Why an approver rejected it; only on the requester's own declined requests. */
@@ -42,7 +42,7 @@ export type PtoApprovalRow = {
     endDate: string;
     dayCount: number;
     expectedSeconds: number;
-    /** A single day taken off for fewer hours than the requester's working day. */
+    /** A single day taken off for fewer than 8 hours. */
     partOfDay: boolean;
     status: PtoRequestStatus;
     requester: { id: number; name: string; avatar: string | null };

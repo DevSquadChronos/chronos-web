@@ -34,28 +34,56 @@ const REASON_MAX_LENGTH = 500;
 
 /**
  * The row a dialog last opened with, so its text stays put while it animates closed, and a
- * close handler that gives focus back to the button that opened it while that button is still there.
+ * close handler that gives focus back to the button that opened it, or to its card or section
+ * when the action removed that button.
  */
 function useShownRow<Row>(row: Row | null): {
     shown: Row | null;
     returnFocus: (event: Event) => void;
 } {
     const [shown, setShown] = useState(row);
-    const [opener, setOpener] = useState<HTMLElement | null>(null);
+    const [focusTargets, setFocusTargets] = useState<{
+        opener: HTMLElement;
+        section: HTMLElement | null;
+    } | null>(null);
 
     if (row !== null && row !== shown) {
-        setShown(row);
-        setOpener(
+        const opener =
             document.activeElement instanceof HTMLElement
                 ? document.activeElement
-                : null,
+                : null;
+
+        setShown(row);
+        setFocusTargets(
+            opener === null
+                ? null
+                : {
+                      opener,
+                      section: opener.closest<HTMLElement>(
+                          '[data-slot="card"], section',
+                      ),
+                  },
         );
     }
 
     const returnFocus = (event: Event) => {
-        if (opener?.isConnected) {
+        if (focusTargets === null) {
+            return;
+        }
+
+        const { opener, section } = focusTargets;
+
+        if (opener.isConnected) {
             event.preventDefault();
             opener.focus();
+
+            return;
+        }
+
+        if (section?.isConnected) {
+            event.preventDefault();
+            section.setAttribute('tabindex', '-1');
+            section.focus();
         }
     };
 
