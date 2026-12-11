@@ -57,7 +57,7 @@ test('a member is sent to their user dashboard and receives none of the team dat
     'member' => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('a member granted the team dashboard permission opens it scoped to themselves', function (): void {
+test('a member granted the team dashboard permission opens it scoped to their projects', function (): void {
     $member = User::factory()
         ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
         ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
@@ -68,10 +68,10 @@ test('a member granted the team dashboard permission opens it scoped to themselv
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('dashboard/team')
-            ->where('scope', 'self'));
+            ->where('scope', 'projects'));
 });
 
-test('a manager whose team dashboard permission is revoked is sent to the company dashboard', function (): void {
+test('a manager whose team dashboard permission is revoked is sent to their own dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -80,11 +80,11 @@ test('a manager whose team dashboard permission is revoked is sent to the compan
 
     actingAs($manager)
         ->get(teamDashboardUrl($organization))
-        ->assertRedirect(companyDashboardUrl($organization));
+        ->assertRedirect(userDashboardUrl($organization));
 
     actingAs($manager)
         ->get(teamDashboardExportUrl($organization))
-        ->assertRedirect(companyDashboardUrl($organization));
+        ->assertRedirect(userDashboardUrl($organization));
 });
 
 test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function (): void {
@@ -253,19 +253,4 @@ test('an owner of another organization cannot open this organization team dashbo
     actingAs($stranger)
         ->get(teamDashboardUrl($owner->currentOrganization))
         ->assertNotFound();
-});
-
-test('a member granted the team dashboard counts their own paid time off, like on their user dashboard', function (): void {
-    $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
-
-    $member = User::factory()
-        ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
-        ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
-        ->create(['timezone' => 'UTC']);
-    $organization = $member->currentOrganization;
-
-    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-06 09:00', 'UTC'), 1800);
-    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-05 09:00', 'UTC'), 28800, ['project_id' => null]);
-
-    expect(teamDashboardSlot($member, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(30600);
 });

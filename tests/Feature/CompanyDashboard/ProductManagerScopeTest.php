@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Features\ProductManagerReportingLine;
 use App\Models\Organization;
 use App\Models\Project;
@@ -165,6 +166,7 @@ test('tracking now only counts managed people running a session on the product m
 
 test('risk signals only count managed people', function (): void {
     ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
 
     $organization->run(function () use ($owner, $otherManager, $developer, $outsider): void {
         foreach ([$owner, $otherManager, $developer, $outsider] as $member) {
@@ -277,6 +279,7 @@ test('needs attention only lists managed people with high manual time', function
 
 test('security items only list managed people', function (): void {
     ['organization' => $organization, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
 
     foreach ([$developer, $otherManager, $outsider] as $member) {
         $organization->run(fn() => SuspiciousActivityEvent::factory()->by($member)->externalDevice()->at(now()->subHour())->create());

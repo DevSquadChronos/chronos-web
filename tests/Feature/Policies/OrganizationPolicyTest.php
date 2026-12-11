@@ -263,7 +263,7 @@ test('a member and a non-member cannot view reports', function (): void {
         ->and(User::factory()->create()->can('viewReports', $organization))->toBeFalse();
 });
 
-test('a custom role cannot view reports even when it holds the dashboard permissions', function (): void {
+test('a custom role with view team dashboard can view reports and company insights', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -274,7 +274,8 @@ test('a custom role cannot view reports even when it holds the dashboard permiss
     $analyst = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($analyst, ['role_id' => $organization->roleIdFor($role->slug)]);
 
-    expect($analyst->can('viewReports', $organization))->toBeFalse();
+    expect($analyst->can('viewReports', $organization))->toBeTrue()
+        ->and($analyst->can('viewCompanyInsights', $organization))->toBeTrue();
 });
 
 test('member deactivation and reactivation refuse a membership the actor may not manage', function (string $ability, string $target): void {

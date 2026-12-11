@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
@@ -239,6 +240,7 @@ test('reported details never reach the page', function (): void {
 
 test('a product manager counts only the people they manage while the owner counts everyone', function (): void {
     ['manager' => $manager, 'organization' => $organization] = reportsManagerOrganization();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
 
     $owner = $organization->users()->where('name', 'Olivia Owner')->firstOrFail();
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -262,6 +264,7 @@ test('a product manager counts only the people they manage while the owner count
 
 test('a product manager cannot reach an unmanaged person through the person filter', function (): void {
     ['manager' => $manager, 'organization' => $organization] = reportsManagerOrganization();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
     $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();

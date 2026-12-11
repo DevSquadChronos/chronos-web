@@ -2,9 +2,14 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
+use App\Models\Project;
+use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -82,3 +87,42 @@ test('developers asking for the security items are sent away without them', func
 })->with([
     'member' => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
+
+test('a workspace admin or product manager whose role lost view team dashboard is sent to their own dashboard', function (string $role): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $viewer       = activeMemberOf($organization, $role);
+    $viewer->update(['current_organization_id' => $organization->id]);
+    overrideOrganizationPermission($organization, $viewer, OrganizationPermission::ViewTeamDashboard, false);
+
+    actingAs($viewer)->get(companyDashboardUrl($organization))
+        ->assertRedirect(userDashboardUrl($organization));
+})->with([
+    'workspace admin' => [DefaultOrganizationRoles::ADMIN],
+    'product manager' => [DefaultOrganizationRoles::MANAGER],
+]);
+
+test('a custom role with view team dashboard opens the company dashboard scoped to the people it manages', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-06 23:59:00', 'UTC'));
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(fn() => Role::factory()
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard)
+        ->create(['name' => 'Analyst', 'slug' => 'analyst']));
+
+    $analyst  = activeMemberOf($organization, $role->slug);
+    $managed  = activeMemberOf($organization);
+    $stranger = activeMemberOf($organization);
+    $analyst->update(['current_organization_id' => $organization->id]);
+
+    [$alpha, $gamma] = $organization->run(fn(): array => [Project::factory()->create(), Project::factory()->create()]);
+    attachToProject($organization, $alpha, $analyst);
+    attachToProject($organization, $alpha, $managed);
+    attachToProject($organization, $gamma, $stranger);
+
+    userDashboardEntry($organization, $managed, CarbonImmutable::parse('2026-11-03 09:00', 'UTC'), 3600, ['project_id' => $alpha->id]);
+    userDashboardEntry($organization, $stranger, CarbonImmutable::parse('2026-11-03 09:00', 'UTC'), 7200, ['project_id' => $gamma->id]);
+
+    expect(companyDashboardSlot($analyst, 'kpis')['trackedSeconds'] ?? null)->toBe(3600);
+});

@@ -134,11 +134,7 @@ class OrganizationPolicy
 
     public function viewCompanyInsights(User $user, Organization $organization): bool
     {
-        return in_array($user->organizationRoleSlug($organization), [
-            DefaultOrganizationRoles::OWNER,
-            DefaultOrganizationRoles::ADMIN,
-            DefaultOrganizationRoles::MANAGER,
-        ], true);
+        return $this->viewReports($user, $organization);
     }
 
     public function manageWorkHours(User $user, Organization $organization): bool
