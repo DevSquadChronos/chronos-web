@@ -240,6 +240,7 @@
     "There is already a pending invitation for this address.": "Já existe um convite pendente para este endereço.",
     "One or more selected members are not part of this workspace.": "Um ou mais membros selecionados não fazem parte deste espaço de trabalho.",
     "Tasks cannot be added to an archived project.": "Não é possível adicionar tarefas a um projeto arquivado.",
+    "This project was archived. Time can no longer be tracked on it.": "Este projeto foi arquivado. Não é mais possível registrar tempo nele.",
     "Tasks cannot be edited in an archived project.": "Não é possível editar tarefas de um projeto arquivado.",
     "Tasks cannot be deleted from an archived project.": "Não é possível excluir tarefas de um projeto arquivado.",
     "This domain is already allowed.": "Este domínio já está permitido.",

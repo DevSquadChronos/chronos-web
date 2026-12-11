@@ -53,7 +53,7 @@ export default function ArchiveProjectDialog({
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {t(
-                            '{{name}} moves to the archived tab and stops showing up where people pick a project. Its tasks and time entries are kept.',
+                            '{{name}} moves to the archived tab and stops showing up where people pick a project. Members can no longer track time on it. Its tasks and time entries are kept, and you can restore it at any time.',
                             {
                                 name: project.name,
                             },

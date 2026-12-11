@@ -729,7 +729,7 @@
     "Nothing archived yet. Archived projects keep their tasks and time entries.": "Nada archivado todavía. Los proyectos archivados conservan sus tareas y registros de tiempo.",
     "No active projects yet.": "Aún no hay proyectos activos.",
     "Archive this project?": "¿Archivar este proyecto?",
-    "{{name}} moves to the archived tab and stops showing up where people pick a project. Its tasks and time entries are kept.": "{{name}} pasa a la pestaña de archivados y deja de aparecer donde se elige un proyecto. Sus tareas y registros de tiempo se conservan.",
+    "{{name}} moves to the archived tab and stops showing up where people pick a project. Members can no longer track time on it. Its tasks and time entries are kept, and you can restore it at any time.": "{{name}} pasa a la pestaña de archivados y deja de aparecer al elegir un proyecto. Los miembros ya no podrán registrar tiempo en él. Sus tareas y registros de tiempo se conservan, y puedes restaurarlo cuando quieras.",
     "Restore this project?": "¿Restaurar este proyecto?",
     "{{name}} moves back to the active tab and shows up again where people pick a project. Everyone who was on it keeps their access.": "{{name}} vuelve a la pestaña de activos y vuelve a aparecer donde se elige un proyecto. Todas las personas que estaban en él mantienen su acceso.",
     "Name it something your team will recognize. You can add members and tasks after.": "Ponle un nombre que tu equipo reconozca. Puedes agregar miembros y tareas después.",

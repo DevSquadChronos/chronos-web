@@ -27,6 +27,8 @@ People track time against tasks, and tasks belong to projects.
 
 An archived project disappears from the places where people pick a project. Its tasks and time are kept. You can't edit an archived project until you restore it.
 
+Members can't start or resume a timer on an archived project. A timer that was already running when you archived the project keeps going until the member pauses or stops it, and that time is kept. Restore the project to let members track time on it again.
+
 ## Add or remove project members
 
 1. Open the project with **View project**.
