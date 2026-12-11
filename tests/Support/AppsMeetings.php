@@ -8,14 +8,12 @@ use App\Actions\Classification\ClassifyUsage;
 use App\Actions\Reports\RankUnproductiveUsage;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\MeetingApp;
-use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TrackingSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -58,13 +56,7 @@ final class AppsMeetings
                 $project instanceof Project ? ['task_id' => Task::factory()->create(['project_id' => $project->id])->id] : [],
             );
 
-            Activity::factory()
-                ->count($minutes)
-                ->forSession($session)
-                ->idle()
-                ->inMeeting($meetingApp)
-                ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
-                ->create();
+            insertActivities($session, activityMinutes($start, $minutes), meetingApp: $meetingApp);
         });
     }
 

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntrySource;
 use App\Models\Activity;
@@ -13,7 +14,6 @@ use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -544,13 +544,8 @@ test('idle and meeting time are reported apart, like on the dashboards', functio
     $organization->run(function () use ($owner, $checkout): void {
         $session = TrackingSession::factory()->startedBy($owner)->create(['task_id' => $checkout->id]);
 
-        Activity::factory()->idle()->forSession($session)->count(15)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:00')->addMinutes($sequence->index)])
-            ->create();
-
-        Activity::factory()->idle()->inMeeting()->forSession($session)->count(30)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:20')->addMinutes($sequence->index)])
-            ->create();
+        insertActivities($session, activityMinutes(mcpAt('2026-10-15 09:00'), 15));
+        insertActivities($session, activityMinutes(mcpAt('2026-10-15 09:20'), 30), meetingApp: MeetingApp::Zoom);
     });
 
     $report = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'today', 'include_idle' => true]);
@@ -566,15 +561,8 @@ function mcpIdleDay(Organization $organization, User $user, Task $task, string $
     $organization->run(function () use ($user, $task, $start, $idleMinutes, $meetingMinutes): void {
         $session = TrackingSession::factory()->startedBy($user)->create(['task_id' => $task->id]);
 
-        Activity::factory()->idle()->forSession($session)->count($idleMinutes)
-            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($sequence->index)])
-            ->create();
-
-        if ($meetingMinutes > 0) {
-            Activity::factory()->idle()->inMeeting()->forSession($session)->count($meetingMinutes)
-                ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt($start)->addMinutes($idleMinutes + $sequence->index)])
-                ->create();
-        }
+        insertActivities($session, activityMinutes(mcpAt($start), $idleMinutes));
+        insertActivities($session, activityMinutes(mcpAt($start), $meetingMinutes, firstMinute: $idleMinutes), meetingApp: MeetingApp::Zoom);
     });
 }
 

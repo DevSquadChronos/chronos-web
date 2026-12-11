@@ -199,6 +199,7 @@ test('two requests together cannot exceed the balance', function (): void {
 
 test('a request waits for the member lock and is refused when it never frees up', function (): void {
     $this->travelBack();
+    config(['pto.lock_wait_seconds' => 0]);
 
     [$organization, $member] = balanceFixture(160);
 
@@ -225,6 +226,7 @@ test('the member lock does not hold back other members', function (): void {
 
 test('re-approving a declined request waits for the member lock', function (): void {
     $this->travelBack();
+    config(['pto.lock_wait_seconds' => 0]);
 
     [$organization, $member] = balanceFixture(160);
     $approver                = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
