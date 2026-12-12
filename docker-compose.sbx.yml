@@ -1,0 +1,178 @@
+# dtt-admin (Chronos, DTT) — sandbox stack. Product infra only: no domains, ports or secrets
+# here. Per-environment values come from the environment variables set in Scout
+# (APP_KEY, APP_URL, DB_DATABASE, DB_USERNAME, DB_PASSWORD, REVERB_APP_*...),
+# which also fill the ${...} below. Integrations (Google, Atlassian, Time Doctor,
+# Sentry, S3...) are configured there too; leave them empty to keep a sandbox
+# away from real infrastructure. Passport keys are generated on the first start
+# unless PASSPORT_PRIVATE_KEY/PASSPORT_PUBLIC_KEY are set.
+#
+# Websockets: set "reverb" (port 8080) as the websocket service in Scout, which
+# serves it on <env>-ws.<domain>, and set VITE_REVERB_HOST to that host. It is
+# compiled into the front-end bundle, so changing it needs a new deploy.
+#
+# Only wiring lives in `environment:` below, because it wins over the variables
+# set in Scout.
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      VITE_APP_NAME: "${APP_NAME:-Chronos}"
+      VITE_REVERB_APP_KEY: "${REVERB_APP_KEY:-}"
+      VITE_REVERB_HOST: "${VITE_REVERB_HOST:-}"
+      VITE_REVERB_PORT: "443"
+      VITE_REVERB_SCHEME: https
+  restart: unless-stopped
+  environment: &app-env
+    APP_NAME: "${APP_NAME:-Chronos}"
+    APP_ENV: sandbox
+    APP_KEY: "${APP_KEY:?}"
+    APP_URL: "${APP_URL:?}"
+    LOG_CHANNEL: stderr
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: 3306
+    DB_DATABASE: "${DB_DATABASE:?}"
+    DB_USERNAME: "${DB_USERNAME:?}"
+    DB_PASSWORD: "${DB_PASSWORD:?}"
+    # Audits share the app's database in a sandbox.
+    AUDIT_DB_HOST: mysql
+    AUDIT_DB_PORT: 3306
+    AUDIT_DB_DATABASE: "${DB_DATABASE:?}"
+    AUDIT_DB_USERNAME: "${DB_USERNAME:?}"
+    AUDIT_DB_PASSWORD: "${DB_PASSWORD:?}"
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+    BROADCAST_CONNECTION: reverb
+    # The app does not boot without them; any random values work in a sandbox.
+    REVERB_APP_ID: "${REVERB_APP_ID:?}"
+    REVERB_APP_KEY: "${REVERB_APP_KEY:?}"
+    REVERB_APP_SECRET: "${REVERB_APP_SECRET:?}"
+    # The app reaches Reverb inside the stack; browsers use VITE_REVERB_HOST.
+    REVERB_HOST: reverb
+    REVERB_PORT: 8080
+    REVERB_SCHEME: http
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: 8080
+    MAIL_MAILER: smtp
+    MAIL_HOST: maildev
+    MAIL_PORT: 1025
+    MAIL_ENCRYPTION: "null"
+    OCTANE_HTTPS: "true"
+    # Tracing is off unless turned on. On SBX the host's override sets these per
+    # environment and wins over the defaults; elsewhere they come from the env file.
+    OTEL_SDK_DISABLED: "${OTEL_SDK_DISABLED:-true}"
+    OTEL_PHP_AUTOLOAD_ENABLED: "${OTEL_PHP_AUTOLOAD_ENABLED:-false}"
+    OTEL_SERVICE_NAME: "${OTEL_SERVICE_NAME:-dtt-admin}"
+    OTEL_RESOURCE_ATTRIBUTES: "${OTEL_RESOURCE_ATTRIBUTES:-service.namespace=DTT}"
+    OTEL_TRACES_EXPORTER: "${OTEL_TRACES_EXPORTER:-otlp}"
+    OTEL_METRICS_EXPORTER: "${OTEL_METRICS_EXPORTER:-none}"
+    OTEL_LOGS_EXPORTER: "${OTEL_LOGS_EXPORTER:-none}"
+    OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}"
+    OTEL_EXPORTER_OTLP_PROTOCOL: "${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}"
+    OTEL_PROPAGATORS: "${OTEL_PROPAGATORS:-tracecontext,baggage}"
+  volumes:
+    - dtt-storage:/var/www/html/storage
+  depends_on: &app-deps
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+# Workers start once the app is healthy, which is after its migrations ran, so
+# no job is picked up against a half-migrated database.
+x-worker: &worker
+  <<: *app
+  depends_on:
+    <<: *app-deps
+    app:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "true"
+    expose: ["8000"]
+    # Migrations on a fresh database take minutes: failed checks only count
+    # after start_period, and the app turns healthy on the first one that passes.
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10m
+
+  horizon:
+    <<: *worker
+    command: ["php", "artisan", "horizon"]
+    healthcheck:
+      test: ["CMD", "php", "artisan", "horizon:status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  scheduler:
+    <<: *worker
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD", "true"]
+
+  reverb:
+    <<: *worker
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:?}"
+      MYSQL_USER: "${DB_USERNAME:?}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?}"
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-${DB_PASSWORD:?}}"
+    volumes:
+      - dtt-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - dtt-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  maildev:
+    image: maildev/maildev:latest
+    restart: unless-stopped
+    environment:
+      MAILDEV_WEB_PORT: 1080
+      MAILDEV_SMTP_PORT: 1025
+      # Fixed, shared sandbox credentials (SBX mail inbox only, never real mail).
+      MAILDEV_WEB_USER: devsquad-mail
+      MAILDEV_WEB_PASS: devsquad-mail
+
+volumes:
+  dtt-storage:
+  dtt-mysql:
+  dtt-redis:
