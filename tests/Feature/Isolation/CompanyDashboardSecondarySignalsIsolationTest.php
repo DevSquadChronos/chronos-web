@@ -140,6 +140,7 @@ test('artificial-activity users only reflect the current organization, even for 
                 'suspicious_activity_event_id' => $event->id,
                 'occurred_at'                  => $at,
                 'details'                      => ['signal' => 'pointer_jiggle', 'window_seconds' => (string) $seconds],
+                'window_seconds'               => $seconds,
             ]);
         });
     }

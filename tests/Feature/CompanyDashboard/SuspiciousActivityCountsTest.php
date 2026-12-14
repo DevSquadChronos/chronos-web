@@ -37,6 +37,7 @@ function seedArtificialTrigger(Organization $organization, User $user, string $o
             'suspicious_activity_event_id' => $event->id,
             'occurred_at'                  => $at,
             'details'                      => ['signal' => 'pointer_jiggle', ...($windowSeconds === null ? [] : ['window_seconds' => (string) $windowSeconds])],
+            'window_seconds'               => $windowSeconds,
         ]);
     });
 }

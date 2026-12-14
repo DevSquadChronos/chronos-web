@@ -74,6 +74,7 @@ test('lists the people with artificial activity by their share of tracked time, 
             SuspiciousActivityOccurrence::factory()->create([
                 'suspicious_activity_event_id' => $event->id,
                 'details'                      => $windowSeconds === null ? null : ['signal' => 'pointer_jiggle', 'window_seconds' => (string) $windowSeconds],
+                'window_seconds'               => $windowSeconds,
             ]);
         });
     };
@@ -180,6 +181,7 @@ test('measures a managed person\'s artificial activity against their whole track
             'suspicious_activity_event_id' => $event->id,
             'occurred_at'                  => $at,
             'details'                      => ['signal' => 'pointer_jiggle', 'window_seconds' => (string) (3 * 3600)],
+            'window_seconds'               => 3 * 3600,
         ]);
     });
 
