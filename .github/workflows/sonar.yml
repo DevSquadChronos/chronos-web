@@ -10,7 +10,7 @@ concurrency:
 jobs:
   coverage:
     name: Coverage
-    if: github.ref_name == 'develop' || github.ref_name == 'base'
+    if: github.ref_name == 'main' || endsWith(github.ref_name, '.x')
     runs-on: ubuntu-latest
     container: elitedevsquad/pipelines:php85-node-24-lts-alpine
 
