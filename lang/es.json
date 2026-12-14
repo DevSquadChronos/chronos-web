@@ -242,6 +242,7 @@
     "There is already a pending invitation for this address.": "Ya existe una invitación pendiente para esta dirección.",
     "One or more selected members are not part of this workspace.": "Uno o más miembros seleccionados no forman parte de este espacio de trabajo.",
     "Tasks cannot be added to an archived project.": "No se pueden agregar tareas a un proyecto archivado.",
+    "This project was archived. Time can no longer be tracked on it.": "Este proyecto fue archivado. Ya no se puede registrar tiempo en él.",
     "Tasks cannot be edited in an archived project.": "No se pueden editar tareas de un proyecto archivado.",
     "Tasks cannot be deleted from an archived project.": "No se pueden eliminar tareas de un proyecto archivado.",
     "This domain is already allowed.": "Este dominio ya está permitido.",
@@ -578,5 +579,6 @@
     "Allow organization creation": "Permitir la creación de organizaciones",
     "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Cuando está desactivado, nadie puede crear una nueva organización. Las organizaciones existentes y sus miembros no se ven afectados.",
     "Save": "Guardar",
+    "Your account has been deactivated. Contact your organization administrator.": "Tu cuenta ha sido desactivada. Ponte en contacto con el administrador de tu organización.",
     "One or more selected members are not active members of this organization.": "Uno o más miembros seleccionados no están activos en esta organización."
 }

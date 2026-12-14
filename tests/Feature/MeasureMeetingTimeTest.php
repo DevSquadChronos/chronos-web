@@ -41,13 +41,7 @@ function measureMeeting(Organization $organization, User $member, ?array $projec
 function meetingSamples(Organization $organization, TrackingSession $session, string $firstMinute, int $count, ?MeetingApp $meetingApp): void
 {
     $organization->run(function () use ($session, $firstMinute, $count, $meetingApp): void {
-        $start = meetingMinute($firstMinute);
-
-        for ($minute = 0; $minute < $count; $minute++) {
-            $factory = Activity::factory()->forSession($session)->idle()->at($start->addMinutes($minute));
-
-            ($meetingApp === null ? $factory : $factory->inMeeting($meetingApp))->create();
-        }
+        insertActivities($session, activityMinutes(meetingMinute($firstMinute), $count), meetingApp: $meetingApp);
     });
 }
 

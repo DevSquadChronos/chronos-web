@@ -3,9 +3,54 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Jobs\SeedDefaultOrganizationRoles;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Models\RolePermission;
 use App\Support\DefaultOrganizationRoles;
+
+/**
+ * @return array<string, array{id: int, name: string, permissions: array<int, string>, permissionIds: array<int, int>}>
+ */
+function seededRoles(Organization $organization): array
+{
+    return $organization->run(fn() => Role::with('rolePermissions')->get()
+        ->mapWithKeys(fn(Role $role): array => [$role->slug => [
+            'id'            => $role->id,
+            'name'          => $role->name,
+            'permissions'   => $role->rolePermissions->map(fn(RolePermission $permission) => $permission->permission->value)->sort()->values()->all(),
+            'permissionIds' => $role->rolePermissions->pluck('id')->sort()->values()->all(),
+        ]])
+        ->all());
+}
+
+test('the job seeds exactly the default roles and their permissions', function (): void {
+    $organization = Organization::factory()->create();
+
+    $expected = collect(DefaultOrganizationRoles::definitions())
+        ->map(fn(array $definition): array => [
+            'name'        => $definition['name'],
+            'permissions' => collect($definition['permissions'])->map(fn(OrganizationPermission $permission) => $permission->value)->sort()->values()->all(),
+        ])
+        ->all();
+
+    $seeded = collect(seededRoles($organization))
+        ->map(fn(array $role): array => ['name' => $role['name'], 'permissions' => $role['permissions']])
+        ->all();
+
+    expect($seeded)->toEqual($expected);
+});
+
+test('running the job again changes nothing, and keeps a renamed role name', function (): void {
+    $organization = Organization::factory()->create();
+    $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::ADMIN)->update(['name' => 'Team Lead']));
+    $before = seededRoles($organization);
+
+    SeedDefaultOrganizationRoles::dispatchSync($organization);
+
+    expect(seededRoles($organization))->toBe($before)
+        ->and($before[DefaultOrganizationRoles::ADMIN]['name'])->toBe('Team Lead');
+});
 
 test('a newly created organization has the default roles seeded for it', function (): void {
     $organization = Organization::factory()->create();

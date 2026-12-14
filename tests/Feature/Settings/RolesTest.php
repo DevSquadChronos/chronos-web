@@ -111,3 +111,20 @@ test('the workspace admin role holds the team and user dashboards in the roles m
                 })
         );
 });
+
+test('the owner role shows every permission as granted in the roles matrix, even when its rows are missing', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
+        ->rolePermissions()
+        ->whereIn('permission', [OrganizationPermission::ManageAlerts, OrganizationPermission::ApproveTimeOff])
+        ->delete());
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('roles', fn($roles): bool => !in_array(false, collect($roles)->firstWhere('value', DefaultOrganizationRoles::OWNER)['permissions'], true))
+        );
+});

@@ -26,7 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
     Route::get('join', [SelfJoinController::class, 'create'])->name('join.create');
     Route::post('join', [SelfJoinController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,self-join')
         ->name('join.store');
 
     Route::post('organizations', OrganizationController::class)->name('organizations.store');
@@ -34,11 +34,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('auth/desktop/authorize', DesktopAuthorizeController::class)->name('auth.desktop.authorize');
 
     Route::get('integrations/jira/callback', JiraOAuthCallbackController::class)
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,integrations')
         ->name('integrations.jira.oauth.callback');
 
     Route::get('integrations/google-calendar/callback', GoogleCalendarOAuthCallbackController::class)
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,integrations')
         ->name('integrations.google-calendar.oauth.callback');
 });
 

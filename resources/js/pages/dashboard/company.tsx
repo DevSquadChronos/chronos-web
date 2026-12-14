@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import FocusCard from '@/components/dashboard/company/focus-card';
 import KpiCards from '@/components/dashboard/company/kpi-cards';
 import ManualTimeCard from '@/components/dashboard/company/manual-time-card';
+import NeedsAttentionCard from '@/components/dashboard/company/needs-attention-card';
 import OverworkCard from '@/components/dashboard/company/overwork-card';
 import PlaceholderCard from '@/components/dashboard/company/placeholder-card';
 import RiskSection from '@/components/dashboard/company/risk-section';
@@ -49,6 +50,7 @@ export default function CompanyDashboard() {
         timezone,
         filters,
         roles,
+        can,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -136,15 +138,18 @@ export default function CompanyDashboard() {
                         />
                         <FocusCard />
                     </div>
+                    <NeedsAttentionCard organization={organization} />
                 </section>
 
-                <section className="flex flex-col gap-4">
-                    <SectionTitle>{t('Risk and security')}</SectionTitle>
-                    <RiskSection
-                        organization={organization}
-                        query={{ ...periodQuery, ...filterQuery }}
-                    />
-                </section>
+                {can.organization.viewSecurityEvents && (
+                    <section className="flex flex-col gap-4">
+                        <SectionTitle>{t('Risk and security')}</SectionTitle>
+                        <RiskSection
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                        />
+                    </section>
+                )}
             </div>
         </>
     );

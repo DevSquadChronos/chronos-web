@@ -14,8 +14,8 @@ Use **Members** to manage the people in your organization and **Roles** to decid
 
 These are the default roles. Your organization can change what each role can do. If a page is missing from your sidebar, ask an admin.
 
-- **Owner**: everything, including the Company, Team and User dashboards for the whole organization. The Owner role can't be changed.
-- **Workspace Admin**\*: manages settings, members, roles, projects and alerts. Reviews team time and approves time off. Opens the Company, Team and User dashboards for the whole organization.
+- **Owner**: everything, including the Company, Team and User dashboards for the whole organization and the security events. The Owner always has every permission, including ones Chronos adds later. The Owner role can't be changed.
+- **Workspace Admin**\*: manages settings, members, roles, projects and alerts. Reviews team time, approves time off and reviews security events. Opens the Company, Team and User dashboards for the whole organization.
 - **Product Manager**\*: manages members, reviews team time, approves time off and views team screencasts. Opens the Company, Team and User dashboards for their projects and the people they manage.
 - **Developer**\*: tracks their own time and sees their own dashboard.
 
@@ -76,7 +76,9 @@ To bring them back, open the **Deactivated** tab and choose **Reactivate**.
 2. Flip a switch. It saves immediately.
 
 > [!NOTE]
-> Owner permissions are fixed. Everyone can always open their own User dashboard.
+> Owner permissions are fixed. Everyone can always open their own User dashboard. A role you create with **View team dashboard** opens the Company and Team dashboards and Reports like a Product Manager\*, for the projects its members are part of.
+
+Turning off **View team dashboard** for a role takes away the Company and Team dashboards and Reports from it. Turning off **View security events** hides the security data on the Company dashboard, the **Suspicious activity** report tab and the **Security** page.
 
 ### Create a role
 
@@ -89,4 +91,4 @@ To bring them back, open the **Deactivated** tab and choose **Reactivate**.
 - To rename, click the role's name at the top of its column.
 - To delete, click the trash icon next to a custom role, then **Delete role**.
 
-People with a deleted role move to Developer. The four default roles can't be deleted.
+People with a deleted role move to Developer. Invitations not yet accepted and allowed domains that used the role also move to Developer. The four default roles can't be deleted.

@@ -1,6 +1,6 @@
 import type { FormComponentRef } from '@inertiajs/core';
-import { Form, Head } from '@inertiajs/react';
-import { useRef } from 'react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
@@ -22,15 +22,20 @@ type Props = {
     readonly email?: string;
 };
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
 
 export default function Login({ status, canResetPassword, email }: Props) {
     const { t } = useTranslation();
+    const [redirectedEmailError, setRedirectedEmailError] = useState<
+        string | undefined
+    >(usePage().props.errors.email);
     const formRef = useRef<FormComponentRef>(null);
     const emailInputRef = useRef<HTMLInputElement>(null);
     const passwordInputRef = useRef<HTMLInputElement>(null);
 
     const validateBeforeSubmit = (): false | void => {
+        setRedirectedEmailError(undefined);
+
         const form = formRef.current;
 
         if (!form) {
@@ -88,15 +93,22 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                 placeholder="you@company.com"
                                 defaultValue={email}
                                 readOnly={!!email}
-                                onChange={() => clearErrors('email')}
-                                aria-invalid={!!errors.email}
+                                onChange={() => {
+                                    clearErrors('email');
+                                    setRedirectedEmailError(undefined);
+                                }}
+                                aria-invalid={
+                                    !!(errors.email ?? redirectedEmailError)
+                                }
                                 aria-describedby={
-                                    errors.email ? 'email-error' : undefined
+                                    (errors.email ?? redirectedEmailError)
+                                        ? 'email-error'
+                                        : undefined
                                 }
                             />
                             <InputError
                                 id="email-error"
-                                message={errors.email}
+                                message={errors.email ?? redirectedEmailError}
                             />
                         </div>
 

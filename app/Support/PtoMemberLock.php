@@ -16,8 +16,6 @@ final class PtoMemberLock
 {
     private const int LOCK_SECONDS = 10;
 
-    private const int LOCK_WAIT_SECONDS = 5;
-
     /**
      * @template TReturn
      *
@@ -30,6 +28,6 @@ final class PtoMemberLock
     public static function run(int | string $organizationId, int | string $userId, Closure $callback): mixed
     {
         return Cache::lock("pto-request:{$organizationId}:{$userId}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, $callback);
+            ->block(config()->integer('pto.lock_wait_seconds'), $callback);
     }
 }

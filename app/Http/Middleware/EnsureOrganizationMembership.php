@@ -4,15 +4,17 @@ declare(strict_types = 1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\Auth\RedirectMemberWithoutActiveOrganization;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureOrganizationMembership
 {
+    public function __construct(private readonly RedirectMemberWithoutActiveOrganization $redirectMemberWithoutActiveOrganization) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Organization $organization */
@@ -46,11 +48,6 @@ class EnsureOrganizationMembership
             return redirect($fallback->dashboardUrl());
         }
 
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login');
+        return $this->redirectMemberWithoutActiveOrganization->handle($request);
     }
 }

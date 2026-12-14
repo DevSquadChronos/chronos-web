@@ -148,3 +148,41 @@ test('the placeholder check reports a renamed placeholder', function (): void {
 
     expect($report)->toContain('Hello {{name}}')->toContain('{{name}}');
 });
+
+/**
+ * `<Trans>` parses its text as HTML, where a void element (`<br>`, `<link>`, `<input>`...) can never hold content,
+ * so `<link>log in</link>` renders an empty component and drops the text. A lone `<br/>` stays allowed.
+ *
+ * @param  array<string, mixed>  $entries  Entries keyed by English text.
+ */
+function voidTagProblems(string $catalog, string $language, array $entries): string
+{
+    $pattern  = '/<(area|base|br|col|embed|hr|img|input|keygen|link|meta|param|source|track|wbr)>.*?<\/\1>/is';
+    $problems = [];
+
+    foreach ($entries as $key => $value) {
+        if (preg_match($pattern, (string) $key) === 1 || preg_match($pattern, (string) $value) === 1) {
+            $problems[] = "{$catalog} [{$language}] {$key}: wraps text in a void HTML tag, rename it (e.g. <a>)";
+        }
+    }
+
+    return implode(PHP_EOL, $problems);
+}
+
+test('the front-end catalogs never wrap text in a void HTML tag that Trans cannot render', function (string $language): void {
+    $problems = voidTagProblems('resources/js/locales', $language, TranslationCatalog::frontendRaw($language));
+
+    expect($problems)->toBe('', $problems);
+})->with(['pt', 'es']);
+
+test('the void tag check reports a paired void tag and allows a self-closing break and a link anchor', function (): void {
+    $report = voidTagProblems('fixture', 'pt', [
+        'Or, return to <link>log in</link>' => 'Ou, volte para <link>entrar</link>',
+        'First line<br/>Second line'        => 'Primeira linha<br />Segunda linha',
+        'Or, return to <a>log in</a>'       => 'Ou, volte para <a>entrar</a>',
+    ]);
+
+    expect($report)->toContain('Or, return to <link>log in</link>')
+        ->not->toContain('First line')
+        ->not->toContain('<a>log in</a>');
+});
