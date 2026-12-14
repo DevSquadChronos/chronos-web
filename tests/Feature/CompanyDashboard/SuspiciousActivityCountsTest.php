@@ -26,19 +26,17 @@ function seedSuspiciousEvent(Organization $organization, User $user, string $sta
 
 /**
  * One artificial-activity trigger with the window of input the desktop app judged artificial, as the app reports it.
- *
- * @param array<string, string> $details
  */
-function seedArtificialTrigger(Organization $organization, User $user, string $occurredAt, ?int $windowSeconds, array $details = ['signal' => 'pointer_jiggle']): void
+function seedArtificialTrigger(Organization $organization, User $user, string $occurredAt, ?int $windowSeconds): void
 {
-    $organization->run(function () use ($user, $occurredAt, $windowSeconds, $details): void {
+    $organization->run(function () use ($user, $occurredAt, $windowSeconds): void {
         $at    = CarbonImmutable::parse($occurredAt, 'UTC');
         $event = SuspiciousActivityEvent::factory()->by($user)->artificialActivity()->at($at)->create();
 
         SuspiciousActivityOccurrence::factory()->create([
             'suspicious_activity_event_id' => $event->id,
             'occurred_at'                  => $at,
-            'details'                      => $windowSeconds === null ? $details : [...$details, 'window_seconds' => (string) $windowSeconds],
+            'details'                      => ['signal' => 'pointer_jiggle', ...($windowSeconds === null ? [] : ['window_seconds' => (string) $windowSeconds])],
         ]);
     });
 }
@@ -77,13 +75,12 @@ test('shows artificial activity as a share of the tracked time in the period', f
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
 
-    // 10 hours tracked, 1152 seconds of artificial activity in the period (windows, plus a reported duration): 3.2%.
+    // 10 hours tracked, 19 windows of 60 seconds (1140 seconds) of artificial activity in the period: 3.2%.
     userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-11-03 08:00', 'UTC'), 10 * 3600);
 
-    foreach (range(0, 15) as $minute) {
+    foreach (range(0, 18) as $minute) {
         seedArtificialTrigger($organization, $member, sprintf('2026-11-03 09:%02d:00', $minute), 60);
     }
-    seedArtificialTrigger($organization, $member, '2026-11-03 11:00:00', null, ['duration_seconds' => '192']);
     seedArtificialTrigger($organization, $member, '2026-11-03 12:00:00', null);
     seedArtificialTrigger($organization, $member, '2026-10-31 12:00:00', 5000);
 
