@@ -132,8 +132,9 @@ class SuspiciousActivitySeeder extends Seeder
 
         for ($index = 0; $index < $occurrences; $index++) {
             SuspiciousActivityOccurrence::factory()->for($event, 'event')->create([
-                'occurred_at' => $event->started_at->addMinutes($index * $minutesApart),
-                'details'     => $details,
+                'occurred_at'    => $event->started_at->addMinutes($index * $minutesApart),
+                'details'        => $details,
+                'window_seconds' => isset($details['window_seconds']) ? (int) $details['window_seconds'] : null,
             ]);
         }
 
