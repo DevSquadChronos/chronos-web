@@ -274,7 +274,7 @@ export default function Roles({ permissions, roles }: Props) {
                 <TableBody>
                     {permissions.map((permission) => (
                         <TableRow key={permission.key}>
-                            <TableCell className="w-55">
+                            <TableCell className="w-55 whitespace-normal">
                                 <div className="font-semibold text-slate-900 dark:text-slate-50">
                                     {permission.label}
                                 </div>

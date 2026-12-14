@@ -85,9 +85,12 @@ export const formatDateRange = (
     const start = new Date(`${rangeStart}T00:00:00Z`);
     const end = new Date(`${rangeEnd}T00:00:00Z`);
 
-    return rangeStart === rangeEnd
-        ? format.format(start)
-        : format.formatRange(start, end);
+    const label =
+        rangeStart === rangeEnd
+            ? format.format(start)
+            : format.formatRange(start, end);
+
+    return label.replace(/[\u2009\u202f]/g, ' ');
 };
 
 export const eachDay = (rangeStart: string, rangeEnd: string): string[] => {

@@ -72,7 +72,7 @@ export default function AlertNotificationPreview({
                             <span>Chronos</span>
                             <span>{t('now')}</span>
                         </div>
-                        <div className="text-sm/5 font-semibold text-foreground">
+                        <div className="truncate text-sm/5 font-semibold text-foreground">
                             {title}
                         </div>
                         <div className="text-[13px]/[18px] font-medium text-pretty break-words text-body">

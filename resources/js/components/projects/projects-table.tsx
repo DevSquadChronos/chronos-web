@@ -333,7 +333,7 @@ export default function ProjectsTable({
                                         {t('No tasks')}
                                     </span>
                                 ) : (
-                                    <span className="flex w-20 flex-col gap-1.5">
+                                    <span className="flex min-w-20 flex-col gap-1.5">
                                         <span className="text-muted-foreground">
                                             {t('{{done}}/{{total}} done', {
                                                 done: number(

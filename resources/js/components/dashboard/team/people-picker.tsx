@@ -58,7 +58,7 @@ export default function PeoplePicker({
             onChange={onChange}
             selectedLabel={(count) => t('{{count}} people selected', { count })}
             size="sm"
-            className="h-10 gap-0 @min-[640px]:w-48 @min-[640px]:shrink-0"
+            className="h-10 gap-0 @min-[640px]:w-56 @min-[640px]:shrink-0"
         />
     );
 }
