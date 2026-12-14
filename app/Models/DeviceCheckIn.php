@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\DeviceCheckInFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
- * One hour in which a device reported to its organization.
+ * One 15-minute slot in which a device reported to its organization.
  *
  * @property int $id
  * @property int $organization_id
@@ -27,7 +28,19 @@ class DeviceCheckIn extends Model
     /** @use HasFactory<DeviceCheckInFactory> */
     use HasFactory;
 
+    /**
+     * Every UTC offset in use is a multiple of 15 minutes, so a viewer's local midnight always
+     * falls on a slot boundary and no slot straddles the edge of a dashboard window.
+     */
+    public const int SLOT_MINUTES = 15;
+
     public $timestamps = false;
+
+    /** The UTC start of the slot that holds the moment. */
+    public static function slotFor(CarbonInterface $moment): CarbonImmutable
+    {
+        return CarbonImmutable::instance($moment)->utc()->floorMinutes(self::SLOT_MINUTES);
+    }
 
     /** @return BelongsTo<Device, $this> */
     public function device(): BelongsTo

@@ -20,12 +20,12 @@ class DeviceCheckInFactory extends Factory
         return [
             'organization_id' => fn(array $attributes) => $this->organizationIdFrom(Device::class, $attributes['device_id'] ?? null),
             'device_id'       => fn(array $attributes) => Device::factory()->state(['organization_id' => $attributes['organization_id']]),
-            'seen_at'         => now()->utc()->startOfHour(),
+            'seen_at'         => DeviceCheckIn::slotFor(now()),
         ];
     }
 
     public function at(CarbonImmutable $moment): static
     {
-        return $this->state(fn() => ['seen_at' => $moment->utc()->startOfHour()]);
+        return $this->state(fn() => ['seen_at' => DeviceCheckIn::slotFor($moment)]);
     }
 }

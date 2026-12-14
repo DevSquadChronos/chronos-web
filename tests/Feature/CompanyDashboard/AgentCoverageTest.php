@@ -140,3 +140,16 @@ test('coverage is measured with a single query', function (): void {
 
     expect(queriesTouching($queries, 'device_check_ins'))->toBe(1);
 });
+
+test('check-ins near the edges of a half-hour-offset viewer\'s day land on the right side', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'Asia/Kolkata']);
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    // Today in Kolkata runs from 2026-11-19 18:30 to 2026-11-20 18:30 UTC.
+    deviceSeenAt($organization, $member, ['2026-11-19 18:40:00']);
+    deviceSeenAt($organization, $member, ['2026-11-19 18:20:00']);
+    deviceSeenAt($organization, $member, ['2026-11-20 18:40:00']);
+
+    expect(companyDashboardSlot($owner, 'risk', ['period' => 'today'])['agentCoverage'])->toBe(['reporting' => 1, 'total' => 2]);
+});

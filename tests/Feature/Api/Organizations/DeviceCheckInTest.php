@@ -27,7 +27,7 @@ function devicePayload(array $overrides = []): array
     ];
 }
 
-test('the first check-in registers the device and records the current hour', function (): void {
+test('the first check-in registers the device and records the current 15-minute slot', function (): void {
     $this->travelTo('2026-12-14 10:42:17');
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
@@ -44,15 +44,17 @@ test('the first check-in registers the device and records the current hour', fun
             ->and($device->identifier)->toBe('8f0c3a5e-2b1d-4c7a-9e55-0d3b6f1a2c44')
             ->and($device->computer_name)->toBe('Anas-MacBook-Pro.local')
             ->and($device->app_version)->toBe('0.2.0')
-            ->and(DeviceCheckIn::query()->sole()->seen_at->toDateTimeString())->toBe('2026-12-14 10:00:00');
+            ->and(DeviceCheckIn::query()->sole()->seen_at->toDateTimeString())->toBe('2026-12-14 10:30:00');
     });
 });
 
-test('checking in again in the same hour changes nothing', function (): void {
+test('checking in again in the same 15-minute slot changes nothing', function (): void {
+    $this->travelTo('2026-12-14 10:31:00');
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
     $this->withHeaders(tokenHeaderFor($member))->putJson(deviceUrl($organization), devicePayload())->assertNoContent();
+    $this->travel(13)->minutes();
     $this->withHeaders(tokenHeaderFor($member))->putJson(deviceUrl($organization), devicePayload())->assertNoContent();
 
     $organization->run(function (): void {
@@ -61,7 +63,7 @@ test('checking in again in the same hour changes nothing', function (): void {
     });
 });
 
-test('a check-in in a later hour adds a check-in to the same device', function (): void {
+test('a check-in in a later slot adds a check-in to the same device', function (): void {
     $this->travelTo('2026-12-14 10:05:00');
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);

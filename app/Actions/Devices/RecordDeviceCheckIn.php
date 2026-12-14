@@ -12,7 +12,7 @@ class RecordDeviceCheckIn
 {
     /**
      * Registers the member's device on its first check-in, keeps its details
-     * current and records the hour it reported in.
+     * current and records the 15-minute slot it reported in.
      *
      * @param  array{identifier: string, computer_name: ?string, app_version: ?string}  $attributes
      */
@@ -28,7 +28,7 @@ class RecordDeviceCheckIn
         DeviceCheckIn::query()->insertOrIgnore([
             'organization_id' => $device->organization_id,
             'device_id'       => $device->id,
-            'seen_at'         => now()->utc()->startOfHour()->format($checkIn->getDateFormat()),
+            'seen_at'         => DeviceCheckIn::slotFor(now())->format($checkIn->getDateFormat()),
         ]);
 
         return $device;
