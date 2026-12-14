@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Users\DeleteAccount;
 use App\Enums\TimeEntrySource;
 use App\Models\OrganizationApiKey;
 use App\Models\Project;
@@ -132,6 +133,34 @@ test('an entry is shaped as the contract says', function (): void {
     ]);
 
     expect(array_keys($response->json('data.0')))->not->toContain('deleted_at');
+});
+
+test('an entry of a deleted account is returned with its user id and no email', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $key          = OrganizationApiKey::generateKey();
+
+    $organization->run(fn() => OrganizationApiKey::factory()->withKey($key)->create(['connected_by_user_id' => $owner->id]));
+
+    $gone  = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+    $stays = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+    $stays->forceFill(['email' => 'Stays@Acme.com'])->save();
+
+    [$goneEntry, $staysEntry] = $organization->run(fn() => array_map(
+        fn(User $user): TimeEntry => TimeEntry::factory()->forProject(Project::factory()->create())->forUser($user->id)->create([
+            'started_at' => '2026-11-04 09:00:00',
+            'ended_at'   => '2026-11-04 10:00:00',
+        ]),
+        [$gone, $stays],
+    ));
+
+    app(DeleteAccount::class)->handle($gone, []);
+
+    $users = collect(entriesFor($key)->assertOk()->json('data'))->pluck('user', 'id');
+
+    expect($users)->toHaveCount(2)
+        ->and($users[$goneEntry->id])->toBe(['id' => $gone->id, 'email' => null])
+        ->and($users[$staysEntry->id])->toBe(['id' => $stays->id, 'email' => 'stays@acme.com']);
 });
 
 test('PTO has no project or task and a running entry has no end', function (): void {
