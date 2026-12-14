@@ -9,9 +9,10 @@ use App\Enums\SuspiciousActivityPattern;
 use App\Models\SuspiciousActivityOccurrence;
 
 /**
- * Artificial activity as a share of tracked time. Artificial activity time is the sum of the durations the desktop
- * app reported on the artificial-activity triggers that occurred inside the period (a trigger without one adds
- * nothing), capped at each person's tracked time so no share goes above 100%. Lists every person in scope with at
+ * Artificial activity as a share of tracked time. The desktop app reports one trigger per window of input it judged
+ * artificial (`window_seconds`, 60 today, windows never overlap), so artificial activity time is the sum of those
+ * windows over the triggers that occurred inside the period, capped at each person's tracked time so no share goes
+ * above 100%. A `duration_seconds` is read when there is no window; a trigger with neither adds nothing. Lists every person in scope with at
  * least one trigger in the period.
  *
  * A trigger carries no project, so the tracked time is each person's whole tracked time, never narrowed to a
@@ -37,7 +38,7 @@ class MeasureArtificialActivity
             ->select(['id', 'user_id', 'details'])
             ->lazyById()
             ->each(function (SuspiciousActivityOccurrence $trigger) use (&$artificialSeconds): void {
-                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['duration_seconds'] ?? 0);
+                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['window_seconds'] ?? $trigger->details['duration_seconds'] ?? 0);
             });
 
         $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false);
