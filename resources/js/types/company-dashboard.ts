@@ -88,6 +88,8 @@ export type CompanyFocus = {
 
 export type CompanyRisk = {
     externalDevices: { count: number };
+    suspiciousCommands: { count: number };
+    suspiciousActivityPatterns: { percent: number };
 };
 
 export type SecurityItemPattern =

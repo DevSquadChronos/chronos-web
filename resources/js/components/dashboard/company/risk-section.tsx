@@ -15,7 +15,11 @@ import {
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
-import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import { users as suspiciousActivityUsers } from '@/routes/dashboard/company/suspicious-activity';
+import type {
+    CompanyDashboardPageProps,
+    CompanyRisk,
+} from '@/types/company-dashboard';
 import NotAvailableYet from './not-available-yet';
 import SecurityItemsCard from './security-items-card';
 
@@ -53,18 +57,41 @@ function RiskCard({ icon, label, children }: RiskCardProps) {
     );
 }
 
-function ExternalDevicesCount() {
+type RiskCountCardProps = {
+    readonly icon: LucideIcon;
+    readonly label: string;
+    readonly tooltip: string;
+    readonly subtitle: string;
+    readonly value: (risk: CompanyRisk) => number;
+    readonly format?: Intl.NumberFormatOptions;
+    readonly caption?: string;
+    readonly fetchUrl: string;
+};
+
+function RiskValue({
+    value,
+    format,
+}: Readonly<Pick<RiskCountCardProps, 'value' | 'format'>>) {
     const { number } = useFormat();
     const { risk } = usePage<CompanyDashboardPageProps>().props;
 
     return risk === undefined ? null : (
         <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
-            {number(risk.externalDevices.count)}
+            {number(value(risk), format)}
         </p>
     );
 }
 
-function ExternalDevicesCard({ organization, query }: Props) {
+function RiskCountCard({
+    icon,
+    label,
+    tooltip,
+    subtitle,
+    value,
+    format,
+    caption,
+    fetchUrl,
+}: RiskCountCardProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
@@ -81,33 +108,28 @@ function ExternalDevicesCard({ organization, query }: Props) {
                             className="absolute top-4 right-4 size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground"
                             aria-hidden="true"
                         />
-                        <RiskCardHeader
-                            icon={Usb}
-                            label={t('External devices connected')}
-                        />
+                        <RiskCardHeader icon={icon} label={label} />
                         <DashboardWidget
                             slot="risk"
                             fallback={<SkeletonBlock className="h-8 w-12" />}
                         >
-                            <ExternalDevicesCount />
+                            <RiskValue value={value} format={format} />
                         </DashboardWidget>
+                        {caption && (
+                            <p className="text-xs text-muted-foreground">
+                                {caption}
+                            </p>
+                        )}
                     </button>
                 </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                    {t(
-                        'People who connected an external storage device in this period. Click to see who.',
-                    )}
-                </TooltipContent>
+                <TooltipContent className="max-w-xs">{tooltip}</TooltipContent>
             </Tooltip>
 
             {open && (
                 <ItemUsersSheet
-                    fetchUrl={externalDeviceUsers.url(
-                        { organization },
-                        { query },
-                    )}
+                    fetchUrl={fetchUrl}
                     title={t('Needs attention')}
-                    subtitle={t('connected an external device')}
+                    subtitle={subtitle}
                     onClose={() => setOpen(false)}
                 />
             )}
@@ -121,22 +143,56 @@ export default function RiskSection({ organization, query }: Props) {
     return (
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
-                <ExternalDevicesCard
-                    organization={organization}
-                    query={query}
+                <RiskCountCard
+                    icon={Usb}
+                    label={t('External devices connected')}
+                    tooltip={t(
+                        'People who connected an external storage device in this period. Click to see who.',
+                    )}
+                    subtitle={t('connected an external device')}
+                    value={(risk) => risk.externalDevices.count}
+                    fetchUrl={externalDeviceUsers.url(
+                        { organization },
+                        { query },
+                    )}
                 />
-                <RiskCard icon={Terminal} label={t('Suspicious commands')}>
-                    <NotAvailableYet compact className="self-start" />
-                </RiskCard>
+                <RiskCountCard
+                    icon={Terminal}
+                    label={t('Suspicious commands')}
+                    tooltip={t(
+                        'Suspicious commands people ran in this period. Click to see who.',
+                    )}
+                    subtitle={t('used a suspicious command', {
+                        context: 'people',
+                    })}
+                    value={(risk) => risk.suspiciousCommands.count}
+                    fetchUrl={suspiciousActivityUsers.url(
+                        { organization, pattern: 'suspicious_command' },
+                        { query },
+                    )}
+                />
                 <RiskCard icon={Cpu} label={t('Agent coverage')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
-                <RiskCard
+                <RiskCountCard
                     icon={Activity}
                     label={t('Suspicious activity patterns')}
-                >
-                    <NotAvailableYet compact className="self-start" />
-                </RiskCard>
+                    tooltip={t(
+                        'Share of tracked time with artificial activity, such as a mouse jiggler or an auto-clicker, in this period. Click to see who.',
+                    )}
+                    subtitle={t('had artificial activity detected', {
+                        context: 'people',
+                    })}
+                    value={(risk) =>
+                        risk.suspiciousActivityPatterns.percent / 100
+                    }
+                    format={{ style: 'percent', maximumFractionDigits: 1 }}
+                    caption={t('of tracked time · likely automated input')}
+                    fetchUrl={suspiciousActivityUsers.url(
+                        { organization, pattern: 'artificial_activity' },
+                        { query },
+                    )}
+                />
             </div>
 
             <SecurityItemsCard />
