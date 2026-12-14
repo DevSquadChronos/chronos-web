@@ -67,13 +67,13 @@ test('lists the people with artificial activity by their share of tracked time, 
     $silent->update(['name' => 'Silent Trigger']);
     $commander = activeMemberOf($organization);
 
-    $trigger = function (User $user, ?int $durationSeconds) use ($organization): void {
-        $organization->run(function () use ($user, $durationSeconds): void {
+    $trigger = function (User $user, ?int $windowSeconds) use ($organization): void {
+        $organization->run(function () use ($user, $windowSeconds): void {
             $at    = CarbonImmutable::parse('2026-11-18 10:00:00', 'UTC');
             $event = SuspiciousActivityEvent::factory()->by($user)->artificialActivity()->at($at)->create();
             SuspiciousActivityOccurrence::factory()->create([
                 'suspicious_activity_event_id' => $event->id,
-                'details'                      => $durationSeconds === null ? null : ['duration_seconds' => (string) $durationSeconds],
+                'details'                      => $windowSeconds === null ? null : ['signal' => 'pointer_jiggle', 'window_seconds' => (string) $windowSeconds],
             ]);
         });
     };
@@ -179,7 +179,7 @@ test('measures a managed person\'s artificial activity against their whole track
         SuspiciousActivityOccurrence::factory()->create([
             'suspicious_activity_event_id' => $event->id,
             'occurred_at'                  => $at,
-            'details'                      => ['duration_seconds' => (string) (3 * 3600)],
+            'details'                      => ['signal' => 'pointer_jiggle', 'window_seconds' => (string) (3 * 3600)],
         ]);
     });
 

@@ -139,7 +139,7 @@ test('artificial-activity users only reflect the current organization, even for 
             SuspiciousActivityOccurrence::factory()->create([
                 'suspicious_activity_event_id' => $event->id,
                 'occurred_at'                  => $at,
-                'details'                      => ['duration_seconds' => (string) $seconds],
+                'details'                      => ['signal' => 'pointer_jiggle', 'window_seconds' => (string) $seconds],
             ]);
         });
     }
