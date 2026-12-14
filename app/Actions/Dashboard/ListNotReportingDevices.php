@@ -59,7 +59,7 @@ class ListNotReportingDevices
             ];
         }
 
-        usort($rows, fn(array $a, array $b) => $a['value'] <=> $b['value'] ?: $a['name'] <=> $b['name']);
+        usort($rows, fn(array $firstRow, array $secondRow): int => $firstRow['value'] <=> $secondRow['value'] ?: $firstRow['name'] <=> $secondRow['name']);
 
         return [
             'label' => __('computers that did not report'),

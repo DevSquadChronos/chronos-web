@@ -44,18 +44,18 @@ test('the not-reporting list of another organization is not found', function ():
 
 test('the not-reporting list only shows devices of the current organization, even for a person in both', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-20 12:00:00', 'UTC'));
-    $ownerA = User::factory()->withOrganization()->create();
-    $ownerB = User::factory()->withOrganization()->create();
-    $a      = $ownerA->currentOrganization;
-    $b      = $ownerB->currentOrganization;
-    $shared = activeMemberOf($a);
-    $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $ownerA        = User::factory()->withOrganization()->create();
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+    $organizationB = $ownerB->currentOrganization;
+    $shared        = activeMemberOf($organizationA);
+    $organizationB->users()->attach($shared, ['role_id' => $organizationB->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $deviceInA = $a->run(fn() => DeviceCheckIn::factory()->for(Device::factory()->forMember($shared))->at(CarbonImmutable::parse('2026-11-02 10:00:00'))->create()->device_id);
-    $b->run(fn() => DeviceCheckIn::factory()->for(Device::factory()->forMember($shared))->at(CarbonImmutable::parse('2026-11-03 10:00:00'))->create());
+    $deviceInA = $organizationA->run(fn() => DeviceCheckIn::factory()->for(Device::factory()->forMember($shared))->at(CarbonImmutable::parse('2026-11-02 10:00:00'))->create()->device_id);
+    $organizationB->run(fn() => DeviceCheckIn::factory()->for(Device::factory()->forMember($shared))->at(CarbonImmutable::parse('2026-11-03 10:00:00'))->create());
 
     actingAs($ownerA)
-        ->getJson(route('dashboard.company.agent-coverage.devices', ['organization' => $a->slug, 'period' => 'range', 'start' => '2026-11-10', 'end' => '2026-11-16']))
+        ->getJson(route('dashboard.company.agent-coverage.devices', ['organization' => $organizationA->slug, 'period' => 'range', 'start' => '2026-11-10', 'end' => '2026-11-16']))
         ->assertOk()
         ->assertJsonCount(1, 'users')
         ->assertJsonPath('users.0.id', $deviceInA);
