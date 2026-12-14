@@ -99,6 +99,19 @@ test('caps artificial activity at each person\'s tracked time', function (): voi
     expect(companyDashboardSlot($owner, 'risk')['suspiciousActivityPatterns']['percent'])->toEqual(50.0);
 });
 
+test('leaves time off out of the tracked time artificial activity is measured against', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    // 1 hour worked plus 8 hours of time off; 30 minutes of artificial activity is half the worked time.
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-11-03 08:00', 'UTC'), 3600);
+    reportsPto($organization, $member, '2026-11-04 08:00:00');
+    seedArtificialTrigger($organization, $member, '2026-11-03 08:30:00', 1800);
+
+    expect(companyDashboardSlot($owner, 'risk')['suspiciousActivityPatterns']['percent'])->toEqual(50.0);
+});
+
 test('shows zero when nothing happened in the period', function (): void {
     $owner = User::factory()->withOrganization()->create();
     activeMemberOf($owner->currentOrganization);

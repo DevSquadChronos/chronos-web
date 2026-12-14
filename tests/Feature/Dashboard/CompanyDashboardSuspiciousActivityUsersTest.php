@@ -157,6 +157,40 @@ test('lists only the managed people to a product manager with view security even
         ->assertJsonPath('users.0.id', $managed->id);
 });
 
+test('measures a managed person\'s artificial activity against their whole tracked time, not only the manager\'s projects', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
+
+    $managed        = activeMemberOf($organization);
+    $managedProject = $organization->run(fn() => Project::factory()->create());
+    $otherProject   = $organization->run(fn() => Project::factory()->create());
+    attachToProject($organization, $managedProject, $manager);
+    attachToProject($organization, $managedProject, $managed);
+
+    // 2 hours on the manager's project, 8 elsewhere, and 3 hours of artificial activity while on the other project: 30%, not 100%.
+    reportsTrack($organization, $managed, $managedProject, '2026-11-18 08:00:00', 2 * 3600);
+    reportsTrack($organization, $managed, $otherProject, '2026-11-18 10:00:00', 8 * 3600);
+    $organization->run(function () use ($managed): void {
+        $at    = CarbonImmutable::parse('2026-11-18 12:00:00', 'UTC');
+        $event = SuspiciousActivityEvent::factory()->by($managed)->artificialActivity()->at($at)->create();
+        SuspiciousActivityOccurrence::factory()->create([
+            'suspicious_activity_event_id' => $event->id,
+            'occurred_at'                  => $at,
+            'details'                      => ['duration_seconds' => (string) (3 * 3600)],
+        ]);
+    });
+
+    actingAs($manager)
+        ->getJson(suspiciousActivityUsersUrl($organization->slug, 'artificial_activity'))
+        ->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $managed->id)
+        ->assertJsonPath('users.0.value', '30% of tracked time');
+});
+
 test('lists a deactivated member who had events in the period', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
