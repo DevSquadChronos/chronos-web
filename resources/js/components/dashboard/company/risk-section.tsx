@@ -83,7 +83,7 @@ function AgentCoverageValue() {
         </p>
     ) : (
         <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
-            {formatPercentValue(Math.floor((reporting / total) * 100))}
+            {formatPercentValue(Math.floor((reporting * 100) / total))}
         </p>
     );
 }
