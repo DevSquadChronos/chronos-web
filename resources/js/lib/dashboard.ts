@@ -99,10 +99,9 @@ export function formatPeriodLabel(
         return monthDay.format(utcDay(window.endDate));
     }
 
-    return monthDay.formatRange(
-        utcDay(window.startDate),
-        utcDay(window.endDate),
-    );
+    return monthDay
+        .formatRange(utcDay(window.startDate), utcDay(window.endDate))
+        .replace(/[\u2009\u202f]/g, ' ');
 }
 
 /** Short "Jan 5 – 11" style span for local-midnight dates in the active language. */
