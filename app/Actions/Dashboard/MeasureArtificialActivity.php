@@ -13,9 +13,14 @@ use App\Models\SuspiciousActivityOccurrence;
  * app reported on the artificial-activity triggers that occurred inside the period (a trigger without one adds
  * nothing), capped at each person's tracked time so no share goes above 100%. Lists every person in scope with at
  * least one trigger in the period.
+ *
+ * A trigger carries no project, so the tracked time is each person's whole tracked time, never narrowed to a
+ * project manager's projects, and leaves time off out: both sides then measure the same working time.
  */
 class MeasureArtificialActivity
 {
+    public function __construct(private readonly MeasureTrackedTime $measureTrackedTime) {}
+
     /**
      * @return array{percent: float, people: array<int, float>}
      */
@@ -35,7 +40,7 @@ class MeasureArtificialActivity
                 $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['duration_seconds'] ?? 0);
             });
 
-        $trackedTime   = $query->trackedTime();
+        $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false);
         $people        = [];
         $cappedSeconds = 0;
 
