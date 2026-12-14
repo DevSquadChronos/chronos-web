@@ -16,7 +16,7 @@ return new class extends Migration {
             $table->dateTime('seen_at');
 
             $table->unique(['device_id', 'seen_at']);
-            $table->index(['organization_id', 'seen_at']);
+            $table->index(['organization_id', 'device_id', 'seen_at']);
         });
     }
 
