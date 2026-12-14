@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import {
     Tooltip,
@@ -82,15 +83,30 @@ function AgentCoverageValue() {
     }
 
     const { reporting, total } = risk.agentCoverage;
+    const notReporting = total - reporting;
 
     return total === 0 ? (
         <p className="text-sm font-medium text-muted-foreground">
             {t('No devices registered yet')}
         </p>
     ) : (
-        <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
-            {formatPercentValue(Math.floor((reporting * 100) / total))}
-        </p>
+        <div className="flex flex-col gap-2">
+            <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
+                {formatPercentValue(Math.floor((reporting * 100) / total))}
+            </p>
+            {notReporting > 0 && (
+                <Badge
+                    variant="amber"
+                    className="rounded-full text-[11px]/4 font-semibold tracking-[0.04em] uppercase"
+                >
+                    <span
+                        aria-hidden="true"
+                        className="size-1.5 rounded-full bg-current"
+                    />
+                    {t('{{count}} not reporting', { count: notReporting })}
+                </Badge>
+            )}
+        </div>
     );
 }
 
