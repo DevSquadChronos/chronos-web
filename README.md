@@ -1,8 +1,6 @@
-# Base Inertia React
+# Chronos
 
 ### Platform Requirements
-
-_Please, enter the current project requirements and keep it updated if something changes._
 
 ```text
 Laravel Version: 13.x
@@ -22,7 +20,7 @@ _Remember to use **redis** for the CACHE_STORE, QUEUE_CONNECTION, SESSION_DRIVER
 1. **Clone the repository**
 ```sh
 git clone <repo-url>
-cd base-inertia-react
+cd dtt-admin
 ```
 2. **Install PHP dependencies**
 ```sh
