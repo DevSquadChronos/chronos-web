@@ -60,7 +60,7 @@ export default function AlertNotificationPreview({
             <div className="flex justify-center rounded-xl bg-sidebar px-4 py-5">
                 <div
                     aria-label={t('Notification preview')}
-                    className="grid w-full max-w-[360px] grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-lg"
+                    className="grid w-full max-w-90 grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-lg"
                 >
                     <img
                         src={chronosMark}
@@ -75,7 +75,7 @@ export default function AlertNotificationPreview({
                         <div className="truncate text-sm/5 font-semibold text-foreground">
                             {title}
                         </div>
-                        <div className="text-[13px]/[18px] font-medium text-pretty break-words text-body">
+                        <div className="text-[13px]/[18px] font-medium text-pretty wrap-break-word text-body">
                             {fillExampleValues(message, examples)}
                         </div>
                     </div>

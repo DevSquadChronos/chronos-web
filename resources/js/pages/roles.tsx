@@ -239,13 +239,13 @@ export default function Roles({ permissions, roles }: Props) {
                                             >
                                                 <TruncatedText
                                                     text={role.label}
-                                                    className="line-clamp-2 break-words"
+                                                    className="line-clamp-2 wrap-break-word"
                                                 />
                                             </button>
                                         ) : (
                                             <TruncatedText
                                                 text={role.label}
-                                                className="line-clamp-2 min-w-0 break-words"
+                                                className="line-clamp-2 min-w-0 wrap-break-word"
                                             />
                                         )}
                                         {can.organization.manageRoles &&
