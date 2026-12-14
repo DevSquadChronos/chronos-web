@@ -17,7 +17,6 @@ use App\Models\PtoRequest;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,7 +26,7 @@ class TimeOffApprovalsController
 
     private const int LIST_LIMIT = 50;
 
-    public function index(Request $request, ListUpcomingTimeOff $listUpcomingTimeOff): Response
+    public function index(ListUpcomingTimeOff $listUpcomingTimeOff): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -39,7 +38,7 @@ class TimeOffApprovalsController
         $pending = PtoRequest::query()
             ->with(['user:id,name', 'period'])
             ->where('status', PtoRequestStatus::Pending)
-            ->orderBy('date')
+            ->oldest('date')
             ->get();
 
         $declined = PtoRequest::query()
