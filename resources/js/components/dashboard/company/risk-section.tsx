@@ -3,7 +3,10 @@ import type { LucideIcon } from 'lucide-react';
 import { Activity, ChevronRight, Cpu, Terminal, Usb } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatPercentValue } from '@/components/dashboard/company/format';
 import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
+import NotAvailableYet from '@/components/dashboard/company/not-available-yet';
+import SecurityItemsCard from '@/components/dashboard/company/security-items-card';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Badge } from '@/components/ui/badge';
@@ -18,9 +21,6 @@ import { useFormat } from '@/lib/format';
 import { devices as agentCoverageDevices } from '@/routes/dashboard/company/agent-coverage';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
-import { formatPercentValue } from './format';
-import NotAvailableYet from './not-available-yet';
-import SecurityItemsCard from './security-items-card';
 
 type Props = {
     readonly organization: string;
