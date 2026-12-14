@@ -12,8 +12,8 @@ use App\Models\SuspiciousActivityOccurrence;
  * Artificial activity as a share of tracked time. The desktop app reports one trigger per window of input it judged
  * artificial (`window_seconds`, 60 today, windows never overlap), so artificial activity time is the sum of those
  * windows over the triggers that occurred inside the period, capped at each person's tracked time so no share goes
- * above 100%. A `duration_seconds` is read when there is no window; a trigger with neither adds nothing. Lists every person in scope with at
- * least one trigger in the period.
+ * above 100%. A trigger without a window adds nothing. Lists every person in scope with at least one trigger in the
+ * period.
  *
  * A trigger carries no project, so the tracked time is each person's whole tracked time, never narrowed to a
  * project manager's projects, and leaves time off out: both sides then measure the same working time.
@@ -29,7 +29,7 @@ class MeasureArtificialActivity
     {
         $artificialSeconds = [];
 
-        // Details are encrypted, so the reported durations are summed here rather than in SQL.
+        // Details are encrypted, so the reported windows are summed here rather than in SQL.
         SuspiciousActivityOccurrence::query()
             ->whereIn('user_id', $query->userIds)
             ->where('pattern', SuspiciousActivityPattern::ArtificialActivity)
@@ -38,7 +38,7 @@ class MeasureArtificialActivity
             ->select(['id', 'user_id', 'details'])
             ->lazyById()
             ->each(function (SuspiciousActivityOccurrence $trigger) use (&$artificialSeconds): void {
-                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['window_seconds'] ?? $trigger->details['duration_seconds'] ?? 0);
+                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['window_seconds'] ?? 0);
             });
 
         $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false);
