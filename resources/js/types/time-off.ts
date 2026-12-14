@@ -30,6 +30,8 @@ export type TimeOffPageProps = {
     timezone: string;
     balances: TimeOffBalances | null;
     expectedDaySeconds: number;
+    /** The most days one request can cover. */
+    maxPeriodDays: number;
     bookedDays: BookedDay[];
     /** Requests waiting on the viewer; null when they cannot approve. */
     approvalsCount: number | null;

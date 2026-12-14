@@ -27,10 +27,9 @@ type Props = {
     readonly today: string;
     readonly balances: TimeOffBalances | null;
     readonly expectedDaySeconds: number;
+    readonly maxPeriodDays: number;
     readonly bookedDays: readonly BookedDay[];
 };
-
-const MAX_DAYS = 31;
 
 function DangerAlert({
     title,
@@ -53,8 +52,8 @@ function DangerAlert({
             />
             <div className="grid gap-0.5">
                 <p className="font-semibold">{title}</p>
-                {messages.map((message, index) => (
-                    <p key={index}>{message}</p>
+                {messages.map((message) => (
+                    <p key={message}>{message}</p>
                 ))}
             </div>
         </div>
@@ -66,6 +65,7 @@ export default function RequestTimeOffCard({
     today,
     balances,
     expectedDaySeconds,
+    maxPeriodDays,
     bookedDays,
 }: Props) {
     const { t } = useTranslation();
@@ -100,7 +100,7 @@ export default function RequestTimeOffCard({
                     expectedDaySeconds,
                     balances.available,
                 );
-    const tooManyDays = data.dates.length > MAX_DAYS;
+    const tooManyDays = data.dates.length > maxPeriodDays;
 
     const problems: string[] = [];
 
@@ -113,7 +113,7 @@ export default function RequestTimeOffCard({
     }
 
     if (tooManyDays) {
-        problems.push(t('Pick {{max}} days or fewer.', { max: MAX_DAYS }));
+        problems.push(t('Pick {{max}} days or fewer.', { max: maxPeriodDays }));
     }
 
     if (alreadyBooked.length > 0) {

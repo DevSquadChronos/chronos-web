@@ -54,6 +54,7 @@ class TimeOffController
                 ],
             ],
             'expectedDaySeconds' => PtoRequest::DAY_SECONDS,
+            'maxPeriodDays'      => PtoRequest::MAX_PERIOD_DAYS,
             'bookedDays'         => PtoRequest::query()
                 ->where('user_id', $member->id)
                 ->where('date', '>=', $today->toDateString())

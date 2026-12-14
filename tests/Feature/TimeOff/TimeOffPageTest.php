@@ -106,3 +106,10 @@ test('a day of time off is 8h on the page whatever the member\'s weekly hours', 
     actingAs($member)->get(route('timeOff.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('expectedDaySeconds', 8 * 3600));
 });
+
+test('the page gets the longest period a request can cover from the server', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)->get(route('timeOff.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('maxPeriodDays', PtoRequest::MAX_PERIOD_DAYS));
+});

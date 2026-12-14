@@ -25,6 +25,7 @@ export default function TimeOff({
     timezone,
     balances,
     expectedDaySeconds,
+    maxPeriodDays,
     bookedDays,
     approvalsCount,
     requests,
@@ -69,6 +70,7 @@ export default function TimeOff({
                         today={today}
                         balances={balances}
                         expectedDaySeconds={expectedDaySeconds}
+                        maxPeriodDays={maxPeriodDays}
                         bookedDays={bookedDays}
                     />
 
