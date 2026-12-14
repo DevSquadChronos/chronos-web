@@ -86,9 +86,16 @@ function AgentCoverageValue() {
     const notReporting = total - reporting;
 
     return total === 0 ? (
-        <p className="text-sm font-medium text-muted-foreground">
+        <Badge
+            variant="neutral"
+            className="rounded-full text-[11px]/4 font-semibold tracking-[0.04em] uppercase"
+        >
+            <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-current"
+            />
             {t('No devices registered yet')}
-        </p>
+        </Badge>
     ) : (
         <div className="flex flex-col gap-2">
             <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
