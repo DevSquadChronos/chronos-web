@@ -123,9 +123,12 @@ function AgentCoverageCard({ organization, query }: Props) {
                             {content}
                         </button>
                     ) : (
-                        <div className={`${SECTION_CARD_CLASSES} gap-4 p-5`}>
+                        <Card
+                            tabIndex={0}
+                            className={`${SECTION_CARD_CLASSES} gap-4 p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+                        >
                             {content}
-                        </div>
+                        </Card>
                     )}
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
