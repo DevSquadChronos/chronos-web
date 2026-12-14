@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,7 +31,7 @@ class EnsureDesktopAppVersion
 
         $version = (string) $request->header(self::HEADER, '');
 
-        if (preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version) === 1 && version_compare($version, $minimumVersion, '>=')) {
+        if (Str::isMatch('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version) && version_compare($version, $minimumVersion, '>=')) {
             return $next($request);
         }
 
