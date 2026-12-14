@@ -57,6 +57,6 @@ test('the not-reporting list only shows devices of the current organization, eve
     actingAs($ownerA)
         ->getJson(route('dashboard.company.agent-coverage.devices', ['organization' => $a->slug, 'period' => 'range', 'start' => '2026-11-10', 'end' => '2026-11-16']))
         ->assertOk()
-        ->assertJsonCount(1, 'devices')
-        ->assertJsonPath('devices.0.id', $deviceInA);
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $deviceInA);
 });

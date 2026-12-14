@@ -57,13 +57,16 @@ test('lists the devices that did not report in the period with person, computer 
 
     actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug))
         ->assertOk()
-        ->assertExactJson(['devices' => [[
-            'id'           => $silent->id,
-            'userName'     => 'Ana Silent',
-            'avatarUrl'    => $member->avatar,
-            'computerName' => 'Anas-MacBook-Pro.local',
-            'lastSeenAt'   => '2026-11-03T15:00:00+00:00',
-        ]]]);
+        ->assertExactJson([
+            'label' => 'computers that did not report',
+            'users' => [[
+                'id'        => $silent->id,
+                'name'      => 'Ana Silent',
+                'avatarUrl' => $member->avatar,
+                'value'     => '2026-11-03T15:00:00+00:00',
+                'detail'    => 'Anas-MacBook-Pro.local',
+            ]],
+        ]);
 });
 
 test('last seen is the latest check-in before the period ends', function (): void {
@@ -74,8 +77,8 @@ test('last seen is the latest check-in before the period ends', function (): voi
 
     actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug))
         ->assertOk()
-        ->assertJsonCount(1, 'devices')
-        ->assertJsonPath('devices.0.lastSeenAt', '2026-11-05T10:00:00+00:00');
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.value', '2026-11-05T10:00:00+00:00');
 });
 
 test('lists the device silent the longest first, then by name', function (): void {
@@ -94,7 +97,7 @@ test('lists the device silent the longest first, then by name', function (): voi
 
     $response = actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug))->assertOk();
 
-    expect($response->json('devices.*.userName'))->toBe(['Bob Brown', 'Amy Adams', 'Zoe Zephyr']);
+    expect($response->json('users.*.name'))->toBe(['Bob Brown', 'Amy Adams', 'Zoe Zephyr']);
 });
 
 test('a member with two silent computers is listed twice', function (): void {
@@ -107,8 +110,8 @@ test('a member with two silent computers is listed twice', function (): void {
 
     actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug))
         ->assertOk()
-        ->assertJsonCount(2, 'devices')
-        ->assertJsonPath('devices.0.computerName', null);
+        ->assertJsonCount(2, 'users')
+        ->assertJsonPath('users.0.detail', 'Unknown computer');
 });
 
 test('the role filter limits the devices listed', function (): void {
@@ -122,8 +125,8 @@ test('the role filter limits the devices listed', function (): void {
 
     actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug, ['role' => DefaultOrganizationRoles::MEMBER]))
         ->assertOk()
-        ->assertJsonCount(1, 'devices')
-        ->assertJsonPath('devices.0.id', $developerDevice->id);
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $developerDevice->id);
 });
 
 test('returns an empty list when every device reported', function (): void {
@@ -134,7 +137,7 @@ test('returns an empty list when every device reported', function (): void {
 
     actingAs($owner)->getJson(agentCoverageDevicesUrl($organization->slug))
         ->assertOk()
-        ->assertExactJson(['devices' => []]);
+        ->assertExactJson(['label' => 'computers that did not report', 'users' => []]);
 });
 
 test('denies a member without company insights', function (): void {

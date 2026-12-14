@@ -14,8 +14,9 @@ class ListNotReportingDevices
 {
     /**
      * The devices counted by agent coverage that did not report in the period, the one silent the longest first.
+     * Each row is keyed by device, with the member's name, the computer name as detail and the last check-in as value.
      *
-     * @return array{devices: list<array{id: int, userName: string, avatarUrl: string|null, computerName: string|null, lastSeenAt: string}>}
+     * @return array{label: string, users: list<array{id: int, name: string, avatarUrl: string|null, value: string, detail: string}>}
      */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
@@ -50,16 +51,19 @@ class ListNotReportingDevices
             }
 
             $rows[] = [
-                'id'           => (int) $device->id,
-                'userName'     => $user->name,
-                'avatarUrl'    => $user->avatar,
-                'computerName' => $device->computer_name,
-                'lastSeenAt'   => CarbonImmutable::parse($device->last_seen_at, 'UTC')->toIso8601String(),
+                'id'        => (int) $device->id,
+                'name'      => $user->name,
+                'avatarUrl' => $user->avatar,
+                'value'     => CarbonImmutable::parse($device->last_seen_at, 'UTC')->toIso8601String(),
+                'detail'    => $device->computer_name ?? __('Unknown computer'),
             ];
         }
 
-        usort($rows, fn(array $a, array $b) => $a['lastSeenAt'] <=> $b['lastSeenAt'] ?: $a['userName'] <=> $b['userName']);
+        usort($rows, fn(array $a, array $b) => $a['value'] <=> $b['value'] ?: $a['name'] <=> $b['name']);
 
-        return ['devices' => $rows];
+        return [
+            'label' => __('computers that did not report'),
+            'users' => $rows,
+        ];
     }
 }

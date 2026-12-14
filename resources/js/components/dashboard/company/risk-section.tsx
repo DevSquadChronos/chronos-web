@@ -17,7 +17,6 @@ import { useFormat } from '@/lib/format';
 import { devices as agentCoverageDevices } from '@/routes/dashboard/company/agent-coverage';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
-import AgentCoverageSheet from './agent-coverage-sheet';
 import { formatPercentValue } from './format';
 import NotAvailableYet from './not-available-yet';
 import SecurityItemsCard from './security-items-card';
@@ -25,6 +24,13 @@ import SecurityItemsCard from './security-items-card';
 type Props = {
     readonly organization: string;
     readonly query: Record<string, string>;
+};
+
+const LAST_SEEN_FORMAT: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
 };
 
 type RiskCardProps = {
@@ -90,6 +96,7 @@ function AgentCoverageValue() {
 
 function AgentCoverageCard({ organization, query }: Props) {
     const { t } = useTranslation();
+    const { date } = useFormat();
     const { risk } = usePage<CompanyDashboardPageProps>().props;
     const [open, setOpen] = useState(false);
     const hasDevices = (risk?.agentCoverage.total ?? 0) > 0;
@@ -139,11 +146,19 @@ function AgentCoverageCard({ organization, query }: Props) {
             </Tooltip>
 
             {open && (
-                <AgentCoverageSheet
+                <ItemUsersSheet
                     fetchUrl={agentCoverageDevices.url(
                         { organization },
                         { query },
                     )}
+                    title={t('Not reporting')}
+                    subtitle={t('Computers that did not report in this period')}
+                    emptyText={t('Every device reported in this period.')}
+                    formatValue={(lastSeenAt) =>
+                        t('Last seen {{date}}', {
+                            date: date(lastSeenAt, LAST_SEEN_FORMAT),
+                        })
+                    }
                     onClose={() => setOpen(false)}
                 />
             )}

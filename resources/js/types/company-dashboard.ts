@@ -68,6 +68,8 @@ export type DashboardItemUser = {
     name: string;
     avatarUrl: string | null;
     value: string;
+    /** A second line under the name, such as the computer a device row is about. */
+    detail?: string;
 };
 
 export type DashboardItemUsersResponse = {
@@ -84,18 +86,6 @@ export type CompanyFocus = {
     companyAverageSeconds: number | null;
     change: MetricChange;
     byTeam: { slug: string; name: string; averageSeconds: number }[];
-};
-
-export type NotReportingDevice = {
-    id: number;
-    userName: string;
-    avatarUrl: string | null;
-    computerName: string | null;
-    lastSeenAt: string;
-};
-
-export type NotReportingDevicesResponse = {
-    devices: NotReportingDevice[];
 };
 
 export type CompanyRisk = {

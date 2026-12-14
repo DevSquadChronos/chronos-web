@@ -520,7 +520,6 @@
     "Share of computers running the desktop app that reported in this period.": "Percentual dos computadores com o aplicativo de desktop que enviaram dados neste período.",
     "Not reporting": "Sem comunicação",
     "Computers that did not report in this period": "Computadores que não enviaram dados neste período",
-    "Unknown computer": "Computador desconhecido",
     "Every device reported in this period.": "Todos os dispositivos enviaram dados neste período.",
     "Last seen {{date}}": "Visto por último em {{date}}",
     "Suspicious activity patterns": "Padrões de atividade suspeita",
