@@ -16,8 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureDesktopAppVersion
 {
-    public const string HEADER = 'X-Chronos-App-Version';
-
     /**
      * @param  Closure(Request): (Response)  $next
      */
@@ -29,7 +27,7 @@ class EnsureDesktopAppVersion
             return $next($request);
         }
 
-        $version = (string) $request->header(self::HEADER, '');
+        $version = (string) $request->header('X-Chronos-App-Version', '');
 
         if (Str::isMatch('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version) && version_compare($version, $minimumVersion, '>=')) {
             return $next($request);
