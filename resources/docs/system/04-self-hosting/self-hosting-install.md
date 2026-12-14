@@ -26,11 +26,12 @@ This guide runs the Chronos server on your own infrastructure. The desktop app t
 
 ## Install
 
-1. Get the code onto your server:
+1. Get the code onto your server and check out the latest release (its `vX.Y.Z` tag is on the repository's **Releases** page):
 
     ```bash
     git clone <repo-url> chronos
     cd chronos
+    git checkout vX.Y.Z
     ```
 
 2. Install the dependencies:
