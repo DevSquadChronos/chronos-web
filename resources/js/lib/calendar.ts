@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE_TAG } from '@/lib/format';
+import { DEFAULT_LOCALE_TAG, withPlainSpaces } from '@/lib/format';
 
 /** Three-letter weekday labels, Sunday first, in the given locale tag. */
 export const weekdayLabels = (
@@ -90,7 +90,7 @@ export const formatDateRange = (
             ? format.format(start)
             : format.formatRange(start, end);
 
-    return label.replace(/[\u2009\u202f]/g, ' ');
+    return withPlainSpaces(label);
 };
 
 export const eachDay = (rangeStart: string, rangeEnd: string): string[] => {
