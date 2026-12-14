@@ -27,19 +27,17 @@ class MeasureArtificialActivity
      */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $artificialSeconds = [];
-
-        // Details are encrypted, so the reported windows are summed here rather than in SQL.
-        SuspiciousActivityOccurrence::query()
+        $artificialSeconds = SuspiciousActivityOccurrence::query()
             ->whereIn('user_id', $query->userIds)
             ->where('pattern', SuspiciousActivityPattern::ArtificialActivity)
             ->where('occurred_at', '>=', $query->window->from)
             ->where('occurred_at', '<', $query->window->to)
-            ->select(['id', 'user_id', 'details'])
-            ->lazyById()
-            ->each(function (SuspiciousActivityOccurrence $trigger) use (&$artificialSeconds): void {
-                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['window_seconds'] ?? 0);
-            });
+            ->toBase()
+            ->selectRaw('user_id, COALESCE(SUM(window_seconds), 0) as seconds')
+            ->groupBy('user_id')
+            ->pluck('seconds', 'user_id')
+            ->map(fn(int | string $seconds) => (int) $seconds)
+            ->all();
 
         $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false);
         $people        = [];

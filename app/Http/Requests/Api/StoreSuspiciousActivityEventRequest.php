@@ -38,6 +38,7 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
             'details.command'          => ['required_if:pattern,' . SuspiciousActivityPattern::SuspiciousCommand->value, 'string', 'max:' . self::MAX_DETAIL_LENGTH],
             'details.input_type'       => ['nullable', 'in:mouse,keyboard,mouse_and_keyboard'],
             'details.duration_seconds' => ['nullable', 'digits_between:1,6'],
+            'details.window_seconds'   => ['nullable', 'digits_between:1,4'],
         ];
     }
 
