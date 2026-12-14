@@ -17,6 +17,7 @@ Your organization's admin decides what Chronos records. You can't change it in t
 | Suspicious activity | While a timer runs         | No                          |
 | USB drives          | Whenever you are signed in | Yes                         |
 | Git remote changes  | Whenever you are signed in | Yes                         |
+| This computer       | Whenever you are signed in | No                          |
 
 ## Screenshots
 
@@ -48,6 +49,10 @@ This is on unless your admin turns it off. Chronos records when a USB drive is c
 ## Git remote changes
 
 This is on unless your admin turns it off. Chronos reports when a Git project on your Mac changes where it sends code. It records the folder of the project and the old and new remote addresses. This happens even when no timer is running.
+
+## This computer
+
+When you pick an organization, and then about once an hour while you are signed in, Chronos tells your organization that this computer is running the app. It sends a random ID that Chronos creates for this computer, the computer's name and the app version. It doesn't use your Mac's serial number or any hardware ID. People with **View security events** see this in the **Agent coverage** card on the Company dashboard, so they can tell which computers stopped reporting.
 
 > [!NOTE]
 > Everything above is sent to your organization's Chronos. People with the right access can see it in the web app. If you have questions about what is turned on, ask your Chronos administrator.

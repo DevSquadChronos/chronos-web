@@ -86,8 +86,21 @@ export type CompanyFocus = {
     byTeam: { slug: string; name: string; averageSeconds: number }[];
 };
 
+export type NotReportingDevice = {
+    id: number;
+    userName: string;
+    avatarUrl: string | null;
+    computerName: string | null;
+    lastSeenAt: string;
+};
+
+export type NotReportingDevicesResponse = {
+    devices: NotReportingDevice[];
+};
+
 export type CompanyRisk = {
     externalDevices: { count: number };
+    agentCoverage: { reporting: number; total: number };
 };
 
 export type SecurityItemPattern =

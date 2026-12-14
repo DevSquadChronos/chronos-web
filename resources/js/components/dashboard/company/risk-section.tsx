@@ -14,8 +14,11 @@ import {
 } from '@/components/ui/tooltip';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
+import { devices as agentCoverageDevices } from '@/routes/dashboard/company/agent-coverage';
 import { users as externalDeviceUsers } from '@/routes/dashboard/company/external-devices';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import AgentCoverageSheet from './agent-coverage-sheet';
+import { formatPercentValue } from './format';
 import NotAvailableYet from './not-available-yet';
 import SecurityItemsCard from './security-items-card';
 
@@ -61,6 +64,87 @@ function ExternalDevicesCount() {
         <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
             {number(risk.externalDevices.count)}
         </p>
+    );
+}
+
+function AgentCoverageValue() {
+    const { t } = useTranslation();
+    const { risk } = usePage<CompanyDashboardPageProps>().props;
+
+    if (risk === undefined) {
+        return null;
+    }
+
+    const { reporting, total } = risk.agentCoverage;
+
+    return total === 0 ? (
+        <p className="text-sm font-medium text-muted-foreground">
+            {t('No devices registered yet')}
+        </p>
+    ) : (
+        <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
+            {formatPercentValue(Math.floor((reporting / total) * 100))}
+        </p>
+    );
+}
+
+function AgentCoverageCard({ organization, query }: Props) {
+    const { t } = useTranslation();
+    const { risk } = usePage<CompanyDashboardPageProps>().props;
+    const [open, setOpen] = useState(false);
+    const hasDevices = (risk?.agentCoverage.total ?? 0) > 0;
+
+    const content = (
+        <>
+            <RiskCardHeader icon={Cpu} label={t('Agent coverage')} />
+            <DashboardWidget
+                slot="risk"
+                fallback={<SkeletonBlock className="h-8 w-12" />}
+            >
+                <AgentCoverageValue />
+            </DashboardWidget>
+        </>
+    );
+
+    return (
+        <>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    {hasDevices ? (
+                        <button
+                            type="button"
+                            onClick={() => setOpen(true)}
+                            className={`${SECTION_CARD_CLASSES} group relative gap-4 p-5 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
+                        >
+                            <ChevronRight
+                                className="absolute top-4 right-4 size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground"
+                                aria-hidden="true"
+                            />
+                            {content}
+                        </button>
+                    ) : (
+                        <div className={`${SECTION_CARD_CLASSES} gap-4 p-5`}>
+                            {content}
+                        </div>
+                    )}
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                    {t(
+                        'Share of computers running the desktop app that reported in this period.',
+                    )}
+                </TooltipContent>
+            </Tooltip>
+
+            {open && (
+                <AgentCoverageSheet
+                    fetchUrl={agentCoverageDevices.url(
+                        { organization },
+                        { query },
+                    )}
+                    onClose={() => setOpen(false)}
+                />
+            )}
+        </>
     );
 }
 
@@ -128,9 +212,7 @@ export default function RiskSection({ organization, query }: Props) {
                 <RiskCard icon={Terminal} label={t('Suspicious commands')}>
                     <NotAvailableYet compact className="self-start" />
                 </RiskCard>
-                <RiskCard icon={Cpu} label={t('Agent coverage')}>
-                    <NotAvailableYet compact className="self-start" />
-                </RiskCard>
+                <AgentCoverageCard organization={organization} query={query} />
                 <RiskCard
                     icon={Activity}
                     label={t('Suspicious activity patterns')}
