@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Dashboard;
+
+use App\DTO\Dashboard\CompanyDashboardQueryDTO;
+use App\Enums\SuspiciousActivityPattern;
+use App\Models\SuspiciousActivityOccurrence;
+
+/**
+ * Artificial activity as a share of tracked time. Artificial activity time is the sum of the durations the desktop
+ * app reported on the artificial-activity triggers that occurred inside the period (a trigger without one adds
+ * nothing), capped at each person's tracked time so no share goes above 100%. Lists every person in scope with at
+ * least one trigger in the period.
+ */
+class MeasureArtificialActivity
+{
+    /**
+     * @return array{percent: float, people: array<int, float>}
+     */
+    public function handle(CompanyDashboardQueryDTO $query): array
+    {
+        $artificialSeconds = [];
+
+        // Details are encrypted, so the reported durations are summed here rather than in SQL.
+        SuspiciousActivityOccurrence::query()
+            ->whereIn('user_id', $query->userIds)
+            ->where('pattern', SuspiciousActivityPattern::ArtificialActivity)
+            ->where('occurred_at', '>=', $query->window->from)
+            ->where('occurred_at', '<', $query->window->to)
+            ->select(['id', 'user_id', 'details'])
+            ->lazyById()
+            ->each(function (SuspiciousActivityOccurrence $trigger) use (&$artificialSeconds): void {
+                $artificialSeconds[$trigger->user_id] = ($artificialSeconds[$trigger->user_id] ?? 0) + (int) ($trigger->details['duration_seconds'] ?? 0);
+            });
+
+        $trackedTime   = $query->trackedTime();
+        $people        = [];
+        $cappedSeconds = 0;
+
+        foreach ($artificialSeconds as $userId => $seconds) {
+            $tracked = $trackedTime[$userId]['trackedSeconds'] ?? 0;
+            $capped  = min($seconds, $tracked);
+
+            $cappedSeconds += $capped;
+            $people[$userId] = $this->percent($capped, $tracked);
+        }
+
+        return [
+            'percent' => $this->percent($cappedSeconds, array_sum(array_column($trackedTime, 'trackedSeconds'))),
+            'people'  => $people,
+        ];
+    }
+
+    private function percent(int $seconds, int $trackedSeconds): float
+    {
+        return $trackedSeconds === 0 ? 0.0 : round($seconds / $trackedSeconds * 100, 1);
+    }
+}
