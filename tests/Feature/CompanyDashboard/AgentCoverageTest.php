@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-20 12:00:00', 'UTC'));
@@ -132,9 +133,9 @@ test('coverage is measured with a single query', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    foreach (range(1, 3) as $index) {
+    Collection::times(3, function () use ($organization): void {
         deviceSeenAt($organization, activeMemberOf($organization), ['2026-11-12 09:00:00']);
-    }
+    });
 
     $queries = capturedQueries(fn() => companyDashboardSlot($owner, 'risk', coverageWeek()));
 
