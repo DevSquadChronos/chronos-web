@@ -3,7 +3,6 @@ import { MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
-import { localizePermissions } from '@/components/members/permission-copy';
 import PaginationFooter from '@/components/pagination-footer';
 import ResendInvitationDialog from '@/components/resend-invitation-dialog';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
@@ -55,9 +54,6 @@ export default function PendingInvitationsTable({
 }: Props) {
     const { t } = useTranslation();
     const { date } = useFormat();
-    const localizedPermissions = localizePermissions(permissions, (key) =>
-        t(key),
-    );
     const { submit: submitCancel } = useForm();
     const { submit: submitResend } = useForm();
 
@@ -142,7 +138,7 @@ export default function PendingInvitationsTable({
                                     <RolePermissionsDialog
                                         role={invitation.role}
                                         permissionKeys={invitation.permissions}
-                                        permissions={localizedPermissions}
+                                        permissions={permissions}
                                     />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
