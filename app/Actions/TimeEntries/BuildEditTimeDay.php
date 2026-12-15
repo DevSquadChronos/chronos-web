@@ -30,7 +30,7 @@ class BuildEditTimeDay
      * @param  ?int                                              $linkedEntryId the entry a link points to; its page opens when no page was asked
      * @return array{
      *     summary: array{trackedSeconds: int, startedAt: ?string, finishedAt: ?string},
-     *     entries: LengthAwarePaginator<int, array>,
+     *     entries: LengthAwarePaginator<int, array<mixed>>,
      *     notWorking: list<array{startedAt: string, endedAt: string, seconds: int}>,
      *     carriedOver: ?array{id: int, startedAt: string, endedAt: string, label: string, isPto: bool, previousDate: string},
      *     timeline: list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
@@ -60,7 +60,7 @@ class BuildEditTimeDay
     /**
      * @param  LengthAwarePaginator<int, TimeEntry> $entries
      * @param  array<int, int>                      $unsynced
-     * @return LengthAwarePaginator<int, array>
+     * @return LengthAwarePaginator<int, array<mixed>>
      */
     private function entryRows(LengthAwarePaginator $entries, array $unsynced): LengthAwarePaginator
     {
