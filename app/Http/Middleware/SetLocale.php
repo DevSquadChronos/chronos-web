@@ -17,20 +17,19 @@ class SetLocale
     /** Plain cookie holding the language, so error pages thrown before the session starts can still use it. */
     public const string COOKIE = 'language';
 
-    private const int COOKIE_MINUTES = 525_600;
+    public const int COOKIE_MINUTES = 525_600;
 
     /**
-     * Apply the signed-in member's saved language; guests keep the default locale.
+     * Apply the signed-in member's saved language. Guests get the language they picked (the cookie),
+     * then their browser's language when it is one we support, then the default.
      *
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $locale = $this->resolveLocale($request);
 
-        if ($user instanceof User) {
-            App::setLocale($user->preferredLocale());
-        }
+        App::setLocale($locale);
 
         $response = $next($request);
 
@@ -39,11 +38,29 @@ class SetLocale
         return $response;
     }
 
-    /** Guests, and members whose language is not known yet, are remembered as English. */
+    private function resolveLocale(Request $request): string
+    {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            return $user->preferredLocale();
+        }
+
+        $chosen = Language::tryFrom((string) $request->cookie(self::COOKIE));
+
+        if ($chosen instanceof Language) {
+            return $chosen->value;
+        }
+
+        $supported = array_map(fn(Language $language): string => $language->value, Language::cases());
+
+        return $request->getPreferredLanguage($supported) ?? Language::default()->value;
+    }
+
     private function rememberLocale(Request $request): void
     {
         $user   = $request->user();
-        $locale = $user instanceof User ? $user->preferredLocale() : Language::default()->value;
+        $locale = $user instanceof User ? $user->preferredLocale() : App::getLocale();
 
         if ($request->cookie(self::COOKIE) !== $locale) {
             Cookie::queue(self::COOKIE, $locale, self::COOKIE_MINUTES);

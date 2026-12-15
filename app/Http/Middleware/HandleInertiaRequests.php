@@ -14,6 +14,7 @@ use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
 
@@ -77,7 +78,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'organizations'         => fn(): array => $this->organizationsPayload($user),
             'currentOrganizationId' => fn(): ?int => $user?->current_organization_id,
-            'locale'                => $user instanceof User ? $user->preferredLocale() : Language::default()->value,
+            'locale'                => $user instanceof User ? $user->preferredLocale() : App::getLocale(),
             'availableLocales'      => array_map(
                 fn(Language $language): array => ['value' => $language->value, 'label' => $language->label()],
                 Language::cases(),

@@ -580,5 +580,7 @@
     "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Quando desativado, ninguém pode criar uma nova organização. As organizações existentes e seus membros não são afetados.",
     "Save": "Salvar",
     "Your account has been deactivated. Contact your organization administrator.": "Sua conta foi desativada. Entre em contato com o administrador da sua organização.",
-    "One or more selected members are not active members of this organization.": "Um ou mais membros selecionados não estão ativos nesta organização."
+    "One or more selected members are not active members of this organization.": "Um ou mais membros selecionados não estão ativos nesta organização.",
+    "Every hour, accounted for": "Cada hora, contabilizada",
+    "Open-source time tracking for teams: a desktop timer, Jira and Google Calendar, activity and screencasts, reports and alerts.": "Controle de horas open source para equipes: timer no desktop, Jira e Google Calendar, atividade e capturas de tela, relatórios e alertas."
 }

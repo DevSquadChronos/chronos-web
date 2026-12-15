@@ -2,8 +2,8 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import BrandLockup from '@/components/landing/brand-lockup';
 import { nextAppearance, useAppearance } from '@/hooks/use-appearance';
-import chronosMark from '@/images/chronos-mark.png';
 
 type AuthSplitLayoutProps = {
     readonly children?: ReactNode;
@@ -21,7 +21,6 @@ export default function AuthSplitLayout({
     const { t } = useTranslation();
     const { appearance, updateAppearance } = useAppearance();
     const titleId = useId();
-    const markMask = `url(${chronosMark}) center / contain no-repeat`;
     const title = titleKey ? t(titleKey) : '';
     const description = descriptionKey ? t(descriptionKey) : '';
     const eyebrow = eyebrowKey ? t(eyebrowKey) : '';
@@ -60,19 +59,7 @@ export default function AuthSplitLayout({
                         className="pointer-events-none absolute top-[58%] -right-[40%] -left-[40%] -z-10 h-[420px] -rotate-12 rounded-[50%] border-t border-[rgba(212,196,234,.12)] bg-[linear-gradient(180deg,rgba(95,32,135,.2),transparent_60%)]"
                     />
 
-                    <span
-                        role="img"
-                        aria-label="Chronos"
-                        className="flex items-center gap-3 whitespace-nowrap perspective-[260px]"
-                    >
-                        <span
-                            className="block aspect-[1024/982] w-11 flex-none bg-[linear-gradient(110deg,#C9C9D0_0%,#F7F7F9_20%,#9D9DA7_38%,#E9E9ED_46%,#FFFFFF_50%,#B3B3BC_58%,#EDEDF0_80%,#BDBDC5_100%)] bg-size-[260%_100%] motion-safe:animate-[var(--animate-sheen),var(--animate-orbit)]"
-                            style={{ mask: markMask, WebkitMask: markMask }}
-                        />
-                        <span className="bg-[linear-gradient(160deg,#FFFFFF_0%,#E4E4E9_18%,#9D9DA7_42%,#F6F6F8_56%,#B3B3BC_74%,#EDEDF0_100%)] bg-clip-text text-[26px] leading-none font-extrabold tracking-[-.035em] text-transparent">
-                            Chronos
-                        </span>
-                    </span>
+                    <BrandLockup />
 
                     <div className="flex flex-col gap-[18px] min-[900px]:my-auto">
                         <h2 className="text-[34px] leading-[1.08] font-extrabold tracking-[-.035em] text-balance text-white min-[900px]:text-[46px]">

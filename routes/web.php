@@ -5,8 +5,10 @@ declare(strict_types = 1);
 use App\Http\Controllers\Auth\DesktopAuthorizeController;
 use App\Http\Controllers\Docs\LlmsTxtController;
 use App\Http\Controllers\Docs\SitemapController;
+use App\Http\Controllers\GuestLanguageController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationAcceptController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\SelfJoinController;
@@ -41,6 +43,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:10,1,integrations')
         ->name('integrations.google-calendar.oauth.callback');
 });
+
+Route::get('welcome', LandingController::class)->name('welcome');
+Route::put('language', GuestLanguageController::class)
+    ->middleware(['guest', 'throttle:20,1'])
+    ->name('guest-language.update');
 
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)
     ->middleware('signed')

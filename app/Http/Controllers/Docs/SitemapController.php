@@ -12,7 +12,9 @@ class SitemapController
 {
     public function __invoke(DocsRegistry $docs): Response
     {
-        $urls = $docs->collections()
+        $landing = '<url><loc>' . e(route('welcome')) . '</loc></url>';
+
+        $urls = $landing . $docs->collections()
             ->flatMap(fn(DocsCollection $collection): array => $collection->pages()
                 ->map(fn($page): string => '<url><loc>' . e($collection->pageUrl($page)) . '</loc></url>')
                 ->all())
