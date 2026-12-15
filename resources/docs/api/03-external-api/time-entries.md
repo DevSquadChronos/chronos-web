@@ -78,21 +78,21 @@ curl "{{ app_url }}/api/external/time-entries?from=2026-09-01T00:00:00Z&to=2026-
 }
 ```
 
-| Field                  | Type           | Description                                                                                      |
-| ---------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| `id`                   | integer        | Time entry id.                                                                                   |
-| `user`                 | object         | `id` and lowercase `email` of the member.                                                        |
-| `project`              | object or null | `id` and `name`. `null` when the entry has no project, such as a PTO.                            |
-| `task`                 | object or null | `id`, `name` and `jira_key` (null unless imported from Jira). `null` when the entry has no task. |
-| `started_at`           | string         | Start of the entry, UTC with milliseconds.                                                       |
-| `ended_at`             | string or null | End of the entry. `null` while a timer is still running.                                         |
-| `tracked_seconds`      | integer        | Seconds counted for the entry, after any manual adjustment.                                      |
-| `captured_seconds`     | integer        | Seconds the tracker originally captured, before adjustments.                                     |
-| `mode`                 | string         | `tracked`, `manual` or `pto`.                                                                    |
-| `note`                 | string or null | Reason of the latest manual adjustment.                                                          |
-| `manually_adjusted_at` | string or null | When the entry was last adjusted by hand.                                                        |
-| `updated_at`           | string or null | Last modification.                                                                               |
-| `deleted_at`           | string or null | Only present when `include_deleted` is true. `null` for entries that are not deleted.            |
+| Field                  | Type           | Description                                                                                                      |
+| ---------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `id`                   | integer        | Time entry id.                                                                                                   |
+| `user`                 | object         | `id` and lowercase `email` of the member. `email` is `null` when the member deleted their account; `id` is kept. |
+| `project`              | object or null | `id` and `name`. `null` when the entry has no project, such as a PTO.                                            |
+| `task`                 | object or null | `id`, `name` and `jira_key` (null unless imported from Jira). `null` when the entry has no task.                 |
+| `started_at`           | string         | Start of the entry, UTC with milliseconds.                                                                       |
+| `ended_at`             | string or null | End of the entry. `null` while a timer is still running.                                                         |
+| `tracked_seconds`      | integer        | Seconds counted for the entry, after any manual adjustment.                                                      |
+| `captured_seconds`     | integer        | Seconds the tracker originally captured, before adjustments.                                                     |
+| `mode`                 | string         | `tracked`, `manual` or `pto`.                                                                                    |
+| `note`                 | string or null | Reason of the latest manual adjustment.                                                                          |
+| `manually_adjusted_at` | string or null | When the entry was last adjusted by hand.                                                                        |
+| `updated_at`           | string or null | Last modification.                                                                                               |
+| `deleted_at`           | string or null | Only present when `include_deleted` is true. `null` for entries that are not deleted.                            |
 
 ### Errors
 
