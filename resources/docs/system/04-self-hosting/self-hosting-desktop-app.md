@@ -28,10 +28,11 @@ If you use live updates, also set the real-time values to your real-time server.
 
 These go in the server's `.env`:
 
-| Variable                   | What it does                                                      |
-| -------------------------- | ----------------------------------------------------------------- |
-| `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                   |
-| `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days. |
+| Variable                   | What it does                                                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                                                                                                                            |
+| `DTT_APP_START_URI`        | Address that opens the desktop app to start a timer from a Jira link. Defaults to `chronos-app://start-task`. Change it only for a desktop build that uses another scheme. |
+| `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days.                                                                                                          |
 
 > [!WARNING]
 > Delete the empty `DTT_APP_CALLBACK_URI=` line from `.env`. An empty value blocks desktop sign-in.

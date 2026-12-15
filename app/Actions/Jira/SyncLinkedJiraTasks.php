@@ -18,8 +18,9 @@ class SyncLinkedJiraTasks
 
     /**
      * @param list<int>|null $jiraProjectIds reconcile only the projects linked to these Jira projects; null reconciles every linked project
+     * @param list<int>|null $jiraTaskIds reconcile only these jira tasks, so one new issue gets its task without touching the rest of its project
      */
-    public function handle(JiraConnection $connection, ?array $jiraProjectIds = null): void
+    public function handle(JiraConnection $connection, ?array $jiraProjectIds = null, ?array $jiraTaskIds = null): void
     {
         Task::query()
             ->where('tasks.organization_id', $connection->organization_id)
@@ -29,6 +30,7 @@ class SyncLinkedJiraTasks
                 ->whereIn('id', $jiraProjectIds ?? [])
                 ->whereNotNull('project_id')
                 ->select('project_id')))
+            ->when($jiraTaskIds !== null, fn(TasksBuilder $query) => $query->whereIn('tasks.jira_task_id', $jiraTaskIds ?? []))
             ->whereNotExists(fn(Builder $query) => $query
                 ->selectRaw('1')
                 ->from('jira_tasks')
@@ -43,6 +45,7 @@ class SyncLinkedJiraTasks
             ->where('jira_tasks.organization_id', $connection->organization_id)
             ->whereNotNull('jira_projects.project_id')
             ->when($jiraProjectIds !== null, fn(EloquentBuilder $query) => $query->whereIn('jira_projects.id', $jiraProjectIds ?? []))
+            ->when($jiraTaskIds !== null, fn(EloquentBuilder $query) => $query->whereIn('jira_tasks.id', $jiraTaskIds ?? []))
             ->whereNull('jira_tasks.completed_at')
             ->where('jira_tasks.is_epic', false)
             ->toBase()

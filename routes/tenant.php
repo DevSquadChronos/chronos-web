@@ -11,6 +11,7 @@ use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
 use App\Http\Controllers\CompanyDashboardOverworkUsersController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\JiraStartLinkController;
 use App\Http\Controllers\MemberReportsToController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
@@ -48,6 +49,10 @@ use App\Http\Controllers\TimeOffApprovalsController;
 use App\Http\Controllers\TimeOffController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('jira/start/{key}', JiraStartLinkController::class)
+    ->middleware('throttle:30,1,jira-start')
+    ->name('jira.start-link');
 
 Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/', [UserDashboardController::class, 'index'])->name('index');

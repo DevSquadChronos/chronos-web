@@ -32,36 +32,7 @@ class StoreJiraIssues
     public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds, array $sprints): void
     {
         $localProjectIds = array_values($jiraProjectIds->all());
-        $tasks           = [];
-
-        foreach ($issues as $issue) {
-            if (!$jiraProjectIds->has($issue->projectId)) {
-                continue;
-            }
-
-            $tasks[] = [
-                'organization_id'   => $connection->organization_id,
-                'jira_project_id'   => $jiraProjectIds->get($issue->projectId),
-                'jira_id'           => $issue->id,
-                'key'               => $issue->key,
-                'name'              => $issue->name,
-                'issue_type'        => $issue->issueType,
-                'is_epic'           => $issue->isEpic,
-                'estimate_points'   => $issue->estimatePoints,
-                'completed_at'      => $issue->completedAt,
-                'sprint_jira_id'    => $issue->sprint?->id,
-                'sprint_name'       => $issue->sprint?->name,
-                'sprint_started_at' => $issue->sprint?->startedAt,
-                'sprint_state'      => $issue->sprint?->state->value,
-                'sprint_ended_at'   => $issue->sprint?->endedAt,
-                'epic_key'          => $issue->epicKey,
-                'epic_name'         => $issue->epicName,
-            ];
-        }
-
-        foreach (array_chunk($tasks, self::UPSERT_CHUNK_SIZE) as $chunk) {
-            JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'issue_type', 'is_epic', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'sprint_state', 'sprint_ended_at', 'epic_key', 'epic_name']);
-        }
+        $tasks           = $this->upsertIssues($connection, $jiraProjectIds, $issues);
 
         foreach ($sprints as $sprint) {
             JiraTask::query()
@@ -109,5 +80,48 @@ class StoreJiraIssues
             ->update(['last_synced_at' => now()]);
 
         $this->syncLinkedJiraTasks->handle($connection, $localProjectIds);
+    }
+
+    /**
+     * Writes the issues that belong to the given Jira projects and touches no other row, unlike handle(), which also drops what Jira no longer returns.
+     *
+     * @param Collection<array-key, int> $jiraProjectIds local jira_projects ids keyed by Jira project id
+     * @param list<JiraIssue> $issues
+     * @return list<array<string, mixed>> the rows written
+     */
+    public function upsertIssues(JiraConnection $connection, Collection $jiraProjectIds, array $issues): array
+    {
+        $tasks = [];
+
+        foreach ($issues as $issue) {
+            if (!$jiraProjectIds->has($issue->projectId)) {
+                continue;
+            }
+
+            $tasks[] = [
+                'organization_id'   => $connection->organization_id,
+                'jira_project_id'   => $jiraProjectIds->get($issue->projectId),
+                'jira_id'           => $issue->id,
+                'key'               => $issue->key,
+                'name'              => $issue->name,
+                'issue_type'        => $issue->issueType,
+                'is_epic'           => $issue->isEpic,
+                'estimate_points'   => $issue->estimatePoints,
+                'completed_at'      => $issue->completedAt,
+                'sprint_jira_id'    => $issue->sprint?->id,
+                'sprint_name'       => $issue->sprint?->name,
+                'sprint_started_at' => $issue->sprint?->startedAt,
+                'sprint_state'      => $issue->sprint?->state->value,
+                'sprint_ended_at'   => $issue->sprint?->endedAt,
+                'epic_key'          => $issue->epicKey,
+                'epic_name'         => $issue->epicName,
+            ];
+        }
+
+        foreach (array_chunk($tasks, self::UPSERT_CHUNK_SIZE) as $chunk) {
+            JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'issue_type', 'is_epic', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'sprint_state', 'sprint_ended_at', 'epic_key', 'epic_name']);
+        }
+
+        return $tasks;
     }
 }

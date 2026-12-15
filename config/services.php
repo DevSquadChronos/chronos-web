@@ -49,6 +49,7 @@ return [
         'scheme'       => $desktopScheme,
         'callback_uri' => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
         'launch_uri'   => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
+        'start_uri'    => env('DTT_APP_START_URI', $desktopScheme . '://start-task'),
         'download_url' => env('DTT_APP_DOWNLOAD_URL'),
         'rate_limits'  => [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),

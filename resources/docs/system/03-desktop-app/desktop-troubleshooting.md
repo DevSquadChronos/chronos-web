@@ -24,6 +24,12 @@ Sign in again. Time you tracked before is kept.
 
 If you see **Screen recording permission required**, [allow Screen Recording](/docs/desktop-permissions#allow-screen-recording).
 
+## The app didn't open from a Jira link
+
+- Click **Open Chronos app** on the page that opened in your browser, and allow the browser to open Chronos when it asks.
+- Make sure the desktop app is installed and you are signed in to the same organization as the link.
+- If the page shows a message instead of the button, it says why the timer can't start, for example that you are not a member of the project.
+
 ## No screenshots appear
 
 1. Check that a timer is running. Screenshots are only taken while you track time.

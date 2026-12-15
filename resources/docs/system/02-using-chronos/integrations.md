@@ -42,6 +42,28 @@ New Jira projects start unlinked. Use the **Unlinked** filter to find them.
 
 To disconnect, open the **Jira actions** menu on the Jira page and click **Disconnect**.
 
+### Start the timer from a Jira work item
+
+A Jira automation rule can add a **Start Chronos timer** link to every work item. A member clicks it in Jira and the Chronos desktop app opens with the timer running on that work item's task. Chronos can't add the rule for you, so set it up once for each Jira project.
+
+**Who sets it up:** someone who can manage projects in Chronos (Owner and Workspace Admin\*) opens the guide, and a Jira project admin creates the rule in Jira. It can be the same person.
+
+1. Open the Chronos project linked to the Jira project and click **Jira automation guide**. The guide is only shown on projects that are linked to Jira and not archived.
+2. Click the automation settings link for the Jira project. Jira opens on the project's automation settings.
+3. Create a rule with the trigger **Work item created**.
+4. Add the action **Add web link to work item**. Paste the link address the guide gives you and use the link text **Start Chronos timer**.
+5. Save the rule and turn it on.
+
+From then on, every new work item gets the link. In Jira's new issue view it appears under **Attachments**.
+
+To add the link to work items created before the rule, the guide gives you a JQL query for a second rule with a manual trigger. Run that rule only once: running it again adds the link a second time.
+
+**What members see:** clicking the link opens Chronos in the browser, which opens the desktop app. If the app doesn't open, click **Open Chronos app**. If the work item has no Chronos task yet, Chronos creates it first. The timer doesn't start, and the page says why, when:
+
+- the member isn't in the Chronos project,
+- the work item is done or is an epic, its Jira project isn't linked to a Chronos project, or the Chronos project is archived,
+- Chronos can't reach Jira. Try again in a moment, or check the Jira connection.
+
 ## Import from Time Doctor
 
 1. On the **Time Doctor** card, click **Connect**.
