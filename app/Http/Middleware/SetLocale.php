@@ -46,7 +46,8 @@ class SetLocale
             return $user->preferredLocale();
         }
 
-        $chosen = Language::tryFrom((string) $request->cookie(self::COOKIE));
+        $cookie = $request->cookie(self::COOKIE);
+        $chosen = is_string($cookie) ? Language::tryFrom($cookie) : null;
 
         if ($chosen instanceof Language) {
             return $chosen->value;
