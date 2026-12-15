@@ -24,6 +24,7 @@ use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Jira\Support\JiraSite;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -241,7 +242,7 @@ class ProjectsController
             'startUrl'     => $buildJiraStartLinkUrl->template($organization),
             'jiraProjects' => array_map(fn(string $key): array => [
                 'key'           => $key,
-                'automationUrl' => "https://{$site}/jira/software/projects/{$key}/settings/automation",
+                'automationUrl' => 'https://' . JiraSite::host($site) . "/jira/software/projects/{$key}/settings/automation",
             ], $keys),
             'backfillJql' => 'project in (' . implode(', ', $keys) . ') ORDER BY created DESC',
         ];
