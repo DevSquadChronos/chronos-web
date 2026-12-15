@@ -65,21 +65,14 @@ class SummarizePersonDay
      */
     private function statusOf(Collection $tracked, Collection $all, int $expectedSeconds): TodayStatus
     {
-        if ($tracked->contains(fn(TimeEntry $entry): bool => $entry->isRunning())) {
-            return TodayStatus::Working;
-        }
+        $ptoEntries = $all->filter(fn(TimeEntry $entry): bool => $entry->isPto());
 
-        if ($tracked->isNotEmpty()) {
-            return TodayStatus::Paused;
-        }
-
-        $ptoSeconds = (int) $all->filter(fn(TimeEntry $entry): bool => $entry->isPto())->sum('tracked_seconds');
-
-        if ($all->contains(fn(TimeEntry $entry): bool => $entry->isPto()) && $ptoSeconds >= $expectedSeconds) {
-            return TodayStatus::TimeOff;
-        }
-
-        return TodayStatus::NotStarted;
+        return match (true) {
+            $tracked->contains(fn(TimeEntry $entry): bool => $entry->isRunning())                      => TodayStatus::Working,
+            $tracked->isNotEmpty()                                                                     => TodayStatus::Paused,
+            $ptoEntries->isNotEmpty() && (int) $ptoEntries->sum('tracked_seconds') >= $expectedSeconds => TodayStatus::TimeOff,
+            default                                                                                    => TodayStatus::NotStarted,
+        };
     }
 
     /**

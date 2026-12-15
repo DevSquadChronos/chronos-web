@@ -23,16 +23,21 @@ class ResolveVisibleMembers
             return null;
         }
 
-        $role = $actor->organizationRoleSlug($organization);
+        return match ($actor->organizationRoleSlug($organization)) {
+            DefaultOrganizationRoles::OWNER => $this->members($organization),
+            DefaultOrganizationRoles::ADMIN => $this->membersExcludingOwner($organization),
+            default                         => $this->reachablePeers($organization, $actor),
+        };
+    }
 
-        if ($role === DefaultOrganizationRoles::OWNER) {
-            return $this->members($organization);
-        }
-
-        if ($role === DefaultOrganizationRoles::ADMIN) {
-            return $this->membersExcludingOwner($organization);
-        }
-
+    /**
+     * Any other role sees the non-owner members who share a project with the actor, and only
+     * when that reaches someone besides the actor.
+     *
+     * @return ?Collection<int, User>
+     */
+    private function reachablePeers(Organization $organization, User $actor): ?Collection
+    {
         $reachableIds = $this->projectPeersOf($organization, $actor);
 
         $peers = $this
@@ -48,10 +53,8 @@ class ResolveVisibleMembers
     /** @return Collection<int, User> */
     private function members(Organization $organization): Collection
     {
-        /** @var Collection<int, User> $members */
-        $members = $organization->users()->orderBy('name')->get();
-
-        return $members;
+        /** @var Collection<int, User> */
+        return $organization->users()->orderBy('name')->get();
     }
 
     /** @return Collection<int, User> */
