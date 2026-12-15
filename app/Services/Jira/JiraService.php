@@ -45,6 +45,9 @@ class JiraService
 
     private const int ISSUES_PAGE_SIZE = 100;
 
+    /** Jira answers a key it has no issue for, or one the connection cannot see, with a 400. */
+    private const array MISSING_ISSUE_STATUSES = [400];
+
     /** A Jira issue key such as KAN-123: the project key, a dash, the issue number. */
     public const string ISSUE_KEY_PATTERN = '/^[A-Z][A-Z0-9_]+-[0-9]+$/';
 
@@ -197,7 +200,8 @@ class JiraService
     }
 
     /**
-     * One issue by its key, whatever its status. Null when Jira has no such issue or the connection cannot see it.
+     * One issue by its key, whatever its status. Null when Jira has no such issue or the connection cannot see it:
+     * Jira answers that JQL with a 400, which is not a connection failure.
      *
      * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      *
@@ -212,7 +216,12 @@ class JiraService
             'jql'        => "key = $issueKey",
             'fields'     => $this->issueFields($fieldIds),
             'maxResults' => 1,
-        ]);
+        ], self::MISSING_ISSUE_STATUSES);
+
+        if ($response->failed()) {
+            return null;
+        }
+
         $issue = $this->listOf($response->json('issues'))[0] ?? null;
 
         return $issue === null ? null : JiraIssue::fromArray($issue, $fieldIds['storyPoints'], $fieldIds['sprints']);
@@ -304,10 +313,11 @@ class JiraService
 
     /**
      * @param array<string, int|string> $query
+     * @param list<int> $expectedFailureStatuses failed statuses returned to the caller instead of thrown
      *
      * @throws JiraConnectionFailed
      */
-    private function apiGet(string $cloudId, string $accessToken, string $path, array $query = []): Response
+    private function apiGet(string $cloudId, string $accessToken, string $path, array $query = [], array $expectedFailureStatuses = []): Response
     {
         $url = self::API_URL . rawurlencode($cloudId) . self::API_PATH . $path;
 
@@ -315,6 +325,7 @@ class JiraService
             $url,
             fn(PendingRequest $request) => $request->withToken($accessToken)->get($url, $query),
             $this->revokedOrUnreachable(...),
+            $expectedFailureStatuses,
         );
     }
 

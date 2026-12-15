@@ -7,6 +7,8 @@ use App\Models\JiraProject;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -50,6 +52,26 @@ test('a project manager gets the link, the automation settings of each linked Ji
                 ['key' => 'OPS', 'automationUrl' => 'https://acme.atlassian.net/jira/software/projects/OPS/settings/automation'],
             ])
             ->where('jiraAutomation.backfillJql', 'project in (KAN, OPS) ORDER BY created DESC'));
+});
+
+test('the guide follows the syncJira policy', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = projectWithJiraAutomation();
+
+    Gate::before(fn(User $user, string $ability) => $ability === 'syncJira' ? false : null);
+
+    actingAs($owner)
+        ->get(jiraAutomationProjectUrl($organization, $project))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('canSyncJira', false)->where('jiraAutomation', null));
+});
+
+test('a member who cannot manage projects never reaches the guide', function (): void {
+    ['organization' => $organization, 'project' => $project] = projectWithJiraAutomation();
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    actingAs($member)->get(jiraAutomationProjectUrl($organization, $project))->assertForbidden();
 });
 
 test('the guide is not offered', function (string $scenario): void {

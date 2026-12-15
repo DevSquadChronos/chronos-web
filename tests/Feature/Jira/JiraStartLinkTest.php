@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -230,6 +231,27 @@ test('the start link says why it offers nothing for an issue the member cannot t
     'archived Chronos project'          => ['archived', 'not_found', 404],
     'project the member is not in'      => ['not member', 'not_member', 403],
 ]);
+
+test('a key Jira has no issue for, or one the connection cannot see, offers nothing without saying Jira is down', function (): void {
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.atlassian.com/*/field'       => Http::response([]),
+        'api.atlassian.com/*/search/jql*' => Http::response([
+            'errorMessages' => ["An issue with key 'WEB-404' does not exist or you do not have permission to see it."],
+            'errors'        => [],
+        ], 400),
+    ]);
+    Log::spy();
+
+    ['owner' => $owner, 'organization' => $organization] = organizationWithLinkedJiraProjectForStart();
+
+    actingAs($owner)
+        ->get(jiraStartUrl($organization, 'WEB-404'))
+        ->assertNotFound()
+        ->assertInertia(fn(Assert $page) => $page->where('callbackUrl', null)->where('failure', 'not_found'));
+
+    Log::shouldNotHaveReceived('warning');
+});
 
 test('the start link creates nothing for a fetched issue that is done, an epic, or in an unlinked Jira project', function (string $scenario): void {
     $payload = jiraIssuePayload('90003', 'WEB-3', 'Not trackable', $scenario === 'unlinked' ? '10002' : '10001');
