@@ -6,8 +6,6 @@ import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
 import { Switch } from '@/components/ui/switch';
 import { useInViewOnce } from '@/hooks/use-in-view-once';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
-import screencastOne from '@/images/landing/screencast-1.webp';
-import screencastTwo from '@/images/landing/screencast-2.webp';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -26,9 +24,107 @@ const AVERAGE_PERCENT =
     ACTIVITY_SLOTS.length;
 
 const SHOTS = [
-    { id: 'shot-1', src: screencastOne, minute: 920, width: 640, height: 401 },
-    { id: 'shot-2', src: screencastTwo, minute: 930, width: 640, height: 384 },
+    { id: 'shot-1', screen: 'editor', minute: 920 },
+    { id: 'shot-2', screen: 'dashboard', minute: 930 },
 ] as const;
+
+/** Code lines in the editor mock: indent and width in percent, and a colour slot. */
+const EDITOR_LINES = [
+    { id: 'l1', indent: 0, width: 46, tone: 'keyword' },
+    { id: 'l2', indent: 8, width: 62, tone: 'text' },
+    { id: 'l3', indent: 8, width: 38, tone: 'string' },
+    { id: 'l4', indent: 16, width: 54, tone: 'text' },
+    { id: 'l5', indent: 16, width: 30, tone: 'keyword' },
+    { id: 'l6', indent: 8, width: 44, tone: 'text' },
+    { id: 'l7', indent: 0, width: 18, tone: 'keyword' },
+    { id: 'l8', indent: 0, width: 0, tone: 'text' },
+    { id: 'l9', indent: 0, width: 52, tone: 'comment' },
+    { id: 'l10', indent: 8, width: 66, tone: 'text' },
+    { id: 'l11', indent: 8, width: 34, tone: 'string' },
+] as const;
+
+const EDITOR_TONES = {
+    keyword: 'bg-[#c4a7e7]',
+    text: 'bg-[#9aa3b8]',
+    string: 'bg-[#8bd5ca]',
+    comment: 'bg-[#5b6078]',
+} as const;
+
+/** Bar heights (percent) in the dashboard mock chart. */
+const DASHBOARD_BARS = [
+    { id: 'b1', height: 48 },
+    { id: 'b2', height: 72 },
+    { id: 'b3', height: 60 },
+    { id: 'b4', height: 86 },
+    { id: 'b5', height: 40 },
+    { id: 'b6', height: 68 },
+    { id: 'b7', height: 78 },
+] as const;
+
+/** A drawn code editor: no text, only shapes, so no real work or person is shown. */
+function EditorScreen() {
+    return (
+        <div className="flex size-full bg-[#1e2030]">
+            <div className="flex w-[14%] flex-col gap-1 bg-[#181926] p-1">
+                <span className="h-1 w-3/4 rounded-full bg-[#494d64]" />
+                <span className="h-1 w-1/2 rounded-full bg-[#494d64]" />
+                <span className="h-1 w-2/3 rounded-full bg-[#8aadf4]" />
+                <span className="h-1 w-1/2 rounded-full bg-[#494d64]" />
+            </div>
+            <div className="flex flex-1 flex-col gap-[3px] p-1.5">
+                <div className="mb-0.5 flex gap-1">
+                    <span className="h-1.5 w-8 rounded-sm bg-[#363a4f]" />
+                    <span className="h-1.5 w-6 rounded-sm bg-[#24273a]" />
+                </div>
+                {EDITOR_LINES.map((line) => (
+                    <span
+                        key={line.id}
+                        className={cn(
+                            'block h-[3px] rounded-full',
+                            line.width > 0 && EDITOR_TONES[line.tone],
+                        )}
+                        style={{
+                            marginLeft: `${line.indent}%`,
+                            width: `${line.width}%`,
+                        }}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** A drawn analytics dashboard: sidebar, metric cards and a bar chart, shapes only. */
+function DashboardScreen() {
+    return (
+        <div className="flex size-full bg-[#f6f4f9]">
+            <div className="flex w-[16%] flex-col gap-1 bg-tekhelet p-1">
+                <span className="mb-0.5 size-2 rounded-sm bg-white/80" />
+                <span className="h-1 w-3/4 rounded-full bg-white/70" />
+                <span className="h-1 w-2/3 rounded-full bg-white/35" />
+                <span className="h-1 w-3/4 rounded-full bg-white/35" />
+                <span className="h-1 w-1/2 rounded-full bg-white/35" />
+            </div>
+            <div className="flex flex-1 flex-col gap-1.5 p-1.5">
+                <span className="h-1.5 w-1/3 rounded-full bg-[#0e172a]/70" />
+                <div className="grid grid-cols-3 gap-1">
+                    <span className="h-4 rounded-sm bg-white shadow-[0_0_0_1px_#e6e0ee]" />
+                    <span className="h-4 rounded-sm bg-white shadow-[0_0_0_1px_#e6e0ee]" />
+                    <span className="h-4 rounded-sm bg-[#0e172a]" />
+                </div>
+                <div className="flex flex-1 items-end gap-1 rounded-sm bg-white p-1 shadow-[0_0_0_1px_#e6e0ee]">
+                    {DASHBOARD_BARS.map((bar) => (
+                        <span
+                            key={bar.id}
+                            className="flex-1 rounded-t-[1px] bg-tekhelet-2/80"
+                            style={{ height: `${bar.height}%` }}
+                        />
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function ChapterActivity() {
     return (
@@ -123,21 +219,25 @@ function ActivityCard() {
                             key={shot.id}
                             className="relative overflow-hidden rounded-2xl border border-border bg-card"
                         >
-                            <div className="aspect-[16/10] overflow-hidden bg-muted">
-                                <img
-                                    src={shot.src}
-                                    alt={t('Screencast at {{time}}', {
-                                        time: clock(shot.minute),
-                                    })}
-                                    width={shot.width}
-                                    height={shot.height}
-                                    loading="lazy"
-                                    decoding="async"
+                            <div
+                                role="img"
+                                aria-label={t('Screencast at {{time}}', {
+                                    time: clock(shot.minute),
+                                })}
+                                className="aspect-[16/10] overflow-hidden bg-muted"
+                            >
+                                <div
                                     className={cn(
-                                        'size-full object-cover object-top-left transition-[filter] duration-300 motion-reduce:transition-none',
-                                        isBlurred && 'blur-[6px] saturate-[.8]',
+                                        'size-full transition-[filter] duration-300 motion-reduce:transition-none',
+                                        isBlurred && 'blur-[3px] saturate-[.8]',
                                     )}
-                                />
+                                >
+                                    {shot.screen === 'editor' ? (
+                                        <EditorScreen />
+                                    ) : (
+                                        <DashboardScreen />
+                                    )}
+                                </div>
                             </div>
                             <figcaption className="absolute bottom-1 left-1 rounded-[3px] bg-[rgba(15,23,42,.72)] px-1 font-mono text-[10px] leading-4 text-white">
                                 {clock(shot.minute)}
