@@ -299,6 +299,11 @@ export function useWorkdayPhase(): WorkdayPhase {
     return useWorkdaySelector((snapshot) => phaseOf(snapshot.exact));
 }
 
+/** Id of the chapter crossing the middle of the viewport, or null. Re-renders only when it changes. */
+export function useActiveChapterId(): string | null {
+    return useWorkdaySelector((snapshot) => snapshot.activeChapterId);
+}
+
 /** True while the chapter crosses the middle of the viewport. Re-renders only when that flips. */
 export function useIsActiveChapter(id: string): boolean {
     return useWorkdaySelector((snapshot) => snapshot.activeChapterId === id);

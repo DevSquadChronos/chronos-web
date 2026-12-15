@@ -42,14 +42,14 @@ test('the chosen language wins over the browser language', function (): void {
 
 test('a guest can switch the language', function (): void {
     from(route('welcome'))
-        ->put(route('guest-language.update'), ['language' => 'es'])
+        ->put(route('language.change'), ['language' => 'es'])
         ->assertRedirect(route('welcome'))
         ->assertCookie('language', 'es', false);
 });
 
 test('an unknown language is rejected', function (): void {
     from(route('welcome'))
-        ->put(route('guest-language.update'), ['language' => 'fr'])
+        ->put(route('language.change'), ['language' => 'fr'])
         ->assertSessionHasErrors('language');
 });
 
@@ -61,4 +61,16 @@ test('a member keeps their saved language over the cookie and browser', function
         ->withHeader('Accept-Language', 'es-ES')
         ->get(route('welcome'))
         ->assertInertia(fn(Assert $page) => $page->where('locale', 'pt'));
+});
+
+test('a member who switches the language keeps it on their profile', function (): void {
+    $user = User::factory()->speaking(Language::En)->create();
+
+    actingAs($user)
+        ->from(route('welcome'))
+        ->put(route('language.change'), ['language' => 'pt'])
+        ->assertRedirect(route('welcome'))
+        ->assertCookie('language', 'pt', false);
+
+    expect($user->fresh()->language)->toBe(Language::Pt);
 });
