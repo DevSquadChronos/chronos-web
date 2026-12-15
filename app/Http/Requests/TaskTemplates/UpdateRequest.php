@@ -25,9 +25,7 @@ class UpdateRequest extends StoreRequest
 
     private function taskTemplate(): TaskTemplate
     {
-        /** @var TaskTemplate $taskTemplate */
-        $taskTemplate = $this->route('taskTemplate');
-
-        return $taskTemplate;
+        /** @var TaskTemplate */
+        return $this->route('taskTemplate');
     }
 }

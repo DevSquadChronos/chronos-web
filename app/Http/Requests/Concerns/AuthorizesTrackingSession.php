@@ -27,10 +27,8 @@ trait AuthorizesTrackingSession
 
     public function clientSessionId(): string
     {
-        /** @var string $clientSessionId */
-        $clientSessionId = $this->route('clientSessionId');
-
-        return $clientSessionId;
+        /** @var string */
+        return $this->route('clientSessionId');
     }
 
     abstract public function organization(): Organization;
