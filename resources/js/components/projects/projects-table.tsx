@@ -110,7 +110,7 @@ function MemberStack({ project }: { readonly project: Project }) {
                         <span
                             className={cn(
                                 STACK_ITEM_CLASSES,
-                                'hover:z-10 hover:-translate-y-[3px]',
+                                'hover:z-10 hover:-translate-y-0.75',
                                 index > 0 && STACK_OFFSET_CLASSES,
                             )}
                         >
@@ -247,7 +247,7 @@ export default function ProjectsTable({
 
     return (
         <Table
-            className="min-w-[960px] table-fixed"
+            className="min-w-240 table-fixed"
             footer={
                 <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
             }
@@ -333,7 +333,7 @@ export default function ProjectsTable({
                                         {t('No tasks')}
                                     </span>
                                 ) : (
-                                    <span className="flex w-20 flex-col gap-1.5">
+                                    <span className="flex min-w-20 flex-col gap-1.5">
                                         <span className="text-muted-foreground">
                                             {t('{{done}}/{{total}} done', {
                                                 done: number(

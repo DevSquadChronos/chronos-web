@@ -5,7 +5,6 @@ import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
-import { localizePermissions } from '@/components/members/permission-copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,9 +63,6 @@ export default function InviteMemberSheet({
     canCreateRole,
 }: Readonly<Props>) {
     const { t } = useTranslation();
-    const localizedPermissions = localizePermissions(permissions, (key) =>
-        t(key),
-    );
     const [emailChips, setEmailChips] = useState<string[]>([]);
     const [draftEmail, setDraftEmail] = useState('');
     const [emailError, setEmailError] = useState<string | null>(null);
@@ -415,7 +411,7 @@ export default function InviteMemberSheet({
                                         event.preventDefault();
                                         roleTriggerRef.current?.focus();
                                     }}
-                                    permissions={localizedPermissions}
+                                    permissions={permissions}
                                     name=""
                                     permissionKeys={[]}
                                     errors={createRoleErrors}
