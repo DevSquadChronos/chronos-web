@@ -25,19 +25,22 @@ class InvitationAcceptController
             return Inertia::render('invitations/invalid');
         }
 
+        return $this->respondToPendingInvitation($request, $invitation, $accept);
+    }
+
+    /**
+     * Someone without an account registers first, a guest with an account signs in first; either way the token waits
+     * in the session. A signed-in member accepts only an invitation sent to their own email.
+     */
+    private function respondToPendingInvitation(Request $request, OrganizationInvitation $invitation, AcceptOrganizationInvitation $accept): InertiaResponse | RedirectResponse
+    {
         $existingUser = User::firstWhere('email', $invitation->email);
         $authUser     = $request->user();
 
-        if (is_null($existingUser)) {
+        if (is_null($existingUser) || is_null($authUser)) {
             $request->session()->put('pending_invitation_token', $invitation->token);
 
-            return to_route('register');
-        }
-
-        if (is_null($authUser)) {
-            $request->session()->put('pending_invitation_token', $invitation->token);
-
-            return to_route('login');
+            return to_route(is_null($existingUser) ? 'register' : 'login');
         }
 
         if ($authUser->id !== $existingUser->id) {

@@ -2,6 +2,7 @@
     "If an account exists for that email address, we've sent a password reset link.": "Se existir uma conta para este endereço de e-mail, enviamos um link para redefinição de senha.",
     "Language updated.": "Idioma atualizado.",
     "We couldn't complete Google sign-in. Please try again.": "Não foi possível concluir o login com o Google. Tente novamente.",
+    "If the details you provided are valid, we've sent you an email to continue.": "Se os dados informados forem válidos, enviamos um e-mail para você continuar.",
     "Someone tried to create a new account with your email address.": "Alguém tentou criar uma nova conta com o seu endereço de e-mail.",
     "You received this security notice because your email address is registered with Chronos.": "Você recebeu este aviso de segurança porque seu endereço de e-mail está cadastrado no Chronos.",
     "Security notice": "Aviso de segurança",

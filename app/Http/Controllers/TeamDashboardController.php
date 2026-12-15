@@ -18,9 +18,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class TeamDashboardController
+readonly class TeamDashboardController
 {
-    public function __construct(private readonly ResolveTeamDashboardQuery $resolveTeamDashboardQuery) {}
+    public function __construct(private ResolveTeamDashboardQuery $resolveTeamDashboardQuery) {}
 
     public function index(
         TeamDashboardRequest $request,

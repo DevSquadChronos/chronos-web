@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\GoogleCalendar\CallGoogleCalendar;
 use App\Http\Requests\Api\ListCalendarEventsRequest;
 use App\Http\Resources\Api\CalendarEventResource;
+use App\Models\GoogleCalendarConnection;
 use App\Models\User;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarAccessRevoked;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
@@ -23,10 +24,18 @@ class CalendarEventsController
         $user       = $request->user();
         $connection = $user->googleCalendarConnection;
 
-        if ($connection === null) {
+        if (is_null($connection)) {
             return response()->json(self::NOT_CONNECTED);
         }
 
+        return $this->eventsResponse($request, $callGoogleCalendar, $connection);
+    }
+
+    /**
+     * A revoked access reads as not connected; Google being down answers 503 and keeps the connection.
+     */
+    private function eventsResponse(ListCalendarEventsRequest $request, CallGoogleCalendar $callGoogleCalendar, GoogleCalendarConnection $connection): JsonResponse
+    {
         $window = $request->window();
 
         try {
