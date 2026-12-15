@@ -13,6 +13,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -300,4 +301,20 @@ test('the start link says Jira cannot be reached when the organization has no Ji
         ->get(jiraStartUrl($organization, 'WEB-3'))
         ->assertServiceUnavailable()
         ->assertInertia(fn(Assert $page) => $page->where('failure', 'jira_unavailable'));
+});
+
+test('a rate limited Jira fails the click at once instead of waiting', function (): void {
+    Sleep::fake();
+    Http::preventStrayRequests();
+    Http::fake(['api.atlassian.com/*' => Http::response(status: 429, headers: ['Retry-After' => '30'])]);
+
+    ['owner' => $owner, 'organization' => $organization] = organizationWithLinkedJiraProjectForStart();
+
+    actingAs($owner)
+        ->get(jiraStartUrl($organization, 'WEB-3'))
+        ->assertServiceUnavailable()
+        ->assertInertia(fn(Assert $page) => $page->where('failure', 'jira_unavailable'));
+
+    Sleep::assertNeverSlept();
+    Http::assertSentCount(1);
 });

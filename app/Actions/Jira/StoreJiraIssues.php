@@ -10,6 +10,7 @@ use App\Models\JiraTask;
 use App\Models\Task;
 use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraSprint;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class StoreJiraIssues
@@ -22,14 +23,15 @@ class StoreJiraIssues
 
     /**
      * Writes the issues of the given Jira projects and nothing outside them: the open tasks Jira no longer
-     * returns are dropped only from those projects.
+     * returns are dropped only from those projects. A row stored after the fetch started (an issue imported by
+     * a start link meanwhile) is kept, since the fetched list could not include it.
      *
      * @param Collection<array-key, int> $jiraProjectIds local jira_projects ids keyed by Jira project id
      * @param list<JiraIssue> $issues
      * @param array<int, string> $doneIds
      * @param array<string, JiraSprint> $sprints the current state of the sprints, which also reaches the stored tasks that were not fetched
      */
-    public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds, array $sprints): void
+    public function handle(JiraConnection $connection, Collection $jiraProjectIds, array $issues, array $doneIds, array $sprints, CarbonInterface $fetchStartedAt): void
     {
         $localProjectIds = array_values($jiraProjectIds->all());
         $tasks           = $this->upsertIssues($connection, $jiraProjectIds, $issues);
@@ -54,6 +56,7 @@ class StoreJiraIssues
             ->where('organization_id', $connection->organization_id)
             ->whereIn('jira_project_id', $localProjectIds)
             ->whereNull('completed_at')
+            ->where('created_at', '<=', $fetchStartedAt)
             ->pluck('id', 'jira_id')
             ->reject(fn(int $id, int | string $jiraId): bool => isset($fetchedIds[$jiraId]))
             ->values();

@@ -244,7 +244,7 @@ class ProjectsController
                 'key'           => $key,
                 'automationUrl' => 'https://' . JiraSite::host($site) . "/jira/software/projects/{$key}/settings/automation",
             ], $keys),
-            'backfillJql' => 'project in (' . implode(', ', $keys) . ') ORDER BY created DESC',
+            'backfillJql' => 'project in (' . implode(', ', $keys) . ') AND statusCategory != Done AND issuetype != Epic ORDER BY created DESC',
         ];
     }
 

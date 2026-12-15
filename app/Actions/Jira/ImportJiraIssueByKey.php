@@ -14,22 +14,22 @@ class ImportJiraIssueByKey
 {
     public function __construct(
         private readonly JiraService $jira,
-        private readonly RefreshJiraAccessToken $refreshJiraAccessToken,
         private readonly StoreJiraIssues $storeJiraIssues,
         private readonly SyncLinkedJiraTasks $syncLinkedJiraTasks,
     ) {}
 
     /**
      * Fetches one issue from Jira and, when it is open, not an epic and in a Jira project linked to a Chronos project, stores it and gives it a task.
-     * Touches no other issue or task, unlike a project sync.
+     * Touches no other issue or task, unlike a project sync. A member waits on it, so Jira is given little time to answer.
      *
      * @throws JiraConnectionFailed
      */
     public function handle(JiraConnection $connection, string $issueKey): void
     {
-        $accessToken = $this->refreshJiraAccessToken->handle($connection);
-        $fieldIds    = $this->jira->fetchFieldIds($connection->cloud_id, $accessToken);
-        $issue       = $this->jira->fetchIssueByKey($connection->cloud_id, $accessToken, $issueKey, $fieldIds);
+        $jira        = $this->jira->failingFast();
+        $accessToken = new RefreshJiraAccessToken($jira)->handle($connection);
+        $fieldIds    = $jira->fetchFieldIds($connection->cloud_id, $accessToken);
+        $issue       = $jira->fetchIssueByKey($connection->cloud_id, $accessToken, $issueKey, $fieldIds);
 
         if ($issue === null || $issue->completedAt !== null || $issue->isEpic) {
             return;

@@ -56,7 +56,7 @@ A Jira automation rule can add a **Start Chronos timer** link to every work item
 
 From then on, every new work item gets the link. In Jira's new issue view it appears under **Attachments**.
 
-To add the link to work items created before the rule, the guide gives you a JQL query for a second rule with a manual trigger. Run that rule only once: running it again adds the link a second time.
+To add the link to the open work items created before the rule, the guide gives you a JQL query for a second rule with a manual trigger. Run that rule only once: running it again adds the link a second time.
 
 **What members see:** clicking the link opens Chronos in the browser, which opens the desktop app. If the app doesn't open, click **Open Chronos app**. If the work item has no Chronos task yet, Chronos creates it first. The timer doesn't start, and the page says why, when:
 

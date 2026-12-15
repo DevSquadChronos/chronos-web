@@ -51,7 +51,7 @@ test('a project manager gets the link, the automation settings of each linked Ji
                 ['key' => 'KAN', 'automationUrl' => 'https://acme.atlassian.net/jira/software/projects/KAN/settings/automation'],
                 ['key' => 'OPS', 'automationUrl' => 'https://acme.atlassian.net/jira/software/projects/OPS/settings/automation'],
             ])
-            ->where('jiraAutomation.backfillJql', 'project in (KAN, OPS) ORDER BY created DESC'));
+            ->where('jiraAutomation.backfillJql', 'project in (KAN, OPS) AND statusCategory != Done AND issuetype != Epic ORDER BY created DESC'));
 });
 
 test('the guide follows the syncJira policy', function (): void {
