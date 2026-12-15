@@ -19,7 +19,7 @@ type Props = {
 };
 
 const PICKER_CLASSES =
-    'h-10 w-full gap-0 @min-[640px]:w-36 @min-[640px]:shrink-0';
+    'h-10 w-full gap-0 @min-[640px]:w-48 @min-[640px]:shrink-0';
 
 export default function TeamFilters({
     filters,

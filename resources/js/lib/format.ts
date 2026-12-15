@@ -25,6 +25,15 @@ export function formatDate(
     return new Intl.DateTimeFormat(locale, options).format(new Date(value));
 }
 
+/**
+ * Swaps the thin and narrow no-break spaces some ICU versions put in date
+ * ranges ("Jan 5 – 11") for normal spaces, so server-rendered labels match
+ * the browser's and hydrate without a mismatch.
+ */
+export function withPlainSpaces(label: string): string {
+    return label.replace(/[\u2009\u202f]/g, ' ');
+}
+
 export function formatNumber(
     value: number,
     locale: string = DEFAULT_LOCALE_TAG,
