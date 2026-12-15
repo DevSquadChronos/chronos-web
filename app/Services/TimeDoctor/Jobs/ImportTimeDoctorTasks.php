@@ -13,6 +13,7 @@ use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
 use App\Services\TimeDoctor\DTO\TimeDoctorTask;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /** Step 3: creates or links the Time Doctor tasks inside their imported project, then queues the planning step. */
 class ImportTimeDoctorTasks extends ImportTimeDoctorStep
@@ -20,6 +21,9 @@ class ImportTimeDoctorTasks extends ImportTimeDoctorStep
     /** @var array<string, ?int> Time Doctor project id => imported project id */
     private array $projectIds = [];
 
+    /**
+     * @throws Throwable
+     */
     public function handle(EnsureFreshTimeDoctorToken $ensureToken): void
     {
         $connection = TimeDoctorConnection::query()->firstOrFail();
@@ -66,15 +70,7 @@ class ImportTimeDoctorTasks extends ImportTimeDoctorStep
         $linked = Task::query()->where('time_doctor_id', $timeDoctorTask->id)->first();
 
         if ($linked instanceof Task) {
-            $linked->fill(['title' => $timeDoctorTask->name, 'project_id' => $projectId]);
-
-            if (!$linked->isDirty()) {
-                return TimeDoctorRecordOutcome::Unchanged;
-            }
-
-            $linked->save();
-
-            return TimeDoctorRecordOutcome::Updated;
+            return $this->updateLinkedTask($linked, $timeDoctorTask, $projectId);
         }
 
         $sameTitle = Task::query()
@@ -98,5 +94,18 @@ class ImportTimeDoctorTasks extends ImportTimeDoctorStep
         ]);
 
         return TimeDoctorRecordOutcome::Created;
+    }
+
+    private function updateLinkedTask(Task $linked, TimeDoctorTask $timeDoctorTask, int $projectId): TimeDoctorRecordOutcome
+    {
+        $linked->fill(['title' => $timeDoctorTask->name, 'project_id' => $projectId]);
+
+        if (!$linked->isDirty()) {
+            return TimeDoctorRecordOutcome::Unchanged;
+        }
+
+        $linked->save();
+
+        return TimeDoctorRecordOutcome::Updated;
     }
 }

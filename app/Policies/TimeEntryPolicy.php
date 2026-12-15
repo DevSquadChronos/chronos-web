@@ -43,18 +43,10 @@ class TimeEntryPolicy
         }
 
         $organization = $this->currentOrganization();
+        $subject      = is_null($organization) ? null : $this->resolveTimeSubject->handle($organization, $user, $timeEntry->user_id);
 
-        if (is_null($organization)) {
-            return false;
-        }
-
-        $subject = $this->resolveTimeSubject->handle($organization, $user, $timeEntry->user_id);
-
-        if (!$subject instanceof TimeSubjectDTO || !$subject->canWrite) {
-            return false;
-        }
-
-        return is_null($subject->projectIds)
-            || in_array($timeEntry->project_id, $subject->projectIds, true);
+        return $subject instanceof TimeSubjectDTO
+            && $subject->canWrite
+            && (is_null($subject->projectIds) || in_array($timeEntry->project_id, $subject->projectIds, true));
     }
 }
