@@ -147,7 +147,7 @@ export default function TrustSection() {
                                 <dd
                                     className={
                                         row.verified
-                                            ? 'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere text-electric'
+                                            ? 'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere text-[#a77be0]'
                                             : 'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere'
                                     }
                                 >

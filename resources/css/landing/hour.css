@@ -124,7 +124,7 @@
 }
 
 .lp .lp-hour-readout :focus-visible {
-    outline-color: #53f4ff;
+    outline-color: #a77be0;
 }
 
 .lp .lp-hour-switch {
@@ -150,12 +150,12 @@
 }
 
 .lp .lp-hour-switch[aria-checked='true'] {
-    background: #53f4ff;
+    background: #7a34ad;
 }
 
 .lp .lp-hour-switch[aria-checked='true']::after {
     transform: translateX(16px);
-    background: #0e172a;
+    background: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

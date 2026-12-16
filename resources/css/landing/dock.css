@@ -168,7 +168,7 @@
     --pk-tekhelet-2: #7a34ad;
     --pk-violet-deep: #2a0b6e;
     --pk-oxford: #0e172a;
-    --pk-electric: #53f4ff;
+    --pk-electric: #a77be0;
     display: grid;
     place-items: center;
     width: 100%;
@@ -535,7 +535,7 @@
         115deg,
         transparent 35%,
         rgba(255, 255, 255, 0.85) 48%,
-        rgba(83, 244, 255, 0.55) 52%,
+        rgba(167, 123, 224, 0.55) 52%,
         transparent 64%
     );
     transform: translateX(-120%);
@@ -607,7 +607,7 @@
     border: 2px solid var(--pk-electric);
     opacity: 0;
     pointer-events: none;
-    box-shadow: 0 0 24px rgba(83, 244, 255, 0.6);
+    box-shadow: 0 0 24px rgba(167, 123, 224, 0.6);
 }
 
 .pk-watch.pk-shut .pk-glint {

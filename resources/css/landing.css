@@ -22,7 +22,7 @@
     --lp-brand-2: #7a34ad;
     --lp-brand-ink: #5f2087;
     --lp-deep: #2a0b6e;
-    --lp-electric: #53f4ff;
+    --lp-electric: #a77be0;
     --lp-live: #7a34ad;
     --lp-fill-a: #5f2087;
     --lp-fill-b: #a57bd6;
@@ -86,7 +86,7 @@
     --lp-line-strong: #34406a;
     --lp-brand: #7a34ad;
     --lp-brand-ink: #c6a6f0;
-    --lp-live: #53f4ff;
+    --lp-live: #a77be0;
     --lp-fill-a: #a77be0;
     --lp-fill-b: #e0d0f5;
     --lp-fill-meet: #5ccfd4;
@@ -94,10 +94,10 @@
     --lp-warn: #f5cf85;
     --lp-ok: #5fd39b;
     --lp-danger: #f08094;
-    --lp-focus: #53f4ff;
-    --lp-cta-bg: #53f4ff;
-    --lp-cta-ink: #0e172a;
-    --lp-cta-hover: #8bf8ff;
+    --lp-focus: #a77be0;
+    --lp-cta-bg: #5f2087;
+    --lp-cta-ink: #ffffff;
+    --lp-cta-hover: #7a34ad;
     --lp-hero-bg:
         radial-gradient(
             70% 60% at 100% 0%,

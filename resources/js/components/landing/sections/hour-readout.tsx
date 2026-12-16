@@ -31,9 +31,9 @@ type HourReadoutProps = {
 const MINI_BUTTON =
     'lp-live-ctl rounded-full border border-(--lp-obj-line) px-3.5 py-1.5 text-[13px] font-bold text-(--lp-obj-ink) hover:border-(--lp-obj-ink-2)';
 const MINI_BUTTON_SOLID =
-    'lp-live-ctl rounded-full border border-[#53f4ff] bg-[#53f4ff] px-3.5 py-1.5 text-[13px] font-bold text-[#0e172a]';
+    'lp-live-ctl rounded-full border border-[#7a34ad] bg-[#7a34ad] px-3.5 py-1.5 text-[13px] font-bold text-white';
 const IDLE_BOX =
-    'flex flex-col gap-2.5 rounded-xl border border-[rgba(83,244,255,0.4)] bg-[rgba(241,235,248,0.08)] p-3.5';
+    'flex flex-col gap-2.5 rounded-xl border border-[rgba(167,123,224,0.4)] bg-[rgba(241,235,248,0.08)] p-3.5';
 
 /** The dark "Minute detail" panel: what Chronos kept for the selected minute. */
 export default function HourReadout({
@@ -238,7 +238,7 @@ export default function HourReadout({
                         </span>
                         <span className="h-1.5 max-w-[120px] flex-1 overflow-hidden rounded-[3px] bg-[rgba(241,235,248,0.14)]">
                             <span
-                                className="block h-full rounded-[3px] bg-[#53f4ff]"
+                                className="block h-full rounded-[3px] bg-[#a77be0]"
                                 style={{ width: `${activity}%` }}
                             />
                         </span>
