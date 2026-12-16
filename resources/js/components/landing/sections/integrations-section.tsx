@@ -6,8 +6,8 @@ import LandingSection, {
 } from '@/components/landing/sections/landing-section';
 import { cn } from '@/lib/utils';
 
-const ASSISTANT_PAUSED_KEY = 'DTT-142';
-const ASSISTANT_TASK_KEY = 'DTT-145';
+const ASSISTANT_PAUSED_KEY = 'Chronos-142';
+const ASSISTANT_TASK_KEY = 'Chronos-145';
 const ASSISTANT_TASK_NAME = 'Refund webhook';
 
 const JIRA_CHIP_KEYS = [
@@ -16,9 +16,9 @@ const JIRA_CHIP_KEYS = [
     'Sync from Jira',
 ] as const;
 const JIRA_TASKS = [
-    { key: 'DTT-142', name: 'Checkout retries' },
-    { key: 'DTT-145', name: 'Refund webhook' },
-    { key: 'DTT-151', name: 'Retry failed card payments' },
+    { key: 'Chronos-142', name: 'Checkout retries' },
+    { key: 'Chronos-145', name: 'Refund webhook' },
+    { key: 'Chronos-151', name: 'Retry failed card payments' },
 ] as const;
 const API_CHIP_KEYS = ['Worked hours', 'Idle time', 'Add time off'] as const;
 const IMPORT_CHIP_KEYS = [

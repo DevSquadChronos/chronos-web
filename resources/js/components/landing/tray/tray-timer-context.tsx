@@ -30,7 +30,7 @@ export type TrayTask = {
 const INITIAL_TASKS: readonly TrayTask[] = [
     {
         id: 'dtt-142',
-        key: 'DTT-142',
+        key: 'Chronos-142',
         name: 'Checkout retries',
         project: 'Storefront',
         todaySeconds: 4328,
@@ -40,7 +40,7 @@ const INITIAL_TASKS: readonly TrayTask[] = [
     },
     {
         id: 'dtt-145',
-        key: 'DTT-145',
+        key: 'Chronos-145',
         name: 'Refund webhook',
         project: 'Storefront',
         todaySeconds: 1260,
@@ -70,7 +70,7 @@ const INITIAL_TASKS: readonly TrayTask[] = [
     },
     {
         id: 'dtt-118',
-        key: 'DTT-118',
+        key: 'Chronos-118',
         name: 'Order export CSV',
         project: 'Storefront',
         todaySeconds: 0,

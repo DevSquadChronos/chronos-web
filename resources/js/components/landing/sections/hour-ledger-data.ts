@@ -39,10 +39,10 @@ export const IDLE_COUNT = IDLE_TO - IDLE_FROM + 1;
 export const SCREENCAST_INTERVALS = [5, 10, 15] as const;
 export type ScreencastInterval = (typeof SCREENCAST_INTERVALS)[number];
 
-export const TASK_A = 'DTT-142 Checkout retries';
-export const TASK_B = 'DTT-145 Refund webhook';
-export const TASK_A_KEY = 'DTT-142';
-export const TASK_B_KEY = 'DTT-145';
+export const TASK_A = 'Chronos-142 Checkout retries';
+export const TASK_B = 'Chronos-145 Refund webhook';
+export const TASK_A_KEY = 'Chronos-142';
+export const TASK_B_KEY = 'Chronos-145';
 export const MEETING = 'Sprint sync';
 export const MEETING_APP = 'Zoom';
 

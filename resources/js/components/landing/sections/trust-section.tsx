@@ -44,7 +44,7 @@ const SUSPICIOUS_SIGNALS: ReadonlyArray<{
 ];
 
 const SAMPLE_ENTRY = {
-    task: 'DTT-142 Checkout retries',
+    task: 'Chronos-142 Checkout retries',
     startedAt: '10:00:00',
     stoppedAt: '10:29:59',
     syncedAt: '10:41:12',
