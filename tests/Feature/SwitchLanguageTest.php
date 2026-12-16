@@ -27,6 +27,19 @@ test('a guest without a choice gets their browser language when supported', func
         ->assertCookie('language', 'es', false);
 });
 
+test('a guest whose browser asks only for a regional variant gets the base language', function (): void {
+    withHeader('Accept-Language', 'pt-PT')
+        ->get(route('welcome'))
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'pt'));
+});
+
+test('an unknown language cookie falls back to the browser language', function (): void {
+    $this->withUnencryptedCookie('language', 'xx')
+        ->withHeader('Accept-Language', 'es')
+        ->get(route('welcome'))
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'es'));
+});
+
 test('a guest with an unsupported browser language gets english', function (): void {
     withHeader('Accept-Language', 'fr-FR,fr;q=0.9')
         ->get(route('welcome'))

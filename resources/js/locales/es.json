@@ -1904,5 +1904,6 @@
     "Link a Jira project to a Chronos project and its issues become tasks, with their key, ready to start from the menu bar.": "Vincula un proyecto de Jira a un proyecto de Chronos y sus incidencias se convierten en tareas, con su clave, listas para iniciar desde la barra de menús.",
     "Issue keys on tasks": "Clave de la incidencia en la tarea",
     "Linked projects": "Proyectos vinculados",
-    "Sync from Jira": "Sincronización con Jira"
+    "Sync from Jira": "Sincronización con Jira",
+    "Couldn't change the language. Try again.": "No se pudo cambiar el idioma. Inténtalo de nuevo."
 }

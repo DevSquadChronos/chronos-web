@@ -101,6 +101,14 @@ When you sign in, enter the code from the app. If you lost your phone, click **U
 
 Open **Account settings**, then **Appearance**, and choose **Light**, **Dark** or **System**.
 
+## Change your language
+
+Chronos speaks English, Português and Español. Open **Account settings**, then **Language**, and pick one. The desktop app uses the same setting.
+
+You can also switch from the language menu at the top of the public `/welcome` page. When you are signed in, that choice is saved to your account too.
+
+Before you sign in, Chronos shows its pages in your browser's language when it is one of these three, and in English otherwise. If you pick a language from the `/welcome` page, this browser remembers it.
+
 ## Delete your account
 
 1. Open **Account settings**, then **Danger zone**.

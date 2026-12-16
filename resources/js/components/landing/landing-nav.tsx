@@ -9,6 +9,7 @@ import {
     useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { LandingSectionId } from '@/components/landing/sections/sections';
 import { useActiveChapterId } from '@/components/landing/workday/workday-context';
 import {
@@ -239,7 +240,9 @@ function SectionNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
     );
 }
 
+/** Switches the page language; a failed switch shows a toast and the page stays as it is, instead of opening the error page. */
 function useLanguageSwitch() {
+    const { t } = useTranslation();
     const { locale, availableLocales } = usePage().props;
     const [isChanging, setIsChanging] = useState(false);
 
@@ -248,12 +251,23 @@ function useLanguageSwitch() {
             return;
         }
 
+        const fail = () => {
+            toast.error(t("Couldn't change the language. Try again."));
+
+            return false;
+        };
+
         router.put(
             changeLanguageRoute.url(),
             { language },
             {
                 preserveScroll: true,
                 onStart: () => setIsChanging(true),
+                onError: (errors) => {
+                    toast.error(errors.language);
+                },
+                onHttpException: fail,
+                onNetworkError: fail,
                 onFinish: () => setIsChanging(false),
             },
         );
