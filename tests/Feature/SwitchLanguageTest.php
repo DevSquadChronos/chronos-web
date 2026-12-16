@@ -66,6 +66,14 @@ test('an unknown language is rejected', function (): void {
         ->assertSessionHasErrors('language');
 });
 
+test('switching the language is throttled', function (): void {
+    foreach (range(1, 20) as $attempt) {
+        from(route('welcome'))->put(route('language.change'), ['language' => 'es'])->assertRedirect();
+    }
+
+    from(route('welcome'))->put(route('language.change'), ['language' => 'es'])->assertTooManyRequests();
+});
+
 test('a member keeps their saved language over the cookie and browser', function (): void {
     $user = User::factory()->speaking(Language::Pt)->create();
 
