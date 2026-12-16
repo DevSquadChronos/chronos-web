@@ -199,6 +199,7 @@ export function searchDocs(
 export function findMatches(
     text: string,
     terms: readonly string[],
+    phraseTerms: readonly string[] = [],
 ): Array<readonly [number, number]> {
     if (terms.length === 0) {
         return [];
@@ -224,7 +225,7 @@ export function findMatches(
         offset += char.length;
     }
 
-    const alternatives = terms
+    const alternatives = [...terms, ...phraseTerms]
         .map((term) => term.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
         .join('|');
     const pattern = new RegExp(
@@ -232,11 +233,30 @@ export function findMatches(
         'gu',
     );
 
-    return [...folded.matchAll(pattern)].map(
-        (match) =>
-            [
-                starts[match.index],
-                ends[match.index + match[0].length - 1],
-            ] as const,
-    );
+    const strong = new Set(terms);
+    const found = [...folded.matchAll(pattern)].map((match) => ({
+        range: [
+            starts[match.index],
+            ends[match.index + match[0].length - 1],
+        ] as const,
+        keep: strong.has(match[0]),
+    }));
+
+    // A filler word is kept only when it joins matched words, so "team members who track time" reads as one phrase.
+    const joins = (before: number, after: number): boolean =>
+        text.slice(before, after).trim() === '';
+
+    for (let i = 1; i < found.length; i++) {
+        found[i].keep ||=
+            found[i - 1].keep &&
+            joins(found[i - 1].range[1], found[i].range[0]);
+    }
+
+    for (let i = found.length - 2; i >= 0; i--) {
+        found[i].keep ||=
+            found[i + 1].keep &&
+            joins(found[i].range[1], found[i + 1].range[0]);
+    }
+
+    return found.filter((match) => match.keep).map((match) => match.range);
 }

@@ -8,6 +8,7 @@ import {
     buildDocsSearchIndex,
     findMatches,
     searchDocs,
+    tokenize,
 } from '@/lib/docs-search';
 import type { DocsSearchHit } from '@/lib/docs-search';
 import type { DocsSearchEntry } from '@/types/docs';
@@ -18,17 +19,47 @@ type Props = {
 };
 
 const MAX_RESULTS = 8;
-const SNIPPET_RADIUS = 60;
+const SNIPPET_LENGTH = 160;
+const SNIPPET_LEAD = 30;
 
 function snippet(text: string, terms: string[]): string {
-    const position = findMatches(text, terms)[0]?.[0];
+    const matches = findMatches(text, terms).map(([start, end]) => ({
+        start,
+        end,
+        word: tokenize(text.slice(start, end)).join(' '),
+    }));
 
-    if (position === undefined) {
-        return text.slice(0, SNIPPET_RADIUS * 2);
+    if (matches.length === 0) {
+        return text.slice(0, SNIPPET_LENGTH);
     }
 
-    const start = Math.max(0, position - SNIPPET_RADIUS);
-    const end = Math.min(text.length, position + SNIPPET_RADIUS);
+    // Show the tightest passage that contains every matched word, so a typed sentence lands on that sentence.
+    const wanted = new Set(matches.map((match) => match.word)).size;
+    let from = matches[0].start;
+    let shortest = Infinity;
+
+    matches.forEach((first, index) => {
+        const seen = new Set<string>();
+
+        for (const match of matches.slice(index)) {
+            seen.add(match.word);
+
+            if (seen.size === wanted) {
+                if (match.end - first.start < shortest) {
+                    shortest = match.end - first.start;
+                    from = first.start;
+                }
+
+                break;
+            }
+        }
+    });
+
+    const start = Math.max(0, from - SNIPPET_LEAD);
+    const end = Math.min(
+        text.length,
+        start + Math.max(SNIPPET_LENGTH, shortest + SNIPPET_LEAD),
+    );
 
     return `${start > 0 ? '…' : ''}${text.slice(start, end)}${end < text.length ? '…' : ''}`;
 }
@@ -36,14 +67,16 @@ function snippet(text: string, terms: string[]): string {
 function Highlight({
     text,
     terms,
+    phraseTerms = [],
 }: {
     readonly text: string;
     readonly terms: string[];
+    readonly phraseTerms?: string[];
 }) {
     const parts: ReactNode[] = [];
     let cursor = 0;
 
-    for (const [start, end] of findMatches(text, terms)) {
+    for (const [start, end] of findMatches(text, terms, phraseTerms)) {
         parts.push(
             text.slice(cursor, start),
             <mark
@@ -203,6 +236,7 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                     placeholder={t('Search docs')}
                     aria-label={t('Search docs')}
                     autoComplete="off"
+                    aria-keyshortcuts="/"
                     className="h-9 pl-8"
                     onFocus={() => setOpen(true)}
                     onChange={(event) => {
@@ -212,6 +246,14 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                     }}
                     onKeyDown={onKeyDown}
                 />
+                {query === '' && (
+                    <kbd
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 right-2 hidden h-5 -translate-y-1/2 items-center rounded border border-border bg-muted px-1.5 font-sans text-xs text-muted-foreground sm:inline-flex"
+                    >
+                        /
+                    </kbd>
+                )}
             </div>
 
             {showPanel && (
@@ -251,6 +293,7 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                                                 result.terms,
                                             )}
                                             terms={result.terms}
+                                            phraseTerms={result.queryWords}
                                         />
                                     </span>
                                 </button>
