@@ -25,10 +25,7 @@ export default function Welcome({
             <WorkdayProvider endId="final">
                 <TrayTimerProvider>
                     <div className="lp relative min-h-svh overflow-x-clip font-sans antialiased">
-                        <LandingHero
-                            repositoryUrl={repositoryUrl}
-                            desktopDownloadUrl={desktopDownloadUrl}
-                        />
+                        <LandingHero desktopDownloadUrl={desktopDownloadUrl} />
                         <main id="main">
                             <HourSection />
                             <SeatsSection />

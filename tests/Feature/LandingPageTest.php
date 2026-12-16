@@ -35,7 +35,7 @@ test('the repository and download links come from config', function (): void {
 
 test('the repository and download links are null when not configured', function (): void {
     config()->set('landing.repository_url', '');
-    config()->set('services.chronos_app.download_url', null);
+    config()->set('services.chronos_app.download_url', '');
 
     get(route('welcome'))->assertInertia(fn(Assert $page) => $page
         ->where('repositoryUrl', null)

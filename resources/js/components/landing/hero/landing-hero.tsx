@@ -9,7 +9,6 @@ import LandingNav, {
 import { useNow } from '@/hooks/use-ticker';
 
 type LandingHeroProps = {
-    readonly repositoryUrl: string | null;
     readonly desktopDownloadUrl: string | null;
 };
 
