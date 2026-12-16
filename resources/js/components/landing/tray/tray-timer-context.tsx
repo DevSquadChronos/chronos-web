@@ -99,6 +99,15 @@ type TrayTimerValue = {
     toggle: () => void;
 };
 
+/** Whether a task with a "pause" timebox is at or past its limit with this many seconds. */
+function isAtPauseLimit(task: TrayTask, seconds: number): boolean {
+    return (
+        task.timeboxMode === 'pause' &&
+        task.timeboxSeconds !== null &&
+        seconds >= task.timeboxSeconds
+    );
+}
+
 const TrayTimerContext = createContext<TrayTimerValue | null>(null);
 
 /**
@@ -115,31 +124,19 @@ export function TrayTimerProvider({
     const [currentId, setCurrentId] = useState(INITIAL_TASKS[0].id);
     const [running, setRunning] = useState(true);
 
+    const current = tasks.find((task) => task.id === currentId) ?? tasks[0];
+
     useTicker(
         () => {
-            let reachedLimit = false;
-
             setTasks((list) =>
-                list.map((task) => {
-                    if (task.id !== currentId) {
-                        return task;
-                    }
-
-                    const todaySeconds = task.todaySeconds + 1;
-
-                    if (
-                        task.timeboxMode === 'pause' &&
-                        task.timeboxSeconds !== null &&
-                        todaySeconds >= task.timeboxSeconds
-                    ) {
-                        reachedLimit = true;
-                    }
-
-                    return { ...task, todaySeconds };
-                }),
+                list.map((task) =>
+                    task.id === currentId
+                        ? { ...task, todaySeconds: task.todaySeconds + 1 }
+                        : task,
+                ),
             );
 
-            if (reachedLimit) {
+            if (isAtPauseLimit(current, current.todaySeconds + 1)) {
                 setRunning(false);
             }
         },
@@ -148,6 +145,8 @@ export function TrayTimerProvider({
     );
 
     const start = useCallback((task: TrayTask) => {
+        const startSeconds = Math.max(1, task.todaySeconds);
+
         setTasks((list) =>
             list.map((item) =>
                 item.id === task.id && item.todaySeconds === 0
@@ -156,12 +155,17 @@ export function TrayTimerProvider({
             ),
         );
         setCurrentId(task.id);
-        setRunning(true);
+        setRunning(!isAtPauseLimit(task, startSeconds));
     }, []);
 
-    const toggle = useCallback(() => setRunning((value) => !value), []);
-
-    const current = tasks.find((task) => task.id === currentId) ?? tasks[0];
+    const toggle = useCallback(
+        () =>
+            setRunning(
+                (value) =>
+                    !value && !isAtPauseLimit(current, current.todaySeconds),
+            ),
+        [current],
+    );
 
     const value = useMemo<TrayTimerValue>(
         () => ({ tasks, current, running, start, toggle }),
@@ -187,16 +191,22 @@ export function useTrayTimer(): TrayTimerValue {
     return context;
 }
 
+/** "Chronos-142 Checkout retries": the key, when there is one, then the name. */
+export function taskLabel(task: TrayTask): string {
+    return task.key ? `${task.key} ${task.name}` : task.name;
+}
+
+function pad(value: number): string {
+    return String(value).padStart(2, '0');
+}
+
 /** "01:12:08": hours, minutes and seconds, as the menu bar and tray show elapsed time. */
 export function formatElapsed(seconds: number): string {
-    const pad = (value: number) => String(value).padStart(2, '0');
-
     return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
 /** "47:52" or "1:08:59": time left on a timebox. */
 export function formatCountdown(seconds: number): string {
-    const pad = (value: number) => String(value).padStart(2, '0');
     const safe = Math.max(0, seconds);
 
     return safe >= 3600

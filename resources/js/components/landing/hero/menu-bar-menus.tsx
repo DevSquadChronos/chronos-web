@@ -1,12 +1,16 @@
 import { Menubar as MenubarPrimitive } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TrayTask } from '@/components/landing/tray/tray-timer-context';
-import { useTrayTimer } from '@/components/landing/tray/tray-timer-context';
+import {
+    taskLabel,
+    useTrayTimer,
+} from '@/components/landing/tray/tray-timer-context';
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -129,10 +133,6 @@ function truncate(title: string): string {
         : title;
 }
 
-function taskTitle(task: TrayTask): string {
-    return truncate(task.key ? `${task.key} ${task.name}` : task.name);
-}
-
 function MenuEntries({ entries }: { readonly entries: readonly MenuEntry[] }) {
     const { t } = useTranslation();
 
@@ -252,30 +252,32 @@ export function TrayMenu({
                     {running ? t('Pause') : t('Resume')}
                 </DropdownMenuItem>
                 {projects.map((project) => (
-                    <div key={project}>
+                    <Fragment key={project}>
                         <DropdownMenuSeparator
                             className={MENU_SEPARATOR_CLASSES}
                         />
-                        <DropdownMenuLabel className={MENU_LABEL_CLASSES}>
-                            {truncate(project)}
-                        </DropdownMenuLabel>
-                        {tasks
-                            .filter((task) => task.project === project)
-                            .map((task) => (
-                                <DropdownMenuCheckboxItem
-                                    key={task.id}
-                                    checked={task.id === current.id}
-                                    disabled={task.id === current.id}
-                                    onSelect={() => start(task)}
-                                    className={cn(
-                                        MENU_ITEM_CLASSES,
-                                        'pl-7 data-[disabled]:opacity-100',
-                                    )}
-                                >
-                                    {taskTitle(task)}
-                                </DropdownMenuCheckboxItem>
-                            ))}
-                    </div>
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel className={MENU_LABEL_CLASSES}>
+                                {truncate(project)}
+                            </DropdownMenuLabel>
+                            {tasks
+                                .filter((task) => task.project === project)
+                                .map((task) => (
+                                    <DropdownMenuCheckboxItem
+                                        key={task.id}
+                                        checked={task.id === current.id}
+                                        disabled={task.id === current.id}
+                                        onSelect={() => start(task)}
+                                        className={cn(
+                                            MENU_ITEM_CLASSES,
+                                            'pl-7 data-[disabled]:opacity-100',
+                                        )}
+                                    >
+                                        {truncate(taskLabel(task))}
+                                    </DropdownMenuCheckboxItem>
+                                ))}
+                        </DropdownMenuGroup>
+                    </Fragment>
                 ))}
                 <DropdownMenuSeparator className={MENU_SEPARATOR_CLASSES} />
                 <DropdownMenuItem
