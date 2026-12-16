@@ -13,59 +13,68 @@
     --lp-page: #f6f4f9;
     --lp-surface: #ffffff;
     --lp-surface-2: #f1ebf8;
-    --lp-ink: #0e172a;
+    --lp-ink: var(--color-oxford);
     --lp-ink-2: #4a4562;
     --lp-ink-3: #635c7b;
     --lp-line: #e2daee;
     --lp-line-strong: #cfc2e3;
-    --lp-brand: #5f2087;
-    --lp-brand-2: #7a34ad;
-    --lp-brand-ink: #5f2087;
-    --lp-deep: #2a0b6e;
-    --lp-live: #7a34ad;
-    --lp-fill-a: #5f2087;
+    /* App colours from resources/css/app.css; --lp-brand-2 and --lp-deep stay the same in dark. */
+    --lp-brand: var(--color-tekhelet);
+    --lp-brand-2: var(--color-tekhelet-2);
+    --lp-brand-ink: var(--lp-brand);
+    --lp-deep: var(--color-violet-deep);
+    --lp-live: var(--lp-brand-2);
+    --lp-fill-a: var(--lp-brand);
     --lp-on-fill-a: #ffffff;
     --lp-fill-b: #a57bd6;
+    /* Text on --lp-fill-b and --lp-fill-meet; at least 4.5:1 on both fills in both themes. */
+    --lp-on-fill-b: var(--lp-deep);
     --lp-fill-meet: #2e9da3;
+    --lp-on-fill-meet: #062a2c;
     --lp-fill-idle: #a9a3ba;
     --lp-warn: #7d500e;
     --lp-ok: #1f7a50;
     --lp-danger: #b42338;
-    --lp-focus: #7a34ad;
+    --lp-focus: var(--lp-live);
     --lp-on-brand: #ffffff;
-    --lp-cta-bg: #5f2087;
-    --lp-cta-ink: #ffffff;
-    --lp-cta-hover: #7a34ad;
+    /* The call to action keeps its colours in dark, so it points at the app colours directly. */
+    --lp-cta-bg: var(--color-tekhelet);
+    --lp-cta-ink: var(--lp-on-brand);
+    --lp-cta-hover: var(--color-tekhelet-2);
     --lp-hero-bg: linear-gradient(180deg, #f6f4f9 0%, #dcd0ee 100%);
-    --lp-final-bg: linear-gradient(180deg, #f6f4f9 0%, #dcd0ee 100%);
+    --lp-final-bg: var(--lp-hero-bg);
     --lp-grid-line: rgba(95, 32, 135, 0.07);
-    --lp-hero-ink: #0e172a;
+    --lp-hero-ink: var(--lp-ink);
     --lp-hero-ink-2: #4a4562;
     --lp-hero-line: rgba(95, 32, 135, 0.16);
     --lp-headline-fill: linear-gradient(
         160deg,
-        #2a0b6e 0%,
-        #5f2087 30%,
-        #0e172a 55%,
-        #5f2087 78%,
-        #2a0b6e 100%
+        var(--color-violet-deep) 0%,
+        var(--color-tekhelet) 30%,
+        var(--color-oxford) 55%,
+        var(--color-tekhelet) 78%,
+        var(--color-violet-deep) 100%
     );
-    --lp-wordmark-fill: linear-gradient(160deg, #2a0b6e 0%, #5f2087 100%);
+    --lp-wordmark-fill: linear-gradient(
+        160deg,
+        var(--color-violet-deep) 0%,
+        var(--color-tekhelet) 100%
+    );
     --lp-menubar-bg: rgba(255, 255, 255, 0.6);
     --lp-tray: rgba(255, 255, 255, 0.88);
     --lp-tray-soft: rgba(95, 32, 135, 0.06);
     --lp-tray-soft-2: rgba(95, 32, 135, 0.12);
     --lp-tray-input: #ffffff;
-    --lp-tray-strong: #0e172a;
+    --lp-tray-strong: var(--color-oxford);
     --lp-tray-shadow: 0 30px 80px -28px rgba(42, 11, 110, 0.45);
     --lp-palette-bg: #ffffff;
     --lp-mark-ghost: rgba(95, 32, 135, 0.07);
     --lp-footer-bg: #e6dcf2;
-    --lp-obj-bg: #2a0b6e;
+    --lp-obj-bg: var(--lp-deep);
     --lp-obj-ink: #f1ebf8;
     --lp-obj-ink-2: #c9bce0;
     --lp-obj-line: rgba(212, 196, 234, 0.2);
-    --lp-trust-bg: #0e172a;
+    --lp-trust-bg: var(--color-oxford);
     --lp-r-lg: 22px;
     --lp-r-md: 12px;
     --lp-gutter: max(16px, env(safe-area-inset-left, 0px));
@@ -76,7 +85,7 @@
 }
 
 .dark .lp {
-    --lp-page: #0e172a;
+    --lp-page: var(--color-oxford);
     --lp-surface: #141d33;
     --lp-surface-2: #1a2240;
     --lp-ink: #f1ebf8;
@@ -84,21 +93,17 @@
     --lp-ink-3: #958fae;
     --lp-line: #253052;
     --lp-line-strong: #34406a;
-    --lp-brand: #7a34ad;
+    --lp-brand: var(--color-tekhelet-2);
     --lp-brand-ink: #c6a6f0;
     --lp-live: #a77be0;
     --lp-fill-a: #a77be0;
-    --lp-on-fill-a: #2a0b6e;
+    --lp-on-fill-a: var(--lp-deep);
     --lp-fill-b: #e0d0f5;
     --lp-fill-meet: #5ccfd4;
     --lp-fill-idle: #5d6584;
     --lp-warn: #f5cf85;
     --lp-ok: #5fd39b;
     --lp-danger: #f08094;
-    --lp-focus: #a77be0;
-    --lp-cta-bg: #5f2087;
-    --lp-cta-ink: #ffffff;
-    --lp-cta-hover: #7a34ad;
     --lp-hero-bg:
         radial-gradient(
             70% 60% at 100% 0%,
@@ -114,7 +119,6 @@
         ),
         linear-gradient(180deg, #0b0f22, #120b2c);
     --lp-grid-line: rgba(212, 196, 234, 0.06);
-    --lp-hero-ink: #f1ebf8;
     --lp-hero-ink-2: #c9bce0;
     --lp-hero-line: rgba(212, 196, 234, 0.18);
     --lp-headline-fill: linear-gradient(
@@ -142,7 +146,7 @@
     --lp-tray-input: rgba(14, 23, 42, 0.5);
     --lp-tray-strong: #ffffff;
     --lp-tray-shadow: 0 30px 80px -20px rgba(5, 2, 20, 0.7);
-    --lp-palette-bg: #0e172a;
+    --lp-palette-bg: var(--color-oxford);
     --lp-mark-ghost: rgba(241, 235, 248, 0.05);
     --lp-footer-bg: #0b0f22;
     --lp-trust-bg: #1b0c4a;
@@ -247,7 +251,8 @@
         }
     }
 
-    @media (min-width: 1320px) {
+    /* 1320px is DOCK_MIN_WIDTH in resources/js/components/landing/workday/dock-state.ts. */
+    @media (width >= 1320px) {
         .lp .lp-section {
             --lp-land-gap: 32px;
         }

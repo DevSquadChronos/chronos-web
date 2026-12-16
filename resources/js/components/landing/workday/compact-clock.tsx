@@ -7,7 +7,7 @@ import {
 import { cn } from '@/lib/utils';
 
 /**
- * Below 1320px: a slim time bar pinned to the top once the hero has scrolled away, with a small
+ * Below `DOCK_MIN_WIDTH` (1320px): a slim time bar pinned to the top once the hero has scrolled away, with a small
  * analog dial, the time, part of the day, the section being read and the day's progress.
  * Decorative (it repeats the section stamps and headings), so hidden from assistive tech.
  */
@@ -15,7 +15,7 @@ export default function CompactClock() {
     const { t } = useTranslation();
     const { clock, phaseKey, sectionKey } = useWorkdayLabels();
     const { barRef, hourHandRef, minuteHandRef } = useDayProgressPainter();
-    const isShown = useHeroScrolledPast('0px');
+    const isShown = useHeroScrolledPast();
 
     return (
         <div className={cn('lp-strip', isShown && 'is-on')} aria-hidden>

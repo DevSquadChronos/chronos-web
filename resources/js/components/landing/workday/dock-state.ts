@@ -1,16 +1,11 @@
-import {
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-    useSyncExternalStore,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { LANDING_SECTIONS } from '@/components/landing/sections/sections';
 import {
-    EVENING_LABEL_KEY,
-    LANDING_SECTIONS,
-} from '@/components/landing/sections/sections';
-import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
+    CLOCK_FORMAT,
+    progressBetween,
+    workdayDate,
+} from '@/components/landing/workday/time';
 import {
     DAY_END_MINUTE,
     DAY_START_MINUTE,
@@ -19,8 +14,17 @@ import {
     useWorkdayMinute,
     useWorkdayPhase,
 } from '@/components/landing/workday/workday-context';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useFormat } from '@/lib/format';
 import type { WorkdayPhase } from '@/types/landing';
+
+/**
+ * Viewport width, in CSS pixels, from which the dock with the pocket watch replaces the compact
+ * time bar. The `1320px` media queries in resources/css/landing.css and landing/dock.css match it.
+ */
+export const DOCK_MIN_WIDTH = 1320;
+
+const DOCK_WIDE_QUERY = `(width >= ${DOCK_MIN_WIDTH}px)`;
 
 const PHASE_KEYS: Readonly<Record<WorkdayPhase, string>> = {
     morning: 'Morning',
@@ -29,7 +33,11 @@ const PHASE_KEYS: Readonly<Record<WorkdayPhase, string>> = {
     night: 'Evening',
 };
 
-const BEFORE_WORK_KEY = 'Before work';
+/** Section labels outside the sections: before the first one, and once the closing band is reached. */
+const OFF_SECTION_KEYS = {
+    beforeWork: 'Before work',
+    dayDone: "Day's done",
+} as const;
 
 /** The readable side of the dock and the compact bar: clock text and the untranslated label keys. */
 export function useWorkdayLabels(): {
@@ -48,7 +56,9 @@ export function useWorkdayLabels(): {
     const beforeFirstSection = minute < LANDING_SECTIONS[0].minute;
     const sectionKey =
         activeSection?.labelKey ??
-        (beforeFirstSection ? BEFORE_WORK_KEY : EVENING_LABEL_KEY);
+        (beforeFirstSection
+            ? OFF_SECTION_KEYS.beforeWork
+            : OFF_SECTION_KEYS.dayDone);
 
     return {
         clock: format.date(workdayDate(minute), CLOCK_FORMAT),
@@ -57,17 +67,24 @@ export function useWorkdayLabels(): {
     };
 }
 
-const dayShare = (minute: number) =>
-    Math.min(
-        1,
-        Math.max(
-            0,
-            (minute - DAY_START_MINUTE) / (DAY_END_MINUTE - DAY_START_MINUTE),
-        ),
+/** Turns an hour and a minute hand to the given minute of the day. Either may be missing. */
+export function paintClockHands(
+    hourHand: HTMLElement | null,
+    minuteHand: HTMLElement | null,
+    minute: number,
+): void {
+    hourHand?.style.setProperty(
+        'transform',
+        `rotate(${(minute * 0.5).toFixed(2)}deg)`,
     );
+    minuteHand?.style.setProperty(
+        'transform',
+        `rotate(${(minute * 6).toFixed(2)}deg)`,
+    );
+}
 
 /**
- * Paints the day progress (07:30 → 21:30) as `scaleX` on the returned element, and the hour and
+ * Paints the day progress (07:30 → 21:30) as `scaleX` on the returned bar, and the hour and
  * minute hands of a small dial when their refs are attached. Per scroll frame, no re-render.
  */
 export function useDayProgressPainter(): {
@@ -81,26 +98,25 @@ export function useDayProgressPainter(): {
 
     useWorkdayFrame(
         useCallback((minute: number) => {
+            const share = progressBetween(
+                minute,
+                DAY_START_MINUTE,
+                DAY_END_MINUTE,
+            );
+
             barRef.current?.style.setProperty(
                 'transform',
-                `scaleX(${dayShare(minute).toFixed(4)})`,
+                `scaleX(${share.toFixed(4)})`,
             );
-            hourHandRef.current?.style.setProperty(
-                'transform',
-                `rotate(${(minute * 0.5).toFixed(2)}deg)`,
-            );
-            minuteHandRef.current?.style.setProperty(
-                'transform',
-                `rotate(${(minute * 6).toFixed(2)}deg)`,
-            );
+            paintClockHands(hourHandRef.current, minuteHandRef.current, minute);
         }, []),
     );
 
     return { barRef, hourHandRef, minuteHandRef };
 }
 
-/** True once the hero (`#top`) has left the viewport, with `bottomInset` as the observer's bottom margin. */
-export function useHeroScrolledPast(bottomInset: string): boolean {
+/** True once the hero (`#top`) has left the viewport. */
+export function useHeroScrolledPast(): boolean {
     const [isPast, setIsPast] = useState(false);
 
     useEffect(() => {
@@ -110,34 +126,19 @@ export function useHeroScrolledPast(bottomInset: string): boolean {
             return;
         }
 
-        const observer = new IntersectionObserver(
-            ([entry]) => setIsPast(!entry.isIntersecting),
-            { rootMargin: `0px 0px ${bottomInset} 0px` },
+        const observer = new IntersectionObserver(([entry]) =>
+            setIsPast(!entry.isIntersecting),
         );
 
         observer.observe(hero);
 
         return () => observer.disconnect();
-    }, [bottomInset]);
+    }, []);
 
     return isPast;
 }
 
-const WIDE_QUERY = '(min-width: 1320px)';
-
-function subscribeWide(onChange: () => void): () => void {
-    const media = globalThis.matchMedia(WIDE_QUERY);
-
-    media.addEventListener('change', onChange);
-
-    return () => media.removeEventListener('change', onChange);
-}
-
-/** True from 1320px, where the dock replaces the compact time bar. False on the server. */
+/** True from `DOCK_MIN_WIDTH`, where the dock replaces the compact time bar. False on the server. */
 export function useIsDockWide(): boolean {
-    return useSyncExternalStore(
-        subscribeWide,
-        () => globalThis.matchMedia(WIDE_QUERY).matches,
-        () => false,
-    );
+    return useMediaQuery(DOCK_WIDE_QUERY);
 }

@@ -1,643 +1,680 @@
 /*
- * Workday dock (Lane B): the compact time bar below 1320px, the fixed dock with the pocket watch
- * from 1320px, and the room the content leaves for it. Hand angles, the lid, the watch pose and the
- * progress bars are written per frame by workday/*.tsx; these rules only build the objects.
+ * Workday dock: the compact time bar below 1320px, the fixed dock with the pocket watch from
+ * 1320px, and the room the content leaves for it. 1320px is `DOCK_MIN_WIDTH` in
+ * resources/js/components/landing/workday/dock-state.ts; keep them in step. Hand angles, the lid,
+ * the watch pose and the progress bars are written per scroll frame by workday/*.tsx; the idle
+ * sway and the second hand are the CSS animations below. These rules sit in the components layer
+ * so Tailwind utilities on the same element still win.
  */
 
-/* Day progress fill, shared by the dock card and the compact bar. */
-.lp .lp-day-bar {
-    display: block;
-    height: 100%;
-    background: var(--lp-live);
-    transform-origin: left;
-    transform: scaleX(0);
-}
-
-/* Compact time bar (below 1320px). */
-.lp .lp-strip {
-    display: none;
-}
-
-@media (max-width: 1319px) {
-    .lp .lp-strip {
+@layer components {
+    /* Day progress fill, shared by the dock card and the compact bar. */
+    .lp .lp-day-bar {
         display: block;
-        position: fixed;
-        inset: 0 0 auto;
-        z-index: 20;
-        padding-top: env(safe-area-inset-top, 0px);
-        background: color-mix(in srgb, var(--lp-page) 86%, transparent);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border-bottom: 1px solid var(--lp-line);
-        transform: translateY(-100%);
-        visibility: hidden;
-        transition:
-            transform 0.3s ease,
-            visibility 0s linear 0.3s;
+        height: 100%;
+        background: var(--lp-live);
+        transform-origin: left;
+        transform: scaleX(0);
     }
 
-    .lp .lp-strip.is-on {
-        transform: none;
-        visibility: visible;
-        transition: transform 0.3s ease;
-    }
-}
-
-.lp .lp-mini-dial {
-    position: relative;
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #fdfcfe, #e3dcec);
-    box-shadow:
-        0 0 0 2px #b3b3bc,
-        0 0 0 3px rgba(60, 60, 72, 0.4);
-}
-
-.lp .lp-mini-dial i {
-    position: absolute;
-    left: 50%;
-    bottom: 50%;
-    transform-origin: 50% 100%;
-    border-radius: 2px;
-    background: #2a0b6e;
-}
-
-.lp .lp-mini-hour {
-    width: 2px;
-    height: 28%;
-    margin-left: -1px;
-    transform: rotate(225deg);
-}
-
-.lp .lp-mini-minute {
-    width: 1.5px;
-    height: 40%;
-    margin-left: -0.75px;
-    transform: rotate(180deg);
-}
-
-/* Dock (from 1320px). The content column leaves room for it on the right. */
-.lp .lp-dock {
-    display: none;
-}
-
-@media (min-width: 1320px) {
-    .lp main .lp-wrap,
-    .lp .lp-hero-body {
-        max-width: calc(var(--lp-maxw) + var(--lp-dock-w) + 40px);
-        padding-left: max(var(--lp-gutter), 48px);
-        padding-right: calc(var(--lp-dock-w) + 72px);
+    /* Compact time bar (below 1320px). */
+    .lp .lp-strip {
+        display: none;
     }
 
+    @media (width < 1320px) {
+        .lp .lp-strip {
+            display: block;
+            position: fixed;
+            inset: 0 0 auto;
+            z-index: 20;
+            padding-top: env(safe-area-inset-top, 0px);
+            background: color-mix(in srgb, var(--lp-page) 86%, transparent);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--lp-line);
+            transform: translateY(-100%);
+            visibility: hidden;
+            transition:
+                transform 0.3s ease,
+                visibility 0s linear 0.3s;
+        }
+
+        .lp .lp-strip.is-on {
+            transform: none;
+            visibility: visible;
+            transition: transform 0.3s ease;
+        }
+    }
+
+    .lp .lp-mini-dial {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #fdfcfe, #e3dcec);
+        box-shadow:
+            0 0 0 2px #b3b3bc,
+            0 0 0 3px rgba(60, 60, 72, 0.4);
+    }
+
+    .lp .lp-mini-dial i {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        transform-origin: 50% 100%;
+        border-radius: 2px;
+        background: var(--lp-deep);
+    }
+
+    .lp .lp-mini-hour {
+        width: 2px;
+        height: 28%;
+        margin-left: -1px;
+        transform: rotate(225deg);
+    }
+
+    .lp .lp-mini-minute {
+        width: 1.5px;
+        height: 40%;
+        margin-left: -0.75px;
+        transform: rotate(180deg);
+    }
+
+    /* Dock (from 1320px). The content column leaves room for it on the right. */
     .lp .lp-dock {
+        display: none;
+    }
+
+    @media (width >= 1320px) {
+        .lp main .lp-wrap,
+        .lp .lp-hero-body {
+            max-width: calc(var(--lp-maxw) + var(--lp-dock-w) + 40px);
+            padding-left: max(var(--lp-gutter), 48px);
+            padding-right: calc(var(--lp-dock-w) + 72px);
+        }
+
+        .lp .lp-dock {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            position: fixed;
+            z-index: 15;
+            top: 50%;
+            right: max(
+                32px,
+                calc(
+                    (100vw - var(--lp-maxw) - var(--lp-dock-w) - 40px) / 2 +
+                        24px
+                )
+            );
+            width: var(--lp-dock-w);
+            transform: translate(0, -50%);
+            pointer-events: none;
+            transition:
+                opacity 0.35s ease,
+                transform 0.35s ease;
+        }
+    }
+
+    /* The dock mounts once the viewport is wide enough, and fades in from the right. */
+    @starting-style {
+        .lp .lp-dock {
+            opacity: 0;
+            transform: translate(28px, -50%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lp .lp-strip,
+        .lp .lp-strip.is-on,
+        .lp .lp-dock {
+            transition: none;
+        }
+    }
+
+    .lp .lp-dock-card {
+        width: 100%;
+        padding: 14px 16px;
+        border: 1px solid var(--lp-line);
+        border-radius: 16px;
+        text-align: center;
+        background: color-mix(in srgb, var(--lp-surface) 82%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Pocket watch. */
+    .lp .lp-watch {
+        --pk-w: 150px;
+        --pk-metal: conic-gradient(
+            from 210deg,
+            #f6f6f8,
+            #9d9da7 16%,
+            #ededf0 30%,
+            #b3b3bc 48%,
+            #ffffff 62%,
+            #8e8e99 80%,
+            #f6f6f8
+        );
+        /* The watch looks the same in both themes, so it uses colours dark mode does not swap. */
+        --pk-tekhelet: var(--color-tekhelet);
+        --pk-tekhelet-2: var(--lp-brand-2);
+        --pk-violet-deep: var(--lp-deep);
+        --pk-oxford: var(--color-oxford);
+        --pk-accent: #a77be0;
+        display: grid;
+        place-items: center;
+        width: 100%;
+        padding-top: calc(var(--pk-w) * 0.34);
+        perspective: 1400px;
+    }
+
+    /* From 1320px to 1440px the dock sits close to the content: a smaller watch keeps the open lid inside it. */
+    @media (1320px <= width < 1440px) {
+        .lp .lp-watch {
+            --pk-w: 124px;
+        }
+    }
+
+    .lp .pk-watch {
+        position: relative;
+        width: var(--pk-w);
+        height: var(--pk-w);
+        transform-style: preserve-3d;
+        will-change: transform;
+    }
+
+    /* The scroll pose is the inline transform on .pk-watch; the idle sway turns this layer inside it. */
+    .lp .pk-sway {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        animation: pk-sway 12s ease-in-out infinite;
+    }
+
+    .lp .pk-bow {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--pk-w) * -0.27);
+        width: calc(var(--pk-w) * 0.26);
+        height: calc(var(--pk-w) * 0.22);
+        margin-left: calc(var(--pk-w) * -0.13);
+        border-radius: 50%;
+        background: var(--pk-metal);
+        -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 70%);
+        mask: radial-gradient(closest-side, transparent 68%, #000 70%);
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+    }
+
+    .lp .pk-crown {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--pk-w) * -0.1);
+        width: calc(var(--pk-w) * 0.13);
+        height: calc(var(--pk-w) * 0.12);
+        margin-left: calc(var(--pk-w) * -0.065);
+        border-radius: 4px 4px 2px 2px;
+        background: repeating-linear-gradient(
+            90deg,
+            #f6f6f8 0 2px,
+            #9d9da7 2px 4px
+        );
+        box-shadow:
+            inset 0 -6px 8px -4px rgba(0, 0, 0, 0.6),
+            inset 0 3px 3px -2px rgba(255, 255, 255, 0.9),
+            0 0 0 1px rgba(40, 40, 52, 0.55);
+    }
+
+    .lp .pk-case {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: var(--pk-metal);
+        box-shadow:
+            0 50px 80px -36px rgba(14, 23, 42, 0.7),
+            0 0 0 1px rgba(60, 60, 72, 0.55),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+            inset 0 0 0 3px rgba(60, 60, 72, 0.18),
+            inset 0 -14px 24px -12px rgba(0, 0, 0, 0.45),
+            0 0 60px -14px rgba(122, 52, 173, 0.5);
+    }
+
+    .lp .pk-case::before {
+        content: '';
+        position: absolute;
+        inset: -4.5%;
+        z-index: -1;
+        border-radius: 50%;
+        background: conic-gradient(
+            from 160deg,
+            #7c7c88,
+            #c9c9d1 20%,
+            #6e6e7a 45%,
+            #d9d9e0 70%,
+            #7c7c88
+        );
+        box-shadow:
+            0 0 0 1px rgba(40, 40, 52, 0.6),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .lp .pk-bezel {
+        position: absolute;
+        inset: 3.5%;
+        border-radius: 50%;
+        background:
+            repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 255, 255, 0.45) 0 1.5deg,
+                rgba(60, 60, 72, 0.3) 1.5deg 3deg
+            ),
+            conic-gradient(
+                from 30deg,
+                #b3b3bc,
+                #ffffff 20%,
+                #8e8e99 45%,
+                #ededf0 65%,
+                #9d9da7 85%,
+                #b3b3bc
+            );
+        box-shadow:
+            inset 0 2px 6px rgba(0, 0, 0, 0.45),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.6),
+            0 0 0 1px rgba(60, 60, 72, 0.45);
+    }
+
+    .lp .pk-dial {
+        position: absolute;
+        inset: 7.5%;
+        overflow: hidden;
+        border-radius: 50%;
+        background: radial-gradient(
+            circle at 50% 40%,
+            #fdfcfe 0%,
+            #f3eff8 60%,
+            #e3dcec 100%
+        );
+        box-shadow:
+            inset 0 0 0 1px rgba(14, 23, 42, 0.22),
+            inset 0 8px 22px rgba(14, 23, 42, 0.3),
+            inset 0 -2px 6px rgba(255, 255, 255, 0.6);
+    }
+
+    .lp .pk-dial::before {
+        content: '';
+        position: absolute;
+        inset: 4%;
+        border-radius: 50%;
+        border: 1px solid rgba(14, 23, 42, 0.18);
+    }
+
+    .lp .pk-tick {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 0;
+        height: 50%;
+        transform-origin: 50% 100%;
+    }
+
+    .lp .pk-tick::before {
+        content: '';
+        position: absolute;
+        top: 5%;
+        left: -0.5px;
+        width: 1px;
+        height: 5%;
+        background: rgba(14, 23, 42, 0.45);
+    }
+
+    .lp .pk-tick-hour::before {
+        top: 4%;
+        left: -1.5px;
+        width: 3px;
+        height: 11%;
+        border-radius: 1px;
+        background: var(--pk-oxford);
+    }
+
+    .lp .pk-numeral {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-weight: 700;
+        font-size: calc(var(--pk-w) * 0.058);
+        line-height: 1;
+        color: var(--pk-oxford);
+    }
+
+    .lp .pk-brand {
+        position: absolute;
+        left: 50%;
+        top: 33%;
+        transform: translateX(-50%);
+        font-weight: 800;
+        font-size: calc(var(--pk-w) * 0.045);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--pk-tekhelet);
+    }
+
+    .lp .pk-sub {
+        position: absolute;
+        left: 50%;
+        top: 60%;
+        width: 22%;
+        height: 22%;
+        margin-left: -11%;
+        border-radius: 50%;
+        background:
+            repeating-radial-gradient(
+                circle,
+                rgba(14, 23, 42, 0.05) 0 1px,
+                transparent 1px 3px
+            ),
+            #eee8f5;
+        box-shadow:
+            inset 0 0 0 1px rgba(14, 23, 42, 0.18),
+            inset 0 2px 5px rgba(14, 23, 42, 0.15);
+    }
+
+    .lp .pk-hand {
+        position: absolute;
+        left: 50%;
+        bottom: 50%;
+        transform-origin: 50% 100%;
+        border-radius: 99px;
+    }
+
+    .lp .pk-hand-hour {
+        width: 3%;
+        height: 25%;
+        margin-left: -1.5%;
+        background: var(--pk-violet-deep);
+        box-shadow: 0 2px 4px rgba(14, 23, 42, 0.35);
+    }
+
+    .lp .pk-hand-minute {
+        width: 2%;
+        height: 37%;
+        margin-left: -1%;
+        background: var(--pk-violet-deep);
+        box-shadow: 0 2px 4px rgba(14, 23, 42, 0.35);
+    }
+
+    .lp .pk-hand-second {
+        width: 6%;
+        height: 44%;
+        margin-left: -3%;
+        background: var(--pk-tekhelet-2);
+        animation: pk-second 60s linear infinite;
+    }
+
+    .lp .pk-cap {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6%;
+        height: 6%;
+        margin: -3% 0 0 -3%;
+        border-radius: 50%;
+        background: var(--pk-tekhelet);
+        box-shadow:
+            0 0 0 2px #fff,
+            0 2px 4px rgba(14, 23, 42, 0.4);
+    }
+
+    .lp .pk-sub .pk-cap {
+        width: 16%;
+        height: 16%;
+        margin: -8% 0 0 -8%;
+        box-shadow: none;
+    }
+
+    .lp .pk-glass {
+        position: absolute;
+        inset: 7.5%;
+        border-radius: 50%;
+        pointer-events: none;
+        background:
+            radial-gradient(
+                ellipse at 30% 22%,
+                rgba(255, 255, 255, 0.7) 0%,
+                rgba(255, 255, 255, 0) 28%
+            ),
+            linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.35) 0%,
+                rgba(255, 255, 255, 0) 40%,
+                rgba(255, 255, 255, 0) 68%,
+                rgba(255, 255, 255, 0.22) 100%
+            );
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .lp .pk-hinge {
+        position: absolute;
+        left: -4%;
+        top: 40%;
+        width: 8%;
+        height: 20%;
+        border-radius: 3px;
+        background: repeating-linear-gradient(
+            180deg,
+            #f6f6f8 0 3px,
+            #6e6e7a 3px 5px
+        );
+        box-shadow:
+            0 2px 4px rgba(0, 0, 0, 0.6),
+            inset 0 0 0 1px rgba(40, 40, 52, 0.5);
+        transform: translateZ(1px);
+    }
+
+    .lp .pk-lid {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 50%;
+        transform-style: preserve-3d;
+        will-change: transform;
+    }
+
+    .lp .pk-lid > div {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: 50%;
+    }
+
+    .lp .pk-lid-rim {
+        transform: translateZ(2.5px);
+        background: conic-gradient(
+            from 200deg,
+            #8e8e99,
+            #e4e4e9 18%,
+            #6e6e7a 42%,
+            #d9d9e0 62%,
+            #7c7c88 82%,
+            #8e8e99
+        );
+        box-shadow:
+            0 0 0 1px rgba(40, 40, 52, 0.65),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .lp .pk-lid-out {
+        z-index: 2;
+        transform: translateZ(9px);
+        background:
+            repeating-radial-gradient(
+                circle at 50% 50%,
+                rgba(255, 255, 255, 0) 0 3px,
+                rgba(40, 40, 52, 0.14) 3px 4px
+            ),
+            var(--pk-metal);
+        box-shadow:
+            inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+            inset 0 0 0 4px rgba(60, 60, 72, 0.14),
+            inset 0 -12px 28px rgba(0, 0, 0, 0.3),
+            0 0 0 1px rgba(40, 40, 52, 0.5);
+    }
+
+    .lp .pk-lid-out::before {
+        content: '';
+        position: absolute;
+        inset: 9%;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 0 0 0 1px rgba(40, 40, 52, 0.25);
+    }
+
+    .lp .pk-lid-out img {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34%;
+        transform: translate(-50%, -50%);
+        filter: grayscale(1) brightness(0.5) contrast(1.2);
+        mix-blend-mode: multiply;
+        opacity: 0.55;
+    }
+
+    .lp .pk-glint {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            115deg,
+            transparent 35%,
+            rgba(255, 255, 255, 0.85) 48%,
+            rgba(167, 123, 224, 0.55) 52%,
+            transparent 64%
+        );
+        transform: translateX(-120%);
+    }
+
+    .lp .pk-lid-in {
+        z-index: 1;
+        transform: rotateY(180deg) translateZ(1px);
+        background: radial-gradient(
+            circle at 62% 30%,
+            #ffffff 0%,
+            #e6e6ec 30%,
+            #b9b9c3 70%,
+            #e9e9ee 100%
+        );
+        box-shadow:
+            inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+            inset 0 0 0 5px rgba(120, 120, 132, 0.35),
+            inset 0 0 40px rgba(0, 0, 0, 0.28),
+            0 0 0 1px rgba(40, 40, 52, 0.5);
+    }
+
+    .lp .pk-lid-in::before {
+        content: '';
+        position: absolute;
+        inset: 7%;
+        border-radius: 50%;
+        border: 1px solid rgba(40, 40, 52, 0.25);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .lp .pk-engraving {
+        position: absolute;
+        inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 18px;
-        position: fixed;
-        z-index: 15;
-        top: 50%;
-        right: max(
-            32px,
-            calc((100vw - var(--lp-maxw) - var(--lp-dock-w) - 40px) / 2 + 24px)
-        );
-        width: var(--lp-dock-w);
-        transform: translate(28px, -50%);
+        justify-content: center;
+        gap: 5px;
+        text-align: center;
+        color: rgba(30, 30, 44, 0.55);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .lp .pk-engraving b {
+        font-weight: 800;
+        font-size: calc(var(--pk-w) * 0.075);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .lp .pk-engraving i {
+        width: 22%;
+        height: 1px;
+        background: rgba(30, 30, 44, 0.35);
+    }
+
+    .lp .pk-engraving span {
+        max-width: 60%;
+        font-weight: 600;
+        font-size: calc(var(--pk-w) * 0.045);
+        line-height: 1.3;
+    }
+
+    .lp .pk-pulse {
+        position: absolute;
+        inset: -2%;
+        border-radius: 50%;
+        border: 2px solid var(--pk-accent);
         opacity: 0;
-        visibility: hidden;
         pointer-events: none;
-        transition:
-            opacity 0.35s ease,
-            transform 0.35s ease,
-            visibility 0s linear 0.35s;
+        box-shadow: 0 0 24px rgba(167, 123, 224, 0.6);
     }
 
-    .lp .lp-dock.is-on {
-        opacity: 1;
-        visibility: visible;
-        transform: translate(0, -50%);
-        transition:
-            opacity 0.35s ease,
-            transform 0.35s ease;
+    .lp .pk-watch.pk-shut .pk-glint {
+        animation: pk-glint 900ms cubic-bezier(0.2, 0, 0.2, 1) 60ms 1;
     }
-}
 
-/* Up to 1440px the dock sits close to the content: a smaller watch keeps the open lid inside it. */
-@media (min-width: 1320px) and (max-width: 1439px) {
-    .lp .lp-watch {
-        --pk-w: 124px;
+    .lp .pk-watch.pk-shut .pk-pulse {
+        animation: pk-pulse 800ms cubic-bezier(0, 0, 0.2, 1) 1;
     }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    .lp .lp-strip,
-    .lp .lp-strip.is-on,
-    .lp .lp-dock,
-    .lp .lp-dock.is-on {
-        transition: none;
+    @keyframes pk-sway {
+        0%,
+        100% {
+            transform: rotateX(2deg) rotateY(0deg) rotateZ(0deg);
+        }
+        25% {
+            transform: rotateX(0deg) rotateY(4deg) rotateZ(1.6deg);
+        }
+        50% {
+            transform: rotateX(-2deg) rotateY(0deg) rotateZ(0deg);
+        }
+        75% {
+            transform: rotateX(0deg) rotateY(-4deg) rotateZ(-1.6deg);
+        }
     }
-}
 
-.lp .lp-dock-card {
-    width: 100%;
-    padding: 14px 16px;
-    border: 1px solid var(--lp-line);
-    border-radius: 16px;
-    text-align: center;
-    background: color-mix(in srgb, var(--lp-surface) 82%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-/* Pocket watch. */
-.lp-watch {
-    --pk-w: 150px;
-    --pk-metal: conic-gradient(
-        from 210deg,
-        #f6f6f8,
-        #9d9da7 16%,
-        #ededf0 30%,
-        #b3b3bc 48%,
-        #ffffff 62%,
-        #8e8e99 80%,
-        #f6f6f8
-    );
-    --pk-tekhelet: #5f2087;
-    --pk-tekhelet-2: #7a34ad;
-    --pk-violet-deep: #2a0b6e;
-    --pk-oxford: #0e172a;
-    --pk-accent: #a77be0;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    padding-top: calc(var(--pk-w) * 0.34);
-    perspective: 1400px;
-}
-
-.pk-watch {
-    position: relative;
-    width: var(--pk-w);
-    height: var(--pk-w);
-    transform-style: preserve-3d;
-    will-change: transform;
-}
-
-.pk-bow {
-    position: absolute;
-    left: 50%;
-    top: calc(var(--pk-w) * -0.27);
-    width: calc(var(--pk-w) * 0.26);
-    height: calc(var(--pk-w) * 0.22);
-    margin-left: calc(var(--pk-w) * -0.13);
-    border-radius: 50%;
-    background: var(--pk-metal);
-    -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 70%);
-    mask: radial-gradient(closest-side, transparent 68%, #000 70%);
-    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
-}
-
-.pk-crown {
-    position: absolute;
-    left: 50%;
-    top: calc(var(--pk-w) * -0.1);
-    width: calc(var(--pk-w) * 0.13);
-    height: calc(var(--pk-w) * 0.12);
-    margin-left: calc(var(--pk-w) * -0.065);
-    border-radius: 4px 4px 2px 2px;
-    background: repeating-linear-gradient(
-        90deg,
-        #f6f6f8 0 2px,
-        #9d9da7 2px 4px
-    );
-    box-shadow:
-        inset 0 -6px 8px -4px rgba(0, 0, 0, 0.6),
-        inset 0 3px 3px -2px rgba(255, 255, 255, 0.9),
-        0 0 0 1px rgba(40, 40, 52, 0.55);
-}
-
-.pk-case {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: var(--pk-metal);
-    box-shadow:
-        0 50px 80px -36px rgba(14, 23, 42, 0.7),
-        0 0 0 1px rgba(60, 60, 72, 0.55),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.7),
-        inset 0 0 0 3px rgba(60, 60, 72, 0.18),
-        inset 0 -14px 24px -12px rgba(0, 0, 0, 0.45),
-        0 0 60px -14px rgba(122, 52, 173, 0.5);
-}
-
-.pk-case::before {
-    content: '';
-    position: absolute;
-    inset: -4.5%;
-    z-index: -1;
-    border-radius: 50%;
-    background: conic-gradient(
-        from 160deg,
-        #7c7c88,
-        #c9c9d1 20%,
-        #6e6e7a 45%,
-        #d9d9e0 70%,
-        #7c7c88
-    );
-    box-shadow:
-        0 0 0 1px rgba(40, 40, 52, 0.6),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-}
-
-.pk-bezel {
-    position: absolute;
-    inset: 3.5%;
-    border-radius: 50%;
-    background:
-        repeating-conic-gradient(
-            from 0deg,
-            rgba(255, 255, 255, 0.45) 0 1.5deg,
-            rgba(60, 60, 72, 0.3) 1.5deg 3deg
-        ),
-        conic-gradient(
-            from 30deg,
-            #b3b3bc,
-            #ffffff 20%,
-            #8e8e99 45%,
-            #ededf0 65%,
-            #9d9da7 85%,
-            #b3b3bc
-        );
-    box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.45),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.6),
-        0 0 0 1px rgba(60, 60, 72, 0.45);
-}
-
-.pk-dial {
-    position: absolute;
-    inset: 7.5%;
-    overflow: hidden;
-    border-radius: 50%;
-    background: radial-gradient(
-        circle at 50% 40%,
-        #fdfcfe 0%,
-        #f3eff8 60%,
-        #e3dcec 100%
-    );
-    box-shadow:
-        inset 0 0 0 1px rgba(14, 23, 42, 0.22),
-        inset 0 8px 22px rgba(14, 23, 42, 0.3),
-        inset 0 -2px 6px rgba(255, 255, 255, 0.6);
-}
-
-.pk-dial::before {
-    content: '';
-    position: absolute;
-    inset: 4%;
-    border-radius: 50%;
-    border: 1px solid rgba(14, 23, 42, 0.18);
-}
-
-.pk-tick {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: 0;
-    height: 50%;
-    transform-origin: 50% 100%;
-}
-
-.pk-tick::before {
-    content: '';
-    position: absolute;
-    top: 5%;
-    left: -0.5px;
-    width: 1px;
-    height: 5%;
-    background: rgba(14, 23, 42, 0.45);
-}
-
-.pk-tick-hour::before {
-    top: 4%;
-    left: -1.5px;
-    width: 3px;
-    height: 11%;
-    border-radius: 1px;
-    background: var(--pk-oxford);
-}
-
-.pk-numeral {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    font-weight: 700;
-    font-size: calc(var(--pk-w) * 0.058);
-    line-height: 1;
-    color: var(--pk-oxford);
-}
-
-.pk-brand {
-    position: absolute;
-    left: 50%;
-    top: 33%;
-    transform: translateX(-50%);
-    font-weight: 800;
-    font-size: calc(var(--pk-w) * 0.045);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--pk-tekhelet);
-}
-
-.pk-sub {
-    position: absolute;
-    left: 50%;
-    top: 60%;
-    width: 22%;
-    height: 22%;
-    margin-left: -11%;
-    border-radius: 50%;
-    background:
-        repeating-radial-gradient(
-            circle,
-            rgba(14, 23, 42, 0.05) 0 1px,
-            transparent 1px 3px
-        ),
-        #eee8f5;
-    box-shadow:
-        inset 0 0 0 1px rgba(14, 23, 42, 0.18),
-        inset 0 2px 5px rgba(14, 23, 42, 0.15);
-}
-
-.pk-hand {
-    position: absolute;
-    left: 50%;
-    bottom: 50%;
-    transform-origin: 50% 100%;
-    border-radius: 99px;
-}
-
-.pk-hand-hour {
-    width: 3%;
-    height: 25%;
-    margin-left: -1.5%;
-    background: var(--pk-violet-deep);
-    box-shadow: 0 2px 4px rgba(14, 23, 42, 0.35);
-}
-
-.pk-hand-minute {
-    width: 2%;
-    height: 37%;
-    margin-left: -1%;
-    background: var(--pk-violet-deep);
-    box-shadow: 0 2px 4px rgba(14, 23, 42, 0.35);
-}
-
-.pk-hand-second {
-    width: 6%;
-    height: 44%;
-    margin-left: -3%;
-    background: var(--pk-tekhelet-2);
-}
-
-.pk-cap {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 6%;
-    height: 6%;
-    margin: -3% 0 0 -3%;
-    border-radius: 50%;
-    background: var(--pk-tekhelet);
-    box-shadow:
-        0 0 0 2px #fff,
-        0 2px 4px rgba(14, 23, 42, 0.4);
-}
-
-.pk-sub .pk-cap {
-    width: 16%;
-    height: 16%;
-    margin: -8% 0 0 -8%;
-    box-shadow: none;
-}
-
-.pk-glass {
-    position: absolute;
-    inset: 7.5%;
-    border-radius: 50%;
-    pointer-events: none;
-    background:
-        radial-gradient(
-            ellipse at 30% 22%,
-            rgba(255, 255, 255, 0.7) 0%,
-            rgba(255, 255, 255, 0) 28%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(255, 255, 255, 0.35) 0%,
-            rgba(255, 255, 255, 0) 40%,
-            rgba(255, 255, 255, 0) 68%,
-            rgba(255, 255, 255, 0.22) 100%
-        );
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-.pk-hinge {
-    position: absolute;
-    left: -4%;
-    top: 40%;
-    width: 8%;
-    height: 20%;
-    border-radius: 3px;
-    background: repeating-linear-gradient(
-        180deg,
-        #f6f6f8 0 3px,
-        #6e6e7a 3px 5px
-    );
-    box-shadow:
-        0 2px 4px rgba(0, 0, 0, 0.6),
-        inset 0 0 0 1px rgba(40, 40, 52, 0.5);
-    transform: translateZ(1px);
-}
-
-.pk-lid {
-    position: absolute;
-    inset: 0;
-    transform-origin: 0 50%;
-    transform-style: preserve-3d;
-    will-change: transform;
-}
-
-.pk-lid > div {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: 50%;
-}
-
-.pk-lid-rim {
-    transform: translateZ(2.5px);
-    background: conic-gradient(
-        from 200deg,
-        #8e8e99,
-        #e4e4e9 18%,
-        #6e6e7a 42%,
-        #d9d9e0 62%,
-        #7c7c88 82%,
-        #8e8e99
-    );
-    box-shadow:
-        0 0 0 1px rgba(40, 40, 52, 0.65),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-}
-
-.pk-lid-out {
-    z-index: 2;
-    transform: translateZ(9px);
-    background:
-        repeating-radial-gradient(
-            circle at 50% 50%,
-            rgba(255, 255, 255, 0) 0 3px,
-            rgba(40, 40, 52, 0.14) 3px 4px
-        ),
-        var(--pk-metal);
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.6),
-        inset 0 0 0 4px rgba(60, 60, 72, 0.14),
-        inset 0 -12px 28px rgba(0, 0, 0, 0.3),
-        0 0 0 1px rgba(40, 40, 52, 0.5);
-}
-
-.pk-lid-out::before {
-    content: '';
-    position: absolute;
-    inset: 9%;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.6);
-    box-shadow: 0 0 0 1px rgba(40, 40, 52, 0.25);
-}
-
-.pk-lid-out img {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 34%;
-    transform: translate(-50%, -50%);
-    filter: grayscale(1) brightness(0.5) contrast(1.2);
-    mix-blend-mode: multiply;
-    opacity: 0.55;
-}
-
-.pk-glint {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        115deg,
-        transparent 35%,
-        rgba(255, 255, 255, 0.85) 48%,
-        rgba(167, 123, 224, 0.55) 52%,
-        transparent 64%
-    );
-    transform: translateX(-120%);
-}
-
-.pk-lid-in {
-    z-index: 1;
-    transform: rotateY(180deg) translateZ(1px);
-    background: radial-gradient(
-        circle at 62% 30%,
-        #ffffff 0%,
-        #e6e6ec 30%,
-        #b9b9c3 70%,
-        #e9e9ee 100%
-    );
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.6),
-        inset 0 0 0 5px rgba(120, 120, 132, 0.35),
-        inset 0 0 40px rgba(0, 0, 0, 0.28),
-        0 0 0 1px rgba(40, 40, 52, 0.5);
-}
-
-.pk-lid-in::before {
-    content: '';
-    position: absolute;
-    inset: 7%;
-    border-radius: 50%;
-    border: 1px solid rgba(40, 40, 52, 0.25);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-.pk-engraving {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    text-align: center;
-    color: rgba(30, 30, 44, 0.55);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-
-.pk-engraving b {
-    font-weight: 800;
-    font-size: calc(var(--pk-w) * 0.075);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-}
-
-.pk-engraving i {
-    width: 22%;
-    height: 1px;
-    background: rgba(30, 30, 44, 0.35);
-}
-
-.pk-engraving span {
-    max-width: 60%;
-    font-weight: 600;
-    font-size: calc(var(--pk-w) * 0.045);
-    line-height: 1.3;
-}
-
-.pk-pulse {
-    position: absolute;
-    inset: -2%;
-    border-radius: 50%;
-    border: 2px solid var(--pk-accent);
-    opacity: 0;
-    pointer-events: none;
-    box-shadow: 0 0 24px rgba(167, 123, 224, 0.6);
-}
-
-.pk-watch.pk-shut .pk-glint {
-    animation: pk-glint 900ms cubic-bezier(0.2, 0, 0.2, 1) 60ms 1;
-}
-
-.pk-watch.pk-shut .pk-pulse {
-    animation: pk-pulse 800ms cubic-bezier(0, 0, 0.2, 1) 1;
-}
-
-@keyframes pk-glint {
-    to {
-        transform: translateX(120%);
+    @keyframes pk-second {
+        to {
+            transform: rotate(360deg);
+        }
     }
-}
 
-@keyframes pk-pulse {
-    0% {
-        opacity: 0.9;
-        transform: scale(1);
+    @keyframes pk-glint {
+        to {
+            transform: translateX(120%);
+        }
     }
-    100% {
-        opacity: 0;
-        transform: scale(1.25);
-    }
-}
 
-@media (prefers-reduced-motion: reduce) {
-    .pk-watch.pk-shut .pk-glint,
-    .pk-watch.pk-shut .pk-pulse {
-        animation: none;
+    @keyframes pk-pulse {
+        0% {
+            opacity: 0.9;
+            transform: scale(1);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(1.25);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lp .pk-sway,
+        .lp .pk-hand-second,
+        .lp .pk-watch.pk-shut .pk-glint,
+        .lp .pk-watch.pk-shut .pk-pulse {
+            animation: none;
+        }
     }
 }

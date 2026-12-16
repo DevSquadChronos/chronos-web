@@ -12,19 +12,11 @@ export const CLOCK_FORMAT: Intl.DateTimeFormatOptions = {
     hourCycle: 'h23',
 };
 
-/** Tracked work intervals through the story, in minutes of the day. Feeds "tracked so far". */
-export const WORK_INTERVALS: ReadonlyArray<readonly [number, number]> = [
-    [522, 612],
-    [615, 732],
-    [752, 840],
-    [845, 1020],
-    [1030, 1105],
-];
-
-/** Minutes tracked up to `minute`. */
-export function trackedMinutesAt(minute: number): number {
-    return WORK_INTERVALS.reduce(
-        (sum, [start, end]) => sum + Math.max(0, Math.min(minute, end) - start),
-        0,
-    );
+/** How far `minute` is between `from` and `to`, clamped to 0…1. */
+export function progressBetween(
+    minute: number,
+    from: number,
+    to: number,
+): number {
+    return Math.min(1, Math.max(0, (minute - from) / (to - from)));
 }

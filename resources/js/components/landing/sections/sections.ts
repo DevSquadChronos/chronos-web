@@ -23,9 +23,6 @@ export const LANDING_SECTIONS: ReadonlyArray<{
     { id: 'source', minute: 1080, labelKey: 'Your server' },
 ];
 
-/** Label shown by the watch once the closing band is reached. */
-export const EVENING_LABEL_KEY = 'Evening';
-
 export function sectionOf(id: LandingSectionId) {
     return (
         LANDING_SECTIONS.find((section) => section.id === id) ??
