@@ -49,6 +49,5 @@
     "{{count}} workdays_one": "{{count}} workday",
     "Request {{hours}} hours_one": "Request {{hours}} hour",
     "Request {{count}} days_one": "Request {{count}} day",
-    "people with manually adjusted time_one": "person with manually adjusted time",
-    "{{count}} guests_one": "{{count}} guest"
+    "people with manually adjusted time_one": "person with manually adjusted time"
 }

@@ -1,6 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Github, Languages, Menu } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import { Languages, Menu, Moon, Server, Sun } from 'lucide-react';
+import type { CSSProperties, MouseEvent } from 'react';
 import {
     useCallback,
     useEffect,
@@ -9,13 +9,8 @@ import {
     useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import BrandLockup from '@/components/landing/brand-lockup';
-import {
-    ELECTRIC_BUTTON_CLASSES,
-    GHOST_ON_DARK_CLASSES,
-} from '@/components/landing/hero/button-styles';
+import type { LandingSectionId } from '@/components/landing/sections/sections';
 import { useActiveChapterId } from '@/components/landing/workday/workday-context';
-import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -30,76 +25,38 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import chronosMark from '@/images/chronos-mark.png';
 import { cn } from '@/lib/utils';
-import { home, login, register } from '@/routes';
+import { home, login } from '@/routes';
 import { index as docsIndex } from '@/routes/docs/system';
 import { change as changeLanguageRoute } from '@/routes/language';
 
-type LandingNavProps = { readonly repositoryUrl: string | null };
+export const SELF_HOSTING_DOCS_URL = '/docs/self-hosting-install';
 
-type ChapterLink = {
-    readonly id: string;
+type SectionLink = {
+    readonly id: LandingSectionId;
     readonly labelKey: string;
-    /** Chapters that keep this link highlighted while they are being read. */
-    readonly covers: readonly string[];
+    /** Sections that keep this link highlighted while they are being read. */
+    readonly covers: readonly LandingSectionId[];
 };
 
-const CHAPTER_LINKS: readonly ChapterLink[] = [
-    { id: 'ch-1', labelKey: 'Timer', covers: ['ch-1'] },
-    { id: 'ch-2', labelKey: 'Integrations', covers: ['ch-2', 'ch-3'] },
-    { id: 'ch-4', labelKey: 'Team', covers: ['ch-4', 'ch-5'] },
-    { id: 'ch-6', labelKey: 'Reports', covers: ['ch-6'] },
-    { id: 'ch-7', labelKey: 'AI', covers: ['ch-7'] },
+const SECTION_LINKS: readonly SectionLink[] = [
+    { id: 'hour', labelKey: 'How it records', covers: ['hour'] },
+    { id: 'seats', labelKey: 'For teams', covers: ['seats', 'team'] },
+    { id: 'integrations', labelKey: 'Integrations', covers: ['integrations'] },
+    { id: 'source', labelKey: 'Self-hosting', covers: ['trust', 'source'] },
 ];
 
-const SCROLLED_OFFSET = 8;
-
 const NAV_LINK_CLASSES =
-    'relative z-10 rounded-full px-3 py-1.5 text-[15px] font-medium text-[#C9CBD8] transition-colors duration-300 hover:text-white focus-visible:shadow-[0_0_0_2px_var(--color-electric)] focus-visible:outline-none aria-[current=location]:text-white';
+    'relative z-10 rounded-full px-3 py-1.5 text-[15px] whitespace-nowrap font-semibold text-(--lp-hero-ink-2) no-underline transition-colors duration-300 hover:text-(--lp-hero-ink) aria-[current=location]:text-(--lp-hero-ink)';
+
+const ICON_BUTTON_CLASSES =
+    'inline-grid size-10 flex-none cursor-pointer place-items-center rounded-full border border-(--lp-hero-line) bg-transparent text-(--lp-hero-ink) transition-colors hover:border-(--lp-hero-ink-2) disabled:opacity-60';
 
 const SHEET_LINK_CLASSES =
-    'flex h-11 items-center rounded-xl px-3 text-base font-semibold text-[#E7E3F0] transition-colors hover:bg-white/[.08] hover:text-white focus-visible:shadow-[0_0_0_2px_var(--color-electric)] focus-visible:outline-none';
-
-function useIsScrolled(): boolean {
-    const [isScrolled, setIsScrolled] = useState(false);
-
-    useEffect(() => {
-        const update = () =>
-            setIsScrolled(globalThis.scrollY > SCROLLED_OFFSET);
-
-        update();
-        globalThis.addEventListener('scroll', update, { passive: true });
-
-        return () => globalThis.removeEventListener('scroll', update);
-    }, []);
-
-    return isScrolled;
-}
-
-/** True while the workday section crosses the middle of the viewport. */
-function useIsReadingWorkday(): boolean {
-    const [isReading, setIsReading] = useState(false);
-
-    useEffect(() => {
-        const day = document.getElementById('day');
-
-        if (!day) {
-            return;
-        }
-
-        const observer = new IntersectionObserver(
-            ([entry]) => setIsReading(entry.isIntersecting),
-            { rootMargin: '-50% 0px -50% 0px' },
-        );
-
-        observer.observe(day);
-
-        return () => observer.disconnect();
-    }, []);
-
-    return isReading;
-}
+    'flex h-11 items-center rounded-xl px-3 text-base font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
 const easeInOutCubic = (progress: number) =>
     progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
@@ -109,7 +66,7 @@ let cancelRunningScroll: (() => void) | null = null;
 /**
  * Scrolls to an in-page anchor with an ease-in-out glide whose length grows with the distance
  * (600 to 1200ms), honouring the target's `scroll-margin-top`. The destination is re-read every frame,
- * because chapters above can change height while they animate in. Jumps straight there under reduced
+ * because sections above can change height while they animate in. Jumps straight there under reduced
  * motion, stops as soon as the visitor scrolls, and keeps the hash in the URL.
  */
 function scrollToAnchor(id: string, reducedMotion: boolean): void {
@@ -183,21 +140,19 @@ function scrollToAnchor(id: string, reducedMotion: boolean): void {
 type IndicatorBox = { left: number; width: number };
 
 /**
- * Chapter links with a pill that glides to the hovered link, and otherwise rests on the
- * chapter being read. Clicking a link scrolls there smoothly.
+ * Section links with a pill that glides to the hovered link, and otherwise rests on the
+ * section being read, underlined. Clicking a link scrolls there smoothly.
  */
-function ChapterNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
+function SectionNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
     const { t } = useTranslation();
-    const activeChapterId = useActiveChapterId();
-    const isReadingWorkday = useIsReadingWorkday();
+    const activeSectionId = useActiveChapterId();
     const links = useRef(new Map<string, HTMLAnchorElement>());
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [box, setBox] = useState<IndicatorBox | null>(null);
-    const currentId = isReadingWorkday
-        ? (CHAPTER_LINKS.find((chapter) =>
-              chapter.covers.includes(activeChapterId ?? ''),
-          )?.id ?? null)
-        : null;
+    const currentId =
+        SECTION_LINKS.find((link) =>
+            link.covers.some((id) => id === activeSectionId),
+        )?.id ?? null;
     const targetId = hoveredId ?? currentId;
 
     const measure = useCallback(() => {
@@ -219,15 +174,14 @@ function ChapterNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
     }, [measure]);
 
     return (
-        <nav
-            aria-label={t('Sections')}
+        <div
             onMouseLeave={() => setHoveredId(null)}
-            className="relative hidden items-center gap-1 lg:flex"
+            className="relative hidden items-center gap-1 min-[1100px]:flex"
         >
             <span
                 aria-hidden
                 className={cn(
-                    'pointer-events-none absolute top-1/2 left-0 h-8 -translate-y-1/2 rounded-full bg-white/[.1] shadow-[inset_0_0_0_1px_rgba(212,196,234,.14)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none',
+                    'pointer-events-none absolute top-1/2 left-0 h-8 -translate-y-1/2 rounded-full bg-(--lp-tray-soft-2) transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none',
                     targetId && box ? 'opacity-100' : 'opacity-0',
                 )}
                 style={{
@@ -235,36 +189,43 @@ function ChapterNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
                     transform: `translateX(${box?.left ?? 0}px)`,
                 }}
             />
-            {CHAPTER_LINKS.map((chapter) => (
+            {SECTION_LINKS.map((link) => (
                 <a
-                    key={chapter.id}
+                    key={link.id}
                     ref={(element) => {
                         if (element) {
-                            links.current.set(chapter.id, element);
+                            links.current.set(link.id, element);
                         } else {
-                            links.current.delete(chapter.id);
+                            links.current.delete(link.id);
                         }
                     }}
-                    href={`#${chapter.id}`}
+                    href={`#${link.id}`}
                     aria-current={
-                        currentId === chapter.id ? 'location' : undefined
+                        currentId === link.id ? 'location' : undefined
                     }
-                    onMouseEnter={() => setHoveredId(chapter.id)}
-                    onFocus={() => setHoveredId(chapter.id)}
+                    onMouseEnter={() => setHoveredId(link.id)}
+                    onFocus={() => setHoveredId(link.id)}
                     onBlur={() => setHoveredId(null)}
                     onClick={(event) => {
                         event.preventDefault();
-                        scrollToAnchor(chapter.id, reducedMotion);
+                        scrollToAnchor(link.id, reducedMotion);
                     }}
                     className={NAV_LINK_CLASSES}
                 >
-                    {t(chapter.labelKey)}
+                    {t(link.labelKey)}
                 </a>
             ))}
+            <Link
+                href={docsIndex()}
+                onMouseEnter={() => setHoveredId(null)}
+                className={NAV_LINK_CLASSES}
+            >
+                {t('Docs')}
+            </Link>
             <span
                 aria-hidden
                 className={cn(
-                    'pointer-events-none absolute -bottom-[13px] left-0 h-0.5 rounded-full bg-electric shadow-[0_0_10px_rgba(83,244,255,.8)] transition-[transform,width,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none',
+                    'pointer-events-none absolute -bottom-2 left-0 h-0.5 rounded-full bg-(--lp-live) transition-[transform,width,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none',
                     currentId && !hoveredId && box
                         ? 'opacity-100'
                         : 'opacity-0',
@@ -274,7 +235,7 @@ function ChapterNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
                     transform: `translateX(${(box?.left ?? 0) + 12}px)`,
                 }}
             />
-        </nav>
+        </div>
     );
 }
 
@@ -301,7 +262,7 @@ function useLanguageSwitch() {
     return { locale, availableLocales, isChanging, changeLanguage } as const;
 }
 
-function LanguageMenu() {
+function LanguageMenu({ className }: { readonly className?: string }) {
     const { t } = useTranslation();
     const { locale, availableLocales, isChanging, changeLanguage } =
         useLanguageSwitch();
@@ -309,17 +270,19 @@ function LanguageMenu() {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button
+                <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     disabled={isChanging}
-                    className={cn(GHOST_ON_DARK_CLASSES, 'uppercase')}
+                    className={cn(
+                        ICON_BUTTON_CLASSES,
+                        'inline-flex h-10 w-auto items-center justify-center gap-1.5 px-3 text-sm leading-none font-bold whitespace-nowrap uppercase',
+                        className,
+                    )}
                 >
-                    <Languages aria-hidden />
+                    <Languages aria-hidden className="size-[18px]" />
                     <span className="sr-only">{t('Change language')}: </span>
                     {locale}
-                </Button>
+                </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
                 align="end"
@@ -354,10 +317,10 @@ function LanguageButtons() {
 
     return (
         <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-xs font-bold tracking-[.14em] text-[#A3A9BE] uppercase">
+            <legend className="mb-2 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase">
                 {t('Language')}
             </legend>
-            <div className="flex gap-1 rounded-xl bg-white/[.06] p-1">
+            <div className="flex gap-1 rounded-xl bg-muted p-1">
                 {availableLocales.map((option) => (
                     <button
                         key={option.value}
@@ -366,9 +329,9 @@ function LanguageButtons() {
                         disabled={isChanging}
                         onClick={() => changeLanguage(option.value)}
                         className={cn(
-                            'flex-1 rounded-lg px-2 py-1.5 text-sm font-medium text-[#C9CBD8] transition-colors hover:text-white focus-visible:shadow-[0_0_0_2px_var(--color-electric)] focus-visible:outline-none disabled:opacity-60',
+                            'flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60',
                             option.value === locale &&
-                                'bg-white/[.15] font-semibold text-white',
+                                'bg-background font-semibold text-foreground shadow-sm',
                         )}
                     >
                         {option.label}
@@ -379,40 +342,60 @@ function LanguageButtons() {
     );
 }
 
-function GitHubLink({
-    repositoryUrl,
-    className,
-}: {
-    readonly repositoryUrl: string;
-    readonly className?: string;
-}) {
+function ThemeToggle() {
     const { t } = useTranslation();
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const isDark = resolvedAppearance === 'dark';
 
     return (
-        <Button
-            asChild
-            variant="ghost"
-            size="icon-sm"
-            className={cn(GHOST_ON_DARK_CLASSES, className)}
+        <button
+            type="button"
+            aria-label={
+                isDark ? t('Switch to light theme') : t('Switch to dark theme')
+            }
+            onClick={() => updateAppearance(isDark ? 'light' : 'dark')}
+            className={ICON_BUTTON_CLASSES}
         >
-            <a
-                href={repositoryUrl}
-                target="_blank"
-                rel="noopener"
-                aria-label={t('Chronos on GitHub')}
-            >
-                <Github aria-hidden className="size-[18px]" />
-            </a>
-        </Button>
+            {isDark ? (
+                <Sun aria-hidden className="size-[18px]" />
+            ) : (
+                <Moon aria-hidden className="size-[18px]" />
+            )}
+        </button>
     );
 }
 
-/** Sticky top bar of the landing page: brand, chapter anchors, docs, language and account actions. */
-export default function LandingNav({ repositoryUrl }: LandingNavProps) {
+/** The Chronos mark and wordmark, filled with the hero's wordmark gradient. */
+export function Wordmark({ className }: { readonly className?: string }) {
+    return (
+        <span
+            className={cn(
+                'lp-wordmark inline-flex items-center gap-2.5 text-[22px] leading-none font-extrabold tracking-[-0.03em]',
+                className,
+            )}
+        >
+            <span
+                aria-hidden
+                className="lp-mark text-[30px]"
+                style={
+                    {
+                        '--lp-mark-image': `url(${chronosMark})`,
+                    } as CSSProperties
+                }
+            />
+            <span className="lp-wordmark-text">Chronos</span>
+        </span>
+    );
+}
+
+/**
+ * The hero's top bar: wordmark, section anchors, docs, language, theme and account actions.
+ * Below 1100px the section links, and below 1280px the language and account actions, move into a side sheet.
+ */
+export default function LandingNav() {
     const { t } = useTranslation();
     const { auth } = usePage().props;
     const isGuest = !auth.user;
-    const isScrolled = useIsScrolled();
     const reducedMotion = useReducedMotion();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const pendingAnchor = useRef<string | null>(null);
@@ -436,84 +419,59 @@ export default function LandingNav({ repositoryUrl }: LandingNavProps) {
         requestAnimationFrame(() => scrollToAnchor(id, reducedMotion));
     };
 
-    const accountActions = isGuest ? (
-        <>
-            <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className={cn(
-                    GHOST_ON_DARK_CLASSES,
-                    'hidden md:inline-flex lg:hidden xl:inline-flex',
-                )}
-            >
-                <Link href={login()}>{t('Sign in')}</Link>
-            </Button>
-            <Button asChild size="sm" className={ELECTRIC_BUTTON_CLASSES}>
-                <Link href={register()}>{t('Create account')}</Link>
-            </Button>
-        </>
-    ) : (
-        <Button asChild size="sm" className={ELECTRIC_BUTTON_CLASSES}>
-            <Link href={home()}>{t('Open Chronos')}</Link>
-        </Button>
-    );
-
     return (
-        <header
-            className={cn(
-                'sticky top-0 z-50 h-16 text-white transition-[background-color,box-shadow,backdrop-filter] duration-300 ease-out',
-                isScrolled
-                    ? 'bg-[rgba(11,15,34,.86)] shadow-[0_1px_0_rgba(212,196,234,.12)] backdrop-blur-md backdrop-saturate-150'
-                    : 'bg-transparent',
-            )}
+        <nav
+            aria-label={t('Primary')}
+            className="lp-nav flex items-center justify-between gap-4 py-[18px]"
         >
-            <div className="mx-auto flex h-full max-w-[1280px] items-center gap-6 px-4 sm:px-8 xl:gap-10">
+            <a
+                href="#top"
+                aria-label={t('Chronos home')}
+                onClick={(event) => {
+                    event.preventDefault();
+                    scrollToAnchor('top', reducedMotion);
+                }}
+                className="rounded-lg no-underline"
+            >
+                <Wordmark />
+            </a>
+
+            <SectionNav reducedMotion={reducedMotion} />
+
+            <div className="flex items-center gap-2.5">
+                <LanguageMenu className="max-[560px]:hidden min-[1100px]:max-[1280px]:hidden" />
+                <ThemeToggle />
+                {isGuest ? (
+                    <Link
+                        href={login()}
+                        className="lp-btn lp-btn-ghost lp-nav-account"
+                    >
+                        {t('Sign in')}
+                    </Link>
+                ) : (
+                    <Link
+                        href={home()}
+                        className="lp-btn lp-btn-ghost lp-nav-account"
+                    >
+                        {t('Open Chronos')}
+                    </Link>
+                )}
                 <a
-                    href="#top"
-                    onClick={(event) => {
-                        event.preventDefault();
-                        scrollToAnchor('top', reducedMotion);
-                    }}
-                    className="rounded-lg focus-visible:shadow-[0_0_0_2px_var(--color-electric)] focus-visible:outline-none"
+                    href={SELF_HOSTING_DOCS_URL}
+                    title={t('Self-host Chronos')}
+                    className="lp-btn lp-btn-primary lp-nav-primary"
                 >
-                    <BrandLockup size="sm" />
+                    {t('Self-host')}
                 </a>
-
-                <ChapterNav reducedMotion={reducedMotion} />
-
-                <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        className={cn(
-                            GHOST_ON_DARK_CLASSES,
-                            'hidden md:inline-flex lg:hidden xl:inline-flex',
-                        )}
-                    >
-                        <Link href={docsIndex()}>{t('Documentation')}</Link>
-                    </Button>
-                    {repositoryUrl && (
-                        <GitHubLink
-                            repositoryUrl={repositoryUrl}
-                            className="hidden md:inline-flex"
-                        />
-                    )}
-                    <LanguageMenu />
-                    {accountActions}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('Open menu')}
-                        aria-expanded={isMenuOpen}
-                        onClick={() => setIsMenuOpen(true)}
-                        className={cn(GHOST_ON_DARK_CLASSES, 'xl:hidden')}
-                    >
-                        <Menu aria-hidden className="size-5" />
-                    </Button>
-                </div>
+                <button
+                    type="button"
+                    aria-label={t('Open menu')}
+                    aria-expanded={isMenuOpen}
+                    onClick={() => setIsMenuOpen(true)}
+                    className={cn(ICON_BUTTON_CLASSES, 'min-[1280px]:hidden')}
+                >
+                    <Menu aria-hidden className="size-5" />
+                </button>
             </div>
 
             <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
@@ -521,57 +479,54 @@ export default function LandingNav({ repositoryUrl }: LandingNavProps) {
                     side="right"
                     aria-describedby={undefined}
                     onCloseAutoFocus={scrollToPendingAnchor}
-                    className="w-[300px] gap-6 overflow-y-auto border-[rgba(212,196,234,.14)] bg-oxford p-5 text-[#E7E3F0] dark:bg-oxford dark:text-[#E7E3F0]"
+                    className="w-[300px] gap-6 overflow-y-auto p-5"
                 >
                     <SheetHeader className="p-0">
-                        <SheetTitle className="text-white">
-                            <BrandLockup size="sm" />
+                        <SheetTitle className="text-foreground">
+                            Chronos
                         </SheetTitle>
                     </SheetHeader>
 
-                    <nav
-                        aria-label={t('Sections')}
-                        className="flex flex-col gap-0.5"
-                    >
-                        {CHAPTER_LINKS.map((chapter) => (
+                    <div className="flex flex-col gap-0.5">
+                        {SECTION_LINKS.map((link) => (
                             <a
-                                key={chapter.id}
-                                href={`#${chapter.id}`}
+                                key={link.id}
+                                href={`#${link.id}`}
                                 onClick={(event) =>
-                                    openFromMenu(event, chapter.id)
+                                    openFromMenu(event, link.id)
                                 }
                                 className={SHEET_LINK_CLASSES}
                             >
-                                {t(chapter.labelKey)}
+                                {t(link.labelKey)}
                             </a>
                         ))}
-                    </nav>
-
-                    <div className="flex flex-col gap-0.5 border-t border-[rgba(212,196,234,.14)] pt-4">
                         <Link href={docsIndex()} className={SHEET_LINK_CLASSES}>
-                            {t('Documentation')}
+                            {t('Docs')}
                         </Link>
-                        {repositoryUrl && (
-                            <a
-                                href={repositoryUrl}
-                                target="_blank"
-                                rel="noopener"
-                                className={cn(SHEET_LINK_CLASSES, 'gap-2.5')}
-                            >
-                                <Github aria-hidden className="size-[18px]" />
-                                {t('GitHub')}
-                            </a>
-                        )}
-                        {isGuest && (
+                    </div>
+
+                    <div className="flex flex-col gap-0.5 border-t pt-4">
+                        {isGuest ? (
                             <Link href={login()} className={SHEET_LINK_CLASSES}>
                                 {t('Sign in')}
                             </Link>
+                        ) : (
+                            <Link href={home()} className={SHEET_LINK_CLASSES}>
+                                {t('Open Chronos')}
+                            </Link>
                         )}
+                        <a
+                            href={SELF_HOSTING_DOCS_URL}
+                            className={cn(SHEET_LINK_CLASSES, 'gap-2.5')}
+                        >
+                            <Server aria-hidden className="size-[18px]" />
+                            {t('Self-host Chronos')}
+                        </a>
                     </div>
 
                     <LanguageButtons />
                 </SheetContent>
             </Sheet>
-        </header>
+        </nav>
     );
 }

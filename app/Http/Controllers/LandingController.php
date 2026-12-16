@@ -16,7 +16,7 @@ class LandingController
             'desktopDownloadUrl' => config('landing.desktop_download_url') ?: null,
             'meta'               => [
                 'title'       => __('Every hour, accounted for'),
-                'description' => __('Open-source time tracking for teams: a desktop timer, Jira and Google Calendar, activity and screencasts, reports and alerts.'),
+                'description' => __('Chronos is a source-available, self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.'),
                 'url'         => route('welcome'),
             ],
         ]);

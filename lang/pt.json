@@ -582,5 +582,5 @@
     "Your account has been deactivated. Contact your organization administrator.": "Sua conta foi desativada. Entre em contato com o administrador da sua organização.",
     "One or more selected members are not active members of this organization.": "Um ou mais membros selecionados não estão ativos nesta organização.",
     "Every hour, accounted for": "Cada hora, contabilizada",
-    "Open-source time tracking for teams: a desktop timer, Jira and Google Calendar, activity and screencasts, reports and alerts.": "Registro de tempo de código aberto para equipes: cronômetro no desktop, Jira e Google Calendar, atividade e capturas de tela, relatórios e alertas."
+    "Chronos is a source-available, self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.": "O Chronos é uma ferramenta de registro de tempo da DevSquad, com código disponível, que roda no seu próprio servidor: um cronômetro na barra de menus do macOS e um app web."
 }

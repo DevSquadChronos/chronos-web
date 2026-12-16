@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWorkdayFrame } from '@/components/landing/workday/workday-context';
+import {
+    DAY_END_MINUTE,
+    useWorkdayFrame,
+} from '@/components/landing/workday/workday-context';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import watchLid from '@/images/landing/watch-lid.webp';
 
@@ -40,15 +43,14 @@ type Pose = {
 };
 
 /**
- * The 3D pocket watch on the workday rail. Hands follow the scroll minute; it turns to face the
- * viewer in the morning and its lid closes in the evening. A gentle idle sway and the second hand
- * run in one animation frame loop, only while the watch is on screen, the tab is visible and the
- * visitor allows motion. Decorative.
+ * The 3D pocket watch in the workday dock. Hands follow the scroll minute; it turns to face the
+ * viewer in the morning and its lid closes in the evening (18:40 → 20:50). A gentle idle sway and
+ * the second hand run in one animation frame loop, only while `active` (the dock is shown), the tab
+ * is visible and the visitor allows motion. Decorative.
  */
-export default function PocketWatch() {
+export default function PocketWatch({ active }: { readonly active: boolean }) {
     const { t } = useTranslation();
     const reducedMotion = useReducedMotion();
-    const stageRef = useRef<HTMLDivElement>(null);
     const watchRef = useRef<HTMLDivElement>(null);
     const lidRef = useRef<HTMLDivElement>(null);
     const lidOutRef = useRef<HTMLDivElement>(null);
@@ -116,7 +118,8 @@ export default function PocketWatch() {
 
                 current.front = easeInOutCubic(progress(minute, 450, 560));
                 current.closed = easeInOutCubic(progress(minute, 1120, 1250));
-                current.settle = 1 - (1 - progress(minute, 1250, 1300)) ** 3;
+                current.settle =
+                    1 - (1 - progress(minute, 1250, DAY_END_MINUTE)) ** 3;
 
                 const watch = watchRef.current;
 
@@ -135,9 +138,7 @@ export default function PocketWatch() {
     );
 
     useEffect(() => {
-        const stage = stageRef.current;
-
-        if (reducedMotion || !stage) {
+        if (reducedMotion) {
             swayRef.current = 0;
             pose.current.seconds = 0;
             secondHandRef.current?.style.removeProperty('transform');
@@ -148,8 +149,11 @@ export default function PocketWatch() {
 
         swayRef.current = 1;
 
+        if (!active) {
+            return;
+        }
+
         let frame = 0;
-        let inView = false;
 
         const tick = (timestamp: number) => {
             const seconds = timestamp / 1000;
@@ -164,7 +168,7 @@ export default function PocketWatch() {
         };
 
         const update = () => {
-            const shouldRun = inView && document.visibilityState === 'visible';
+            const shouldRun = document.visibilityState === 'visible';
 
             if (shouldRun && !frame) {
                 frame = requestAnimationFrame(tick);
@@ -174,23 +178,17 @@ export default function PocketWatch() {
             }
         };
 
-        const observer = new IntersectionObserver((entries) => {
-            inView = entries.some((entry) => entry.isIntersecting);
-            update();
-        });
-
-        observer.observe(stage);
+        update();
         document.addEventListener('visibilitychange', update);
 
         return () => {
-            observer.disconnect();
             document.removeEventListener('visibilitychange', update);
             cancelAnimationFrame(frame);
         };
-    }, [reducedMotion, paint]);
+    }, [active, reducedMotion, paint]);
 
     return (
-        <div ref={stageRef} className="landing-watch" aria-hidden>
+        <div className="lp-watch">
             <div
                 ref={watchRef}
                 className="pk-watch"

@@ -10,10 +10,10 @@ import {
 } from 'react';
 import type { WorkdayPhase } from '@/types/landing';
 
-/** 07:30, the minute shown before the workday section reaches the viewport. */
+/** 07:30, the minute shown at the top of the page. */
 export const DAY_START_MINUTE = 450;
 
-/** 21:30, the minute shown once the closing section is centred. */
+/** 21:30, the minute shown once the closing section is reached. */
 export const DAY_END_MINUTE = 1290;
 
 /** Phase start minutes, used for the rail label and the background photos. */
@@ -70,15 +70,18 @@ const WorkdayContext = createContext<WorkdayStore | null>(null);
 
 type WorkdayProviderProps = {
     readonly children: ReactNode;
-    /** Id of the workday section; its top maps to 07:30. */
-    readonly dayId?: string;
-    /** Id of the closing section; its centre maps to 21:30. */
+    /** Id of the closing section; reaching it maps to 21:30. */
     readonly endId?: string;
 };
 
+/** Scroll slack, in pixels, when deciding whether a section has been reached. */
+const ACTIVE_TOLERANCE = 2;
+
 /**
- * Maps the page scroll to a minute of the workday. Chapters register their element and minute;
- * scrolling between two chapter centres interpolates between their minutes. Positions are measured
+ * Maps the page scroll to a minute of the workday. The top of the page is 07:30; each chapter's
+ * minute is reached at the scroll position a jump to its anchor lands on (its top, less its
+ * `scroll-margin-top`), and the chapter becomes active there, so the clock, the active chapter
+ * and the nav always agree. In between, the minute interpolates. Positions are measured
  * only on load, resize and registration, never while scrolling. The exact minute is also written to
  * `--workday-minute` and the phase to `data-phase` on the wrapper, so CSS can follow without React.
  *
@@ -87,7 +90,6 @@ type WorkdayProviderProps = {
  */
 export function WorkdayProvider({
     children,
-    dayId = 'day',
     endId = 'start',
 }: WorkdayProviderProps) {
     const rootRef = useRef<HTMLDivElement>(null);
@@ -99,6 +101,13 @@ export function WorkdayProvider({
 
     const minuteAt = useCallback((y: number): number => {
         const list = anchors.current;
+        const reached = list.find(
+            (anchor) => Math.abs(anchor.y - y) <= ACTIVE_TOLERANCE,
+        );
+
+        if (reached) {
+            return reached.minute;
+        }
 
         if (list.length === 0 || y <= list[0].y) {
             return list[0]?.minute ?? DAY_START_MINUTE;
@@ -123,16 +132,21 @@ export function WorkdayProvider({
     const paint = useCallback(() => {
         const scrollY = globalThis.scrollY;
         const exact = minuteAt(scrollY);
-        const middle = scrollY + globalThis.innerHeight / 2;
         let activeChapterId: string | null = null;
         let activeMinute = -1;
 
+        const end = anchors.current[anchors.current.length - 1];
+
         chapters.current.forEach(({ minute, top }, id) => {
-            if (top <= middle && minute > activeMinute) {
+            if (top <= scrollY + ACTIVE_TOLERANCE && minute > activeMinute) {
                 activeChapterId = id;
                 activeMinute = minute;
             }
         });
+
+        if (end && scrollY >= end.y - ACTIVE_TOLERANCE) {
+            activeChapterId = null;
+        }
 
         const root = rootRef.current;
 
@@ -151,39 +165,45 @@ export function WorkdayProvider({
     }, [minuteAt]);
 
     const measure = useCallback(() => {
-        const pageTop = (element: HTMLElement) =>
-            element.getBoundingClientRect().top + globalThis.scrollY;
-        const centre = (element: HTMLElement) =>
-            pageTop(element) +
-            element.offsetHeight / 2 -
-            globalThis.innerHeight / 2;
-        const day = document.getElementById(dayId);
+        const maxScroll = Math.max(
+            0,
+            document.documentElement.scrollHeight - globalThis.innerHeight,
+        );
+        /** The scroll position an anchor jump to the element lands on: its top under the nav bar. */
+        const landing = (element: HTMLElement) =>
+            Math.min(
+                maxScroll,
+                Math.max(
+                    0,
+                    element.getBoundingClientRect().top +
+                        globalThis.scrollY -
+                        (parseFloat(
+                            getComputedStyle(element).scrollMarginTop,
+                        ) || 0),
+                ),
+            );
         const end = document.getElementById(endId);
-        const next: Anchor[] = [];
-
-        chapters.current.forEach((entry) => {
-            entry.top = pageTop(entry.element);
-        });
-
-        if (day) {
-            next.push({
-                y: Math.max(0, pageTop(day) - globalThis.innerHeight * 0.6),
-                minute: DAY_START_MINUTE,
-            });
-        }
+        const next: Anchor[] = [{ y: 0, minute: DAY_START_MINUTE }];
 
         [...chapters.current.values()]
             .sort((a, b) => a.minute - b.minute)
-            .forEach(({ element, minute }) =>
-                next.push({ y: centre(element), minute }),
-            );
+            .forEach((entry) => {
+                const previous = next[next.length - 1].y;
 
-        if (end) {
-            next.push({ y: centre(end), minute: DAY_END_MINUTE });
-        }
+                entry.top = Math.max(landing(entry.element), previous + 1);
+                next.push({ y: entry.top, minute: entry.minute });
+            });
+
+        next.push({
+            y: Math.max(
+                end ? landing(end) : maxScroll,
+                next[next.length - 1].y + 1,
+            ),
+            minute: DAY_END_MINUTE,
+        });
 
         anchors.current = next;
-    }, [dayId, endId]);
+    }, [endId]);
 
     const schedule = useCallback(
         (remeasure: boolean) => {
