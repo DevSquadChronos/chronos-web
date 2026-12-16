@@ -3,10 +3,9 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import MenuBar from '@/components/landing/hero/menu-bar';
 import TrayDemo from '@/components/landing/hero/tray-demo';
-import LandingNav, {
-    SELF_HOSTING_DOCS_URL,
-} from '@/components/landing/landing-nav';
+import LandingNav from '@/components/landing/landing-nav';
 import { useNow } from '@/hooks/use-ticker';
+import { show as docsPage } from '@/routes/docs/system';
 
 type LandingHeroProps = {
     readonly desktopDownloadUrl: string | null;
@@ -49,7 +48,7 @@ export default function LandingHero({ desktopDownloadUrl }: LandingHeroProps) {
                         </p>
                         <div className="flex flex-wrap gap-3">
                             <a
-                                href={SELF_HOSTING_DOCS_URL}
+                                href={docsPage.url('self-hosting-install')}
                                 className="lp-btn lp-btn-primary"
                             >
                                 <Server aria-hidden />

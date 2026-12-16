@@ -2,7 +2,7 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import BrandLockup from '@/components/landing/brand-lockup';
+import BrandLockup from '@/components/brand-lockup';
 import { nextAppearance, useAppearance } from '@/hooks/use-appearance';
 
 type AuthSplitLayoutProps = {
