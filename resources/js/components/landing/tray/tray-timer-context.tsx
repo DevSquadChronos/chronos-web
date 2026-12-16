@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useTicker } from '@/hooks/use-ticker';
 
-export type TimeboxMode = 'notify' | 'stop';
+export type TimeboxMode = 'notify' | 'pause';
 
 /** A task in the demo tray. Keys, names and projects are sample data and are shown as written. */
 export type TrayTask = {
@@ -46,7 +46,7 @@ const INITIAL_TASKS: readonly TrayTask[] = [
         todaySeconds: 1260,
         recent: null,
         timeboxSeconds: 5400,
-        timeboxMode: 'stop',
+        timeboxMode: 'pause',
     },
     {
         id: 'sprint-sync',
@@ -90,34 +90,21 @@ const INITIAL_TASKS: readonly TrayTask[] = [
     },
 ];
 
-/** The Jira issue from the integrations section; starting it from Jira adds it to the tray. */
-export const JIRA_DEMO_TASK: TrayTask = {
-    id: 'dtt-151',
-    key: 'DTT-151',
-    name: 'Retry failed card payments',
-    project: 'Storefront',
-    todaySeconds: 0,
-    recent: null,
-    timeboxSeconds: null,
-    timeboxMode: null,
-};
-
 type TrayTimerValue = {
     tasks: readonly TrayTask[];
     current: TrayTask;
     running: boolean;
-    /** Starts a task already in the tray, or adds it first (a task started from Jira). */
+    /** Starts a task from the tray. */
     start: (task: TrayTask) => void;
     toggle: () => void;
-    pause: () => void;
 };
 
 const TrayTimerContext = createContext<TrayTimerValue | null>(null);
 
 /**
- * One demo timer shared by the hero tray, the fake menu bar and the Jira card, so starting a
+ * One demo timer shared by the hero tray and the fake menu bar, so starting a
  * task anywhere shows up everywhere. Ticks once a second while running and the tab is visible;
- * a task with a "stop" timebox stops at its limit.
+ * a task with a "pause" timebox pauses at its limit.
  */
 export function TrayTimerProvider({
     children,
@@ -130,7 +117,7 @@ export function TrayTimerProvider({
 
     useTicker(
         () => {
-            let reachedStop = false;
+            let reachedLimit = false;
 
             setTasks((list) =>
                 list.map((task) => {
@@ -141,18 +128,18 @@ export function TrayTimerProvider({
                     const todaySeconds = task.todaySeconds + 1;
 
                     if (
-                        task.timeboxMode === 'stop' &&
+                        task.timeboxMode === 'pause' &&
                         task.timeboxSeconds !== null &&
                         todaySeconds >= task.timeboxSeconds
                     ) {
-                        reachedStop = true;
+                        reachedLimit = true;
                     }
 
                     return { ...task, todaySeconds };
                 }),
             );
 
-            if (reachedStop) {
+            if (reachedLimit) {
                 setRunning(false);
             }
         },
@@ -162,29 +149,23 @@ export function TrayTimerProvider({
 
     const start = useCallback((task: TrayTask) => {
         setTasks((list) =>
-            list.some((item) => item.id === task.id)
-                ? list.map((item) =>
-                      item.id === task.id && item.todaySeconds === 0
-                          ? { ...item, todaySeconds: 1 }
-                          : item,
-                  )
-                : [
-                      ...list,
-                      { ...task, todaySeconds: Math.max(1, task.todaySeconds) },
-                  ],
+            list.map((item) =>
+                item.id === task.id && item.todaySeconds === 0
+                    ? { ...item, todaySeconds: 1 }
+                    : item,
+            ),
         );
         setCurrentId(task.id);
         setRunning(true);
     }, []);
 
     const toggle = useCallback(() => setRunning((value) => !value), []);
-    const pause = useCallback(() => setRunning(false), []);
 
     const current = tasks.find((task) => task.id === currentId) ?? tasks[0];
 
     const value = useMemo<TrayTimerValue>(
-        () => ({ tasks, current, running, start, toggle, pause }),
-        [tasks, current, running, start, toggle, pause],
+        () => ({ tasks, current, running, start, toggle }),
+        [tasks, current, running, start, toggle],
     );
 
     return (

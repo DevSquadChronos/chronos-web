@@ -25,7 +25,7 @@ const SEATS: ReadonlyArray<Seat> = [
             {
                 titleKey: 'Timeboxes per task.',
                 descriptionKey:
-                    'Get a notification at the limit, or have the timer stop.',
+                    'Get a notification at the limit, or have the timer pause.',
             },
             {
                 titleKey: 'Reminders.',

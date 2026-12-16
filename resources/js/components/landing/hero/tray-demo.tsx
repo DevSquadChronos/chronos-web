@@ -252,10 +252,13 @@ export default function TrayDemo({ searchRef, now }: TrayDemoProps) {
 
     let timeboxLabel = t('No timebox on this task');
 
-    if (timebox !== null && current.timeboxMode === 'stop') {
-        timeboxLabel = t('Timebox {{duration}}, stops the timer at the limit', {
-            duration: format.duration(timebox),
-        });
+    if (timebox !== null && current.timeboxMode === 'pause') {
+        timeboxLabel = t(
+            'Timebox {{duration}}, pauses the timer at the limit',
+            {
+                duration: format.duration(timebox),
+            },
+        );
     } else if (timebox !== null) {
         timeboxLabel = t('Timebox {{duration}}, notifies at the limit', {
             duration: format.duration(timebox),

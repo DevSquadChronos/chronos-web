@@ -42,6 +42,12 @@ test('the repository and download links are null when not configured', function 
         ->where('desktopDownloadUrl', null));
 });
 
+test('the page description calls Chronos source-available, not open source', function (): void {
+    get(route('welcome'))->assertInertia(fn(Assert $page) => $page
+        ->where('meta.description', fn(string $description): bool => str_contains($description, 'source-available')
+            && !str_contains(strtolower($description), 'open source')));
+});
+
 test('the page meta follows the guest language', function (): void {
     $this->withUnencryptedCookie('language', 'pt')
         ->get(route('welcome'))

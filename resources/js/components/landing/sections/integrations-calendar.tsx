@@ -48,7 +48,7 @@ export default function IntegrationsCalendar() {
     const format = useFormat();
 
     return (
-        <figure className="col-span-12 m-0 min-w-0 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)] min-[1101px]:col-span-5">
+        <figure className="col-span-12 m-0 min-w-0 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)] min-[1101px]:col-span-7">
             <div className="mb-4 flex flex-col gap-1.5">
                 <h3>{t('Google Calendar')}</h3>
                 <p className="text-[15px] text-(--lp-ink-2)">

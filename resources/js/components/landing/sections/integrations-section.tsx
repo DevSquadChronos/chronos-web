@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import IntegrationsCalendar from '@/components/landing/sections/integrations-calendar';
-import IntegrationsJiraCard from '@/components/landing/sections/integrations-jira-card';
 import LandingSection, {
     SectionStamp,
 } from '@/components/landing/sections/landing-section';
@@ -11,6 +10,11 @@ const ASSISTANT_PAUSED_KEY = 'DTT-142';
 const ASSISTANT_TASK_KEY = 'DTT-145';
 const ASSISTANT_TASK_NAME = 'Refund webhook';
 
+const JIRA_CHIP_KEYS = [
+    'Issue keys on tasks',
+    'Linked projects',
+    'Sync from Jira',
+] as const;
 const API_CHIP_KEYS = ['Worked hours', 'Idle time', 'Add time off'] as const;
 const IMPORT_CHIP_KEYS = [
     'Users',
@@ -19,7 +23,7 @@ const IMPORT_CHIP_KEYS = [
     'Time entries',
 ] as const;
 
-/** "Integrations": Jira (the one live control), Google Calendar, MCP, the API and the Time Doctor import. */
+/** "Integrations": Jira, Google Calendar, MCP, the API and the Time Doctor import. */
 export default function IntegrationsSection() {
     const { t } = useTranslation();
 
@@ -41,34 +45,21 @@ export default function IntegrationsSection() {
                 </div>
 
                 <div className="grid grid-cols-12 gap-[clamp(16px,2.4vw,28px)]">
-                    <div className="col-span-12 min-w-0 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)] min-[1101px]:col-span-7">
-                        <div className="mb-4 flex flex-col gap-1.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2.5">
-                                <h3>{t('Jira')}</h3>
-                                <span className="lp-try">
-                                    <svg
-                                        aria-hidden="true"
-                                        viewBox="0 0 24 24"
-                                        className="size-[13px]"
-                                    >
-                                        <path
-                                            d="M6 3.5 18.5 12l-5.6 1.2 3.2 6.1-2.6 1.3-3.1-6.1L6 18.4Z"
-                                            fill="currentColor"
-                                        />
-                                    </svg>
-                                    {t('Interactive')}
-                                </span>
-                            </div>
-                            <p className="text-[15px] text-(--lp-ink-2)">
-                                {t(
-                                    'Link a Jira project to a Chronos project and its issues become tasks. The Chronos for Jira app puts a timer button on the issue. Press it here and watch the menu-bar timer at the top of the page switch.',
-                                )}
-                            </p>
-                        </div>
-                        <IntegrationsJiraCard />
-                    </div>
-
                     <IntegrationsCalendar />
+
+                    <div className="col-span-12 flex min-w-0 flex-col gap-3 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)] text-[15px] text-(--lp-ink-2) min-[1101px]:col-span-5">
+                        <h3 className="text-(--lp-ink)">{t('Jira')}</h3>
+                        <p>
+                            {t(
+                                'Link a Jira project to a Chronos project and its issues become tasks, with their key, ready to start from the menu bar.',
+                            )}
+                        </p>
+                        <Chips>
+                            {JIRA_CHIP_KEYS.map((key) => (
+                                <Chip key={key}>{t(key)}</Chip>
+                            ))}
+                        </Chips>
+                    </div>
 
                     <TextCard title={t('AI assistants (MCP)')}>
                         <p>
