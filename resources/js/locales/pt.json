@@ -1905,5 +1905,6 @@
     "Issue keys on tasks": "Chave da issue na tarefa",
     "Linked projects": "Projetos vinculados",
     "Sync from Jira": "Sincronização com o Jira",
-    "Couldn't change the language. Try again.": "Não foi possível mudar o idioma. Tente novamente."
+    "Couldn't change the language. Try again.": "Não foi possível mudar o idioma. Tente novamente.",
+    "Illustration of Jira issues listed as Chronos tasks": "Ilustração de issues do Jira listadas como tarefas do Chronos"
 }
