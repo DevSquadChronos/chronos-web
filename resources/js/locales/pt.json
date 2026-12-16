@@ -1663,5 +1663,8 @@
     "Organization creation": "Criação de organizações",
     "Control whether new organizations can be created on the platform": "Controle se novas organizações podem ser criadas na plataforma",
     "Allow organization creation": "Permitir a criação de organizações",
-    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Quando desativado, ninguém pode criar uma nova organização. As organizações existentes e seus membros não são afetados."
+    "When off, nobody can create a new organization. Existing organizations and their members are not affected.": "Quando desativado, ninguém pode criar uma nova organização. As organizações existentes e seus membros não são afetados.",
+    "Search docs": "Buscar na documentação",
+    "No results for {{query}}": "Nenhum resultado para {{query}}",
+    "Search is unavailable right now. Try again.": "Busca indisponível no momento. Tente novamente."
 }
