@@ -107,7 +107,7 @@ Chronos speaks English, Português and Español. Open **Account settings**, then
 
 You can also switch from the language menu at the top of the public `/welcome` page. When you are signed in, that choice is saved to your account too.
 
-Before you sign in, Chronos shows its pages in your browser's language when it is one of these three, and in English otherwise. If you pick a language from the `/welcome` page, this browser remembers it.
+Before you sign in, Chronos shows its pages in your browser's language when it is one of these three, and in English otherwise. It checks your browser's language on every visit until you pick a language from the `/welcome` page. From then on, this browser remembers your choice. Signing in also sets this browser to your account's language, and it keeps that language after you sign out.
 
 ## Delete your account
 

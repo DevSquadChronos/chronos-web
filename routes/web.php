@@ -46,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
 Route::get('welcome', LandingController::class)->name('welcome');
 Route::put('language', SwitchLanguageController::class)
-    ->middleware('throttle:20,1')
+    ->middleware('throttle:20,1,language')
     ->name('language.change');
 
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)

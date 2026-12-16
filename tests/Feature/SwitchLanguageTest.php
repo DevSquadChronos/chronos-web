@@ -24,7 +24,7 @@ test('a guest without a choice gets their browser language when supported', func
     withHeader('Accept-Language', 'es-ES,es;q=0.9,en;q=0.8')
         ->get(route('welcome'))
         ->assertInertia(fn(Assert $page) => $page->where('locale', 'es'))
-        ->assertCookie('language', 'es', false);
+        ->assertCookieMissing('language');
 });
 
 test('a guest whose browser asks only for a regional variant gets the base language', function (): void {
