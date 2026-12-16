@@ -72,3 +72,15 @@ test('a heading after a subsection goes back to no subsection', function (): voi
 
     expect($entry['heading'])->toBe('Archive a project')->and($entry['subheading'])->toBeNull();
 });
+
+test('the index is cached until a page file changes', function (): void {
+    $first = ($this->entries)();
+
+    File::put("{$this->root}/system/01-setup/projects.md", str_replace('Pick a name.', 'Pick a title.', File::get("{$this->root}/system/01-setup/projects.md")));
+    touch("{$this->root}/system/01-setup/projects.md", time() + 10);
+
+    $second = ($this->entries)();
+
+    expect(collect($first)->firstWhere('id', 'projects#create-a-project')['text'])->toBe('Pick a name.')
+        ->and(collect($second)->firstWhere('id', 'projects#create-a-project')['text'])->toBe('Pick a title.');
+});

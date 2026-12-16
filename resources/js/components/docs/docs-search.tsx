@@ -1,9 +1,14 @@
 import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
-import { buildDocsSearchIndex, searchDocs } from '@/lib/docs-search';
+import {
+    buildDocsSearchIndex,
+    findMatches,
+    searchDocs,
+} from '@/lib/docs-search';
 import type { DocsSearchHit } from '@/lib/docs-search';
 import type { DocsSearchEntry } from '@/types/docs';
 
@@ -15,20 +20,8 @@ type Props = {
 const MAX_RESULTS = 8;
 const SNIPPET_RADIUS = 60;
 
-function termPattern(terms: string[]): RegExp {
-    const alternatives = terms
-        .map((term) => term.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
-        .join('|');
-
-    return new RegExp(
-        String.raw`(?<![\p{L}\p{N}])(${alternatives})(?![\p{L}\p{N}])`,
-        'giu',
-    );
-}
-
 function snippet(text: string, terms: string[]): string {
-    const position =
-        terms.length > 0 ? termPattern(terms).exec(text)?.index : undefined;
+    const position = findMatches(text, terms)[0]?.[0];
 
     if (position === undefined) {
         return text.slice(0, SNIPPET_RADIUS * 2);
@@ -47,22 +40,25 @@ function Highlight({
     readonly text: string;
     readonly terms: string[];
 }) {
-    if (terms.length === 0) {
-        return text;
-    }
+    const parts: ReactNode[] = [];
+    let cursor = 0;
 
-    return text.split(termPattern(terms)).map((part, index) =>
-        index % 2 === 1 ? (
+    for (const [start, end] of findMatches(text, terms)) {
+        parts.push(
+            text.slice(cursor, start),
             <mark
-                key={`${index}-${part}`}
+                key={start}
                 className="bg-transparent font-bold text-green-600 dark:text-green-400"
             >
-                {part}
-            </mark>
-        ) : (
-            part
-        ),
-    );
+                {text.slice(start, end)}
+            </mark>,
+        );
+        cursor = end;
+    }
+
+    parts.push(text.slice(cursor));
+
+    return parts;
 }
 
 export default function DocsSearch({ indexUrl, className }: Props) {
@@ -242,7 +238,10 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                                             ]
                                                 .filter(Boolean)
                                                 .join(' › ')}
-                                            terms={result.terms}
+                                            terms={[
+                                                ...result.terms,
+                                                ...result.queryWords,
+                                            ]}
                                         />
                                     </span>
                                     <span className="line-clamp-2 text-sm">

@@ -4,6 +4,8 @@ export type DocsSearchHit = {
     readonly entry: DocsSearchEntry;
     readonly score: number;
     readonly terms: string[];
+    /** Every word the visitor typed, filler included, for highlighting the short path line. */
+    readonly queryWords: string[];
 };
 
 type IndexedEntry = {
@@ -99,6 +101,7 @@ function run(
     index: DocsSearchIndex,
     terms: string[],
     requireAll: boolean,
+    queryWords: string[],
 ): DocsSearchHit[] {
     const hits: DocsSearchHit[] = [];
     const pageOnlyPages = new Set<string>();
@@ -143,12 +146,18 @@ function run(
                 },
                 score,
                 terms: [...matched],
+                queryWords,
             });
 
             continue;
         }
 
-        hits.push({ entry: indexed.entry, score, terms: [...matched] });
+        hits.push({
+            entry: indexed.entry,
+            score,
+            terms: [...matched],
+            queryWords,
+        });
     }
 
     return hits.sort((a, b) => b.score - a.score);
@@ -170,10 +179,10 @@ export function searchDocs(
         return [];
     }
 
-    let hits = run(index, terms, true);
+    let hits = run(index, terms, true, words);
 
     if (hits.length === 0) {
-        hits = run(index, terms, false);
+        hits = run(index, terms, false, words);
     }
 
     const top = hits[0]?.score ?? 0;
@@ -181,4 +190,53 @@ export function searchDocs(
     return hits
         .filter((hit) => hit.score >= top * MIN_RELATIVE_SCORE)
         .slice(0, limit);
+}
+
+/**
+ * Character ranges of `text` where a whole word equals one of `terms`, ignoring case and accents.
+ * `terms` are tokens as `tokenize` returns them, and the ranges index the original, accented text.
+ */
+export function findMatches(
+    text: string,
+    terms: readonly string[],
+): Array<readonly [number, number]> {
+    if (terms.length === 0) {
+        return [];
+    }
+
+    let folded = '';
+    const starts: number[] = [];
+    const ends: number[] = [];
+    let offset = 0;
+
+    for (const char of text) {
+        const plain = char
+            .normalize('NFD')
+            .replaceAll(/\p{M}/gu, '')
+            .toLowerCase();
+
+        for (const part of plain) {
+            folded += part;
+            starts.push(offset);
+            ends.push(offset + char.length);
+        }
+
+        offset += char.length;
+    }
+
+    const alternatives = terms
+        .map((term) => term.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+        .join('|');
+    const pattern = new RegExp(
+        String.raw`(?<![\p{L}\p{N}])(?:${alternatives})(?![\p{L}\p{N}])`,
+        'gu',
+    );
+
+    return [...folded.matchAll(pattern)].map(
+        (match) =>
+            [
+                starts[match.index],
+                ends[match.index + match[0].length - 1],
+            ] as const,
+    );
 }

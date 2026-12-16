@@ -8,19 +8,23 @@ use App\DTO\Docs\DocsPage;
 use App\Services\Docs\DocsRegistry;
 use App\Services\Docs\MarkdownRenderer;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class DocsSearchIndexController
 {
     /**
-     * The flat page list the docs search box indexes in the browser. `$collection` comes from the route's defaults.
+     * The flat page list the docs search box indexes in the browser, cached until a page file changes. `$collection` comes from the route's defaults.
      */
     public function __invoke(string $collection, DocsRegistry $docs, MarkdownRenderer $renderer): JsonResponse
     {
         $currentCollection = $docs->findOrFail($collection);
 
-        $entries = $currentCollection->pages()
+        $key = "docs.search-index.{$collection}." . hash('sha256', $currentCollection->fingerprint() . config('app.url'));
+
+        $entries = Cache::remember($key, now()->addDay(), fn(): array => $currentCollection->pages()
             ->flatMap(fn(DocsPage $page): array => $this->sections($page, $currentCollection->pageUrl($page), $renderer->render($page->body)->html))
-            ->values();
+            ->values()
+            ->all());
 
         return response()->json($entries)->setPrivate()->setMaxAge(300);
     }
