@@ -158,11 +158,11 @@ export default function DocsSearch({ indexUrl, className }: Props) {
         [entries],
     );
 
-    const results: DocsSearchHit[] = useMemo(() => {
+    const { hits: results, queryWords } = useMemo(() => {
         const trimmed = query.trim();
 
         if (index === null || trimmed === '') {
-            return [];
+            return { hits: [], queryWords: [] };
         }
 
         return searchDocs(index, trimmed, MAX_RESULTS);
@@ -282,7 +282,7 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                                                 .join(' › ')}
                                             terms={[
                                                 ...result.terms,
-                                                ...result.queryWords,
+                                                ...queryWords,
                                             ]}
                                         />
                                     </span>
@@ -293,7 +293,7 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                                                 result.terms,
                                             )}
                                             terms={result.terms}
-                                            phraseTerms={result.queryWords}
+                                            phraseTerms={queryWords}
                                         />
                                     </span>
                                 </button>

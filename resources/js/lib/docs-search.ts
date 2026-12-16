@@ -4,6 +4,10 @@ export type DocsSearchHit = {
     readonly entry: DocsSearchEntry;
     readonly score: number;
     readonly terms: string[];
+};
+
+export type DocsSearchResult = {
+    readonly hits: DocsSearchHit[];
     /** Every word the visitor typed, filler included, for highlighting the short path line. */
     readonly queryWords: string[];
 };
@@ -28,8 +32,8 @@ const STOP_WORDS = new Set(
     (
         'a an and are as at be but by can could do does for from has have how i if in into is it its me my no not of on ' +
         'or our should so than that the their then there these they this to was we what when where which who whom why will with would you your ' +
-        'o os as um uma uns umas de do da dos das em no na nos nas por para com sem que quem como quando onde qual quais e ou se ' +
-        'el la los las un una unos unas del al en con sin por para que quien como cuando donde cual cuales y o'
+        'o os um uma uns umas de da dos das em na nos nas por para com sem que quem como quando onde qual quais e ou se ' +
+        'el la los las un una unos unas del al en con sin quien cuando donde cual cuales y'
     ).split(' '),
 );
 
@@ -101,7 +105,6 @@ function run(
     index: DocsSearchIndex,
     terms: string[],
     requireAll: boolean,
-    queryWords: string[],
 ): DocsSearchHit[] {
     const hits: DocsSearchHit[] = [];
     const pageOnlyPages = new Set<string>();
@@ -146,7 +149,6 @@ function run(
                 },
                 score,
                 terms: [...matched],
-                queryWords,
             });
 
             continue;
@@ -156,7 +158,6 @@ function run(
             entry: indexed.entry,
             score,
             terms: [...matched],
-            queryWords,
         });
     }
 
@@ -170,93 +171,71 @@ export function searchDocs(
     index: DocsSearchIndex,
     query: string,
     limit: number,
-): DocsSearchHit[] {
+): DocsSearchResult {
     const words = tokenize(query);
     const meaningful = words.filter((word) => !STOP_WORDS.has(word));
     const terms = meaningful.length > 0 ? meaningful : words;
 
     if (terms.length === 0) {
-        return [];
+        return { hits: [], queryWords: words };
     }
 
-    let hits = run(index, terms, true, words);
+    let hits = run(index, terms, true);
 
     if (hits.length === 0) {
-        hits = run(index, terms, false, words);
+        hits = run(index, terms, false);
     }
 
     const top = hits[0]?.score ?? 0;
 
-    return hits
-        .filter((hit) => hit.score >= top * MIN_RELATIVE_SCORE)
-        .slice(0, limit);
+    return {
+        hits: hits
+            .filter((hit) => hit.score >= top * MIN_RELATIVE_SCORE)
+            .slice(0, limit),
+        queryWords: words,
+    };
 }
+
+const fold = (text: string): string =>
+    text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 
 /**
  * Character ranges of `text` where a whole word equals one of `terms`, ignoring case and accents.
  * `terms` are tokens as `tokenize` returns them, and the ranges index the original, accented text.
+ * A word from `phraseTerms` is kept only when it joins matched words, so "team members who track time"
+ * reads as one phrase.
  */
 export function findMatches(
     text: string,
     terms: readonly string[],
     phraseTerms: readonly string[] = [],
 ): Array<readonly [number, number]> {
-    if (terms.length === 0) {
-        return [];
-    }
-
-    let folded = '';
-    const starts: number[] = [];
-    const ends: number[] = [];
-    let offset = 0;
-
-    for (const char of text) {
-        const plain = char
-            .normalize('NFD')
-            .replaceAll(/\p{M}/gu, '')
-            .toLowerCase();
-
-        for (const part of plain) {
-            folded += part;
-            starts.push(offset);
-            ends.push(offset + char.length);
-        }
-
-        offset += char.length;
-    }
-
-    const alternatives = [...terms, ...phraseTerms]
-        .map((term) => term.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
-        .join('|');
-    const pattern = new RegExp(
-        String.raw`(?<![\p{L}\p{N}])(?:${alternatives})(?![\p{L}\p{N}])`,
-        'gu',
-    );
-
     const strong = new Set(terms);
-    const found = [...folded.matchAll(pattern)].map((match) => ({
-        range: [
-            starts[match.index],
-            ends[match.index + match[0].length - 1],
-        ] as const,
-        keep: strong.has(match[0]),
-    }));
+    const phrase = new Set(phraseTerms);
 
-    // A filler word is kept only when it joins matched words, so "team members who track time" reads as one phrase.
+    const words = [...text.matchAll(/[\p{L}\p{N}]+/gu)]
+        .map((match) => ({
+            start: match.index,
+            end: match.index + match[0].length,
+            word: fold(match[0]),
+        }))
+        .filter(({ word }) => strong.has(word) || phrase.has(word))
+        .map((found) => ({ ...found, keep: strong.has(found.word) }));
+
     const joins = (before: number, after: number): boolean =>
         text.slice(before, after).trim() === '';
 
-    for (let i = 1; i < found.length; i++) {
-        found[i].keep ||=
-            found[i - 1].keep &&
-            joins(found[i - 1].range[1], found[i].range[0]);
+    for (let i = 1; i < words.length; i++) {
+        words[i].keep ||=
+            words[i - 1].keep && joins(words[i - 1].end, words[i].start);
     }
 
-    for (let i = found.length - 2; i >= 0; i--) {
-        found[i].keep ||=
-            found[i + 1].keep &&
-            joins(found[i].range[1], found[i + 1].range[0]);
+    for (let i = words.length - 2; i >= 0; i--) {
+        words[i].keep ||=
+            words[i + 1].keep && joins(words[i].end, words[i + 1].start);
     }
 
-    return found.filter((match) => match.keep).map((match) => match.range);
+    return words
+        .filter(({ keep }) => keep)
+        .map(({ start, end }) => [start, end] as const);
 }
