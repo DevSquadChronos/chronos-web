@@ -53,9 +53,8 @@ test('a page is split into its intro and one entry per heading', function (): vo
         'projects#create-a-project',
         'projects#choose-a-color',
         'projects#archive-a-project',
-    ]);
-
-    expect($entries[0])->toMatchArray(['section' => 'Setup', 'page' => 'Projects', 'heading' => null, 'subheading' => null, 'text' => 'Intro about projects.']);
+    ])
+        ->and($entries[0])->toMatchArray(['section' => 'Setup', 'page' => 'Projects', 'heading' => null, 'subheading' => null, 'text' => 'Intro about projects.']);
 });
 
 test('a subsection entry carries the heading it sits under', function (): void {
