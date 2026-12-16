@@ -1,7 +1,6 @@
-import { useTranslation } from 'react-i18next';
-import LandingSection, {
-    SectionStamp,
-} from '@/components/landing/sections/landing-section';
+import { Trans, useTranslation } from 'react-i18next';
+import LandingSection from '@/components/landing/sections/landing-section';
+import SectionHeader from '@/components/landing/sections/section-header';
 import {
     TeamPanel,
     TeamRow,
@@ -14,20 +13,11 @@ import { useFormat } from '@/lib/format';
 /** When the sample weekly summary went out: a fixed Monday at 07:00, labelled in the active language. */
 const SUMMARY_SENT_AT = new Date(2026, 0, 5, 7, 0);
 
+/** One example rule per alert type, named as in Chronos. */
 const ALERT_RULES = [
-    { id: 'task-hours', labelKey: 'Hours on a task', kind: 'hours', value: 6 },
-    {
-        id: 'estimate-share',
-        labelKey: 'Share of task estimate',
-        kind: 'percent',
-        value: 0.8,
-    },
-    {
-        id: 'idle-share',
-        labelKey: 'Idle share of the day',
-        kind: 'percent',
-        value: 0.25,
-    },
+    { id: 'hourly', labelKey: 'Hours on a task', value: 6 },
+    { id: 'estimate', labelKey: 'Task estimate', value: 0.8 },
+    { id: 'idle', labelKey: 'Idle time', value: 0.25 },
 ] as const;
 
 const SUMMARY_FLAGS = [
@@ -41,13 +31,13 @@ const TIME_OFF_REQUESTS = [
         name: 'Mia Costa',
         day: new Date(2026, 0, 9),
         hours: 8,
-        approved: false,
+        approved: true,
     },
     {
         name: 'Diego Morales',
         day: new Date(2026, 0, 12),
         hours: 8,
-        approved: true,
+        approved: false,
     },
 ] as const;
 
@@ -56,6 +46,24 @@ export default function TeamSection() {
     const { t } = useTranslation();
     const format = useFormat();
 
+    /** When each rule fires: every N hours on a task, at a share of the estimate, over a share of the day idle. */
+    const ruleTrigger = (rule: (typeof ALERT_RULES)[number]) => {
+        switch (rule.id) {
+            case 'hourly':
+                return t('every {{value}}', {
+                    value: format.duration(rule.value * 3600, 'compact'),
+                });
+            case 'estimate':
+                return t('at {{value}}', {
+                    value: format.number(rule.value, { style: 'percent' }),
+                });
+            case 'idle':
+                return t('over {{value}}', {
+                    value: format.number(rule.value, { style: 'percent' }),
+                });
+        }
+    };
+
     return (
         <LandingSection
             id="team"
@@ -63,19 +71,14 @@ export default function TeamSection() {
             className="bg-(--lp-surface-2)"
         >
             <div className="lp-wrap">
-                <div className="mb-[clamp(36px,5vw,56px)] grid items-end gap-x-[clamp(24px,5vw,64px)] gap-y-5 min-[861px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                    <div className="min-w-0">
-                        <SectionStamp id="team" />
-                        <h2 id="team-h">
-                            {t("The week, before Monday's standup.")}
-                        </h2>
-                    </div>
-                    <p className="lp-lede min-w-0">
-                        {t(
-                            'Hours against expected hours, report tabs for the questions leads ask, and an email every Monday morning naming who needs a check-in.',
-                        )}
-                    </p>
-                </div>
+                <SectionHeader
+                    id="team"
+                    headingId="team-h"
+                    title={t("The week, before Monday's standup.")}
+                    lede={t(
+                        'Hours against expected hours, report tabs for the questions leads ask, and an email every Monday morning naming who needs a check-in.',
+                    )}
+                />
 
                 <div className="grid items-start gap-[clamp(20px,3vw,36px)] min-[1101px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                     <div className="flex min-w-0 flex-col gap-[clamp(20px,3vw,32px)]">
@@ -91,20 +94,7 @@ export default function TeamSection() {
                                     <TeamRow key={rule.id}>
                                         <span>{t(rule.labelKey)}</span>
                                         <span className="lp-mono text-[13.5px] text-(--lp-brand-ink)">
-                                            {t('over {{value}}', {
-                                                value:
-                                                    rule.kind === 'hours'
-                                                        ? format.duration(
-                                                              rule.value * 3600,
-                                                              'compact',
-                                                          )
-                                                        : format.number(
-                                                              rule.value,
-                                                              {
-                                                                  style: 'percent',
-                                                              },
-                                                          ),
-                                            })}
+                                            {ruleTrigger(rule)}
                                         </span>
                                     </TeamRow>
                                 ))}
@@ -161,19 +151,25 @@ export default function TeamSection() {
                                 {TIME_OFF_REQUESTS.map((request) => (
                                     <TeamRow key={request.name}>
                                         <span>
-                                            {[
-                                                request.name,
-                                                format.date(request.day, {
-                                                    weekday: 'long',
-                                                }),
-                                            ].join(', ')}
-                                            {', '}
-                                            <span className="lp-mono">
-                                                {format.duration(
-                                                    request.hours * 3600,
-                                                    'compact',
-                                                )}
-                                            </span>
+                                            <Trans
+                                                i18nKey="{{name}}, {{day}}, <mono>{{hours}}</mono>"
+                                                values={{
+                                                    name: request.name,
+                                                    day: format.date(
+                                                        request.day,
+                                                        { weekday: 'long' },
+                                                    ),
+                                                    hours: format.duration(
+                                                        request.hours * 3600,
+                                                        'compact',
+                                                    ),
+                                                }}
+                                                components={{
+                                                    mono: (
+                                                        <span className="lp-mono" />
+                                                    ),
+                                                }}
+                                            />
                                         </span>
                                         {request.approved ? (
                                             <TeamTag tone="ok">

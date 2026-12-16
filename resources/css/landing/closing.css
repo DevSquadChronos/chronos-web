@@ -1,59 +1,68 @@
-/* Landing page: closing styles (trust band, source, final band). */
+/*
+ * Landing page: closing styles (trust band, source, final band). In the components layer so
+ * utilities on the same element win.
+ */
 
-/* Trust band: dark in both themes. */
-.lp .lp-trust .lp-lede,
-.lp .lp-trust .lp-stamp {
-    color: var(--lp-obj-ink-2);
-}
+@layer components {
+    /* Trust band: dark in both themes, so it keeps its own accent. */
+    .lp .lp-trust {
+        --lp-trust-accent: #a77be0;
+    }
 
-.lp .lp-trust .lp-stamp::before {
-    background: #a77be0;
-}
+    .lp .lp-trust .lp-lede,
+    .lp .lp-trust .lp-stamp {
+        color: var(--lp-obj-ink-2);
+    }
 
-/* Self-hosting steps, numbered in a ring. */
-.lp .lp-steps {
-    display: flex;
-    flex-direction: column;
-    counter-reset: lp-step;
-}
+    .lp .lp-trust .lp-stamp::before {
+        background: var(--lp-trust-accent);
+    }
 
-.lp .lp-steps > li {
-    display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: 14px;
-    padding: 20px 0;
-    border-top: 1px solid var(--lp-line);
-    counter-increment: lp-step;
-}
+    /* Self-hosting steps, numbered in a ring. */
+    .lp .lp-steps {
+        display: flex;
+        flex-direction: column;
+        counter-reset: lp-step;
+    }
 
-.lp .lp-steps > li::before {
-    content: counter(lp-step);
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: 1.5px solid var(--lp-brand-ink);
-    border-radius: 50%;
-    font-family: var(--font-mono);
-    font-size: 15px;
-    color: var(--lp-brand-ink);
-}
+    .lp .lp-steps > li {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        gap: 14px;
+        padding: 20px 0;
+        border-top: 1px solid var(--lp-line);
+        counter-increment: lp-step;
+    }
 
-/* Final band: the hero's look, closing the day. */
-.lp .lp-final {
-    background: var(--lp-final-bg);
-}
+    .lp .lp-steps > li::before {
+        content: counter(lp-step);
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 1.5px solid var(--lp-brand-ink);
+        border-radius: 50%;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--lp-brand-ink);
+    }
 
-.lp .lp-final h2 {
-    padding-bottom: 0.05em;
-    font-size: clamp(44px, 6.6vw, 92px);
-    letter-spacing: -0.05em;
-    line-height: 0.95;
-    background: var(--lp-headline-fill);
-    background-clip: text;
-    color: transparent;
-}
+    /* Final band: the hero's look, closing the day. */
+    .lp .lp-final {
+        background: var(--lp-final-bg);
+    }
 
-.lp .lp-final .lp-lede {
-    color: var(--lp-hero-ink-2);
+    .lp .lp-final h2 {
+        padding-bottom: 0.05em;
+        font-size: clamp(44px, 6.6vw, 92px);
+        letter-spacing: -0.05em;
+        line-height: 0.95;
+        background: var(--lp-headline-fill);
+        background-clip: text;
+        color: transparent;
+    }
+
+    .lp .lp-final .lp-lede {
+        color: var(--lp-hero-ink-2);
+    }
 }

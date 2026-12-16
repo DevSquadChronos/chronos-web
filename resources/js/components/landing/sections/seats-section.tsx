@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import LandingSection, {
-    SectionStamp,
-} from '@/components/landing/sections/landing-section';
+import LandingSection from '@/components/landing/sections/landing-section';
+import SectionHeader from '@/components/landing/sections/section-header';
 
 type Seat = {
     readonly titleKey: string;
@@ -116,19 +115,14 @@ export default function SeatsSection() {
             className="lp-section-flush"
         >
             <div className="lp-wrap">
-                <div className="mb-[clamp(36px,5vw,56px)] grid items-end gap-x-[clamp(24px,5vw,64px)] gap-y-5 min-[861px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                    <div className="min-w-0">
-                        <SectionStamp id="seats" />
-                        <h2 id="seats-h">
-                            {t('Three seats at the same table.')}
-                        </h2>
-                    </div>
-                    <p className="lp-lede min-w-0">
-                        {t(
-                            'The person tracking, the person leading and the person running the server each get their own view of the same hours.',
-                        )}
-                    </p>
-                </div>
+                <SectionHeader
+                    id="seats"
+                    headingId="seats-h"
+                    title={t('Three seats at the same table.')}
+                    lede={t(
+                        'The person tracking, the person leading and the person running the server each get their own view of the same hours.',
+                    )}
+                />
 
                 <div className="grid border-t-2 border-(--lp-ink) min-[901px]:grid-cols-3">
                     {SEATS.map((seat) => (

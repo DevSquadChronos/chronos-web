@@ -41,7 +41,7 @@ const SELF_HOSTING_STEPS: ReadonlyArray<{
         id: 'configure',
         titleKey: 'Configure',
         descriptionKey:
-            'Set up your organisation, sign-in and integrations, then point the desktop app at your server.',
+            'Set up your organization, sign-in and integrations, then point the desktop app at your server.',
         docs: [
             {
                 slug: 'self-hosting-configuration',

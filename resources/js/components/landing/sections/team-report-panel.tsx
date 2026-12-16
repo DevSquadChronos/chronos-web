@@ -7,7 +7,7 @@ import { useFormat } from '@/lib/format';
 
 const EXPECTED_SECONDS = 32 * 3600;
 
-/** The bar's full width is 40h, so the 32h expected mark sits at 80%. */
+/** The bar's full width is 40h, so the 32h expected mark sits at 80%; longer weeks fill the bar. */
 const BAR_SCALE_SECONDS = 40 * 3600;
 
 /** Thursday of the sample week, the day the expected hours are counted up to. */
@@ -21,7 +21,7 @@ const REPORT_TAB_KEYS = [
     'Activity baseline',
     'Apps & meetings',
     'Manual time',
-    'PTO',
+    'Paid time off',
     'Estimates',
     'Suspicious activity',
 ] as const;
@@ -55,13 +55,13 @@ const MEMBERS: readonly Member[] = [
         timeZone: 'America/Bogota',
         color: '#1F7A80',
         isLive: true,
-        workedSeconds: 38 * 3600 + 20 * 60,
+        workedSeconds: 46 * 3600 + 20 * 60,
         status: 'overwork',
     },
     {
         initials: 'MC',
         name: 'Mia Costa',
-        city: 'Lisbon',
+        city: 'Lisboa',
         timeZone: 'Europe/Lisbon',
         color: '#7A34AD',
         isLive: false,
@@ -162,14 +162,16 @@ export default function TeamReportPanel() {
                                 {member.name}
                             </b>
                             <span className="truncate text-[12.5px] text-(--lp-ink-3)">
-                                {member.city}
-                                {', '}
-                                {now === null
-                                    ? '--:--'
-                                    : format.date(now, {
-                                          ...CLOCK_FORMAT,
-                                          timeZone: member.timeZone,
-                                      })}
+                                {t('{{city}}, {{time}}', {
+                                    city: member.city,
+                                    time:
+                                        now === null
+                                            ? '--:--'
+                                            : format.date(now, {
+                                                  ...CLOCK_FORMAT,
+                                                  timeZone: member.timeZone,
+                                              }),
+                                })}
                             </span>
                         </div>
                     </div>

@@ -1,25 +1,28 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+    CARD_RETRY_TASK,
+    CHECKOUT_TASK,
+    REFUND_TASK,
+} from '@/components/landing/demo-data';
+import { Chip, Chips } from '@/components/landing/sections/chips';
 import IntegrationsCalendar from '@/components/landing/sections/integrations-calendar';
-import LandingSection, {
-    SectionStamp,
-} from '@/components/landing/sections/landing-section';
+import LandingCard from '@/components/landing/sections/landing-card';
+import LandingSection from '@/components/landing/sections/landing-section';
+import SectionHeader from '@/components/landing/sections/section-header';
+import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const ASSISTANT_PAUSED_KEY = 'Chronos-142';
-const ASSISTANT_TASK_KEY = 'Chronos-145';
-const ASSISTANT_TASK_NAME = 'Refund webhook';
+/** The finished entry the assistant moves to another task: yesterday at 15:00. */
+const ASSISTANT_ENTRY_MINUTE = 900;
 
 const JIRA_CHIP_KEYS = [
     'Issue keys on tasks',
     'Linked projects',
     'Sync from Jira',
 ] as const;
-const JIRA_TASKS = [
-    { key: 'Chronos-142', name: 'Checkout retries' },
-    { key: 'Chronos-145', name: 'Refund webhook' },
-    { key: 'Chronos-151', name: 'Retry failed card payments' },
-] as const;
+const JIRA_TASKS = [CHECKOUT_TASK, REFUND_TASK, CARD_RETRY_TASK] as const;
 const API_CHIP_KEYS = ['Worked hours', 'Idle time', 'Add time off'] as const;
 const IMPORT_CHIP_KEYS = [
     'Users',
@@ -31,28 +34,28 @@ const IMPORT_CHIP_KEYS = [
 /** "Integrations": Jira, Google Calendar, MCP, the API and the Time Doctor import. */
 export default function IntegrationsSection() {
     const { t } = useTranslation();
+    const format = useFormat();
+    const entryTime = format.date(
+        workdayDate(ASSISTANT_ENTRY_MINUTE),
+        CLOCK_FORMAT,
+    );
 
     return (
         <LandingSection id="integrations" headingId="integrations-h">
             <div className="lp-wrap">
-                <div className="mb-[clamp(36px,5vw,56px)] grid items-end gap-x-[clamp(24px,5vw,64px)] gap-y-5 min-[861px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                    <div className="min-w-0">
-                        <SectionStamp id="integrations" />
-                        <h2 id="integrations-h">
-                            {t('Starts where the work is written down.')}
-                        </h2>
-                    </div>
-                    <p className="lp-lede min-w-0">
-                        {t(
-                            'Your Jira issues become Chronos tasks with their key. Your calendar sits next to your tracked time. Everything else talks to Chronos through its API.',
-                        )}
-                    </p>
-                </div>
+                <SectionHeader
+                    id="integrations"
+                    headingId="integrations-h"
+                    title={t('Starts where the work is written down.')}
+                    lede={t(
+                        'Your Jira issues become Chronos tasks with their key. Your calendar sits next to your tracked time. Everything else talks to Chronos through its API.',
+                    )}
+                />
 
                 <div className="grid grid-cols-12 gap-[clamp(16px,2.4vw,28px)]">
                     <IntegrationsCalendar />
 
-                    <div className="col-span-12 flex min-w-0 flex-col gap-3 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)] text-[15px] text-(--lp-ink-2) min-[1101px]:col-span-5">
+                    <LandingCard className="col-span-12 flex flex-col gap-3 text-[15px] text-(--lp-ink-2) min-[1101px]:col-span-5">
                         <h3 className="text-(--lp-ink)">{t('Jira')}</h3>
                         <p>
                             {t(
@@ -86,7 +89,7 @@ export default function IntegrationsSection() {
                                 <Chip key={key}>{t(key)}</Chip>
                             ))}
                         </Chips>
-                    </div>
+                    </LandingCard>
 
                     <TextCard title={t('AI assistants (MCP)')}>
                         <p>
@@ -101,17 +104,18 @@ export default function IntegrationsSection() {
                         >
                             <p className="max-w-[92%] self-end rounded-[14px] rounded-br-sm bg-(--lp-brand) px-[13px] py-[9px] text-[14px] text-white">
                                 {t(
-                                    'Pause my timer and add 20 minutes to {{task}} for this morning.',
-                                    { task: ASSISTANT_TASK_KEY },
+                                    "Pause my timer and move yesterday's {{time}} entry to {{task}}. I logged it on the wrong task.",
+                                    { time: entryTime, task: REFUND_TASK.key },
                                 )}
                             </p>
                             <p className="max-w-[92%] self-start rounded-[14px] rounded-bl-sm border border-(--lp-line) bg-(--lp-surface) px-[13px] py-[9px] text-[14px] text-(--lp-ink)">
                                 {t(
-                                    'Paused {{paused}}. Added 20 minutes to {{task}}, {{name}}.',
+                                    "Paused {{paused}}. Moved yesterday's {{time}} entry to {{task}}, {{name}}, with your reason in its edit history.",
                                     {
-                                        paused: ASSISTANT_PAUSED_KEY,
-                                        task: ASSISTANT_TASK_KEY,
-                                        name: ASSISTANT_TASK_NAME,
+                                        paused: CHECKOUT_TASK.key,
+                                        time: entryTime,
+                                        task: REFUND_TASK.key,
+                                        name: REFUND_TASK.name,
                                     },
                                 )}
                             </p>
@@ -121,7 +125,7 @@ export default function IntegrationsSection() {
                     <TextCard title={t('API access')}>
                         <p>
                             {t(
-                                'Create an organisation API key, then read worked hours and idle time, or add time off, from your own scripts and tools.',
+                                'Create an organization API key, then read worked hours and idle time, or add time off, from your own scripts and tools.',
                             )}
                         </p>
                         <Chips>
@@ -171,17 +175,5 @@ function TextCard({
             <h3 className="text-(--lp-ink)">{title}</h3>
             {children}
         </div>
-    );
-}
-
-function Chips({ children }: { readonly children: ReactNode }) {
-    return <ul className="flex flex-wrap gap-1.5">{children}</ul>;
-}
-
-function Chip({ children }: { readonly children: ReactNode }) {
-    return (
-        <li className="rounded-md bg-(--lp-surface-2) px-2.5 py-1 text-[13px] font-semibold text-(--lp-ink-2)">
-            {children}
-        </li>
     );
 }

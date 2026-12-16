@@ -1,7 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { CHECKOUT_TASK, taskLabel } from '@/components/landing/demo-data';
+import { Chip, Chips } from '@/components/landing/sections/chips';
 import LandingSection, {
     SectionStamp,
 } from '@/components/landing/sections/landing-section';
+import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
+import { useFormat } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 const TRUST_POINTS: ReadonlyArray<{
     readonly id: string;
@@ -43,16 +48,29 @@ const SUSPICIOUS_SIGNALS: ReadonlyArray<{
     { id: 'git', labelKey: 'Changed git remotes' },
 ];
 
+/** The receipt's times, as minute of the day and second. */
 const SAMPLE_ENTRY = {
-    task: 'Chronos-142 Checkout retries',
-    startedAt: '10:00:00',
-    stoppedAt: '10:29:59',
-    syncedAt: '10:41:12',
+    task: taskLabel(CHECKOUT_TASK),
+    startedAt: [600, 0],
+    stoppedAt: [629, 59],
+    syncedAt: [641, 12],
 } as const;
+
+const SECONDS_CLOCK_FORMAT: Intl.DateTimeFormatOptions = {
+    ...CLOCK_FORMAT,
+    second: '2-digit',
+};
+
+function atSecond([minute, second]: readonly [number, number]): Date {
+    return new Date(workdayDate(minute).getTime() + second * 1000);
+}
 
 /** 16:30, proof: the server clock, signed entries and a sample time entry as a receipt. */
 export default function TrustSection() {
     const { t } = useTranslation();
+    const format = useFormat();
+    const clock = (time: readonly [number, number]) =>
+        format.date(atSecond(time), SECONDS_CLOCK_FORMAT);
 
     const receiptRows: ReadonlyArray<{
         readonly id: string;
@@ -65,14 +83,14 @@ export default function TrustSection() {
             id: 'started',
             label: t('Started'),
             value: t('{{time}} server clock', {
-                time: SAMPLE_ENTRY.startedAt,
+                time: clock(SAMPLE_ENTRY.startedAt),
             }),
         },
         {
             id: 'stopped',
             label: t('Stopped'),
             value: t('{{time}} server clock', {
-                time: SAMPLE_ENTRY.stoppedAt,
+                time: clock(SAMPLE_ENTRY.stoppedAt),
             }),
         },
         {
@@ -84,7 +102,7 @@ export default function TrustSection() {
             id: 'recorded',
             label: t('Recorded'),
             value: t('offline, synced {{time}}', {
-                time: SAMPLE_ENTRY.syncedAt,
+                time: clock(SAMPLE_ENTRY.syncedAt),
             }),
         },
         {
@@ -145,11 +163,11 @@ export default function TrustSection() {
                                     {row.label}
                                 </dt>
                                 <dd
-                                    className={
-                                        row.verified
-                                            ? 'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere text-[#a77be0]'
-                                            : 'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere'
-                                    }
+                                    className={cn(
+                                        'm-0 border-b border-dashed border-(--lp-obj-line) py-[9px] wrap-anywhere',
+                                        row.verified &&
+                                            'text-(--lp-trust-accent)',
+                                    )}
                                 >
                                     {row.value}
                                 </dd>
@@ -160,16 +178,13 @@ export default function TrustSection() {
                         <p className="mb-2.5 text-sm text-(--lp-obj-ink-2)">
                             {t('Suspicious activity detection looks for:')}
                         </p>
-                        <ul className="flex flex-wrap gap-1.5">
+                        <Chips>
                             {SUSPICIOUS_SIGNALS.map((signal) => (
-                                <li
-                                    key={signal.id}
-                                    className="rounded-md bg-[rgba(241,235,248,.1)] px-2.5 py-1 text-[13px] font-semibold text-(--lp-obj-ink)"
-                                >
+                                <Chip key={signal.id} tone="object">
                                     {t(signal.labelKey)}
-                                </li>
+                                </Chip>
                             ))}
-                        </ul>
+                        </Chips>
                     </div>
                 </figure>
             </div>

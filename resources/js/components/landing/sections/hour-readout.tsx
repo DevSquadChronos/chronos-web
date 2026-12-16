@@ -1,21 +1,18 @@
-import { useEffect, useRef } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import HourIdlePrompt from '@/components/landing/sections/hour-idle-prompt';
 import type {
     IdleAnswer,
     ScreencastInterval,
 } from '@/components/landing/sections/hour-ledger-data';
 import {
-    HOUR_START_MINUTE,
-    IDLE_ASK,
     IDLE_COUNT,
-    IDLE_FROM,
     LEDGER_MINUTES,
-    TASK_B_KEY,
     screencastMinutes,
     shownKind,
 } from '@/components/landing/sections/hour-ledger-data';
 import HourScreencastArt from '@/components/landing/sections/hour-screencast-art';
-import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
+import { useHourClock } from '@/components/landing/sections/use-hour-clock';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -28,12 +25,25 @@ type HourReadoutProps = {
     readonly onToggleBlur: () => void;
 };
 
-const MINI_BUTTON =
-    'lp-live-ctl rounded-full border border-(--lp-obj-line) px-3.5 py-1.5 text-[13px] font-bold text-(--lp-obj-ink) hover:border-(--lp-obj-ink-2)';
-const MINI_BUTTON_SOLID =
-    'lp-live-ctl rounded-full border border-[#7a34ad] bg-[#7a34ad] px-3.5 py-1.5 text-[13px] font-bold text-white';
-const IDLE_BOX =
-    'flex flex-col gap-2.5 rounded-xl border border-[rgba(167,123,224,0.4)] bg-[rgba(241,235,248,0.08)] p-3.5';
+/** A label and value row in the readout's list. */
+function Row({
+    label,
+    className,
+    children,
+}: {
+    readonly label: string;
+    readonly className?: string;
+    readonly children: ReactNode;
+}) {
+    return (
+        <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 border-b border-(--lp-obj-line) py-2.5">
+            <dt className="font-semibold text-(--lp-obj-ink-2)">{label}</dt>
+            <dd className={cn('m-0 min-w-0 font-bold', className)}>
+                {children}
+            </dd>
+        </div>
+    );
+}
 
 /** The dark "Minute detail" panel: what Chronos kept for the selected minute. */
 export default function HourReadout({
@@ -46,28 +56,12 @@ export default function HourReadout({
 }: HourReadoutProps) {
     const { t } = useTranslation();
     const format = useFormat();
-    const idleRef = useRef<HTMLDivElement>(null);
-    const focusIdleRef = useRef(false);
-
-    useEffect(() => {
-        if (focusIdleRef.current) {
-            focusIdleRef.current = false;
-            idleRef.current?.querySelector('button')?.focus();
-        }
-    }, [answer]);
-
-    const clock = (value: number) =>
-        format.date(workdayDate(HOUR_START_MINUTE + value), CLOCK_FORMAT);
-
-    const answerIdle = (next: IdleAnswer) => {
-        focusIdleRef.current = true;
-        onAnswer(next);
-    };
+    const clock = useHourClock();
 
     const entry = LEDGER_MINUTES[minute];
     const kind = shownKind(entry, answer);
     const activity = kind === 'gone' ? 0 : entry.activity;
-    const shot = screencastMinutes(interval, answer).findLast(
+    const shot = screencastMinutes(interval).findLast(
         (shotMinute) => shotMinute <= minute,
     );
 
@@ -121,95 +115,12 @@ export default function HourReadout({
         return minutes(answer === 'working' ? 60 : 60 - IDLE_COUNT);
     })();
 
-    const idlePanel = (() => {
-        if (entry.kind !== 'idle') {
-            return null;
-        }
-
-        if (answer === null && minute >= IDLE_ASK) {
-            return (
-                <div
-                    className={IDLE_BOX}
-                    role="group"
-                    aria-label={t('Idle question')}
-                >
-                    <strong className="text-base">
-                        {t('Are you still working?')}
-                    </strong>
-                    <p className="text-[13px] text-(--lp-obj-ink-2)">
-                        {t(
-                            'No input since {{since}}. This organization asks after 5 idle minutes. Your answer decides what happens to those minutes.',
-                            { since: clock(IDLE_FROM) },
-                        )}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            className={MINI_BUTTON_SOLID}
-                            onClick={() => answerIdle('working')}
-                        >
-                            {t('Working', { context: 'idle' })}
-                        </button>
-                        <button
-                            type="button"
-                            className={MINI_BUTTON}
-                            onClick={() => answerIdle('not')}
-                        >
-                            {t('Not working', { context: 'idle' })}
-                        </button>
-                    </div>
-                </div>
-            );
-        }
-
-        if (answer === null) {
-            return (
-                <div className={IDLE_BOX}>
-                    <p className="text-[13px] text-(--lp-obj-ink-2)">
-                        {t(
-                            'Idle since {{since}}. Chronos asks at {{ask}}. Move to {{ask}} to answer.',
-                            { since: clock(IDLE_FROM), ask: clock(IDLE_ASK) },
-                        )}
-                    </p>
-                </div>
-            );
-        }
-
-        return (
-            <div className={IDLE_BOX}>
-                <p className="text-[13px] text-(--lp-obj-ink-2)">
-                    {answer === 'working' ? (
-                        <Trans
-                            i18nKey="You answered <b>Working</b>. The idle minutes stay on {{task}}."
-                            values={{ task: TASK_B_KEY }}
-                            components={{ b: <b /> }}
-                        />
-                    ) : (
-                        <Trans
-                            i18nKey="You answered <b>Not working</b>. The idle minutes came off the record, with their screencasts."
-                            components={{ b: <b /> }}
-                        />
-                    )}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        className={MINI_BUTTON}
-                        onClick={() => answerIdle(null)}
-                    >
-                        {t('Ask again')}
-                    </button>
-                </div>
-            </div>
-        );
-    })();
-
     return (
         <aside
             className="lp-hour-readout flex min-w-0 flex-col gap-[18px] rounded-(--lp-r-lg) bg-(--lp-obj-bg) p-[clamp(18px,2.4vw,26px)] text-(--lp-obj-ink)"
             aria-label={t('Minute detail')}
         >
-            <div aria-live="polite">
+            <div>
                 <div className="font-mono text-[clamp(44px,5vw,60px)] leading-none tracking-[-0.04em] text-white tabular-nums">
                     {clock(minute)}
                 </div>
@@ -218,42 +129,36 @@ export default function HourReadout({
                 </p>
             </div>
             <dl className="m-0 border-t border-(--lp-obj-line) text-sm">
-                <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 border-b border-(--lp-obj-line) py-2.5">
-                    <dt className="font-semibold text-(--lp-obj-ink-2)">
-                        {t('Timer')}
-                    </dt>
-                    <dd className="m-0 min-w-0 font-bold wrap-anywhere">
-                        {task}
-                    </dd>
-                </div>
-                <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 border-b border-(--lp-obj-line) py-2.5">
-                    <dt className="font-semibold text-(--lp-obj-ink-2)">
-                        {t('Activity')}
-                    </dt>
-                    <dd className="m-0 flex min-w-0 items-center gap-2.5 font-bold">
-                        <span className="font-mono tabular-nums">
-                            {format.number(activity / 100, {
-                                style: 'percent',
-                            })}
-                        </span>
-                        <span className="h-1.5 max-w-[120px] flex-1 overflow-hidden rounded-[3px] bg-[rgba(241,235,248,0.14)]">
-                            <span
-                                className="block h-full rounded-[3px] bg-[#a77be0]"
-                                style={{ width: `${activity}%` }}
-                            />
-                        </span>
-                    </dd>
-                </div>
-                <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 border-b border-(--lp-obj-line) py-2.5">
-                    <dt className="font-semibold text-(--lp-obj-ink-2)">
-                        {t('Detected')}
-                    </dt>
-                    <dd className="m-0 min-w-0 font-bold wrap-anywhere">
-                        {app}
-                    </dd>
-                </div>
+                <Row label={t('Timer')} className="wrap-anywhere">
+                    {task}
+                </Row>
+                <Row
+                    label={t('Activity')}
+                    className="flex items-center gap-2.5"
+                >
+                    <span className="font-mono tabular-nums">
+                        {format.number(activity / 100, {
+                            style: 'percent',
+                        })}
+                    </span>
+                    <span className="h-1.5 max-w-[120px] flex-1 overflow-hidden rounded-[3px] bg-[rgba(241,235,248,0.14)]">
+                        <span
+                            className="block h-full rounded-[3px] bg-(--lp-readout-accent)"
+                            style={{ width: `${activity}%` }}
+                        />
+                    </span>
+                </Row>
+                <Row label={t('Detected')} className="wrap-anywhere">
+                    {app}
+                </Row>
             </dl>
-            {idlePanel && <div ref={idleRef}>{idlePanel}</div>}
+            {entry.kind === 'idle' && (
+                <HourIdlePrompt
+                    minute={minute}
+                    answer={answer}
+                    onAnswer={onAnswer}
+                />
+            )}
             <div className="grid gap-2">
                 <div className="relative aspect-[16/10] max-w-full overflow-hidden rounded-[10px] bg-[rgba(241,235,248,0.1)]">
                     {shot !== undefined && (
@@ -275,7 +180,7 @@ export default function HourReadout({
                         }
 
                         return blurred
-                            ? t('Screencast {{time}}, blurred for viewers', {
+                            ? t('Screencast {{time}}, blurred when captured', {
                                   time: clock(shot),
                               })
                             : t('Screencast {{time}}', { time: clock(shot) });
@@ -284,7 +189,7 @@ export default function HourReadout({
             </div>
             <div className="flex items-center justify-between gap-3 text-[13px] text-(--lp-obj-ink-2)">
                 <span id="hour-blur-label">
-                    {t('Blur screencasts (admin setting)')}
+                    {t('Blur screenshots when captured (admin setting)')}
                 </span>
                 <button
                     type="button"

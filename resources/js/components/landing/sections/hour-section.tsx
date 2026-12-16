@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CHECKOUT_TASK, REFUND_TASK } from '@/components/landing/demo-data';
 import type {
     IdleAnswer,
     LaneBlock,
@@ -13,17 +14,15 @@ import {
     INITIAL_MINUTE,
     LEDGER_MINUTES,
     SCREENCAST_INTERVALS,
-    TASK_A_KEY,
-    TASK_B_KEY,
     screencastMinutes,
     shownKind,
     timerLane,
 } from '@/components/landing/sections/hour-ledger-data';
 import HourReadout from '@/components/landing/sections/hour-readout';
-import LandingSection, {
-    SectionStamp,
-} from '@/components/landing/sections/landing-section';
-import { CLOCK_FORMAT, workdayDate } from '@/components/landing/workday/time';
+import LandingSection from '@/components/landing/sections/landing-section';
+import SectionHeader from '@/components/landing/sections/section-header';
+import { useHourClock } from '@/components/landing/sections/use-hour-clock';
+import { workdayDate } from '@/components/landing/workday/time';
 import { useInViewOnce } from '@/hooks/use-in-view-once';
 import { useIsClient } from '@/hooks/use-is-client';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
@@ -33,6 +32,39 @@ import { cn } from '@/lib/utils';
 const AXIS_TICKS = [0, 15, 30, 45, 60] as const;
 
 const TRACK = 'grid h-[30px] grid-cols-[repeat(60,minmax(0,1fr))] gap-x-px';
+
+/** The legend under the bars: task keys are sample data, the rest is translated. */
+const LEGEND: ReadonlyArray<{
+    readonly id: string;
+    readonly swatch: string;
+    readonly label: string | null;
+    readonly labelKey: string | null;
+}> = [
+    {
+        id: 'a',
+        swatch: 'bg-(--lp-fill-a)',
+        label: CHECKOUT_TASK.key,
+        labelKey: null,
+    },
+    {
+        id: 'meet',
+        swatch: 'bg-(--lp-fill-meet)',
+        label: null,
+        labelKey: 'Meeting',
+    },
+    {
+        id: 'b',
+        swatch: 'bg-(--lp-fill-b)',
+        label: REFUND_TASK.key,
+        labelKey: null,
+    },
+    {
+        id: 'idle',
+        swatch: 'lp-hour-idle-swatch',
+        label: null,
+        labelKey: 'Idle',
+    },
+];
 
 function LaneBlocks({ blocks }: { readonly blocks: ReadonlyArray<LaneBlock> }) {
     const { t } = useTranslation();
@@ -82,8 +114,7 @@ export default function HourSection() {
     const [blurred, setBlurred] = useState(false);
     const [answer, setAnswer] = useState<IdleAnswer>(null);
 
-    const clock = (value: number) =>
-        format.date(workdayDate(HOUR_START_MINUTE + value), CLOCK_FORMAT);
+    const clock = useHourClock();
 
     const selectFromPointer = (event: PointerEvent<HTMLDivElement>) => {
         const bounds = barsRef.current?.getBoundingClientRect();
@@ -106,17 +137,14 @@ export default function HourSection() {
     return (
         <LandingSection id="hour" headingId="hour-h">
             <div className="lp-wrap">
-                <div className="mb-[clamp(36px,5vw,56px)] grid items-end gap-x-[clamp(24px,5vw,64px)] gap-y-5 min-[861px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                    <div className="min-w-0">
-                        <SectionStamp id="hour" />
-                        <h2 id="hour-h">{t('One hour, minute by minute.')}</h2>
-                    </div>
-                    <p className="lp-lede min-w-0">
-                        {t(
-                            'Here is what Chronos keeps for one hour of work: the task on the timer, how active the keyboard and mouse were, the meeting it noticed, the screencasts it took, and the moment it asked if you were still there.',
-                        )}
-                    </p>
-                </div>
+                <SectionHeader
+                    id="hour"
+                    headingId="hour-h"
+                    title={t('One hour, minute by minute.')}
+                    lede={t(
+                        'Here is what Chronos keeps for one hour of work: the task on the timer, how active the keyboard and mouse were, the meeting it noticed, the screencasts it took, and the moment it asked if you were still there.',
+                    )}
+                />
 
                 <div className="grid items-start gap-[clamp(20px,3vw,36px)] min-[1101px]:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
                     <div
@@ -129,8 +157,11 @@ export default function HourSection() {
                     >
                         <div className="mb-[22px] flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
                             <div className="flex flex-wrap items-center gap-3">
-                                <strong className="text-lg tracking-[-0.02em]">
-                                    {t('Tuesday')}
+                                <strong className="text-lg tracking-[-0.02em] first-letter:uppercase">
+                                    {format.date(
+                                        workdayDate(HOUR_START_MINUTE),
+                                        { weekday: 'long' },
+                                    )}
                                 </strong>
                                 <span className="font-mono text-[15px] text-(--lp-ink-2) tabular-nums">
                                     {`${clock(0)} – ${clock(60)}`}
@@ -190,7 +221,7 @@ export default function HourSection() {
                                 <LaneBlocks blocks={APPS_LANE} />
                             </Lane>
                             <Lane label={t('Screencasts')}>
-                                {screencastMinutes(interval, answer).map(
+                                {screencastMinutes(interval).map(
                                     (shotMinute) => (
                                         <div
                                             key={shotMinute}
@@ -304,22 +335,22 @@ export default function HourSection() {
                             aria-label={t('Legend')}
                             role="group"
                         >
-                            <span className="inline-flex items-center gap-[7px]">
-                                <i className="inline-block size-3 rounded-[3px] bg-(--lp-fill-a)" />
-                                {TASK_A_KEY}
-                            </span>
-                            <span className="inline-flex items-center gap-[7px]">
-                                <i className="inline-block size-3 rounded-[3px] bg-(--lp-fill-meet)" />
-                                {t('Meeting')}
-                            </span>
-                            <span className="inline-flex items-center gap-[7px]">
-                                <i className="inline-block size-3 rounded-[3px] bg-(--lp-fill-b)" />
-                                {TASK_B_KEY}
-                            </span>
-                            <span className="inline-flex items-center gap-[7px]">
-                                <i className="lp-hour-idle-swatch inline-block size-3 rounded-[3px]" />
-                                {t('Idle')}
-                            </span>
+                            {LEGEND.map((item) => (
+                                <span
+                                    key={item.id}
+                                    className="inline-flex items-center gap-[7px]"
+                                >
+                                    <i
+                                        className={cn(
+                                            'inline-block size-3 rounded-[3px]',
+                                            item.swatch,
+                                        )}
+                                    />
+                                    {item.labelKey === null
+                                        ? item.label
+                                        : t(item.labelKey)}
+                                </span>
+                            ))}
                             <span>{t('Bar height is activity level')}</span>
                         </div>
                     </div>

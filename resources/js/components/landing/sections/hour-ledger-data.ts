@@ -1,20 +1,28 @@
+import {
+    CHECKOUT_TASK,
+    MEETING_APP,
+    REFUND_TASK,
+    SPRINT_SYNC_MEETING,
+    taskLabel,
+} from '@/components/landing/demo-data';
+
 /**
  * Sample data for the "One hour" ledger: 10:00 to 11:00 on a Tuesday, one entry per minute.
  * Activity levels come from a seeded generator so server and browser render the same bars.
  */
-export type MinuteKind = 'a' | 'b' | 'meet' | 'idle';
+type MinuteKind = 'a' | 'b' | 'meet' | 'idle';
 
 /** What a minute shows once the idle question is answered: idle minutes become `b` or `gone`. */
-export type ShownKind = MinuteKind | 'gone';
+type ShownKind = MinuteKind | 'gone';
 
 export type IdleAnswer = 'working' | 'not' | null;
 
-export type AppDetection =
+type AppDetection =
     | { readonly type: 'apps'; readonly name: string }
     | { readonly type: 'meeting'; readonly name: string }
     | { readonly type: 'none' };
 
-export type LedgerMinute = {
+type LedgerMinute = {
     readonly minute: number;
     readonly kind: MinuteKind;
     readonly task: string;
@@ -33,18 +41,19 @@ export type LaneBlock = {
 export const HOUR_START_MINUTE = 600;
 export const INITIAL_MINUTE = 34;
 export const IDLE_FROM = 48;
-export const IDLE_TO = 55;
+const IDLE_TO = 55;
 export const IDLE_ASK = 53;
 export const IDLE_COUNT = IDLE_TO - IDLE_FROM + 1;
 export const SCREENCAST_INTERVALS = [5, 10, 15] as const;
 export type ScreencastInterval = (typeof SCREENCAST_INTERVALS)[number];
 
-export const TASK_A = 'Chronos-142 Checkout retries';
-export const TASK_B = 'Chronos-145 Refund webhook';
-export const TASK_A_KEY = 'Chronos-142';
-export const TASK_B_KEY = 'Chronos-145';
-export const MEETING = 'Sprint sync';
-export const MEETING_APP = 'Zoom';
+/** The minute the person started the timer again after answering "Not working". */
+export const RESUME_MINUTE = IDLE_TO + 1;
+
+const TASK_A = taskLabel(CHECKOUT_TASK);
+const TASK_B = taskLabel(REFUND_TASK);
+const TASK_B_KEY = REFUND_TASK.key;
+const MEETING = SPRINT_SYNC_MEETING;
 
 function seededRandom(seed: number): () => number {
     let state = seed;
@@ -105,10 +114,6 @@ function buildMinutes(): ReadonlyArray<LedgerMinute> {
 
 export const LEDGER_MINUTES = buildMinutes();
 
-export function isRemoved(minute: number, answer: IdleAnswer): boolean {
-    return answer === 'not' && minute >= IDLE_FROM && minute <= IDLE_TO;
-}
-
 export function shownKind(entry: LedgerMinute, answer: IdleAnswer): ShownKind {
     if (entry.kind !== 'idle') {
         return entry.kind;
@@ -121,17 +126,15 @@ export function shownKind(entry: LedgerMinute, answer: IdleAnswer): ShownKind {
     return answer === 'not' ? 'gone' : 'idle';
 }
 
-/** Minutes with a screencast: every `interval` minutes from 10:03, minus the ones removed with idle time. */
-export function screencastMinutes(
-    interval: ScreencastInterval,
-    answer: IdleAnswer,
-): number[] {
+/**
+ * Minutes with a screencast: every `interval` minutes from 10:03. The timer ran through the idle
+ * minutes, so their screencasts were taken whatever the answer to the idle question.
+ */
+export function screencastMinutes(interval: ScreencastInterval): number[] {
     const minutes: number[] = [];
 
     for (let minute = 3; minute < 60; minute += interval) {
-        if (!isRemoved(minute, answer)) {
-            minutes.push(minute);
-        }
+        minutes.push(minute);
     }
 
     return minutes;
@@ -168,7 +171,13 @@ export function timerLane(answer: IdleAnswer): ReadonlyArray<LaneBlock> {
                   label: null,
                   labelKey: 'Idle',
               },
-        { from: 56, to: 59, tone: 'b', label: TASK_B_KEY, labelKey: null },
+        {
+            from: RESUME_MINUTE,
+            to: 59,
+            tone: 'b',
+            label: TASK_B_KEY,
+            labelKey: null,
+        },
     ];
 }
 

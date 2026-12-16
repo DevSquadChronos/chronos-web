@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import LandingCard from '@/components/landing/sections/landing-card';
 import { cn } from '@/lib/utils';
 
 export type TeamTagTone = 'ok' | 'warn' | 'bad' | 'mute';
@@ -35,23 +36,15 @@ export function TeamPanel({
     label,
     title,
     note,
-    className,
     children,
 }: {
     readonly label: string;
     readonly title?: string;
     readonly note?: string;
-    readonly className?: string;
     readonly children: ReactNode;
 }) {
     return (
-        <figure
-            aria-label={label}
-            className={cn(
-                'm-0 min-w-0 rounded-(--lp-r-lg) border border-(--lp-line) bg-(--lp-surface) p-[clamp(16px,2.4vw,26px)]',
-                className,
-            )}
-        >
+        <LandingCard as="figure" label={label}>
             {title !== undefined && (
                 <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
                     <strong className="text-[17px] tracking-[-0.02em]">
@@ -63,7 +56,7 @@ export function TeamPanel({
                 </div>
             )}
             {children}
-        </figure>
+        </LandingCard>
     );
 }
 
