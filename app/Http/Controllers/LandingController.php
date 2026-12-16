@@ -13,7 +13,7 @@ class LandingController
     {
         return Inertia::render('welcome', [
             'repositoryUrl'      => config('landing.repository_url') ?: null,
-            'desktopDownloadUrl' => config('landing.desktop_download_url') ?: null,
+            'desktopDownloadUrl' => config('services.chronos_app.download_url') ?: null,
             'meta'               => [
                 'title'       => __('Every hour, accounted for'),
                 'description' => __('Chronos is a source-available, self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.'),

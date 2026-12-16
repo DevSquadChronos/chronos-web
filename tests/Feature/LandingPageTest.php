@@ -26,7 +26,7 @@ test('a signed-in member can open the landing page too', function (): void {
 
 test('the repository and download links come from config', function (): void {
     config()->set('landing.repository_url', 'https://github.com/example/chronos');
-    config()->set('landing.desktop_download_url', 'https://example.com/chronos.dmg');
+    config()->set('services.chronos_app.download_url', 'https://example.com/chronos.dmg');
 
     get(route('welcome'))->assertInertia(fn(Assert $page) => $page
         ->where('repositoryUrl', 'https://github.com/example/chronos')
@@ -35,7 +35,7 @@ test('the repository and download links come from config', function (): void {
 
 test('the repository and download links are null when not configured', function (): void {
     config()->set('landing.repository_url', '');
-    config()->set('landing.desktop_download_url', null);
+    config()->set('services.chronos_app.download_url', null);
 
     get(route('welcome'))->assertInertia(fn(Assert $page) => $page
         ->where('repositoryUrl', null)
