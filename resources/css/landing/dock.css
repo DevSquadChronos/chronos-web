@@ -88,8 +88,9 @@
     }
 
     @media (width >= 1320px) {
+        /* `.lp-wrap.lp-hero-body` outranks the base `.lp .lp-wrap` rule later in the same layer. */
         .lp main .lp-wrap,
-        .lp .lp-hero-body {
+        .lp .lp-wrap.lp-hero-body {
             max-width: calc(var(--lp-maxw) + var(--lp-dock-w) + 40px);
             padding-left: max(var(--lp-gutter), 48px);
             padding-right: calc(var(--lp-dock-w) + 72px);
