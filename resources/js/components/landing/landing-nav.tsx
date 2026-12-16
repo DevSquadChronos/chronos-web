@@ -177,7 +177,7 @@ function SectionNav({ reducedMotion }: { readonly reducedMotion: boolean }) {
     return (
         <div
             onMouseLeave={() => setHoveredId(null)}
-            className="relative hidden items-center gap-1 min-[1100px]:flex"
+            className="relative hidden items-center gap-1 min-[1280px]:flex"
         >
             <span
                 aria-hidden
@@ -404,7 +404,7 @@ export function Wordmark({ className }: { readonly className?: string }) {
 
 /**
  * The hero's top bar: wordmark, section anchors, docs, language, theme and account actions.
- * Below 1100px the section links, and below 1280px the language and account actions, move into a side sheet.
+ * Below 1280px the section links, language and account actions move into a side sheet opened from the menu button.
  */
 export default function LandingNav() {
     const { t } = useTranslation();
@@ -453,7 +453,7 @@ export default function LandingNav() {
             <SectionNav reducedMotion={reducedMotion} />
 
             <div className="flex items-center gap-2.5">
-                <LanguageMenu className="max-[560px]:hidden min-[1100px]:max-[1280px]:hidden" />
+                <LanguageMenu className="max-[1280px]:hidden" />
                 <ThemeToggle />
                 {isGuest ? (
                     <Link
