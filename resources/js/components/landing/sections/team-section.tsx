@@ -131,9 +131,9 @@ export default function TeamSection() {
                                     })}
                                 </dd>
                             </dl>
-                            <h4 className="mb-1 text-lg font-extrabold tracking-[-0.02em]">
+                            <h3 className="mb-1 text-lg leading-[1.6] font-extrabold tracking-[-0.02em]">
                                 {t('Weekly team summary')}
-                            </h4>
+                            </h3>
                             <p className="text-sm text-(--lp-ink-3)">
                                 {t('Three people need a look from last week.')}
                             </p>

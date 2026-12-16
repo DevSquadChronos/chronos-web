@@ -414,54 +414,59 @@ export default function TrayDemo({ searchRef, now }: TrayDemoProps) {
                     </button>
                 </div>
 
-                <ul
-                    ref={listRef}
+                <div
                     id={listId}
                     role="tabpanel"
                     aria-labelledby={tab === 'today' ? todayTabId : recentTabId}
-                    className="m-0 flex h-[186px] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0"
                 >
-                    {visibleTasks.length === 0 ? (
-                        <li className="px-2.5 py-3.5 text-(--lp-hero-ink-2)">
-                            {t(
-                                'No task matches that search. Try a Jira key or a project name.',
-                            )}
-                        </li>
-                    ) : (
-                        visibleTasks.map((task, position) => (
-                            <li key={task.id}>
-                                <button
-                                    type="button"
-                                    aria-label={t('Start timer on {{task}}', {
-                                        task: taskLabel(task),
-                                    })}
-                                    onClick={() => startTask(task)}
-                                    className={cn(
-                                        'lp-live-ctl grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[9px] border-0 bg-transparent px-2.5 py-[9px] text-left hover:bg-(--lp-tray-soft)',
-                                        position === activeIndex &&
-                                            'bg-(--lp-tray-soft)',
-                                        task.id === current.id &&
-                                            'shadow-[inset_2px_0_0_var(--lp-live)]',
-                                    )}
-                                >
-                                    <span className="flex min-w-0 flex-col">
-                                        <span className="truncate font-bold">
-                                            {taskLabel(task)}
-                                        </span>
-                                        <span className="truncate text-[12.5px] text-(--lp-hero-ink-2)">
-                                            {taskMeta(task)}
-                                        </span>
-                                    </span>
-                                    <span className="lp-mono text-[13px] text-(--lp-hero-ink-2)">
-                                        {task.todaySeconds > 0
-                                            ? format.duration(task.todaySeconds)
-                                            : recentLabel(task)}
-                                    </span>
-                                </button>
+                    <ul
+                        ref={listRef}
+                        className="m-0 flex h-[186px] list-none flex-col gap-0.5 overflow-y-auto overscroll-contain p-0"
+                    >
+                        {visibleTasks.length === 0 ? (
+                            <li className="px-2.5 py-3.5 text-(--lp-hero-ink-2)">
+                                {t(
+                                    'No task matches that search. Try a Jira key or a project name.',
+                                )}
                             </li>
-                        ))
-                    )}
-                </ul>
+                        ) : (
+                            visibleTasks.map((task, position) => (
+                                <li key={task.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => startTask(task)}
+                                        className={cn(
+                                            'lp-live-ctl grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[9px] border-0 bg-transparent px-2.5 py-[9px] text-left hover:bg-(--lp-tray-soft)',
+                                            position === activeIndex &&
+                                                'bg-(--lp-tray-soft)',
+                                            task.id === current.id &&
+                                                'shadow-[inset_2px_0_0_var(--lp-live)]',
+                                        )}
+                                    >
+                                        <span className="flex min-w-0 flex-col">
+                                            <span className="sr-only">
+                                                {t('Start timer:')}
+                                            </span>
+                                            <span className="truncate font-bold">
+                                                {taskLabel(task)}
+                                            </span>
+                                            <span className="truncate text-[12.5px] text-(--lp-hero-ink-2)">
+                                                {taskMeta(task)}
+                                            </span>
+                                        </span>
+                                        <span className="lp-mono text-[13px] text-(--lp-hero-ink-2)">
+                                            {task.todaySeconds > 0
+                                                ? format.duration(
+                                                      task.todaySeconds,
+                                                  )
+                                                : recentLabel(task)}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))
+                        )}
+                    </ul>
+                </div>
 
                 <div
                     aria-label={t('Keyboard shortcuts from the app window')}

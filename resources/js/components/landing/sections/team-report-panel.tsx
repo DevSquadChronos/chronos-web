@@ -53,7 +53,7 @@ const MEMBERS: readonly Member[] = [
         name: 'Diego Morales',
         city: 'Bogotá',
         timeZone: 'America/Bogota',
-        color: '#2E9DA3',
+        color: '#1F7A80',
         isLive: true,
         workedSeconds: 38 * 3600 + 20 * 60,
         status: 'overwork',

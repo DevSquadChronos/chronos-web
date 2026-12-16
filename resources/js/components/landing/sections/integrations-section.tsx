@@ -59,27 +59,28 @@ export default function IntegrationsSection() {
                                 'Link a Jira project to a Chronos project and its issues become tasks, with their key, ready to start from the menu bar.',
                             )}
                         </p>
-                        <ul
+                        <div
                             role="img"
                             aria-label={t(
                                 'Illustration of Jira issues listed as Chronos tasks',
                             )}
-                            className="m-0 flex list-none flex-col gap-1.5 rounded-(--lp-r-md) border border-(--lp-line) bg-(--lp-page) p-2.5"
                         >
-                            {JIRA_TASKS.map((task) => (
-                                <li
-                                    key={task.key}
-                                    className="flex min-w-0 items-center gap-2.5 rounded-md bg-(--lp-surface) px-2.5 py-2 text-[13.5px]"
-                                >
-                                    <span className="lp-mono flex-none text-[12.5px] font-bold text-(--lp-brand-ink)">
-                                        {task.key}
-                                    </span>
-                                    <span className="truncate text-(--lp-ink)">
-                                        {task.name}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+                            <ul className="m-0 flex list-none flex-col gap-1.5 rounded-(--lp-r-md) border border-(--lp-line) bg-(--lp-page) p-2.5">
+                                {JIRA_TASKS.map((task) => (
+                                    <li
+                                        key={task.key}
+                                        className="flex min-w-0 items-center gap-2.5 rounded-md bg-(--lp-surface) px-2.5 py-2 text-[13.5px]"
+                                    >
+                                        <span className="lp-mono flex-none text-[12.5px] font-bold text-(--lp-brand-ink)">
+                                            {task.key}
+                                        </span>
+                                        <span className="truncate text-(--lp-ink)">
+                                            {task.name}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                         <Chips>
                             {JIRA_CHIP_KEYS.map((key) => (
                                 <Chip key={key}>{t(key)}</Chip>

@@ -236,10 +236,8 @@ export function TrayMenu({
 
     return (
         <DropdownMenu modal={false}>
-            <DropdownMenuTrigger
-                aria-label={triggerLabel}
-                className="lp-mono lp-live-ctl inline-flex h-6 items-center gap-2 rounded-md border-0 bg-(--lp-tray-soft-2) px-[9px] text-[12.5px] whitespace-nowrap text-(--lp-hero-ink) data-[state=open]:bg-(--lp-tray-soft-2) data-[state=open]:ring-1 data-[state=open]:ring-(--lp-live)"
-            >
+            <DropdownMenuTrigger className="lp-mono lp-live-ctl inline-flex h-6 items-center gap-2 rounded-md border-0 bg-(--lp-tray-soft-2) px-[9px] text-[12.5px] whitespace-nowrap text-(--lp-hero-ink) data-[state=open]:bg-(--lp-tray-soft-2) data-[state=open]:ring-1 data-[state=open]:ring-(--lp-live)">
+                <span className="sr-only">{triggerLabel}</span>
                 {trigger}
             </DropdownMenuTrigger>
             <DropdownMenuContent

@@ -1706,7 +1706,7 @@
     "Limit reached": "Límite alcanzado",
     "Task lists": "Listas de tareas",
     "No task matches that search. Try a Jira key or a project name.": "No se encontraron tareas para esa búsqueda. Prueba con una clave de Jira o el nombre de un proyecto.",
-    "Start timer on {{task}}": "Iniciar cronómetro en {{task}}",
+    "Start timer:": "Iniciar cronómetro:",
     "{{project}}, timebox {{duration}}": "{{project}}, timebox de {{duration}}",
     "{{duration}} yesterday": "{{duration}} ayer",
     "{{duration}} on {{weekday}}": "{{duration}} el {{weekday}}",

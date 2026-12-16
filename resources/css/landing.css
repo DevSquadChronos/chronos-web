@@ -15,7 +15,7 @@
     --lp-surface-2: #f1ebf8;
     --lp-ink: #0e172a;
     --lp-ink-2: #4a4562;
-    --lp-ink-3: #6f6986;
+    --lp-ink-3: #635c7b;
     --lp-line: #e2daee;
     --lp-line-strong: #cfc2e3;
     --lp-brand: #5f2087;
@@ -24,10 +24,11 @@
     --lp-deep: #2a0b6e;
     --lp-live: #7a34ad;
     --lp-fill-a: #5f2087;
+    --lp-on-fill-a: #ffffff;
     --lp-fill-b: #a57bd6;
     --lp-fill-meet: #2e9da3;
     --lp-fill-idle: #a9a3ba;
-    --lp-warn: #9a6412;
+    --lp-warn: #7d500e;
     --lp-ok: #1f7a50;
     --lp-danger: #b42338;
     --lp-focus: #7a34ad;
@@ -87,6 +88,7 @@
     --lp-brand-ink: #c6a6f0;
     --lp-live: #a77be0;
     --lp-fill-a: #a77be0;
+    --lp-on-fill-a: #2a0b6e;
     --lp-fill-b: #e0d0f5;
     --lp-fill-meet: #5ccfd4;
     --lp-fill-idle: #5d6584;

@@ -24,6 +24,7 @@
 
 .lp .lp-hour-block[data-tone='a'] {
     background: var(--lp-fill-a);
+    color: var(--lp-on-fill-a);
 }
 
 .lp .lp-hour-block[data-tone='b'] {

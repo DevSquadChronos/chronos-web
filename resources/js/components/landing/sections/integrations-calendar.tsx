@@ -37,7 +37,7 @@ const TRACKED_EVENTS: readonly CalendarEvent[] = [
 const EVENT_TONES: Readonly<Record<CalendarEvent['tone'], string>> = {
     calendar:
         'border-l-3 border-(--lp-fill-meet) bg-[color-mix(in_srgb,var(--lp-fill-meet)_14%,transparent)]',
-    task: 'bg-(--lp-fill-a) text-white',
+    task: 'bg-(--lp-fill-a) text-(--lp-on-fill-a)',
     'task-alt': 'bg-(--lp-fill-b) text-[#2A0B6E]',
     meeting: 'bg-(--lp-fill-meet) text-[#062A2C]',
 };
@@ -104,7 +104,7 @@ function CalendarColumn({
                 >
                     <b className="truncate text-[12.5px]">{event.title}</b>
                     {event.detail !== undefined && (
-                        <span className="truncate text-[11.5px] opacity-85">
+                        <span className="truncate text-[11.5px]">
                             {event.detail}
                         </span>
                     )}
