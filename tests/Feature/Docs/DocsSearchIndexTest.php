@@ -12,26 +12,26 @@ beforeEach(function (): void {
 
     File::ensureDirectoryExists("{$this->root}/system/01-setup");
     File::put("{$this->root}/system/01-setup/projects.md", <<<'MD'
----
-title: Projects
-section: Setup
-order: 1
----
+        ---
+        title: Projects
+        section: Setup
+        order: 1
+        ---
 
-Intro about projects.
+        Intro about projects.
 
-## Create a project
+        ## Create a project
 
-Pick a name.
+        Pick a name.
 
-### Choose a color
+        ### Choose a color
 
-Colors help <strong>scanning</strong>.
+        Colors help <strong>scanning</strong>.
 
-## Archive a project
+        ## Archive a project
 
-Archived projects stop tracking.
-MD);
+        Archived projects stop tracking.
+        MD);
 
     $this->entries = fn(): array => json_decode(
         (new DocsSearchIndexController())('system', new DocsRegistry([
