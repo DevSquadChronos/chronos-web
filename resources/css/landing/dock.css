@@ -168,7 +168,7 @@
     --pk-tekhelet-2: #7a34ad;
     --pk-violet-deep: #2a0b6e;
     --pk-oxford: #0e172a;
-    --pk-electric: #a77be0;
+    --pk-accent: #a77be0;
     display: grid;
     place-items: center;
     width: 100%;
@@ -604,7 +604,7 @@
     position: absolute;
     inset: -2%;
     border-radius: 50%;
-    border: 2px solid var(--pk-electric);
+    border: 2px solid var(--pk-accent);
     opacity: 0;
     pointer-events: none;
     box-shadow: 0 0 24px rgba(167, 123, 224, 0.6);

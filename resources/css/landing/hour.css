@@ -150,12 +150,12 @@
 }
 
 .lp .lp-hour-switch[aria-checked='true'] {
-    background: #7a34ad;
+    background: #a77be0;
 }
 
 .lp .lp-hour-switch[aria-checked='true']::after {
     transform: translateX(16px);
-    background: #fff;
+    background: #2a0b6e;
 }
 
 @media (prefers-reduced-motion: reduce) {
