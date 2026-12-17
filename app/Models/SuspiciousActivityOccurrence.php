@@ -28,10 +28,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property string|null $computer_name
  * @property CarbonImmutable $occurred_at
  * @property array<string, string|null>|null $details
+ * @property int|null $window_seconds Seconds of input an artificial-activity trigger covers, kept out of the encrypted details so it can be summed in SQL.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'suspicious_activity_event_id', 'pattern', 'client_event_id', 'computer_name', 'occurred_at', 'details'])]
+#[Fillable(['user_id', 'suspicious_activity_event_id', 'pattern', 'client_event_id', 'computer_name', 'occurred_at', 'details', 'window_seconds'])]
 #[Hidden(['details'])]
 class SuspiciousActivityOccurrence extends Model
 {
@@ -49,9 +50,10 @@ class SuspiciousActivityOccurrence extends Model
     protected function casts(): array
     {
         return [
-            'pattern'     => SuspiciousActivityPattern::class,
-            'occurred_at' => 'immutable_datetime',
-            'details'     => 'encrypted:array',
+            'pattern'        => SuspiciousActivityPattern::class,
+            'occurred_at'    => 'immutable_datetime',
+            'details'        => 'encrypted:array',
+            'window_seconds' => 'integer',
         ];
     }
 }

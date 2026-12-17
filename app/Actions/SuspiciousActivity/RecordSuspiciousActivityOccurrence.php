@@ -62,6 +62,7 @@ class RecordSuspiciousActivityOccurrence
                     'computer_name'                => $computerName,
                     'occurred_at'                  => $occurredAt,
                     'details'                      => $details,
+                    'window_seconds'               => isset($details['window_seconds']) ? (int) $details['window_seconds'] : null,
                 ]);
 
                 return $event;
