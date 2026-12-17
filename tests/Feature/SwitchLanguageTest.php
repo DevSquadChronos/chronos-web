@@ -67,7 +67,7 @@ test('an unknown language is rejected', function (): void {
 });
 
 test('switching the language is throttled', function (): void {
-    foreach (range(1, 20) as $attempt) {
+    foreach (range(1, 10) as $attempt) {
         from(route('welcome'))->put(route('language.change'), ['language' => 'es'])->assertRedirect();
     }
 
