@@ -582,5 +582,7 @@
     "Your account has been deactivated. Contact your organization administrator.": "Tu cuenta ha sido desactivada. Ponte en contacto con el administrador de tu organización.",
     "One or more selected members are not active members of this organization.": "Uno o más miembros seleccionados no están activos en esta organización.",
     "Every hour, accounted for": "Cada hora, contabilizada",
-    "Chronos is a source-available, self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.": "Chronos es una herramienta de registro de tiempo de DevSquad, con código disponible, que se ejecuta en tu propio servidor: un cronómetro en la barra de menús de macOS y una app web."
+    "Chronos is a source-available, self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.": "Chronos es una herramienta de registro de tiempo de DevSquad, con código disponible, que se ejecuta en tu propio servidor: un cronómetro en la barra de menús de macOS y una app web.",
+    "Unknown computer": "Computadora desconocida",
+    "computers that did not report": "computadoras que no enviaron datos"
 }
