@@ -45,6 +45,7 @@ test('the repository and download links are null when not configured', function 
 test('the page description calls Chronos source-available, not open source', function (): void {
     get(route('welcome'))->assertInertia(fn(Assert $page) => $page
         ->where('meta.description', fn(string $description): bool => str_contains($description, 'source-available')
+            && str_contains($description, 'Apache License 2.0 with the Commons Clause')
             && !str_contains(strtolower($description), 'open source')));
 });
 

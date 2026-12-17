@@ -36,7 +36,9 @@ export default function LandingHero({ desktopDownloadUrl }: LandingHeroProps) {
                                 aria-hidden
                                 className="size-2 flex-none rounded-full bg-(--lp-live)"
                             />
-                            {t('Source-available time tracking by DevSquad')}
+                            {t(
+                                'Source-available under Apache 2.0 with Commons Clause, by DevSquad',
+                            )}
                         </p>
                         <h1 className="lp-hero-title">
                             {t('Every hour, accounted for.')}
