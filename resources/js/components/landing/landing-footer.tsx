@@ -20,7 +20,7 @@ export default function LandingFooter({ repositoryUrl }: LandingFooterProps) {
                 <div className="flex flex-col gap-1">
                     <p>
                         {t(
-                            'Source-available under Apache 2.0 with Commons Clause.',
+                            'Source-available under the Apache License 2.0 with the Commons Clause.',
                         )}
                     </p>
                     {isClient && (

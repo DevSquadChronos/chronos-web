@@ -37,7 +37,7 @@ export default function LandingHero({ desktopDownloadUrl }: LandingHeroProps) {
                                 className="size-2 flex-none rounded-full bg-(--lp-live)"
                             />
                             {t(
-                                'Source-available under Apache 2.0 with Commons Clause, by DevSquad',
+                                'Source-available under the Apache License 2.0 with the Commons Clause, by DevSquad',
                             )}
                         </p>
                         <h1 className="lp-hero-title">
