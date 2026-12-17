@@ -19,6 +19,7 @@
         "laravel/framework": "^13.43",
         "laravel/horizon": "^5.47",
         "laravel/mcp": "^1.2.1",
+        "laravel/octane": "^2.27",
         "laravel/passport": "^13.12",
         "laravel/pennant": "^1.23",
         "laravel/reverb": "~1.10.2",
@@ -27,6 +28,9 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "league/flysystem-aws-s3-v3": "^3.35",
+        "open-telemetry/exporter-otlp": "^1.7",
+        "open-telemetry/opentelemetry-auto-laravel": "^1.11",
+        "open-telemetry/sdk": "^1.19",
         "owen-it/laravel-auditing": "^14.0",
         "sentry/sentry-laravel": "^4.26",
         "spatie/browsershot": "^5.4",
@@ -144,7 +148,11 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "tbachert/spi": true
+        },
+        "platform": {
+            "ext-opentelemetry": "1.2.0"
         }
     },
     "minimum-stability": "stable",
