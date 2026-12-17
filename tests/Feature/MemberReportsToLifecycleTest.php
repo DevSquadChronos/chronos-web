@@ -6,6 +6,7 @@ use App\Features\ProductManagerReportingLine;
 use App\Models\OrganizationUser;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Pennant\Feature;
 
 use function Pest\Laravel\actingAs;
@@ -89,6 +90,32 @@ test('changing a product manager to another role clears their own and incoming r
 
     expect(lifecycleMembership($organization, $middle)->reports_to_user_id)->toBeNull()
         ->and(lifecycleMembership($organization, $junior)->reports_to_user_id)->toBeNull();
+});
+
+test('transferring ownership to a product manager clears their own and incoming reporting lines', function (): void {
+    Notification::fake();
+    [$owner, $organization] = lifecycleSetup();
+
+    $leader      = lifecycleManager($organization);
+    $candidate   = lifecycleManager($organization);
+    $report      = lifecycleManager($organization);
+    $otherLeader = lifecycleManager($organization);
+    $bystander   = lifecycleManager($organization);
+
+    lifecycleMembership($organization, $candidate)->update(['reports_to_user_id' => $leader->id]);
+    lifecycleMembership($organization, $report)->update(['reports_to_user_id' => $candidate->id]);
+    lifecycleMembership($organization, $bystander)->update(['reports_to_user_id' => $otherLeader->id]);
+
+    actingAs($owner)
+        ->put(route('organization.ownership.update', ['organization' => $organization->slug]), [
+            'user_id'  => $candidate->id,
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(lifecycleMembership($organization, $candidate)->reports_to_user_id)->toBeNull()
+        ->and(lifecycleMembership($organization, $report)->reports_to_user_id)->toBeNull()
+        ->and(lifecycleMembership($organization, $bystander)->reports_to_user_id)->toBe($otherLeader->id);
 });
 
 test('removing a membership clears reporting lines that point at that member', function (): void {

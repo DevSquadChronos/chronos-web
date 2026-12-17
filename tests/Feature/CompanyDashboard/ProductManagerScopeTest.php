@@ -17,6 +17,7 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 
@@ -373,6 +374,30 @@ test('with the reporting line on, only direct reports are included, not their ow
 
     expect($kpis['trackedSeconds'])->toBe(0)
         ->and($kpis['activeMembers'])->toBe(2);
+});
+
+test('the former leader no longer sees the new owner\'s time after an ownership transfer', function (): void {
+    Notification::fake();
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $candidate                                                                                                                                   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $candidate);
+    reportsTo($organization, $candidate, $manager);
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $candidate, $gamma, '2026-11-04 09:00', 4);
+
+    expect(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->all())->toContain('Gamma');
+
+    actingAs($owner)
+        ->put(route('organization.ownership.update', ['organization' => $organization->slug]), [
+            'user_id'  => $candidate->id,
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(5 * 3600)
+        ->and(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->all())->toBe(['Alpha']);
 });
 
 test('with the reporting line off, product managers who report to them and their people stay out', function (): void {
