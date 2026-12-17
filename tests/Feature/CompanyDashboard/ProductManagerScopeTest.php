@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Features\ProductManagerReportingLine;
+use App\Models\Device;
+use App\Models\DeviceCheckIn;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SuspiciousActivityEvent;
@@ -175,6 +177,19 @@ test('risk signals only count managed people', function (): void {
     });
 
     expect(companyDashboardSlot($manager, 'risk')['externalDevices']['count'])->toBe(1);
+});
+
+test('agent coverage only counts the devices of managed people', function (): void {
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
+
+    $organization->run(function () use ($owner, $otherManager, $developer, $outsider): void {
+        foreach ([$owner, $otherManager, $developer, $outsider] as $member) {
+            DeviceCheckIn::factory()->for(Device::factory()->forMember($member)->create())->create();
+        }
+    });
+
+    expect(companyDashboardSlot($manager, 'risk')['agentCoverage'])->toBe(['reporting' => 1, 'total' => 1]);
 });
 
 test('a former member who tracked time on the product manager projects is still counted', function (): void {

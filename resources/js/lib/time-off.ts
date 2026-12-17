@@ -4,7 +4,7 @@ export type BalanceShortfall = {
     readonly requested: number;
 };
 
-const isWeekend = (date: string): boolean => {
+export const isWeekend = (date: string): boolean => {
     const [year, month, day] = date.split('-').map(Number);
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 
@@ -48,4 +48,42 @@ export const findBalanceShortfall = (
     }
 
     return null;
+};
+
+export const countWeekdays = (dates: readonly string[]): number =>
+    dates.filter((date) => !isWeekend(date)).length;
+
+/** Whole hours a part of a day may ask for, from 1h; 8h is the full day. */
+export const PART_OF_DAY_MAX_HOURS = 8;
+
+/**
+ * How long ago an instant was: null under a minute (shown as "Just now"),
+ * then minutes, hours up to 48h, and days, in the given locale.
+ */
+export const formatRequestedAgo = (
+    instant: string,
+    locale: string,
+): string | null => {
+    const minutes = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(instant).getTime()) / 60_000),
+    );
+    const relative = new Intl.RelativeTimeFormat(locale, {
+        numeric: 'always',
+        style: 'narrow',
+    });
+
+    if (minutes < 1) {
+        return null;
+    }
+
+    if (minutes < 60) {
+        return relative.format(-minutes, 'minute');
+    }
+
+    if (minutes < 60 * 48) {
+        return relative.format(-Math.floor(minutes / 60), 'hour');
+    }
+
+    return relative.format(-Math.floor(minutes / (60 * 24)), 'day');
 };

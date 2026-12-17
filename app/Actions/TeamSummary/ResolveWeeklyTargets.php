@@ -5,15 +5,16 @@ declare(strict_types = 1);
 namespace App\Actions\TeamSummary;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
-use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\PtoRequest;
 use App\Support\TargetHours\DefaultDailyTarget;
 use Carbon\CarbonImmutable;
 
 /**
- * Each person's target for a window: the sum of their daily goal over the workdays
- * since they joined, less the PTO taken on each of those days (as Reports does).
+ * Each person's target for a window: the daily target their Work hours give, over the
+ * workdays since they joined. A full day of PTO clears that day and part of a day takes
+ * off only its own hours. Personal targets stay the person's own and are not used here.
  */
 class ResolveWeeklyTargets
 {
@@ -32,50 +33,34 @@ class ResolveWeeklyTargets
         $workdays = array_column($window->endedWorkdays(), 'date');
 
         $memberships = OrganizationUser::query()
-            ->select(['user_id', 'default_target_minutes', 'expected_weekly_hours'])
+            ->select(['user_id', 'expected_weekly_hours'])
             ->where('organization_id', $organization->id)
             ->whereIn('user_id', $userIds)
             ->get()
             ->keyBy('user_id');
 
-        $monthTargets = [];
-
-        MonthlyHourTarget::query()
-            ->whereIn('user_id', $userIds)
-            ->whereIn('month', array_values(array_unique(array_map(fn(string $date) => $this->month($date), $workdays))))
-            ->get()
-            ->each(function (MonthlyHourTarget $target) use (&$monthTargets): void {
-                $monthTargets[$target->user_id][$target->month->toDateString()] = $target;
-            });
-
         $targets = [];
 
         foreach ($userIds as $userId) {
-            $total          = 0.0;
-            $membership     = $memberships[$userId] ?? null;
-            $defaultMinutes = $membership instanceof OrganizationUser
-                ? $membership->dailyTargetMinutes($organization)
-                : DefaultDailyTarget::fromWeeklyHours($organization->expectedWeeklyHours());
+            $total       = 0;
+            $membership  = $memberships[$userId] ?? null;
+            $goalSeconds = ($membership instanceof OrganizationUser
+                ? $membership->workHoursDailyTarget($organization)
+                : DefaultDailyTarget::fromWeeklyHours($organization->expectedWeeklyHours())) * CarbonImmutable::SECONDS_PER_MINUTE;
 
             foreach ($workdays as $date) {
                 if (isset($joinedDates[$userId]) && $date < $joinedDates[$userId]) {
                     continue;
                 }
 
-                $target = $monthTargets[$userId][$this->month($date)] ?? null;
-                $goal   = $target?->dailyGoalSeconds() ?? $defaultMinutes * CarbonImmutable::SECONDS_PER_MINUTE;
+                $pto = $ptoSeconds[$userId][$date] ?? 0;
 
-                $total += max(0.0, $goal - ($ptoSeconds[$userId][$date] ?? 0));
+                $total += $pto >= PtoRequest::DAY_SECONDS ? 0 : max(0, $goalSeconds - $pto);
             }
 
-            $targets[$userId] = (int) round($total);
+            $targets[$userId] = $total;
         }
 
         return $targets;
-    }
-
-    private function month(string $date): string
-    {
-        return substr($date, 0, 7) . '-01';
     }
 }
