@@ -1,10 +1,15 @@
 import { DEFAULT_LOCALE_TAG, withPlainSpaces } from '@/lib/format';
 
-/** Three-letter weekday labels, Sunday first, in the given locale tag. */
+/** First column of a month grid: 0 for Sunday, 1 for Monday. */
+export type WeekStart = 0 | 1;
+
+/** Three-letter weekday labels, Sunday first unless the week starts on Monday, in the given locale tag. */
 export const weekdayLabels = (
     locale: string = DEFAULT_LOCALE_TAG,
+    weekStart: WeekStart = 0,
 ): { day: number; label: string }[] =>
-    Array.from({ length: 7 }, (_, day) => {
+    Array.from({ length: 7 }, (_, column) => {
+        const day = (column + weekStart) % 7;
         const name = new Intl.DateTimeFormat(locale, {
             weekday: 'short',
             timeZone: 'UTC',
@@ -42,9 +47,14 @@ export const monthLabel = (
     }).format(new Date(Date.UTC(year, index - 1, 1)));
 };
 
-export const daysOf = (month: string): (string | null)[] => {
+export const daysOf = (
+    month: string,
+    weekStart: WeekStart = 0,
+): (string | null)[] => {
     const [year, index] = month.split('-').map(Number);
-    const leading = new Date(Date.UTC(year, index - 1, 1)).getUTCDay();
+    const leading =
+        (new Date(Date.UTC(year, index - 1, 1)).getUTCDay() + 7 - weekStart) %
+        7;
     const total = new Date(Date.UTC(year, index, 0)).getUTCDate();
 
     return Array.from({ length: leading + total }, (_, cell) =>

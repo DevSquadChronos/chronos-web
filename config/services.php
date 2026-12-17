@@ -46,11 +46,12 @@ return [
     ],
 
     'chronos_app' => [
-        'scheme'       => $desktopScheme,
-        'callback_uri' => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
-        'launch_uri'   => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
-        'download_url' => env('DTT_APP_DOWNLOAD_URL'),
-        'rate_limits'  => [
+        'scheme'          => $desktopScheme,
+        'callback_uri'    => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
+        'launch_uri'      => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
+        'download_url'    => env('DTT_APP_DOWNLOAD_URL'),
+        'minimum_version' => env('DTT_APP_MINIMUM_VERSION'),
+        'rate_limits'     => [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
             'sync' => (int) (env('DTT_APP_SYNC_RATE_LIMIT') ?: 300),
         ],

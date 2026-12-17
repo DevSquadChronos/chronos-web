@@ -35,7 +35,7 @@ router.on('flash', (event) => {
         return;
     }
 
-    toast[data.type](data.message);
+    toast[data.type](data.message, { description: data.description });
 });
 
 // `navigate` is skipped when a visit replaces the current history entry (a redirect back to

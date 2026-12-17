@@ -104,16 +104,18 @@ test('a period is one row on both pages, with its range and total hours', functi
     $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $requester->id, 'date' => '2026-12-21']));
 
     actingAs($requester)->get(route('timeOff.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page
+        ->assertInertia(fn(Assert $page) => $page->loadDeferredProps(fn(Assert $reloaded) => $reloaded
             ->has('requests', 2)
             ->where('requests.1.date', '2026-12-07')
             ->where('requests.1.endDate', '2026-12-09')
             ->where('requests.1.dayCount', 3)
-            ->where('requests.1.expectedSeconds', 24 * 3600));
+            ->where('requests.1.expectedSeconds', 24 * 3600)));
 
     actingAs($approver)->get(route('timeOff.approvals.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
-            ->has('pending', 2)
-            ->where('pending.0.dayCount', 3)
-            ->where('pending.0.endDate', '2026-12-09'));
+            ->where('approvalsCount', 2)
+            ->loadDeferredProps(fn(Assert $reloaded) => $reloaded
+                ->has('toApprove', 2)
+                ->where('toApprove.0.dayCount', 3)
+                ->where('toApprove.0.endDate', '2026-12-09')));
 });

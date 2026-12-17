@@ -1,97 +1,95 @@
 import { MinusIcon, PlusIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFormat } from '@/lib/format';
-import { cn } from '@/lib/utils';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useTimeOffLabels } from '@/hooks/use-time-off-labels';
 
 type Props = {
-    /** Hours off, null for the whole day. */
+    /** Whole hours off, null for full days. */
     readonly hours: number | null;
-    /** Expected hours of a working day, the most that can be requested. */
+    /** The most whole hours a part of a day may ask for. */
     readonly maxHours: number;
     readonly onChange: (hours: number | null) => void;
 };
 
-const STEP = 0.5;
-
-const OPTION_CLASSES =
-    'rounded-lg px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+const STEP = 1;
+const DEFAULT_HOURS = 4;
 
 const STEP_BUTTON_CLASSES =
     'flex size-9 items-center justify-center rounded-full border border-input bg-card text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40';
 
-export default function DayPortionPicker({ hours, maxHours, onChange }: Props) {
+export function DayPortionToggle({ hours, maxHours, onChange }: Props) {
     const { t } = useTranslation();
-    const { duration } = useFormat();
-    const isPartial = hours !== null;
     const clamp = (value: number) => Math.min(maxHours, Math.max(STEP, value));
 
     return (
-        <div className="grid gap-3">
-            <div
-                role="radiogroup"
-                aria-label={t('How much of the day')}
-                className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1"
+        <Tabs
+            value={hours === null ? 'full' : 'part'}
+            onValueChange={(value) =>
+                onChange(value === 'full' ? null : clamp(DEFAULT_HOURS))
+            }
+            className="w-fit"
+        >
+            <TabsList aria-label={t('How much of the day')} variant="segment">
+                <TabsTrigger value="full">{t('Full day')}</TabsTrigger>
+                <TabsTrigger value="part">{t('Part of day')}</TabsTrigger>
+            </TabsList>
+        </Tabs>
+    );
+}
+
+export function HoursStepper({
+    hours,
+    maxHours,
+    onChange,
+}: Props & { readonly hours: number }) {
+    const { t } = useTranslation();
+    const labels = useTimeOffLabels();
+    const labelId = useId();
+    const clamp = (value: number) => Math.min(maxHours, Math.max(STEP, value));
+
+    return (
+        <div
+            role="group"
+            aria-labelledby={labelId}
+            className="flex items-center justify-between gap-4 rounded-xl border border-border px-3 py-2"
+        >
+            <span
+                id={labelId}
+                className="text-sm font-medium text-muted-foreground"
             >
+                {t('Hours off')}
+            </span>
+
+            <div className="flex items-center gap-3">
                 <button
                     type="button"
-                    role="radio"
-                    aria-checked={!isPartial}
-                    onClick={() => onChange(null)}
-                    className={cn(
-                        OPTION_CLASSES,
-                        !isPartial
-                            ? 'bg-card font-semibold text-foreground shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    aria-label={t('Remove 1 hour')}
+                    disabled={hours <= STEP}
+                    onClick={() => onChange(clamp(hours - STEP))}
+                    className={STEP_BUTTON_CLASSES}
                 >
-                    {t('Full day')}
+                    <MinusIcon className="size-4" aria-hidden="true" />
                 </button>
+
+                <output
+                    aria-live="polite"
+                    data-test="time-off-hours"
+                    className="min-w-8 text-center text-lg font-semibold text-foreground tabular-nums"
+                >
+                    {labels.hours(hours * 3600)}
+                </output>
+
                 <button
                     type="button"
-                    role="radio"
-                    aria-checked={isPartial}
-                    onClick={() => onChange(clamp(maxHours / 2))}
-                    className={cn(
-                        OPTION_CLASSES,
-                        isPartial
-                            ? 'bg-card font-semibold text-foreground shadow-sm'
-                            : 'text-muted-foreground hover:text-foreground',
-                    )}
+                    aria-label={t('Add 1 hour')}
+                    disabled={hours >= maxHours}
+                    onClick={() => onChange(clamp(hours + STEP))}
+                    className={STEP_BUTTON_CLASSES}
                 >
-                    {t('Part of day')}
+                    <PlusIcon className="size-4" aria-hidden="true" />
                 </button>
             </div>
-
-            {isPartial && (
-                <div className="flex items-center justify-between gap-4 rounded-xl border border-border px-3 py-2">
-                    <button
-                        type="button"
-                        aria-label={t('Remove 30 minutes')}
-                        disabled={hours <= STEP}
-                        onClick={() => onChange(clamp(hours - STEP))}
-                        className={STEP_BUTTON_CLASSES}
-                    >
-                        <MinusIcon className="size-4" />
-                    </button>
-
-                    <output
-                        aria-live="polite"
-                        className="text-lg font-semibold text-foreground tabular-nums"
-                    >
-                        {duration(hours * 3600, 'compact')}
-                    </output>
-
-                    <button
-                        type="button"
-                        aria-label={t('Add 30 minutes')}
-                        disabled={hours >= maxHours}
-                        onClick={() => onChange(clamp(hours + STEP))}
-                        className={STEP_BUTTON_CLASSES}
-                    >
-                        <PlusIcon className="size-4" />
-                    </button>
-                </div>
-            )}
         </div>
     );
 }

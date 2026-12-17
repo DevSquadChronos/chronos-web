@@ -8,7 +8,6 @@ use App\Enums\DashboardPeriod;
 use App\Models\MonthlyHourTarget;
 use App\Models\Organization;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,16 +37,7 @@ test('a member without targets is expected 8h on each of the five workdays', fun
     expect(weeklyTarget($organization, $pia))->toBe(5 * 28800);
 });
 
-test('the default target per workday replaces the 8h day', function (): void {
-    ['organization' => $organization] = summaryOrganization();
-
-    $pia = summaryMember($organization, 'Pia Dev');
-    setDefaultTarget($organization, $pia, 420);
-
-    expect(weeklyTarget($organization, $pia))->toBe(5 * 25200);
-});
-
-test('a member without a personal target follows their work hours rounded up to the half hour', function (): void {
+test('the workspace work hours set the target, rounded up to the half hour', function (): void {
     ['organization' => $organization] = summaryOrganization();
 
     $organization->update(['expected_weekly_hours' => 42]);
@@ -56,44 +46,27 @@ test('a member without a personal target follows their work hours rounded up to 
     expect(weeklyTarget($organization, $pia))->toBe(5 * 510 * 60);
 });
 
-test('a personal target is not changed by the member work hours', function (): void {
+test('a member\'s own work hours set their target', function (): void {
     ['organization' => $organization] = summaryOrganization();
 
     $pia = summaryMember($organization, 'Pia Dev');
-    setDefaultTarget($organization, $pia, 420);
     $organization->users()->updateExistingPivot($pia->id, ['expected_weekly_hours' => 20]);
 
-    expect(weeklyTarget($organization, $pia))->toBe(5 * 25200);
+    expect(weeklyTarget($organization, $pia))->toBe(5 * 14400);
 });
 
-test('a per-workday month target overrides the default for that month', function (): void {
+test('personal targets do not change the team target', function (Closure $setTarget): void {
     ['organization' => $organization] = summaryOrganization();
 
     $pia = summaryMember($organization, 'Pia Dev');
-    setDefaultTarget($organization, $pia, 420);
-    $organization->run(fn() => MonthlyHourTarget::factory()->perWorkday(360)->create(['user_id' => $pia->id, 'month' => '2026-11-01']));
+    $setTarget($organization, $pia);
 
-    expect(weeklyTarget($organization, $pia))->toBe(5 * 21600);
-});
-
-test('a month total target is spread over the workdays of its month', function (): void {
-    ['organization' => $organization] = summaryOrganization();
-
-    $pia = summaryMember($organization, 'Pia Dev');
-    $organization->run(fn() => MonthlyHourTarget::factory()->monthTotal(120)->create(['user_id' => $pia->id, 'month' => '2026-11-01']));
-
-    expect(weeklyTarget($organization, $pia))->toBe((int) round(5 * 120 * 3600 / 21));
-});
-
-test('a week across two months uses each day\'s own month target', function (): void {
-    ['organization' => $organization] = summaryOrganization();
-
-    $pia = summaryMember($organization, 'Pia Dev');
-    $organization->run(fn() => MonthlyHourTarget::factory()->perWorkday(360)->create(['user_id' => $pia->id, 'month' => '2026-11-01']));
-    test()->travelTo(CarbonImmutable::parse('2026-12-07 07:00:00', 'America/Sao_Paulo'));
-
-    expect(weeklyTarget($organization, $pia, '2026-11-30', '2026-12-06'))->toBe(21600 + 4 * 28800);
-});
+    expect(weeklyTarget($organization, $pia))->toBe(5 * 28800);
+})->with([
+    'default target'           => fn(Organization $organization, User $pia) => setDefaultTarget($organization, $pia, 540),
+    'month target per workday' => fn(Organization $organization, User $pia) => $organization->run(fn() => MonthlyHourTarget::factory()->perWorkday(540)->create(['user_id' => $pia->id, 'month' => '2026-11-01'])),
+    'month total target'       => fn(Organization $organization, User $pia) => $organization->run(fn() => MonthlyHourTarget::factory()->monthTotal(120)->create(['user_id' => $pia->id, 'month' => '2026-11-01'])),
+]);
 
 test('a full PTO workday is not expected and weekend PTO changes nothing', function (): void {
     ['organization' => $organization] = summaryOrganization();
@@ -103,13 +76,22 @@ test('a full PTO workday is not expected and weekend PTO changes nothing', funct
     expect(weeklyTarget($organization, $pia, ptoSeconds: [$pia->id => ['2026-11-18' => 28800, '2026-11-22' => 28800]]))->toBe(4 * 28800);
 });
 
+test('a full day of PTO clears the whole day for someone whose work hours are over 8h a day', function (): void {
+    ['organization' => $organization] = summaryOrganization();
+
+    $pia = summaryMember($organization, 'Pia Dev');
+    $organization->users()->updateExistingPivot($pia->id, ['expected_weekly_hours' => 45]);
+    setDefaultTarget($organization, $pia, 600);
+
+    expect(weeklyTarget($organization, $pia, ptoSeconds: [$pia->id => ['2026-11-18' => 28800]]))->toBe(4 * 32400);
+});
+
 test('a partial PTO takes only its own hours off that day', function (): void {
     ['organization' => $organization] = summaryOrganization();
 
     $pia = summaryMember($organization, 'Pia Dev');
-    setDefaultTarget($organization, $pia, 360);
 
-    expect(weeklyTarget($organization, $pia, ptoSeconds: [$pia->id => ['2026-11-18' => 14400, '2026-11-19' => 28800]]))->toBe(3 * 21600 + 7200);
+    expect(weeklyTarget($organization, $pia, ptoSeconds: [$pia->id => ['2026-11-18' => 14400, '2026-11-19' => 28800]]))->toBe(3 * 28800 + 14400);
 });
 
 test('workdays before the member joined are not expected', function (): void {

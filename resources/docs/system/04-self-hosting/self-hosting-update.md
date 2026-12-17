@@ -9,15 +9,16 @@ description: Update an existing installation and fix the most common problems.
 
 1. Back up the database, the screenshot bucket and your `.env`, see [Keep it running](/docs/self-hosting-operations).
 2. Compare the new `.env.example` with your `.env`. New settings appear there.
-3. Read the commit history between your version and the new one for steps that need manual action.
+3. Read the notes of every release between your version and the new one on the repository's **Releases** page for steps that need manual action. `git describe --tags` shows the version you run.
 
 ## Update
 
-Run these from the application directory:
+Run these from the application directory, with `vX.Y.Z` set to the release you are updating to:
 
 ```bash
 php artisan down
-git pull
+git fetch --tags
+git checkout vX.Y.Z
 composer install --no-dev --optimize-autoloader
 pnpm install
 pnpm run build
@@ -28,6 +29,8 @@ php artisan up
 ```
 
 Then restart the real-time server through your supervisor.
+
+To roll back, check out the previous tag and run the same steps. Restore the database backup if the newer release ran migrations.
 
 > [!WARNING]
 > Never run `php artisan migrate:fresh` or `php artisan db:wipe` on a real installation. They delete all data.

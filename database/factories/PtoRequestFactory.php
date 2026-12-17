@@ -25,6 +25,7 @@ class PtoRequestFactory extends Factory
             'batch_id'         => fn() => (string) Str::uuid(),
             'date'             => Carbon::today()->addDays(fake()->numberBetween(1, 30))->toDateString(),
             'expected_seconds' => 8 * 3600,
+            'part_of_day'      => false,
             'status'           => PtoRequestStatus::Pending,
             'decided_by'       => null,
             'decided_at'       => null,
@@ -41,14 +42,19 @@ class PtoRequestFactory extends Factory
         ]);
     }
 
+    public function partOfDay(int $hours): static
+    {
+        return $this->state(fn() => ['expected_seconds' => $hours * 3600, 'part_of_day' => true]);
+    }
+
     public function approved(): static
     {
         return $this->decided(PtoRequestStatus::Approved);
     }
 
-    public function declined(): static
+    public function declined(?string $reason = null): static
     {
-        return $this->decided(PtoRequestStatus::Declined);
+        return $this->decided(PtoRequestStatus::Declined)->state(fn() => ['decision_reason' => $reason]);
     }
 
     public function cancelled(): static

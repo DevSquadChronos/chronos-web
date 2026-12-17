@@ -42,12 +42,25 @@ class PtoRequestPolicy
 
     public function approve(User $user, PtoRequest $ptoRequest): bool
     {
-        return $this->decides($user, $ptoRequest) && ($ptoRequest->isPending() || $ptoRequest->isDeclined());
+        return $this->decides($user, $ptoRequest) && $ptoRequest->isPending();
     }
 
     public function decline(User $user, PtoRequest $ptoRequest): bool
     {
         return $this->decides($user, $ptoRequest) && $ptoRequest->isPending();
+    }
+
+    /** The requester's own request, whatever its status: a stale withdraw is explained instead of refused. */
+    public function cancelAnyStatus(User $user, PtoRequest $ptoRequest): bool
+    {
+        return $ptoRequest->user_id === $user->id
+            && ($this->currentOrganization()?->allowsPtoRequests() ?? false);
+    }
+
+    /** Someone else's request, whatever its status: a stale decision is explained instead of refused. */
+    public function decideAnyStatus(User $user, PtoRequest $ptoRequest): bool
+    {
+        return $this->decides($user, $ptoRequest);
     }
 
     /** Deciding is never open to the requester, and ignores the "allow requests" setting so existing requests never get stuck. */
