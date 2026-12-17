@@ -33,6 +33,7 @@ The rules:
 - An entry must end after it starts and can't be in the future.
 - An entry must stay inside one day. To cover midnight, use two entries.
 - If new time overlaps existing time, Chronos asks **Overwrite existing time?**. Overwriting can't be undone.
+- Changing only the project, task or reason keeps any time removed by deleting screencasts. Changing the times recounts the entry, still without the deleted screencasts inside the new times.
 - A **Running** entry can't be changed.
 - Time off entries are locked.
 

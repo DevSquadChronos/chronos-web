@@ -56,7 +56,9 @@ class RestoreScreencasts
 
             foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
                 $entry           = $entryScreenshots->firstOrFail()->timeEntry;
-                $restoredSeconds = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), Screenshot::momentSeconds($entryScreenshots));
+                $removedSeconds  = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), Screenshot::momentSeconds($entryScreenshots));
+                $insideEntry     = $entryScreenshots->filter(fn(Screenshot $screenshot): bool => is_null($entry->ended_at) || $screenshot->captured_at->betweenIncluded($entry->started_at, $entry->ended_at));
+                $restoredSeconds = min($removedSeconds, Screenshot::momentSeconds($insideEntry));
 
                 $entry->tracked_seconds = $entry->isManuallyAdjusted()
                     ? min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds)
