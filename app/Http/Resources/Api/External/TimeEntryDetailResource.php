@@ -20,7 +20,7 @@ class TimeEntryDetailResource extends JsonResource
     {
         return [
             'id'      => $this->id,
-            'user'    => ['id' => $this->user_id, 'email' => mb_strtolower($this->user->email)],
+            'user'    => ['id' => $this->user_id, 'email' => $this->user ? mb_strtolower($this->user->email) : null],
             'project' => $this->whenLoaded('project', fn() => ['id' => $this->project->id, 'name' => $this->project->name]),
             'task'    => $this->whenLoaded('task', fn() => [
                 'id'       => $this->task->id,

@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
-import { localizePermissions } from '@/components/members/permission-copy';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
 import { PageTitle } from '@/components/page-header';
@@ -114,9 +113,6 @@ export default function MemberShow({
 }: Props) {
     const { t } = useTranslation();
     const { date, number } = useFormat();
-    const localizedPermissions = localizePermissions(permissions, (key) =>
-        t(key),
-    );
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
@@ -409,7 +405,7 @@ export default function MemberShow({
                                     )}
                                 />
                                 <div className="mt-2 space-y-1">
-                                    {localizedPermissions.map((permission) => {
+                                    {permissions.map((permission) => {
                                         const Icon = getPermissionIcon(
                                             permission.key,
                                         );

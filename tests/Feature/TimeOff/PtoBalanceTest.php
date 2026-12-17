@@ -224,20 +224,20 @@ test('the member lock does not hold back other members', function (): void {
     expect($created)->toHaveCount(1);
 });
 
-test('re-approving a declined request is refused while the member lock is held', function (): void {
+test('approving is refused while the member lock is held', function (): void {
     $this->travelBack();
     config(['pto.lock_wait_seconds' => 0]);
 
     [$organization, $member] = balanceFixture(160);
     $approver                = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $declined                = $organization->run(fn() => PtoRequest::factory()->declined()->create([
+    $pending                 = $organization->run(fn() => PtoRequest::factory()->create([
         'user_id' => $member->id, 'date' => '2026-12-29', 'expected_seconds' => 8 * 3600,
     ]));
 
     $attempt = fn() => PtoMemberLock::run($organization->id, $member->id, fn() => $organization->run(
-        fn() => app(ApprovePtoRequest::class)->handle($declined, $approver),
+        fn() => app(ApprovePtoRequest::class)->handle($pending, $approver),
     ));
 
     expect($attempt)->toThrow(LockTimeoutException::class)
-        ->and($organization->run(fn() => $declined->fresh()->isDeclined()))->toBeTrue();
+        ->and($organization->run(fn() => $pending->fresh()->isPending()))->toBeTrue();
 });

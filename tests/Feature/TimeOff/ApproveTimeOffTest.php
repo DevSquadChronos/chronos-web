@@ -62,20 +62,6 @@ test('approving a multi-day period records one pto entry per day, each starting 
     });
 });
 
-test('a declined request can be approved later', function (): void {
-    [$organization, $approver, $requester] = approvalFixture();
-    $request                               = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id]));
-
-    actingAs($approver)->post(approveTimeOffUrl($organization, $request))->assertRedirect();
-
-    $organization->run(function () use ($request): void {
-        $request->refresh();
-
-        expect($request->status)->toBe(PtoRequestStatus::Approved)
-            ->and($request->time_entry_id)->not->toBeNull();
-    });
-});
-
 test('approving keeps time already tracked on that day', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
     $request                               = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $requester->id, 'date' => '2026-12-07']));
@@ -106,19 +92,6 @@ test('approving is refused when the day already holds a pto entry', function ():
     });
 });
 
-test('approving a declined request is refused when a newer open request exists for the same day', function (string $newerState): void {
-    [$organization, $approver, $requester] = approvalFixture();
-    $declined                              = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id, 'date' => '2026-12-07']));
-    $organization->run(fn() => PtoRequest::factory()->{$newerState}()->create(['user_id' => $requester->id, 'date' => '2026-12-07']));
-
-    actingAs($approver)->post(approveTimeOffUrl($organization, $declined))->assertSessionHasErrors('request');
-
-    $organization->run(function () use ($declined): void {
-        expect($declined->fresh()->status)->toBe(PtoRequestStatus::Declined)
-            ->and(TimeEntry::query()->count())->toBe(0);
-    });
-})->with(['pending', 'approved']);
-
 test('approving works while the organization has requests turned off', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
     $request                               = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $requester->id]));
@@ -139,50 +112,35 @@ test('the approved entry is locked against edits and deletes', function (): void
         ->and($requester->can('delete', $entry))->toBeFalse();
 });
 
-test('approving is forbidden', function (string $case): void {
+test('approving is forbidden, whatever the request\'s status', function (string $case, string $state): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $request                               = $organization->run(fn() => PtoRequest::factory()->{$case === 'approved' || $case === 'cancelled' ? $case : 'pending'}()->create(['user_id' => $requester->id]));
+    $owner                                 = $case === 'own request' ? $approver : $requester;
+    $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $owner->id]));
 
-    $actor = match ($case) {
-        'no permission' => $requester,
-        'own request'   => $approver,
-        default         => $approver,
-    };
+    actingAs($case === 'no permission' ? $requester : $approver)->post(approveTimeOffUrl($organization, $request))->assertForbidden();
 
-    if ($case === 'own request') {
-        $request->update(['user_id' => $approver->id]);
-    }
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with([
+    'no permission, pending' => ['no permission', 'pending'],
+    'no permission, decided' => ['no permission', 'approved'],
+    'own request, pending'   => ['own request', 'pending'],
+    'own request, decided'   => ['own request', 'declined'],
+]);
 
-    $before = $organization->run(fn() => $request->fresh()->status);
-    actingAs($actor)->post(approveTimeOffUrl($organization, $request))->assertForbidden();
-
-    expect($organization->run(fn() => $request->fresh()->status))->toBe($before);
-})->with(['no permission', 'own request', 'approved', 'cancelled']);
-
-test('re-approving a declined request is refused when its hours no longer fit the balance', function (): void {
+test('approving a request decided or withdrawn in the meantime says so instead of refusing access', function (string $state, string $message): void {
     [$organization, $approver, $requester] = approvalFixture();
-    $organization->forceFill(['time_off_allowance_hours' => 16])->save();
-    $declined = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 8 * 3600]));
-    $organization->run(fn() => PtoRequest::factory()->approved()->create(['user_id' => $requester->id, 'date' => '2026-12-14', 'expected_seconds' => 12 * 3600]));
+    $request                               = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $requester->id]));
 
-    actingAs($approver)->post(approveTimeOffUrl($organization, $declined))
-        ->assertSessionHasErrors(['request' => $requester->name . ' has 4h available for 2026, and this request asks for 8h.']);
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertSessionHasErrors(['request' => $message]);
 
-    $organization->run(function () use ($declined): void {
-        expect($declined->fresh()->status)->toBe(PtoRequestStatus::Declined)
-            ->and(TimeEntry::query()->count())->toBe(0);
-    });
-});
-
-test('re-approving a declined request within the balance works', function (): void {
-    [$organization, $approver, $requester] = approvalFixture();
-    $organization->forceFill(['time_off_allowance_hours' => 16])->save();
-    $declined = $organization->run(fn() => PtoRequest::factory()->declined()->create(['user_id' => $requester->id, 'date' => '2026-12-07', 'expected_seconds' => 8 * 3600]));
-
-    actingAs($approver)->post(approveTimeOffUrl($organization, $declined))->assertSessionHasNoErrors();
-
-    expect($organization->run(fn() => $declined->fresh()->status))->toBe(PtoRequestStatus::Approved);
-});
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with([
+    'approved'  => ['approved', 'This request has already been decided.'],
+    'declined'  => ['declined', 'This request has already been decided.'],
+    'cancelled' => ['cancelled', 'This request was withdrawn.'],
+]);
 
 test('approving a pending request is not limited by the balance it already uses', function (): void {
     [$organization, $approver, $requester] = approvalFixture();
@@ -192,4 +150,39 @@ test('approving a pending request is not limited by the balance it already uses'
     actingAs($approver)->post(approveTimeOffUrl($organization, $pending))->assertSessionHasNoErrors();
 
     expect($organization->run(fn() => $pending->fresh()->status))->toBe(PtoRequestStatus::Approved);
+});
+
+test('approving records the approver and today, and tells who and when', function (): void {
+    $this->freezeSecond();
+    [$organization, $approver, $requester] = approvalFixture();
+    $request                               = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $requester->id, 'date' => '2026-12-21']));
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'Time off approved')
+        ->assertInertiaFlash('toast.description', "{$requester->name} · Mon, Dec 21, 2026");
+
+    $organization->run(function () use ($request, $approver): void {
+        $request->refresh();
+
+        expect($request->decided_by)->toBe($approver->id)
+            ->and($request->decided_at->toIso8601String())->toBe(now()->toIso8601String());
+    });
+});
+
+test('an approved full day records 8h of time off whatever the member\'s weekly hours', function (): void {
+    $this->travelTo('2026-12-01 12:00:00');
+    [$organization, $approver, $requester] = approvalFixture();
+    $organization->users()->updateExistingPivot($requester->id, ['expected_weekly_hours' => 20]);
+
+    actingAs($requester)->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => ['2026-12-07']])->assertSessionHasNoErrors();
+    $request = $organization->run(fn() => PtoRequest::query()->where('user_id', $requester->id)->sole());
+
+    actingAs($approver)->post(approveTimeOffUrl($organization, $request))->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($request): void {
+        $entry = TimeEntry::query()->findOrFail($request->fresh()->time_entry_id);
+
+        expect((int) $entry->started_at->diffInSeconds($entry->ended_at))->toBe(8 * 3600);
+    });
 });

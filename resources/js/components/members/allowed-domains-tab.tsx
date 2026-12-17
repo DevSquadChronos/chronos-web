@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
-import { localizePermissions } from '@/components/members/permission-copy';
 import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
 import {
     AlertDialog,
@@ -58,9 +57,6 @@ export default function AllowedDomainsTab({
 }: Props) {
     const { t } = useTranslation();
     const { date } = useFormat();
-    const localizedPermissions = localizePermissions(permissions, (key) =>
-        t(key),
-    );
     const [confirmingPublic, setConfirmingPublic] = useState(false);
     const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
@@ -298,7 +294,7 @@ export default function AllowedDomainsTab({
                     event.preventDefault();
                     defaultRoleTriggerRef.current?.focus();
                 }}
-                permissions={localizedPermissions}
+                permissions={permissions}
                 name=""
                 permissionKeys={[]}
                 description={t(

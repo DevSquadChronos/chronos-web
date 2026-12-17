@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
+use App\Http\Controllers\Api\UpdateDeviceController;
 use App\Http\Controllers\Api\UpdateMemberTimezoneController;
 use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
@@ -190,6 +191,9 @@ Route::middleware(['auth:sanctum', 'abilities:*', EnsureDesktopAppVersion::class
                         Route::post('tracking/commands/{commandId}/complete', CompleteTimerCommandController::class)
                             ->whereNumber('commandId')
                             ->name('tracking.commands.complete');
+
+                        Route::put('device', UpdateDeviceController::class)
+                            ->name('device.update');
 
                         Route::post('usb-device-events', StoreUsbDeviceEventController::class)
                             ->name('usb-device-events.store');
