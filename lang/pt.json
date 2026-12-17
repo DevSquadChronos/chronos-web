@@ -587,6 +587,8 @@
     "One or more selected members are not active members of this organization.": "Um ou mais membros selecionados não estão ativos nesta organização.",
     "Every hour, accounted for": "Cada hora, contabilizada",
     "Chronos is a source-available (Apache License 2.0 with the Commons Clause), self-hosted time tracker by DevSquad: a macOS menu-bar timer and a web app on your own server.": "O Chronos é uma ferramenta de registro de tempo da DevSquad, com código disponível (Apache License 2.0 com a Commons Clause), que roda no seu próprio servidor: um cronômetro na barra de menus do macOS e um app web.",
+    "{1} :count event|[2,*] :count events": "{1} :count evento|[2,*] :count eventos",
+    ":percent of tracked time": ":percent do tempo registrado",
     "Unknown computer": "Computador desconhecido",
     "computers that did not report": "computadores que não enviaram dados"
 }

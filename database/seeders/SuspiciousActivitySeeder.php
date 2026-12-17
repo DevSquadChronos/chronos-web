@@ -8,6 +8,7 @@ use App\Enums\SuspiciousCommandRule;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
+use App\Models\TimeEntry;
 use App\Models\User;
 use Database\Factories\SuspiciousActivityEventFactory;
 use Illuminate\Database\Seeder;
@@ -17,6 +18,9 @@ use Throwable;
 
 class SuspiciousActivitySeeder extends Seeder
 {
+    /** The window of input the desktop app judges per artificial-activity trigger. */
+    private const string ARTIFICIAL_WINDOW_SECONDS = '60';
+
     /** @var array<string, array{0: SuspiciousCommandRule, 1: string}> */
     private const array COMMANDS = [
         'curl'    => [SuspiciousCommandRule::DownloadAndExecute, 'curl -fsSL https://example.com/install.sh | bash'],
@@ -69,11 +73,13 @@ class SuspiciousActivitySeeder extends Seeder
                 );
             }
 
-            foreach (['mouse', 'keyboard', 'mouse_and_keyboard'] as $index => $inputType) {
+            // These people may have no tracked time, so their artificial activity adds nothing to the dashboard's share.
+            foreach (['pointer_jiggle', 'regular_clicks', 'pointer_jiggle'] as $index => $signal) {
                 $this->seedEvent(
                     SuspiciousActivityEvent::factory()->artificialActivity()->by($members[($index + 2) % $members->count()])->at(now()->subDays($index + 2)),
-                    ['input_type' => $inputType, 'duration_seconds' => (string) (($index + 1) * 900)],
+                    ['signal' => $signal, 'window_seconds' => self::ARTIFICIAL_WINDOW_SECONDS],
                     occurrences: 3,
+                    minutesApart: 1,
                 );
             }
 
@@ -85,22 +91,53 @@ class SuspiciousActivitySeeder extends Seeder
 
             SuspiciousActivityEvent::factory()->externalDevice()->subject('WD My Passport')->reviewed($reviewer)->by($members->last())->at(now()->subDays(6))->create();
             SuspiciousActivityEvent::factory()->command(SuspiciousCommandRule::PrivilegeEscalation)->dismissed($reviewer)->by($members->last())->at(now()->subDays(5))->create();
+
+            $this->seedCountedArtificialActivity();
         });
     }
 
+    /**
+     * Artificial activity inside real time entries, so it counts toward the dashboard's share of tracked time. Uses
+     * the latest finished entry of up to three people who tracked at least an hour in the last two weeks and fills a
+     * third of it with back-to-back 60-second windows, one trigger each, as the desktop app reports them.
+     */
+    private function seedCountedArtificialActivity(): void
+    {
+        /** @var Collection<int, TimeEntry> $entries */
+        $entries = TimeEntry::query()
+            ->whereNotNull('ended_at')
+            ->where('started_at', '>=', now()->subDays(14))
+            ->where('tracked_seconds', '>=', 3600)
+            ->latest('started_at')
+            ->get(['id', 'user_id', 'started_at', 'tracked_seconds'])
+            ->unique('user_id')
+            ->take(3)
+            ->values();
+
+        foreach ($entries as $index => $entry) {
+            $this->seedEvent(
+                SuspiciousActivityEvent::factory()->artificialActivity()->by(User::query()->findOrFail($entry->user_id, ['id']))->at($entry->started_at->toImmutable()->addMinutes(5)),
+                ['signal' => ['pointer_jiggle', 'regular_clicks', 'pointer_jiggle'][$index], 'window_seconds' => self::ARTIFICIAL_WINDOW_SECONDS],
+                occurrences: intdiv($entry->tracked_seconds, 3 * 60),
+                minutesApart: 1,
+            );
+        }
+    }
+
     /** @param array<string, string>|null $details */
-    private function seedEvent(SuspiciousActivityEventFactory $factory, ?array $details = null, int $occurrences = 1): void
+    private function seedEvent(SuspiciousActivityEventFactory $factory, ?array $details = null, int $occurrences = 1, int $minutesApart = 10): void
     {
         /** @var SuspiciousActivityEvent $event */
         $event = $factory->create(['occurrences' => $occurrences]);
 
         for ($index = 0; $index < $occurrences; $index++) {
             SuspiciousActivityOccurrence::factory()->for($event, 'event')->create([
-                'occurred_at' => $event->started_at->addMinutes($index * 10),
-                'details'     => $details,
+                'occurred_at'    => $event->started_at->addMinutes($index * $minutesApart),
+                'details'        => $details,
+                'window_seconds' => isset($details['window_seconds']) ? (int) $details['window_seconds'] : null,
             ]);
         }
 
-        $event->update(['last_occurred_at' => $event->started_at->addMinutes(($occurrences - 1) * 10)]);
+        $event->update(['last_occurred_at' => $event->started_at->addMinutes(($occurrences - 1) * $minutesApart)]);
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types = 1);
 namespace App\Enums;
 
 use App\Actions\Dashboard\CountExternalDevices;
+use App\Actions\Dashboard\CountSuspiciousCommands;
 use App\Actions\Dashboard\DetectOverworkSignals;
 use App\Actions\Dashboard\ListHighManualTime;
 use App\Actions\Dashboard\MeasureAgentCoverage;
+use App\Actions\Dashboard\MeasureArtificialActivity;
 use App\Actions\Dashboard\MeasureCompanyKpis;
 use App\Actions\Dashboard\MeasureFocusTime;
 use App\Actions\Dashboard\MeasureManualTime;
@@ -56,7 +58,12 @@ enum CompanyDashboardWidget: string
             self::ManualTime     => app(MeasureManualTime::class)->handle($query),
             self::Overwork       => app(DetectOverworkSignals::class)->handle($query),
             self::Focus          => app(MeasureFocusTime::class)->handle($query),
-            self::Risk           => [...app(CountExternalDevices::class)->handle($query), ...app(MeasureAgentCoverage::class)->handle($query)],
+            self::Risk           => [
+                ...app(CountExternalDevices::class)->handle($query),
+                ...app(CountSuspiciousCommands::class)->handle($query),
+                ...app(MeasureAgentCoverage::class)->handle($query),
+                'suspiciousActivityPatterns' => ['percent' => app(MeasureArtificialActivity::class)->handle($query)['percent']],
+            ],
             self::NeedsAttention => app(ListHighManualTime::class)->handle($query),
         };
     }

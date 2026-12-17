@@ -65,5 +65,6 @@ test('an owner whose role is missing view security events still gets the securit
 
     ['partial' => $partial] = companyDashboardSecurityProps($owner);
 
-    expect($partial)->toHaveKeys(['securityItems', 'risk', 'needsAttention']);
+    expect($partial)->toHaveKeys(['securityItems', 'risk', 'needsAttention'])
+        ->and($partial['risk'])->toHaveKeys(['externalDevices', 'suspiciousCommands', 'suspiciousActivityPatterns']);
 });
