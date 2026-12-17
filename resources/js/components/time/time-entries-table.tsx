@@ -833,6 +833,17 @@ export default function TimeEntriesTable({
                                 {...workedNeighbors(rows, index)}
                                 currentProject={entry.project}
                                 currentTask={entry.task}
+                                savedTotal={{
+                                    startedClock: formatClock(
+                                        entry.startedAt,
+                                        timezone,
+                                    ),
+                                    endedClock: formatClock(
+                                        entry.endedAt,
+                                        timezone,
+                                    ),
+                                    seconds: entry.trackedSeconds,
+                                }}
                                 draft={draft}
                                 projects={projects}
                                 errors={errors}
