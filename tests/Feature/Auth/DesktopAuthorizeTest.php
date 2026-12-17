@@ -7,7 +7,9 @@ use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -346,11 +348,37 @@ test('a redirect uri that is not the configured callback is refused', function (
     'other scheme'             => 'evil-app://auth/callback',
 ]);
 
+/**
+ * Records every authorization code written to the cache while the callback runs.
+ *
+ * @return array<int, string>
+ */
+function authorizationCodeKeysWrittenBy(Closure $callback): array
+{
+    $keys = [];
+
+    Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$keys): void {
+        if (str_starts_with($event->key, 'desktop-auth-code:')) {
+            $keys[] = $event->key;
+        }
+    });
+
+    $callback();
+
+    return $keys;
+}
+
 test('a member without two-factor sees an unauthorized page instead of being handed to the desktop app', function (): void {
     $organization = Organization::factory()->create(['two_factor_required_at' => now()->subMinute()]);
     $member       = activeMemberOf($organization);
 
-    $response = $this->actingAs($member)->get(authorizeUrl(['state' => 'state-to-echo']));
+    $response = null;
+
+    $codeKeys = authorizationCodeKeysWrittenBy(function () use ($member, &$response): void {
+        $response = $this->actingAs($member)->get(authorizeUrl(['state' => 'state-to-echo']));
+    });
+
+    expect($codeKeys)->toBeEmpty();
 
     $response->assertForbidden()
         ->assertInertia(
@@ -368,10 +396,28 @@ test('a member with two-factor is handed to the desktop app when an organization
     $member       = User::factory()->withTwoFactor()->create();
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
+    $response = null;
+
+    $codeKeys = authorizationCodeKeysWrittenBy(function () use ($member, &$response): void {
+        $response = $this->actingAs($member)->get(authorizeUrl());
+    });
+
+    expect($codeKeys)->toHaveCount(1);
+
+    $response->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('auth/desktop-authorized')->where('error', null));
+});
+
+test('a requirement in one organization blocks the desktop sign-in even when the member also belongs to one that does not require it', function (): void {
+    $requiring = Organization::factory()->create(['two_factor_required_at' => now()->subMinute()]);
+    $lenient   = Organization::factory()->create();
+    $member    = activeMemberOf($requiring);
+    $lenient->users()->attach($member, ['role_id' => $lenient->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
     $this->actingAs($member)
         ->get(authorizeUrl())
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('auth/desktop-authorized')->where('error', null));
+        ->assertForbidden()
+        ->assertInertia(fn(Assert $page) => $page->where('error', 'two_factor_required'));
 });
 
 test('the requirement of an organization the member left does not block the desktop sign-in', function (): void {
