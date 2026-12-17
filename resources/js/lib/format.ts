@@ -42,7 +42,7 @@ export function formatNumber(
     return new Intl.NumberFormat(locale, options).format(value);
 }
 
-function formatUnit(
+export function formatUnit(
     unit: 'hour' | 'minute',
     value: number,
     locale: string,

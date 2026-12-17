@@ -59,6 +59,7 @@ Times use your time zone. See [Time and time off](/docs/time-and-time-off).
 - **Overwork signals**, **Manual time** and **Focus time**.
 - **Needs attention** lists people with a lot of manual time.
 - **Risk and security**, only with **View security events**: risk cards such as **External devices connected** and the latest security events. Click a tile to see the people behind it. Without the permission, the section isn't shown.
+- **Agent coverage**, in the same section, shows how many of your organization's computers running the desktop app reported in the selected period, as a percentage rounded down. It counts the computers of current members who match the **Role** filter. A computer that hasn't reported for more than 30 days before the period starts is treated as retired and no longer counted. Click the card to see the computers that didn't report, with the person, the computer name and when it was last seen. Until a desktop app has reported, the card shows **No devices registered yet**.
 
 ## Use reports
 
