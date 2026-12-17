@@ -10,6 +10,10 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\from;
 use function Pest\Laravel\withHeader;
 
+beforeEach(function (): void {
+    config()->set('landing.enabled', true);
+});
+
 test('a guest who picked a language sees public pages in it', function (Language $language): void {
     $this->withUnencryptedCookie('language', $language->value)
         ->get(route('welcome'))

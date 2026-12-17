@@ -85,6 +85,8 @@ test('llms.txt lists every page with its markdown url', function (): void {
 });
 
 test('the sitemap lists every page', function (): void {
+    config()->set('landing.enabled', true);
+
     $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
 
     $response->assertSee(route('welcome'));
@@ -94,6 +96,12 @@ test('the sitemap lists every page', function (): void {
     $api->pages()->each(
         fn($page) => $response->assertSee($api->pageUrl($page)),
     );
+});
+
+test('the sitemap leaves out the landing page when it is disabled', function (): void {
+    config()->set('landing.enabled', false);
+
+    $this->get('/sitemap.xml')->assertOk()->assertDontSee(route('welcome'));
 });
 
 test('robots.txt allows only the landing page and the docs', function (): void {

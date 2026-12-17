@@ -11,6 +11,8 @@ class LandingController
 {
     public function __invoke(): Response
     {
+        abort_unless(config('landing.enabled'), 404);
+
         return Inertia::render('welcome', [
             'repositoryUrl'      => config('landing.repository_url') ?: null,
             'desktopDownloadUrl' => config('services.chronos_app.download_url') ?: null,

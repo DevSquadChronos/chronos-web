@@ -8,6 +8,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
+beforeEach(function (): void {
+    config()->set('landing.enabled', true);
+});
+
+test('the landing page is not served unless it is enabled', function (): void {
+    config()->set('landing.enabled', false);
+
+    get(route('welcome'))->assertNotFound();
+});
+
 test('a guest sees the landing page', function (): void {
     get(route('welcome'))
         ->assertOk()
