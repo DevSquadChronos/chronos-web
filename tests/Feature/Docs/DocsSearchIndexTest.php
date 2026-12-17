@@ -2,9 +2,8 @@
 
 declare(strict_types = 1);
 
-use App\Http\Controllers\Docs\DocsSearchIndexController;
 use App\Services\Docs\DocsRegistry;
-use App\Services\Docs\MarkdownRenderer;
+use App\Services\Docs\DocsSearchIndex;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function (): void {
@@ -16,6 +15,7 @@ beforeEach(function (): void {
         title: Projects
         section: Setup
         order: 1
+        description: Set up and archive projects.
         ---
 
         Intro about projects.
@@ -31,14 +31,15 @@ beforeEach(function (): void {
         ## Archive a project
 
         Archived projects stop tracking.
+
+        ```bash
+        chronos archive
+        ```
         MD);
 
-    $this->entries = fn(): array => json_decode(
-        (new DocsSearchIndexController())('system', new DocsRegistry([
-            'system' => ['title' => 'System', 'path' => 'docs', 'directory' => "{$this->root}/system"],
-        ]), app(MarkdownRenderer::class))->getContent(),
-        true,
-    );
+    $this->entries = fn(): array => app(DocsSearchIndex::class)->entries(new DocsRegistry([
+        'system' => ['title' => 'System', 'path' => 'docs', 'directory' => "{$this->root}/system"],
+    ])->findOrFail('system'));
 });
 
 afterEach(function (): void {
@@ -54,7 +55,7 @@ test('a page is split into its intro and one entry per heading', function (): vo
         'projects#choose-a-color',
         'projects#archive-a-project',
     ])
-        ->and($entries[0])->toMatchArray(['section' => 'Setup', 'page' => 'Projects', 'heading' => null, 'subheading' => null, 'text' => 'Intro about projects.']);
+        ->and($entries[0])->toMatchArray(['section' => 'Setup', 'page' => 'Projects', 'heading' => null, 'subheading' => null, 'text' => 'Set up and archive projects. Intro about projects.']);
 });
 
 test('a subsection entry carries the heading it sits under', function (): void {
@@ -73,14 +74,25 @@ test('a heading after a subsection goes back to no subsection', function (): voi
     expect($entry['heading'])->toBe('Archive a project')->and($entry['subheading'])->toBeNull();
 });
 
+test('a code block is indexed without its language label and copy button', function (): void {
+    $entry = collect(($this->entries)())->firstWhere('id', 'projects#archive-a-project');
+
+    expect($entry['text'])->toBe('Archived projects stop tracking. chronos archive');
+});
+
 test('the index is cached until a page file changes', function (): void {
-    $first = ($this->entries)();
+    $path          = "{$this->root}/system/01-setup/projects.md";
+    $modifiedAt    = filemtime($path);
+    $createProject = fn(array $entries): string => collect($entries)->firstWhere('id', 'projects#create-a-project')['text'];
 
-    File::put("{$this->root}/system/01-setup/projects.md", str_replace('Pick a name.', 'Pick a title.', File::get("{$this->root}/system/01-setup/projects.md")));
-    touch("{$this->root}/system/01-setup/projects.md", time() + 10);
+    expect($createProject(($this->entries)()))->toBe('Pick a name.');
 
-    $second = ($this->entries)();
+    File::put($path, str_replace('Pick a name.', 'Pick a title.', File::get($path)));
+    touch($path, $modifiedAt);
 
-    expect(collect($first)->firstWhere('id', 'projects#create-a-project')['text'])->toBe('Pick a name.')
-        ->and(collect($second)->firstWhere('id', 'projects#create-a-project')['text'])->toBe('Pick a title.');
+    expect($createProject(($this->entries)()))->toBe('Pick a name.');
+
+    touch($path, $modifiedAt + 10);
+
+    expect($createProject(($this->entries)()))->toBe('Pick a title.');
 });

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
@@ -103,6 +103,8 @@ export default function DocsSearch({ indexUrl, className }: Props) {
     const [failed, setFailed] = useState(false);
     const loading = useRef(false);
     const container = useRef<HTMLDivElement>(null);
+    const activeRow = useRef<HTMLButtonElement>(null);
+    const listId = useId();
 
     useEffect(() => {
         if (!open || entries !== null || loading.current) {
@@ -168,6 +170,10 @@ export default function DocsSearch({ indexUrl, className }: Props) {
         return searchDocs(index, trimmed, MAX_RESULTS);
     }, [index, query]);
 
+    useEffect(() => {
+        activeRow.current?.scrollIntoView({ block: 'nearest' });
+    }, [active, results]);
+
     const close = () => {
         setOpen(false);
         setQuery('');
@@ -205,6 +211,10 @@ export default function DocsSearch({ indexUrl, className }: Props) {
             return t('Search is unavailable right now. Try again.');
         }
 
+        if (index === null) {
+            return t('Loading…');
+        }
+
         if (results.length === 0) {
             return t('No results for {{query}}', { query: query.trim() });
         }
@@ -213,7 +223,8 @@ export default function DocsSearch({ indexUrl, className }: Props) {
     };
     const message = panelMessage();
 
-    const showPanel = open && query.trim() !== '' && (index !== null || failed);
+    const showPanel = open && query.trim() !== '';
+    const optionId = (position: number): string => `${listId}-${position}`;
 
     return (
         <div
@@ -237,6 +248,15 @@ export default function DocsSearch({ indexUrl, className }: Props) {
                     aria-label={t('Search docs')}
                     autoComplete="off"
                     aria-keyshortcuts="/"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showPanel}
+                    aria-controls={showPanel ? listId : undefined}
+                    aria-activedescendant={
+                        showPanel && message === null
+                            ? optionId(active)
+                            : undefined
+                    }
                     className="h-9 pl-8"
                     onFocus={() => setOpen(true)}
                     onChange={(event) => {
@@ -257,54 +277,71 @@ export default function DocsSearch({ indexUrl, className }: Props) {
             </div>
 
             {showPanel && (
-                <ul className="absolute inset-x-4 top-full z-50 mt-1 max-h-96 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md sm:inset-x-auto sm:right-0 sm:w-[28rem]">
+                <div
+                    id={listId}
+                    className="absolute inset-x-4 top-full z-50 mt-1 max-h-96 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md sm:inset-x-auto sm:right-0 sm:w-[28rem]"
+                >
                     {message === null ? (
-                        results.map((result, position) => (
-                            <li key={result.entry.id}>
-                                <button
-                                    type="button"
-                                    className={`flex w-full flex-col items-start rounded-sm px-3 py-2 text-left text-sm ${position === active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'}`}
-                                    onMouseEnter={() => setActive(position)}
-                                    onMouseDown={(event) =>
-                                        event.preventDefault()
-                                    }
-                                    onClick={() => go(result)}
-                                >
-                                    <span className="text-xs text-muted-foreground">
-                                        <Highlight
-                                            text={[
-                                                result.entry.section,
-                                                result.entry.page,
-                                                result.entry.heading,
-                                                result.entry.subheading,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' › ')}
-                                            terms={[
-                                                ...result.terms,
-                                                ...queryWords,
-                                            ]}
-                                        />
-                                    </span>
-                                    <span className="line-clamp-2 text-sm">
-                                        <Highlight
-                                            text={snippet(
-                                                result.entry.text,
-                                                result.terms,
-                                            )}
-                                            terms={result.terms}
-                                            phraseTerms={queryWords}
-                                        />
-                                    </span>
-                                </button>
-                            </li>
-                        ))
+                        <ul role="listbox" aria-label={t('Search docs')}>
+                            {results.map((result, position) => (
+                                <li key={result.entry.id} role="presentation">
+                                    <button
+                                        ref={
+                                            position === active
+                                                ? activeRow
+                                                : undefined
+                                        }
+                                        id={optionId(position)}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={position === active}
+                                        tabIndex={-1}
+                                        className={`flex w-full flex-col items-start rounded-sm px-3 py-2 text-left text-sm ${position === active ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'}`}
+                                        onMouseEnter={() => setActive(position)}
+                                        onMouseDown={(event) =>
+                                            event.preventDefault()
+                                        }
+                                        onClick={() => go(result)}
+                                    >
+                                        <span className="text-xs text-muted-foreground">
+                                            <Highlight
+                                                text={[
+                                                    result.entry.section,
+                                                    result.entry.page,
+                                                    result.entry.heading,
+                                                    result.entry.subheading,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' › ')}
+                                                terms={[
+                                                    ...result.terms,
+                                                    ...queryWords,
+                                                ]}
+                                            />
+                                        </span>
+                                        <span className="line-clamp-2 text-sm">
+                                            <Highlight
+                                                text={snippet(
+                                                    result.entry.text,
+                                                    result.terms,
+                                                )}
+                                                terms={result.terms}
+                                                phraseTerms={queryWords}
+                                            />
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
                     ) : (
-                        <li className="px-3 py-2 text-sm text-muted-foreground">
+                        <p
+                            role="status"
+                            className="px-3 py-2 text-sm text-muted-foreground"
+                        >
                             {message}
-                        </li>
+                        </p>
                     )}
-                </ul>
+                </div>
             )}
         </div>
     );

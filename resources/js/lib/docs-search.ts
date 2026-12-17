@@ -107,7 +107,8 @@ function run(
     requireAll: boolean,
 ): DocsSearchHit[] {
     const hits: DocsSearchHit[] = [];
-    const pageOnlyPages = new Set<string>();
+    // Pages already listed at page level: their intro matched, or only their title did.
+    const listedPages = new Set<string>();
 
     for (const indexed of index) {
         let score = 0;
@@ -130,15 +131,15 @@ function run(
             continue;
         }
 
+        const pageId = indexed.entry.id.split('#')[0];
+
         if (ownScore === 0) {
             // Only the page title matched, so every part of that page would match alike: list the page once.
-            const pageId = indexed.entry.id.split('#')[0];
-
-            if (pageOnlyPages.has(pageId)) {
+            if (listedPages.has(pageId)) {
                 continue;
             }
 
-            pageOnlyPages.add(pageId);
+            listedPages.add(pageId);
 
             hits.push({
                 entry: {
@@ -154,6 +155,10 @@ function run(
             continue;
         }
 
+        if (indexed.entry.heading === null) {
+            listedPages.add(pageId);
+        }
+
         hits.push({
             entry: indexed.entry,
             score,
@@ -161,7 +166,7 @@ function run(
         });
     }
 
-    return hits.sort((a, b) => b.score - a.score);
+    return hits.sort((first, second) => second.score - first.score);
 }
 
 /**
