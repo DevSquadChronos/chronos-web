@@ -63,14 +63,18 @@ test('several days become one request each', function (): void {
         ->toBe([MONDAY, '2026-12-08', '2026-12-09']);
 });
 
-test('the expected hours follow the member override', function (): void {
+test('a full day is 8h whatever the member\'s weekly hours', function (int $weeklyHours): void {
     [$organization, $member] = timeOffFixture();
-    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 20]);
+    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => $weeklyHours]);
 
     requestTimeOff($organization, $member, [MONDAY])->assertSessionHasNoErrors();
 
-    expect(ptoRequestsOf($organization, $member)[0]->expected_seconds)->toBe(14400);
-});
+    expect(ptoRequestsOf($organization, $member)[0]->expected_seconds)->toBe(8 * 3600);
+})->with([
+    'part time' => [20],
+    'no hours'  => [0],
+    'long week' => [50],
+]);
 
 test('weekend days inside a period are skipped without adding hours', function (): void {
     [$organization, $member] = timeOffFixture();
@@ -95,21 +99,42 @@ test('a single day can ask for part of its expected hours', function (): void {
     [$organization, $member] = timeOffFixture();
 
     actingAs($member)
-        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 2.5])
+        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 3])
         ->assertSessionHasNoErrors();
 
-    expect(ptoRequestsOf($organization, $member)[0]->expected_seconds)->toBe(9000);
+    $request = ptoRequestsOf($organization, $member)[0];
+
+    expect($request->expected_seconds)->toBe(3 * 3600)
+        ->and($request->part_of_day)->toBeTrue();
 });
 
-test('hours above the expected day are refused', function (): void {
+test('asking for all of the expected hours as part of a day is a full day', function (): void {
     [$organization, $member] = timeOffFixture();
 
     actingAs($member)
-        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 9])
-        ->assertSessionHasErrors(['hours' => 'You can take at most 8 hours off on Mon, Dec 7, 2026.']);
+        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => 8])
+        ->assertSessionHasNoErrors();
+
+    $request = ptoRequestsOf($organization, $member)[0];
+
+    expect($request->expected_seconds)->toBe(8 * 3600)
+        ->and($request->part_of_day)->toBeFalse();
+});
+
+test('part of a day is asked in whole hours from 1h to 8h', function (float | int $hours): void {
+    [$organization, $member] = timeOffFixture();
+
+    actingAs($member)
+        ->post(route('timeOff.store', ['organization' => $organization->slug]), ['dates' => [MONDAY], 'hours' => $hours])
+        ->assertSessionHasErrors('hours');
 
     expect(ptoRequestsOf($organization, $member))->toBeEmpty();
-});
+})->with([
+    'half an hour' => [0.5],
+    'a fraction'   => [2.5],
+    'zero'         => [0],
+    'over 8h'      => [9],
+]);
 
 test('hours are refused when several days are requested', function (): void {
     [$organization, $member] = timeOffFixture();
@@ -194,13 +219,6 @@ test('a day more than a year away or in the past is refused', function (): void 
     expect(ptoRequestsOf($organization, $member))->toBeEmpty();
 });
 
-test('a member whose weekly hours are zero cannot request any day', function (): void {
-    [$organization, $member] = timeOffFixture();
-    $organization->users()->updateExistingPivot($member->id, ['expected_weekly_hours' => 0]);
-
-    requestTimeOff($organization, $member, [MONDAY])->assertSessionHasErrors(['dates']);
-});
-
 test('requests are refused when the organization turned them off', function (): void {
     [$organization, $member] = timeOffFixture();
     $organization->forceFill(['pto_requests_enabled' => false])->save();
@@ -242,4 +260,43 @@ test('a refused batch dispatches nothing', function (): void {
 
     Event::assertNotDispatched(PtoRequested::class);
     expect(DB::table('pto_requests')->count())->toBe(0);
+});
+
+test('picking 29 to 31 Dec as full days sends one pending request of 3 days and 24h', function (): void {
+    [$organization, $member] = timeOffFixture();
+
+    requestTimeOff($organization, $member, ['2026-12-29', '2026-12-30', '2026-12-31'])
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Request sent');
+
+    $owner = $organization->users()->whereKeyNot($member->id)->sole();
+
+    expect(data_get(session()->get(Inertia\Support\SessionKey::FLASH_DATA), 'toast.description'))
+        ->toBe("Tue, Dec 29, 2026 – Thu, Dec 31, 2026 · {$owner->name} reviews it next.");
+
+    $requests = ptoRequestsOf($organization, $member);
+
+    expect($requests)->toHaveCount(3)
+        ->and($requests->pluck('batch_id')->unique())->toHaveCount(1)
+        ->and($requests->pluck('status')->unique()->all())->toBe([PtoRequestStatus::Pending])
+        ->and($requests->sum('expected_seconds'))->toBe(24 * 3600);
+});
+
+test('the sent toast names the period first day to last, whatever order the days came in', function (): void {
+    [$organization, $member] = timeOffFixture();
+    activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
+
+    requestTimeOff($organization, $member, ['2026-12-31', '2026-12-29'])->assertSessionHasNoErrors();
+
+    expect(data_get(session()->get(Inertia\Support\SessionKey::FLASH_DATA), 'toast.description'))
+        ->toBe('Tue, Dec 29, 2026 – Thu, Dec 31, 2026 · Your approvers review it next.');
+});
+
+test('the sent toast names only the period when nobody can approve it', function (): void {
+    [$organization, $member] = timeOffFixture();
+    DB::table('role_permissions')->where('permission', App\Enums\OrganizationPermission::ApproveTimeOff->value)->delete();
+
+    requestTimeOff($organization, $member, ['2026-12-29'])->assertSessionHasNoErrors();
+
+    expect(data_get(session()->get(Inertia\Support\SessionKey::FLASH_DATA), 'toast.description'))->toBe('Tue, Dec 29, 2026');
 });

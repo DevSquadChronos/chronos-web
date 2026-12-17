@@ -4,8 +4,6 @@ Web portal and Desktop API for Chronos, built with Laravel 13, Inertia v3, React
 
 ### Platform Requirements
 
-_Please, enter the current project requirements and keep it updated if something changes._
-
 ```text
 Laravel Version: 13.x
 PHP Version: 8.5

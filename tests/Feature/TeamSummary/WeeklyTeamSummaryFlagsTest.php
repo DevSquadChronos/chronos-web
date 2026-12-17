@@ -59,6 +59,19 @@ test('a PTO workday is neither missing nor expected', function (): void {
     expect(summaryFlagsFor($admin, 'Pia Dev'))->toBeEmpty();
 });
 
+test('a personal target over 8h does not leave hours owed on a week with a day off', function (): void {
+    ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
+
+    $pia = summaryMember($organization, 'Pia Dev');
+    $organization->users()->updateExistingPivot($pia->id, ['default_target_minutes' => 540]);
+    summaryPto($organization, $pia, '2026-11-18');
+    summaryDays($organization, $pia, $project, ['16' => 28800, '17' => 28800, '19' => 28800, '20' => 28800]);
+
+    summarySend();
+
+    expect(summaryRows(summariesSentTo($admin)[0])['Pia Dev'])->toMatchArray(['targetSeconds' => 4 * 28800, 'flags' => []]);
+});
+
 test('workdays before joining are neither missing nor expected', function (): void {
     ['admin' => $admin, 'organization' => $organization, 'project' => $project] = summaryOrganization();
 

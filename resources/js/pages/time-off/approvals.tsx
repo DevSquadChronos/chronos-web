@@ -1,34 +1,18 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { CalendarCheck, CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
+import {
+    ApproveRequestDialog,
+    RejectRequestDialog,
+} from '@/components/time-off/time-off-dialogs';
+import TimeOffRequestsTable from '@/components/time-off/time-off-requests-table';
 import TimeOffTabs from '@/components/time-off/time-off-tabs';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { formatDateRange } from '@/lib/calendar';
-import { formatHoursMinutes, SECTION_CARD_CLASSES } from '@/lib/dashboard';
-import { useFormat } from '@/lib/format';
-import { formatDayLabel } from '@/lib/time-entries';
-import {
-    approve as approveRoute,
-    decline as declineRoute,
-} from '@/routes/timeOff';
 import type { Organization } from '@/types';
 import type {
     PtoApprovalRow,
     TimeOffApprovalsPageProps,
-    UpcomingTimeOffRow,
 } from '@/types/time-off';
 
 type PageProps = {
@@ -36,273 +20,121 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const formatPeriodLabel = (
-    period: Pick<PtoApprovalRow, 'date' | 'endDate'>,
-    timezone: string,
-    locale: string,
-): string =>
-    period.date === period.endDate
-        ? formatDayLabel(period.date, timezone, locale)
-        : formatDateRange(period.date, period.endDate, true, locale);
-
-type SectionProps = {
-    readonly title: string;
-    readonly emptyMessage: string;
-    readonly rows: readonly PtoApprovalRow[];
-    readonly timezone: string;
-    readonly processing: boolean;
-    readonly onApprove: (row: PtoApprovalRow) => void;
-    readonly onDecline: (row: PtoApprovalRow) => void;
-};
-
-function Section({
+function SectionHeading({
     title,
-    emptyMessage,
-    rows,
-    timezone,
-    processing,
-    onApprove,
-    onDecline,
-}: SectionProps) {
-    const { t } = useTranslation();
-    const { locale } = useFormat();
-
+    meta,
+}: {
+    readonly title: string;
+    readonly meta: string;
+}) {
     return (
-        <Card className={SECTION_CARD_CLASSES}>
+        <div className="grid gap-0.5">
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
-
-            {rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{emptyMessage}</p>
-            ) : (
-                <ul className="divide-y divide-border">
-                    {rows.map((row) => (
-                        <li
-                            key={row.id}
-                            className="flex items-center justify-between gap-3 py-3"
-                        >
-                            <div>
-                                <p className="text-sm font-medium text-foreground">
-                                    {row.requester.name}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {formatPeriodLabel(row, timezone, locale)} ·{' '}
-                                    {row.dayCount > 1 &&
-                                        `${t('{{count}} days', { count: row.dayCount })} · `}
-                                    {formatHoursMinutes(
-                                        row.expectedSeconds,
-                                        locale,
-                                    )}
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                {row.canDecline && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={processing}
-                                        onClick={() => onDecline(row)}
-                                    >
-                                        {t('Decline')}
-                                    </Button>
-                                )}
-                                {row.canApprove && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        disabled={processing}
-                                        onClick={() => onApprove(row)}
-                                    >
-                                        {t('Approve')}
-                                    </Button>
-                                )}
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </Card>
-    );
-}
-
-type UpcomingSectionProps = {
-    readonly rows: readonly UpcomingTimeOffRow[];
-    readonly timezone: string;
-};
-
-function UpcomingSection({ rows, timezone }: UpcomingSectionProps) {
-    const { t } = useTranslation();
-    const { locale } = useFormat();
-
-    return (
-        <Card className={SECTION_CARD_CLASSES}>
-            <h2 className="text-base font-semibold text-foreground">
-                {t('Upcoming time off')}
-            </h2>
-
-            {rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                    {t('Nobody on the team has time off coming up.')}
-                </p>
-            ) : (
-                <ul className="divide-y divide-border">
-                    {rows.map((row) => (
-                        <li key={row.id} className="py-3">
-                            <p className="text-sm font-medium text-foreground">
-                                {row.person.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                                {formatDayLabel(row.date, timezone, locale)} ·{' '}
-                                {formatHoursMinutes(row.seconds, locale)}
-                            </p>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </Card>
+            <p className="text-sm font-medium text-muted-foreground">{meta}</p>
+        </div>
     );
 }
 
 export default function TimeOffApprovals({
     timezone,
-    pending,
-    upcoming,
-    declined,
+    approvalsCount,
+    toApprove,
+    approved,
 }: TimeOffApprovalsPageProps) {
     const { t } = useTranslation();
-    const { locale } = useFormat();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
     );
-    const [declining, setDeclining] = useState<PtoApprovalRow | null>(null);
-    const [processing, setProcessing] = useState(false);
+    const [approving, setApproving] = useState<PtoApprovalRow | null>(null);
+    const [rejecting, setRejecting] = useState<PtoApprovalRow | null>(null);
 
     if (!organization) {
         return null;
     }
 
-    const decide = (
-        route: typeof approveRoute | typeof declineRoute,
-        row: PtoApprovalRow,
-        onFinish?: () => void,
-    ) => {
-        router.post(
-            route.url({ organization: organization.slug, ptoRequest: row.id }),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setProcessing(true),
-                onError: (errors) =>
-                    toast.error(
-                        errors.request ??
-                            t('The request could not be updated.'),
-                    ),
-                onFinish: () => {
-                    setProcessing(false);
-                    onFinish?.();
-                },
-            },
-        );
-    };
-
-    const approve = (row: PtoApprovalRow) => decide(approveRoute, row);
-
     return (
         <>
-            <Head title={t('Time off approvals')} />
+            <Head title={t('Time off')} />
 
             <PageHeader
-                title={t('Time off approvals')}
-                description={t(
-                    'Approve or decline time off requested by your team, and see who is off.',
-                )}
-                badges={
+                title={t('Time off')}
+                description={t('Requests from your team.')}
+                actions={
                     <TimeOffTabs
                         current="approvals"
                         organization={organization.slug}
+                        approvalsCount={approvalsCount}
                     />
                 }
             />
 
-            <div className="@container">
-                <div className="grid gap-6 @min-[1024px]:grid-cols-2">
-                    <Section
-                        title={t('Pending')}
-                        emptyMessage={t(
-                            'No requests are waiting for approval.',
-                        )}
-                        rows={pending}
-                        timezone={timezone}
-                        processing={processing}
-                        onApprove={approve}
-                        onDecline={setDeclining}
+            <div className="grid gap-8">
+                <section className="grid gap-3">
+                    <SectionHeading
+                        title={t('To approve')}
+                        meta={
+                            toApprove === undefined
+                                ? t('Loading…')
+                                : toApprove.length === 0
+                                  ? t('Nothing waiting')
+                                  : t('{{count}} requests', {
+                                        count: toApprove.length,
+                                    })
+                        }
                     />
-                    <UpcomingSection rows={upcoming} timezone={timezone} />
-                    <Section
-                        title={t('Declined')}
-                        emptyMessage={t('No declined requests.')}
-                        rows={declined}
+                    <TimeOffRequestsTable
+                        variant="to-approve"
                         timezone={timezone}
-                        processing={processing}
-                        onApprove={approve}
-                        onDecline={setDeclining}
+                        rows={toApprove}
+                        empty={{
+                            icon: CircleCheck,
+                            title: t('Nothing to approve'),
+                            body: t(
+                                'New requests from your team show up here.',
+                            ),
+                        }}
+                        onApprove={setApproving}
+                        onReject={setRejecting}
                     />
-                </div>
+                </section>
+
+                <section className="grid gap-3">
+                    <SectionHeading
+                        title={t('Approved', { context: 'section' })}
+                        meta={
+                            approved === undefined
+                                ? t('Loading…')
+                                : approved.length === 0
+                                  ? t('Nothing approved yet')
+                                  : t('{{count}} requests approved', {
+                                        count: approved.length,
+                                    })
+                        }
+                    />
+                    <TimeOffRequestsTable
+                        variant="approved"
+                        timezone={timezone}
+                        rows={approved}
+                        empty={{
+                            icon: CalendarCheck,
+                            title: t('No approved time off yet'),
+                            body: t('Approved requests are kept here.'),
+                        }}
+                    />
+                </section>
             </div>
 
-            <AlertDialog
-                open={declining !== null}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setDeclining(null);
-                    }
-                }}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {t('Decline this request?')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {declining
-                                ? t(
-                                      '{{name}} will be told the request for {{period}} was declined. You can still approve it later.',
-                                      {
-                                          name: declining.requester.name,
-                                          period: formatPeriodLabel(
-                                              declining,
-                                              timezone,
-                                              locale,
-                                          ),
-                                      },
-                                  )
-                                : ''}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>
-                            {t('Keep request')}
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="danger"
-                            disabled={processing}
-                            onClick={(event) => {
-                                event.preventDefault();
-
-                                if (declining) {
-                                    decide(declineRoute, declining, () =>
-                                        setDeclining(null),
-                                    );
-                                }
-                            }}
-                        >
-                            {t('Decline request')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ApproveRequestDialog
+                organization={organization.slug}
+                row={approving}
+                onClose={() => setApproving(null)}
+            />
+            <RejectRequestDialog
+                organization={organization.slug}
+                row={rejecting}
+                onClose={() => setRejecting(null)}
+            />
         </>
     );
 }

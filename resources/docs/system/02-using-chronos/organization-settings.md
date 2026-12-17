@@ -75,7 +75,7 @@ A person's own rules win over their role's rules, and a role's rules win over th
 
 ## Set expected work hours
 
-Only the Owner can do this. Expected hours are used for utilization on the Company dashboard.
+Only the Owner can do this. Expected hours are used for utilization on the Company dashboard and as each person's target in the weekly team summary email.
 
 1. Open **Settings**, then **Work hours**.
 2. Set the **Workspace default (hours a week)** and click **Save**.
@@ -83,7 +83,7 @@ Only the Owner can do this. Expected hours are used for utilization on the Compa
 
 ## Set your target hours
 
-Your target is a personal goal, not a rule for everyone.
+Your target is a personal goal, not a rule for everyone. The weekly team summary email uses expected work hours instead.
 
 1. Open **Settings**, then **Target hours**.
 2. Under **Default target**, pick your **Hours per workday**. It saves right away, and you can undo it for a few seconds.
