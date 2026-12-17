@@ -33,6 +33,10 @@ These go in the server's `.env`:
 | `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                                                                                                                            |
 | `DTT_APP_START_URI`        | Address that opens the desktop app to start a timer from a Jira link. Defaults to `chronos-app://start-task`. Change it only for a desktop build that uses another scheme. |
 | `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days.                                                                                                          |
+| `DTT_APP_MINIMUM_VERSION`  | Oldest app version the server accepts, for example `1.2.0`. Older apps can't sign in or send time until they update. Leave it empty to accept every version.               |
+
+> [!WARNING]
+> Apps released before this setting existed don't report their version, so the server refuses them as soon as you set a minimum. Make sure your members have updated first.
 
 > [!WARNING]
 > Delete the empty `DTT_APP_CALLBACK_URI=` line from `.env`. An empty value blocks desktop sign-in.

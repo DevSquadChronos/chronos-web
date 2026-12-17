@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Events\Looping;
+use Illuminate\Redis\RedisManager;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -48,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->configureTracing();
+
         $this->app->singleton(GenerateAvatarUrl::class);
 
         Passport::ignoreRoutes();
@@ -234,11 +237,29 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * With tracing on, Redis commands become spans: the OpenTelemetry Laravel
+     * instrumentation listens to Redis events, which are off by default. Enabled on
+     * the manager's creation, so every connection opened during boot has them.
+     */
+    private function configureTracing(): void
+    {
+        if (getenv('OTEL_SDK_DISABLED') !== 'false') {
+            return;
+        }
+
+        $this->app->afterResolving('redis', static function (RedisManager $redis): void {
+            $redis->enableEvents();
+        });
+    }
+
     private function configureLogViewer(): void
     {
-        if ($this->app->environment('local', 'sandbox') && class_exists(LogViewerServiceProvider::class)) {
-            $this->app->register(LogViewerServiceProvider::class);
+        if (!$this->app->environment('local', 'sandbox') || !class_exists(LogViewerServiceProvider::class)) {
+            return;
         }
+
+        $this->app->register(LogViewerServiceProvider::class);
 
         if ($this->app->environment('sandbox')) {
             LogViewer::auth(function (Request $request) {

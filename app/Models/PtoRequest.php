@@ -24,9 +24,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?string $batch_id
  * @property Carbon $date
  * @property int $expected_seconds
+ * @property bool $part_of_day
  * @property PtoRequestStatus $status
  * @property ?int $decided_by
  * @property ?Carbon $decided_at
+ * @property ?string $decision_reason
  * @property ?int $time_entry_id
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
@@ -36,9 +38,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'batch_id',
     'date',
     'expected_seconds',
+    'part_of_day',
     'status',
     'decided_by',
     'decided_at',
+    'decision_reason',
     'time_entry_id',
 ])]
 class PtoRequest extends Model
@@ -46,6 +50,12 @@ class PtoRequest extends Model
     use BelongsToTenant;
     /** @use HasFactory<PtoRequestFactory> */
     use HasFactory;
+
+    /** The most days one request may cover. */
+    public const int MAX_PERIOD_DAYS = 31;
+
+    /** A full day of time off, the same for every member whatever their weekly hours. */
+    public const int DAY_SECONDS = 8 * 3600;
 
     /** @var array<string, mixed> */
     #[\Override]
@@ -59,6 +69,7 @@ class PtoRequest extends Model
         return [
             'date'             => 'date',
             'expected_seconds' => 'integer',
+            'part_of_day'      => 'boolean',
             'status'           => PtoRequestStatus::class,
             'decided_at'       => 'datetime',
         ];
@@ -97,7 +108,10 @@ class PtoRequest extends Model
     public function periodDays(): Collection
     {
         if ($this->batch_id === null) {
-            return self::query()->whereKey($this->id)->get();
+            /** @var Collection<int, PtoRequest> $single */
+            $single = new Collection([$this]);
+
+            return $single;
         }
 
         return $this->period->sortBy(fn(self $day): string => $day->date->toDateString())->values();
@@ -128,6 +142,14 @@ class PtoRequest extends Model
     public function isDeclined(): bool
     {
         return $this->status === PtoRequestStatus::Declined;
+    }
+
+    /** Why a request that is no longer Pending can't be approved, rejected or withdrawn. */
+    public function notPendingMessage(): string
+    {
+        return $this->status === PtoRequestStatus::Cancelled
+            ? __('This request was withdrawn.')
+            : __('This request has already been decided.');
     }
 
     /**
