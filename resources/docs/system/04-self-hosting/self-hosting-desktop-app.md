@@ -28,10 +28,14 @@ If you use live updates, also set the real-time values to your real-time server.
 
 These go in the server's `.env`:
 
-| Variable                   | What it does                                                      |
-| -------------------------- | ----------------------------------------------------------------- |
-| `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                   |
-| `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days. |
+| Variable                   | What it does                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DTT_APP_DOWNLOAD_URL`     | `https` address where members download the app.                                                                                                              |
+| `SANCTUM_TOKEN_EXPIRATION` | How long a desktop sign-in lasts, in minutes. `43200` is 30 days.                                                                                            |
+| `DTT_APP_MINIMUM_VERSION`  | Oldest app version the server accepts, for example `1.2.0`. Older apps can't sign in or send time until they update. Leave it empty to accept every version. |
+
+> [!WARNING]
+> Apps released before this setting existed don't report their version, so the server refuses them as soon as you set a minimum. Make sure your members have updated first.
 
 > [!WARNING]
 > Delete the empty `DTT_APP_CALLBACK_URI=` line from `.env`. An empty value blocks desktop sign-in.

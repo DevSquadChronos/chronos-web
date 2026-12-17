@@ -55,15 +55,16 @@ use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
 use App\Http\Middleware\AuthenticateExternalApiKey;
+use App\Http\Middleware\EnsureDesktopAppVersion;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/desktop/token', DesktopTokenController::class)
-    ->middleware('throttle:desktop-token')
+    ->middleware(['throttle:desktop-token', EnsureDesktopAppVersion::class])
     ->name('api.auth.desktop.token');
 
-Route::middleware(['auth:sanctum', 'abilities:*'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'abilities:*', EnsureDesktopAppVersion::class])->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
 
     Route::get('auth/signing-key', SigningKeyController::class)
