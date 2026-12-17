@@ -26,18 +26,17 @@ use Illuminate\Validation\ValidationException;
  *
  * Day policy: a day before the organization's local today is refused, time off is requested
  * ahead of time. The future stops one year after the organization's local today, a guard
- * against typos. Days that expect no working hours
- * (weekends) are skipped so a period can span them without adding hours; a selection
+ * against typos. Each weekday counts as a full day of PtoRequest::DAY_SECONDS. Weekends
+ * are skipped so a period can span them without adding hours; a selection
  * holding only such days is refused. A day is refused when it already has a Pending or
  * Approved request, or already has a PTO time entry on that local day. Declined and
- * Cancelled requests never block a new one. A single day may ask for part of its
- * expected hours instead of all of them.
+ * Cancelled requests never block a new one. A single day may ask for part of the day
+ * instead of all of it.
  * The lock closes the race between two submissions by the same member.
  */
 class RequestPto
 {
     public function __construct(
-        private readonly ResolveExpectedDaySeconds $resolveExpectedDaySeconds,
         private readonly NotifyPtoApprovers $notifyApprovers,
         private readonly CheckPtoBalance $checkPtoBalance,
     ) {}
@@ -56,7 +55,7 @@ class RequestPto
 
         return PtoMemberLock::run($organization->id, $member->id, function () use ($organization, $member, $dates, $hours, $context): Collection {
             $days     = array_map(fn(string $date): CarbonImmutable => CarbonImmutable::parse($date, 'UTC'), $dates);
-            $expected = array_map(fn(CarbonImmutable $day): int => $this->resolveExpectedDaySeconds->handle($organization, $member, $day), $days);
+            $expected = array_map(fn(CarbonImmutable $day): int => $day->isWeekend() ? 0 : PtoRequest::DAY_SECONDS, $days);
 
             $working = array_keys(array_filter($expected, fn(int $seconds): bool => $seconds > 0));
 
@@ -72,19 +71,13 @@ class RequestPto
             $days     = array_map(fn(int $index): CarbonImmutable => $days[$index], $working);
             $expected = array_map(fn(int $index): int => $expected[$index], $working);
 
-            $errors = $this->errorsFor($organization, $member, $dates, $days, $expected);
+            $errors    = $this->errorsFor($organization, $member, $dates, $days, $expected);
+            $partOfDay = false;
 
             if ($hours !== null && $errors === []) {
-                $seconds = (int) round($hours * 3600);
-
-                if ($seconds > $expected[0]) {
-                    $errors['hours'] = __('You can take at most :hours hours off on :day.', [
-                        'hours' => round($expected[0] / 3600, 2),
-                        'day'   => $this->formatDay($days[0], DateFormat::DAY_LABEL),
-                    ]);
-                } else {
-                    $expected[0] = $seconds;
-                }
+                $seconds     = (int) round($hours * 3600);
+                $partOfDay   = $seconds < $expected[0];
+                $expected[0] = $seconds;
             }
 
             if ($errors === []) {
@@ -99,12 +92,13 @@ class RequestPto
 
             $batchId = (string) Str::uuid();
 
-            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId): Collection {
+            $requests = DB::transaction(function () use ($member, $dates, $expected, $batchId, $partOfDay): Collection {
                 $created = collect($dates)->map(fn(string $date, int $index): PtoRequest => PtoRequest::query()->create([
                     'user_id'          => $member->id,
                     'batch_id'         => $batchId,
                     'date'             => $date,
                     'expected_seconds' => $expected[$index],
+                    'part_of_day'      => $partOfDay,
                     'status'           => PtoRequestStatus::Pending,
                 ]));
 
