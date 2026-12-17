@@ -7,6 +7,9 @@ description: Install the Chronos server on your own host and create the first ad
 
 This guide runs the Chronos server on your own infrastructure. The desktop app then signs in to your server. Work through the steps in order.
 
+> [!IMPORTANT]
+> Chronos is source-available under the Apache License 2.0 with the Commons Clause: you may use and customize it, but not sell it. Before you install it, read the `LICENSE` file and the "Notice for organizations that install Chronos" in the repository's `README.md`. Your organization is responsible for telling its people what Chronos records, listed in [What the app records](/docs/desktop-monitoring).
+
 ## What you need
 
 | Requirement             | Notes                                                      |
@@ -26,11 +29,12 @@ This guide runs the Chronos server on your own infrastructure. The desktop app t
 
 ## Install
 
-1. Get the code onto your server:
+1. Get the code onto your server and check out the latest release (its `vX.Y.Z` tag is on the repository's **Releases** page):
 
     ```bash
     git clone <repo-url> chronos
     cd chronos
+    git checkout vX.Y.Z
     ```
 
 2. Install the dependencies:

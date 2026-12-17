@@ -68,6 +68,8 @@ export type DashboardItemUser = {
     name: string;
     avatarUrl: string | null;
     value: string;
+    /** A second line under the name, such as the computer a device row is about. */
+    detail?: string;
 };
 
 export type DashboardItemUsersResponse = {
@@ -90,6 +92,7 @@ export type CompanyRisk = {
     externalDevices: { count: number };
     suspiciousCommands: { count: number };
     suspiciousActivityPatterns: { percent: number };
+    agentCoverage: { reporting: number; total: number };
 };
 
 export type SecurityItemPattern =

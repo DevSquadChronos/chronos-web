@@ -6,6 +6,7 @@ use App\Enums\SuspiciousActivityPattern;
 use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
+use App\Http\Controllers\CompanyDashboardAgentCoverageDevicesController;
 use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyDashboardExternalDeviceUsersController;
 use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
@@ -62,6 +63,7 @@ Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/company/suspicious-activity/{pattern}/users', CompanyDashboardSuspiciousActivityUsersController::class)
         ->whereIn('pattern', [SuspiciousActivityPattern::SuspiciousCommand->value, SuspiciousActivityPattern::ArtificialActivity->value])
         ->name('company.suspicious-activity.users');
+    Route::get('/company/agent-coverage/devices', CompanyDashboardAgentCoverageDevicesController::class)->name('company.agent-coverage.devices');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1,exports')->name('export');
 });
 
