@@ -13,7 +13,7 @@ test('a project filter narrows the numbers while flags keep every visible projec
 
     foreach (['19', '20', '21', '22', '23'] as $day) {
         reportsTrack($organization, $alice, $apollo, "2026-10-{$day} 09:00:00", 28800);
-        reportsTrack($organization, $alice, $zeus, "2026-10-{$day} 18:00:00", 3600, ['manually_adjusted_at' => now()]);
+        addedByHand($organization, reportsTrack($organization, $alice, $zeus, "2026-10-{$day} 18:00:00", 3600, ['manually_adjusted_at' => now()]));
     }
 
     $apolloSession = reportsSession($organization, $alice, $apollo);
@@ -52,7 +52,7 @@ test('a product manager\'s flags never count hours on projects they do not manag
     attachToProject($organization, $shared, $alice);
 
     reportsTrack($organization, $alice, $shared, '2026-10-19 00:30:00', 144000);
-    reportsTrack($organization, $alice, $hidden, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $alice, $hidden, '2026-10-24 09:00:00', 36000, ['manually_adjusted_at' => now()]));
 
     expect(reportsOverviewPeople(reportsOverview($manager, ['period' => 'last-week', 'project' => [$shared->id]]))['Alice Peer']['flags'])->toBe([]);
 });

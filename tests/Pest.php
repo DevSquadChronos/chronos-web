@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Actions\Mcp\CreateMcpToken;
+use App\Actions\TimeEntries\SnapshotTimeEntry;
 use App\Enums\AlertRecipient;
 use App\Enums\MeetingApp;
 use App\Enums\OrganizationPermission;
@@ -797,6 +798,16 @@ function manualTimeAdded(Organization $organization, User $user, Project $projec
     return $entry;
 }
 
+function addedByHand(Organization $organization, TimeEntry $entry): TimeEntry
+{
+    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, [
+        'before' => [],
+        'after'  => $organization->run(fn() => app(SnapshotTimeEntry::class)->handle($entry)),
+    ]);
+
+    return $entry;
+}
+
 /** @param array<string, mixed> $query */
 function reportsManualTimeExportUrl(Organization $organization, string $export, array $query = []): string
 {
@@ -822,9 +833,9 @@ function reportsCsvRows(TestResponse $response): array
 }
 
 /** @param array<string, mixed> $attributes */
-function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600, array $attributes = []): void
+function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600, array $attributes = []): TimeEntry
 {
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
+    return userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
 }
 
 function reportsPto(Organization $organization, User $user, string $startedAt): TimeEntry

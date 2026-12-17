@@ -33,7 +33,7 @@ test('tracked and manual time sum the selected people over the window', function
 
     userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600);
     userDashboardEntry($organization, $first, teamSummaryLocal('2026-10-07 09:00'), 1800);
-    userDashboardEntry($organization, $second, teamSummaryLocal('2026-10-07 10:00'), 900, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $second, teamSummaryLocal('2026-10-07 10:00'), 900, ['manually_adjusted_at' => now()]));
 
     leadEveryProject($lead);
 
@@ -128,7 +128,7 @@ test('a manager only counts time on their own projects but sees anyone working n
     attachToProject($organization, $own, $member);
 
     userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $own->id]);
-    userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 10:00'), 1800, ['project_id' => $other->id, 'manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 10:00'), 1800, ['project_id' => $other->id, 'manually_adjusted_at' => now()]));
 
     $organization->run(function () use ($member, $own, $other): void {
         $ownSession   = TrackingSession::factory()->startedBy($member)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $own->id])->id]);
@@ -156,7 +156,7 @@ test('the project filter narrows tracked, manual and idle time to that project',
 
     attachToProject($organization, $alpha, $lead);
 
-    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id, 'manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id, 'manually_adjusted_at' => now()]));
     userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 10:00'), 1800, ['project_id' => $beta->id]);
 
     $organization->run(function () use ($lead, $alpha, $beta): void {

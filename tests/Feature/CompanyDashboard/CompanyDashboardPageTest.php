@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\ActivitySummary\ReadActivitySlots;
+use App\Actions\Dashboard\MeasureManualSeconds;
 use App\Actions\Dashboard\MeasureTrackedTime;
 use App\Models\Role;
 use App\Models\User;
@@ -60,7 +61,7 @@ test('the time widgets load together and measure the current period once', funct
     // One call for the current period, shared by the three widgets, one for the KPI comparison,
     // one for the KPI monthly average, fixed to the last 30 days, and one for utilization, which
     // leaves out today because it is still in progress.
-    $measureTrackedTime = Mockery::mock(MeasureTrackedTime::class, [app(ReadActivitySlots::class)])->makePartial();
+    $measureTrackedTime = Mockery::mock(MeasureTrackedTime::class, [app(ReadActivitySlots::class), app(MeasureManualSeconds::class)])->makePartial();
     $measureTrackedTime->shouldReceive('perPerson')->times(4)->passthru();
     $this->instance(MeasureTrackedTime::class, $measureTrackedTime);
 

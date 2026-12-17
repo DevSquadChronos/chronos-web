@@ -18,11 +18,11 @@ function overviewExportOrganization(): array
     $zed = reportsMember($organization, 'Zed Dev');
 
     reportsTrack($organization, $amy, $project, '2026-10-19 00:30:00', 136800);
-    reportsTrack($organization, $amy, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $amy, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]));
 
     $session = reportsSession($organization, $zed, $project);
     reportsTrack($organization, $zed, $project, '2026-10-19 09:00:00', 27000);
-    reportsTrack($organization, $zed, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $zed, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]));
     reportsSamples($organization, $session, '2026-10-01 10:00:00', mouse: 70);
     reportsSamples($organization, $session, '2026-10-19 10:00:00', mouse: 0, keyboard: 0, count: 30);
     reportsMeetingSamples($organization, $session, '2026-10-19 11:00:00', 30);

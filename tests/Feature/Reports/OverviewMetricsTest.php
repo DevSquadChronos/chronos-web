@@ -36,7 +36,7 @@ test('tracked, idle and manual time match the dashboard rules with percentages r
     $alice = reportsMember($organization, 'Alice Dev');
 
     reportsTrack($organization, $alice, $project, '2026-10-19 09:00:00', 28800);
-    reportsTrack($organization, $alice, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $alice, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]));
     reportsSamples($organization, reportsSession($organization, $alice, $project), '2026-10-19 10:00:00', mouse: 0, keyboard: 0, count: 45);
 
     $people = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week']));
@@ -63,7 +63,7 @@ test('activity is weighted by tracked time per day and leaves out days without s
 
     reportsTrack($organization, $bob, $project, '2026-10-19 09:00:00', 28800);
     reportsTrack($organization, $bob, $project, '2026-10-20 09:00:00', 14400);
-    reportsTrack($organization, $bob, $project, '2026-10-21 09:00:00', 7200, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $bob, $project, '2026-10-21 09:00:00', 7200, ['manually_adjusted_at' => now()]));
     reportsSamples($organization, $session, '2026-10-19 10:00:00', mouse: 70, count: 3);
     reportsSamples($organization, $session, '2026-10-20 10:00:00', mouse: 60, count: 3);
 
@@ -82,7 +82,7 @@ test('totals sum every person and weight activity across all their days', functi
     $carl = reportsMember($organization, 'Carl Dev');
     $dina = reportsMember($organization, 'Dina Dev');
 
-    reportsTrack($organization, $carl, $project, '2026-10-19 09:00:00', 36000, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $carl, $project, '2026-10-19 09:00:00', 36000, ['manually_adjusted_at' => now()]));
     reportsSamples($organization, reportsSession($organization, $carl, $project), '2026-10-19 10:00:00', mouse: 80);
 
     $dinaSession = reportsSession($organization, $dina, $project);
@@ -133,7 +133,7 @@ test('a team filter narrows people and totals, and the counts back the summary c
     $ada  = reportsMember($organization, 'Ada Admin', DefaultOrganizationRoles::ADMIN);
 
     reportsTrack($organization, $eve, $project, '2026-10-19 00:30:00', 129600);
-    reportsTrack($organization, $eve, $project, '2026-10-20 09:00:00', 14400, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, reportsTrack($organization, $eve, $project, '2026-10-20 09:00:00', 14400, ['manually_adjusted_at' => now()]));
     reportsTrack($organization, $finn, $project, '2026-10-19 00:30:00', 36000);
     reportsTrack($organization, $gus, $project, '2026-10-19 00:30:00', 172800);
     reportsTrack($organization, $ada, $project, '2026-10-19 00:30:00', 3600);

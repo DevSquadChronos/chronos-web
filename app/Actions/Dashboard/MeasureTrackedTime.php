@@ -19,7 +19,10 @@ class MeasureTrackedTime
 {
     public const int ACTIVITY_SAMPLE_SECONDS = 60;
 
-    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
+    public function __construct(
+        private readonly ReadActivitySlots $readActivitySlots,
+        private readonly MeasureManualSeconds $measureManualSeconds,
+    ) {}
 
     /**
      * @param array<int, int> $userIds
@@ -36,6 +39,7 @@ class MeasureTrackedTime
         }
 
         $totals          = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
+        $manualSeconds   = $this->measureManualSeconds->handle($userIds, $window, $projectIds)['manual'];
         $activitySeconds = $withActivity ? $this->activitySeconds($userIds, $window, $projectIds, $includeRunning) : [];
 
         $measured = [];
@@ -46,7 +50,7 @@ class MeasureTrackedTime
 
             $measured[$userId] = [
                 'trackedSeconds' => $trackedSeconds,
-                'manualSeconds'  => (int) ($total->manual_seconds ?? 0),
+                'manualSeconds'  => $manualSeconds[$userId] ?? 0,
                 'idleSeconds'    => max(0, min((int) round($activitySeconds[$userId]['idleSeconds'] ?? 0.0), $trackedSeconds)),
                 'meetingSeconds' => max(0, min((int) round($activitySeconds[$userId]['meetingSeconds'] ?? 0.0), $trackedSeconds)),
             ];
@@ -59,14 +63,14 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      *
-     * @return Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}>
+     * @return Collection<int, object{user_id: int, tracked_seconds: int|string}>
      */
     private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning, bool $withPto): Collection
     {
         $format = new TimeEntry()->getDateFormat();
         $now    = CarbonImmutable::now()->min($window->to);
 
-        /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> */
+        /** @var Collection<int, object{user_id: int, tracked_seconds: int|string}> */
         return TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->when(!$withPto, fn(TimeEntriesBuilder $query) => $query->withoutPto())
@@ -74,7 +78,6 @@ class MeasureTrackedTime
             ->toBase()
             ->select('user_id')
             ->selectRaw('COALESCE(SUM(CASE WHEN ended_at IS NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, started_at, ?), 0) ELSE tracked_seconds END), 0) as tracked_seconds', [$now->format($format)])
-            ->selectRaw('COALESCE(SUM(CASE WHEN manually_adjusted_at IS NOT NULL THEN tracked_seconds ELSE 0 END), 0) as manual_seconds')
             ->groupBy('user_id')
             ->get()
             ->keyBy(fn(object $row) => (int) $row->user_id);

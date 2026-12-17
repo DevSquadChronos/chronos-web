@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -253,6 +254,7 @@ test('each window also carries the idle and manual seconds the dashboard shows',
 
         $manual = TimeEntry::query()->sole();
         $manual->forceFill(['manually_adjusted_at' => now()])->save();
+        TimeEntryAdjustment::factory()->created()->create(['time_entry_id' => $manual->id]);
 
         $session = TrackingSession::factory()->create([
             'user_id' => $member->id,

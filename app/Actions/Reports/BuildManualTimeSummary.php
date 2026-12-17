@@ -4,14 +4,12 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
+use App\Actions\Dashboard\MeasureManualSeconds;
 use App\DTO\Reports\ManualTimeRowDTO;
 use App\DTO\Reports\ManualTimeSummaryDTO;
 use App\DTO\Reports\ReportQueryDTO;
-use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\TimeEntry;
-use App\Models\TimeEntryAdjustment;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,10 +22,12 @@ class BuildManualTimeSummary
 {
     private const float HIGH_MANUAL_SHARE = 10.0;
 
+    public function __construct(private readonly MeasureManualSeconds $measureManualSeconds) {}
+
     public function handle(ReportQueryDTO $query): ManualTimeSummaryDTO
     {
         $tracked                                 = $this->trackedSeconds($query);
-        ['manual' => $manual, 'edits' => $edits] = $this->manualSecondsAndEdits($query);
+        ['manual' => $manual, 'edits' => $edits] = $this->measureManualSeconds->handle($query->peopleIds, $query->window, $query->timeProjectIds());
 
         $tracked = $tracked->filter(fn(int $seconds, int $userId) => ($manual[$userId] ?? 0) > 0);
         $names   = User::query()->whereKey($tracked->keys())->pluck('name', 'id');
@@ -61,67 +61,6 @@ class BuildManualTimeSummary
             ->get()
             ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->tracked_seconds])
             ->filter(fn(int $seconds) => $seconds > 0);
-    }
-
-    /** @return array{manual: array<int, int>, edits: array<int, int>} */
-    private function manualSecondsAndEdits(ReportQueryDTO $query): array
-    {
-        $entries = TimeEntry::withTrashed()
-            ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->timeProjectIds())
-            ->withoutPto()
-            ->select('id');
-
-        $adjustments = TimeEntryAdjustment::query()
-            ->whereIn('time_entry_id', $entries)
-            ->with(['timeEntry' => fn($relation) => $relation->withTrashed()->select('id', 'user_id', 'tracked_seconds', 'deleted_at')])
-            ->get(['id', 'time_entry_id', 'action', 'changes'])
-            ->groupBy('time_entry_id');
-
-        $manual = [];
-        $edits  = [];
-
-        foreach ($adjustments as $entryAdjustments) {
-            /** @var TimeEntry $entry */
-            $entry  = $entryAdjustments->first()->timeEntry;
-            $userId = $entry->user_id;
-
-            $edits[$userId]  = ($edits[$userId] ?? 0) + $entryAdjustments->count();
-            $manual[$userId] = ($manual[$userId] ?? 0) + $this->manualSecondsOf($entry, $entryAdjustments);
-        }
-
-        return ['manual' => $manual, 'edits' => $edits];
-    }
-
-    /** @param Collection<int, TimeEntryAdjustment> $adjustments */
-    private function manualSecondsOf(TimeEntry $entry, Collection $adjustments): int
-    {
-        if ($entry->trashed()) {
-            return 0;
-        }
-
-        $addedByHand = $adjustments->contains(fn(TimeEntryAdjustment $adjustment) => $adjustment->action === TimeEntryAdjustmentAction::Created
-            && !isset($adjustment->changes['after']['split_from']));
-
-        if ($addedByHand) {
-            return $entry->tracked_seconds;
-        }
-
-        return (int) $adjustments
-            ->filter(fn(TimeEntryAdjustment $adjustment) => $adjustment->action === TimeEntryAdjustmentAction::Updated)
-            ->sum(fn(TimeEntryAdjustment $adjustment) => max(
-                0,
-                $this->snapshotSeconds($adjustment->changes['after'] ?? []) - $this->snapshotSeconds($adjustment->changes['before'] ?? []),
-            ));
-    }
-
-    /** @param array<string, mixed> $snapshot */
-    private function snapshotSeconds(array $snapshot): int
-    {
-        if (!isset($snapshot['started_at'], $snapshot['ended_at'])) {
-            return 0;
-        }
-
-        return (int) CarbonImmutable::parse($snapshot['started_at'])->diffInSeconds(CarbonImmutable::parse($snapshot['ended_at']));
     }
 
     private function share(int $manualSeconds, int $trackedSeconds): float

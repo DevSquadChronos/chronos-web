@@ -167,12 +167,12 @@ test('108h 14m over 23 tracked days averages 16940 seconds', function (): void {
         ->and($summary['dailyAverageSeconds'])->toBe(16940);
 });
 
-test('manual time counts only manually adjusted entries', function (): void {
+test('manual time counts only time added by hand', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
     userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 3600);
-    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 10:00'), 900, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $user, summaryLocal('2026-10-07 10:00'), 900, ['manually_adjusted_at' => now()]));
 
     $summary = userDashboardSlot($user, 'summary');
 
