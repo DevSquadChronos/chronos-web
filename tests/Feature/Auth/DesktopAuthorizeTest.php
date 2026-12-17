@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
@@ -344,3 +345,45 @@ test('a redirect uri that is not the configured callback is refused', function (
     'retired legacy scheme'    => 'dtt-app://auth/callback',
     'other scheme'             => 'evil-app://auth/callback',
 ]);
+
+test('a member without two-factor sees an unauthorized page instead of being handed to the desktop app', function (): void {
+    $organization = Organization::factory()->create(['two_factor_required_at' => now()->subMinute()]);
+    $member       = activeMemberOf($organization);
+
+    $response = $this->actingAs($member)->get(authorizeUrl(['state' => 'state-to-echo']));
+
+    $response->assertForbidden()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->component('auth/desktop-authorized')
+                ->where('error', 'two_factor_required')
+                ->where('callbackUrl', null)
+                ->where('settingsUrl', route('security.edit'))
+                ->where('cancelUrl', config('services.chronos_app.callback_uri') . '?state=state-to-echo&error=two_factor_required'),
+        );
+});
+
+test('a member with two-factor is handed to the desktop app when an organization requires it', function (): void {
+    $organization = Organization::factory()->create(['two_factor_required_at' => now()->subMinute()]);
+    $member       = User::factory()->withTwoFactor()->create();
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $this->actingAs($member)
+        ->get(authorizeUrl())
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('auth/desktop-authorized')->where('error', null));
+});
+
+test('the requirement of an organization the member left does not block the desktop sign-in', function (): void {
+    $organization = Organization::factory()->create(['two_factor_required_at' => now()->subMinute()]);
+    $member       = activeMemberOf($organization);
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    $this->actingAs($member)->get(authorizeUrl())->assertOk();
+});
+
+test('a member of organizations that do not require two-factor is handed to the desktop app', function (): void {
+    $member = activeMemberOf(Organization::factory()->create());
+
+    $this->actingAs($member)->get(authorizeUrl())->assertOk();
+});

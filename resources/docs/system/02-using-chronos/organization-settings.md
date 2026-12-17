@@ -27,7 +27,7 @@ Open **Settings** in the sidebar. Which tabs you see depends on your role.
 1. On **General**, find the **Security** card.
 2. Switch on **Require two-factor authentication** and click **Save**.
 
-People without it are asked to set it up the next time they sign in. Turning it off later doesn't remove it from accounts that already use it.
+People without it are asked to set it up the next time they sign in. The desktop app is the same: signing in shows a page asking them to set up two-factor first. Turning it off later doesn't remove it from accounts that already use it.
 
 ## Allow time off requests
 
