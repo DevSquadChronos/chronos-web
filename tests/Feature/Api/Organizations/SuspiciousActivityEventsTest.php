@@ -207,6 +207,20 @@ test('artificial activity keeps its input type and duration', function (): void 
     $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->sole()->details)->toBe(['input_type' => 'mouse', 'duration_seconds' => '540']));
 });
 
+test('artificial activity keeps the window it covers in its own column, as the desktop app reports it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        suspiciousActivityEventsUrl($organization),
+        suspiciousActivityEventPayload(['pattern' => 'artificial_activity', 'details' => ['signal' => 'pointer_jiggle', 'window_seconds' => '60']]),
+    )->assertAccepted();
+
+    $organization->run(fn() => expect(SuspiciousActivityOccurrence::query()->sole())
+        ->window_seconds->toBe(60)
+        ->details->toEqual(['signal' => 'pointer_jiggle', 'window_seconds' => '60']));
+});
+
 test('an invalid computer name or artificial activity detail is rejected', function (array $overrides, string $field): void {
     Queue::fake([RecordSuspiciousActivity::class]);
 
@@ -224,4 +238,6 @@ test('an invalid computer name or artificial activity detail is rejected', funct
     'unknown input type'         => [['pattern' => 'artificial_activity', 'details' => ['input_type' => 'touch']], 'details.input_type'],
     'duration with a unit'       => [['pattern' => 'artificial_activity', 'details' => ['duration_seconds' => '9m']], 'details.duration_seconds'],
     'duration over seven digits' => [['pattern' => 'artificial_activity', 'details' => ['duration_seconds' => '1234567']], 'details.duration_seconds'],
+    'window with a unit'         => [['pattern' => 'artificial_activity', 'details' => ['window_seconds' => '60s']], 'details.window_seconds'],
+    'window over four digits'    => [['pattern' => 'artificial_activity', 'details' => ['window_seconds' => '65536']], 'details.window_seconds'],
 ]);
