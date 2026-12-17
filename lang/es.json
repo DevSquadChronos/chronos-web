@@ -585,6 +585,8 @@
     ":name sees your reason.": ":name verá tu motivo.",
     "Your account has been deactivated. Contact your organization administrator.": "Tu cuenta ha sido desactivada. Ponte en contacto con el administrador de tu organización.",
     "One or more selected members are not active members of this organization.": "Uno o más miembros seleccionados no están activos en esta organización.",
+    "{1} :count event|[2,*] :count events": "{1} :count evento|[2,*] :count eventos",
+    ":percent of tracked time": ":percent del tiempo registrado",
     "Unknown computer": "Computadora desconocida",
     "computers that did not report": "computadoras que no enviaron datos"
 }
