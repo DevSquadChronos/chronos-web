@@ -263,10 +263,7 @@ export default function JiraProjectsList({
             {!firstSyncRunning && projects.length > 0 && (
                 <>
                     {unlinkedCount > 0 && (
-                        <div
-                            role="status"
-                            className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 @min-[640px]:flex-row @min-[640px]:items-center dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                        >
+                        <output className="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 @min-[640px]:flex-row @min-[640px]:items-center dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                             <TriangleAlert
                                 className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
                                 aria-hidden
@@ -295,7 +292,7 @@ export default function JiraProjectsList({
                                     {t('Show unlinked')}{' '}
                                 </Button>
                             )}
-                        </div>
+                        </output>
                     )}
 
                     <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">

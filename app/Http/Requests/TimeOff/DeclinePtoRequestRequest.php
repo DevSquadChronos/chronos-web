@@ -37,9 +37,7 @@ class DeclinePtoRequestRequest extends FormRequest
 
     public function reason(): ?string
     {
-        /** @var ?string $reason */
-        $reason = $this->validated('reason');
-
-        return $reason;
+        /** @var ?string */
+        return $this->validated('reason');
     }
 }

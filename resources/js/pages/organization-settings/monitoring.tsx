@@ -71,6 +71,14 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
+function setSection(value: string) {
+    updateQuery({ section: value }, null, [
+        'section',
+        'members',
+        'membersFilters',
+    ]);
+}
+
 export default function Monitoring({
     settings,
     roles,
@@ -96,14 +104,6 @@ export default function Monitoring({
                 { preserveUrl: true },
             ),
     );
-
-    function setSection(value: string) {
-        updateQuery({ section: value }, null, [
-            'section',
-            'members',
-            'membersFilters',
-        ]);
-    }
 
     const { data, setData, put, processing, errors } = useForm({
         screenshot_capture: settings.screenshotCapture,

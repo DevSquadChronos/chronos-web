@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -54,7 +54,7 @@ export default function TimeDoctorImportForm({
     const reason = disabledReason(credentialsStored, importActive, t);
     const disabled = reason !== null || form.processing;
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
 
         form.transform((data) => ({ start_date: data.start_date || null }));

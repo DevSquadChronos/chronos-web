@@ -1,5 +1,6 @@
 import { Link, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import {
@@ -109,7 +110,7 @@ export default function ItemUsersSheet({
     useEffect(() => {
         const request = http;
 
-        request.get(fetchUrl, {
+        void request.get(fetchUrl, {
             onSuccess: (data) => setResponse(data),
             onError: () => setFailed(true),
             onFinish: () => setLoading(false),
@@ -122,6 +123,35 @@ export default function ItemUsersSheet({
 
     const users = response?.users ?? [];
 
+    let body: ReactNode;
+
+    if (loading) {
+        body = ['first', 'second', 'third', 'fourth'].map((row) => (
+            <UserRowSkeleton key={`item-user-${row}`} />
+        ));
+    } else if (failed) {
+        body = (
+            <p className="text-sm font-medium text-muted-foreground">
+                {t("We couldn't load this list. Please try again.")}
+            </p>
+        );
+    } else if (users.length === 0) {
+        body = (
+            <p className="text-sm font-medium text-muted-foreground">
+                {emptyText ?? t('No one matches this in the selected period.')}
+            </p>
+        );
+    } else {
+        body = users.map((user) => (
+            <UserRow
+                key={user.id}
+                user={user}
+                linkFor={linkFor}
+                formatValue={formatValue}
+            />
+        ));
+    }
+
     return (
         <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-96">
@@ -130,33 +160,7 @@ export default function ItemUsersSheet({
                     <SheetDescription>{subtitle}</SheetDescription>
                 </SheetHeader>
 
-                <SheetBody className="gap-1">
-                    {loading ? (
-                        ['first', 'second', 'third', 'fourth'].map((row) => (
-                            <UserRowSkeleton key={`item-user-${row}`} />
-                        ))
-                    ) : failed ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            {t("We couldn't load this list. Please try again.")}
-                        </p>
-                    ) : users.length === 0 ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            {emptyText ??
-                                t(
-                                    'No one matches this in the selected period.',
-                                )}
-                        </p>
-                    ) : (
-                        users.map((user) => (
-                            <UserRow
-                                key={user.id}
-                                user={user}
-                                linkFor={linkFor}
-                                formatValue={formatValue}
-                            />
-                        ))
-                    )}
-                </SheetBody>
+                <SheetBody className="gap-1">{body}</SheetBody>
             </SheetContent>
         </Sheet>
     );

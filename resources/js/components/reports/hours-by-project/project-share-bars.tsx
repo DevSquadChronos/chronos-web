@@ -40,20 +40,8 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                 return (
                     <li
                         key={slice.key}
-                        tabIndex={0}
-                        aria-label={t('{{label}}: {{duration}}, {{percent}}', {
-                            label: slice.label,
-                            duration: formatDashboardDuration(
-                                slice.seconds,
-                                locale,
-                            ),
-                            percent: formatPercentage(slice.percentage, locale),
-                        })}
-                        onMouseEnter={() => setActive(slice.key)}
-                        onFocus={() => setActive(slice.key)}
-                        onBlur={() => setActive(null)}
                         className={cn(
-                            'relative flex flex-col gap-2 rounded-sm transition-opacity duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+                            'relative transition-opacity duration-150',
                             active !== null && !isActive && 'opacity-35',
                         )}
                     >
@@ -74,27 +62,49 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                                 </strong>
                             </div>
                         ) : null}
-                        <div className="flex items-baseline justify-between gap-3 text-sm/5 font-medium">
-                            <span className="min-w-0 truncate text-foreground">
-                                {slice.label}
-                            </span>
-                            <span className="shrink-0 text-muted-foreground tabular-nums">
-                                {formatWholeHours(slice.seconds, locale)} ·{' '}
-                                {formatPercentage(slice.percentage, locale)}
-                            </span>
-                        </div>
-                        <span
-                            aria-hidden="true"
-                            className="block h-1.5 overflow-hidden rounded-full bg-muted"
+                        <button
+                            type="button"
+                            aria-label={t(
+                                '{{label}}: {{duration}}, {{percent}}',
+                                {
+                                    label: slice.label,
+                                    duration: formatDashboardDuration(
+                                        slice.seconds,
+                                        locale,
+                                    ),
+                                    percent: formatPercentage(
+                                        slice.percentage,
+                                        locale,
+                                    ),
+                                },
+                            )}
+                            onMouseEnter={() => setActive(slice.key)}
+                            onFocus={() => setActive(slice.key)}
+                            onBlur={() => setActive(null)}
+                            className="flex w-full flex-col gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                         >
+                            <span className="flex items-baseline justify-between gap-3 text-sm/5 font-medium">
+                                <span className="min-w-0 truncate text-foreground">
+                                    {slice.label}
+                                </span>
+                                <span className="shrink-0 text-muted-foreground tabular-nums">
+                                    {formatWholeHours(slice.seconds, locale)} ·{' '}
+                                    {formatPercentage(slice.percentage, locale)}
+                                </span>
+                            </span>
                             <span
-                                className={cn(
-                                    'block h-full rounded-full',
-                                    colorForProjectRank(slice.key, rank),
-                                )}
-                                style={{ width: `${barPercent}%` }}
-                            />
-                        </span>
+                                aria-hidden="true"
+                                className="block h-1.5 overflow-hidden rounded-full bg-muted"
+                            >
+                                <span
+                                    className={cn(
+                                        'block h-full rounded-full',
+                                        colorForProjectRank(slice.key, rank),
+                                    )}
+                                    style={{ width: `${barPercent}%` }}
+                                />
+                            </span>
+                        </button>
                     </li>
                 );
             })}
@@ -111,12 +121,11 @@ function AsTable({
     const { locale } = useFormat();
 
     return (
-        <div
-            role="table"
+        <table
             aria-label={t('Share of tracked time')}
-            className="overflow-hidden rounded-xl border border-divider"
+            className="block overflow-hidden rounded-xl border border-divider"
         >
-            <div role="rowgroup">
+            <thead className="block">
                 <HeadRow
                     columns={TABLE_COLUMNS}
                     hasToggle={false}
@@ -126,37 +135,28 @@ function AsTable({
                         { label: t('Share'), end: true },
                     ]}
                 />
-            </div>
-            <div role="rowgroup">
+            </thead>
+            <tbody className="block">
                 {slices.map((slice) => (
-                    <div
+                    <tr
                         key={slice.key}
-                        role="row"
                         className={cn(
                             ROW_BASE_CLASSES,
                             TABLE_COLUMNS,
                             'min-h-11 py-1.5 text-[13px]/[18px] font-medium text-body not-last:border-b not-last:border-divider',
                         )}
                     >
-                        <div role="cell" className="min-w-0 truncate">
-                            {slice.label}
-                        </div>
-                        <div
-                            role="cell"
-                            className="text-right whitespace-nowrap"
-                        >
+                        <td className="min-w-0 truncate">{slice.label}</td>
+                        <td className="text-right whitespace-nowrap">
                             {formatDashboardDuration(slice.seconds, locale)}
-                        </div>
-                        <div
-                            role="cell"
-                            className="text-right whitespace-nowrap"
-                        >
+                        </td>
+                        <td className="text-right whitespace-nowrap">
                             {formatPercentage(slice.percentage, locale)}
-                        </div>
-                    </div>
+                        </td>
+                    </tr>
                 ))}
-            </div>
-        </div>
+            </tbody>
+        </table>
     );
 }
 

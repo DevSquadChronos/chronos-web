@@ -24,7 +24,7 @@ let currentAppearance: Appearance = 'light';
 let themeInitialized = false;
 
 const prefersDark = (): boolean => {
-    if (typeof globalThis.window === 'undefined') {
+    if (globalThis.window === undefined) {
         return false;
     }
 
@@ -41,7 +41,7 @@ const setCookie = (name: string, value: string, days = 365): void => {
 };
 
 const readStoredAppearance = (): Appearance | null => {
-    if (typeof globalThis.window === 'undefined') {
+    if (globalThis.window === undefined) {
         return null;
     }
 
@@ -92,7 +92,7 @@ const subscribe = (callback: () => void) => {
 const notify = (): void => listeners.forEach((listener) => listener());
 
 const mediaQuery = (): MediaQueryList | null => {
-    if (typeof globalThis.window === 'undefined') {
+    if (globalThis.window === undefined) {
         return null;
     }
 
@@ -115,7 +115,7 @@ const handleStorageChange = (event: StorageEvent): void => {
 };
 
 export function initializeTheme(): void {
-    if (typeof globalThis.window === 'undefined') {
+    if (globalThis.window === undefined) {
         return;
     }
 

@@ -56,8 +56,8 @@ export default function ActivityBar({
         <div className="flex min-w-0 items-center gap-2">
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <span
-                        tabIndex={0}
+                    <button
+                        type="button"
                         aria-label={label}
                         className="flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-sm text-muted-foreground outline-offset-2"
                     >
@@ -71,7 +71,7 @@ export default function ActivityBar({
                                 style={{ width: `${Math.min(width, 100)}%` }}
                             />
                         </span>
-                    </span>
+                    </button>
                 </TooltipTrigger>
                 <TooltipContent>{label}</TooltipContent>
             </Tooltip>

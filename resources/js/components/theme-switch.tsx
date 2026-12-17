@@ -105,8 +105,7 @@ export function ThemeSwitch() {
                     <span className="text-sm font-medium text-sidebar-muted">
                         {t('Theme')}
                     </span>
-                    <div
-                        role="group"
+                    <fieldset
                         aria-label={t('Theme')}
                         className="flex gap-0.5 rounded-xl bg-sidebar-accent p-0.5"
                     >
@@ -126,7 +125,7 @@ export function ThemeSwitch() {
                                 <Icon className="size-4" />
                             </button>
                         ))}
-                    </div>
+                    </fieldset>
                 </div>
             </SidebarMenuItem>
         </SidebarMenu>
