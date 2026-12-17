@@ -22,15 +22,20 @@ type Props = {
     readonly subtitle: string;
     /** Builds the deep-link for a user. Omit to render the rows without a link (e.g. Needs Attention until the Security page ships). */
     readonly linkFor?: (userId: number) => string;
+    /** Turns the raw row value into display text, e.g. a timestamp into a localized date. */
+    readonly formatValue?: (value: string) => string;
+    readonly emptyText?: string;
     readonly onClose: () => void;
 };
 
 function UserRow({
     user,
     linkFor,
+    formatValue,
 }: Readonly<{
     user: DashboardItemUser;
     linkFor?: (userId: number) => string;
+    formatValue?: (value: string) => string;
 }>) {
     const content = (
         <>
@@ -38,11 +43,20 @@ function UserRow({
                 user={{ name: user.name, avatar: user.avatarUrl }}
                 size="sm"
             />
-            <span className="flex-1 truncate text-sm font-medium text-foreground">
-                {user.name}
-            </span>
-            <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
-                {user.value}
+            <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium text-foreground">
+                    {user.name}
+                </span>
+                {user.detail !== undefined && (
+                    <span className="truncate text-[13px]/[18px] text-muted-foreground">
+                        {user.detail}
+                    </span>
+                )}
+            </div>
+            <span className="shrink-0 text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
+                {formatValue === undefined
+                    ? user.value
+                    : formatValue(user.value)}
             </span>
         </>
     );
@@ -80,6 +94,8 @@ export default function ItemUsersSheet({
     title,
     subtitle,
     linkFor,
+    formatValue,
+    emptyText,
     onClose,
 }: Props) {
     const { t } = useTranslation();
@@ -125,7 +141,10 @@ export default function ItemUsersSheet({
                         </p>
                     ) : users.length === 0 ? (
                         <p className="text-sm font-medium text-muted-foreground">
-                            {t('No one matches this in the selected period.')}
+                            {emptyText ??
+                                t(
+                                    'No one matches this in the selected period.',
+                                )}
                         </p>
                     ) : (
                         users.map((user) => (
@@ -133,6 +152,7 @@ export default function ItemUsersSheet({
                                 key={user.id}
                                 user={user}
                                 linkFor={linkFor}
+                                formatValue={formatValue}
                             />
                         ))
                     )}
