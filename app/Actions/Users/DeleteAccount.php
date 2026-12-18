@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Users;
 
+use App\Actions\Members\ClearReportingLinesForMember;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class DeleteAccount
 {
+    public function __construct(private readonly ClearReportingLinesForMember $clearReportingLinesForMember) {}
+
     /**
      * Permission caches are cleared after the commit, so a request arriving
      * in between cannot cache the new owner's old role.
@@ -61,6 +64,7 @@ class DeleteAccount
 
             foreach ($transfers as [$organization, $candidateMembership, $newOwner]) {
                 $candidateMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+                $this->clearReportingLinesForMember->handle($organization, $newOwner);
 
                 $newOwner->notify(new OrganizationOwnershipTransferred(
                     $organization,

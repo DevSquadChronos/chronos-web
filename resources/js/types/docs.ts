@@ -36,3 +36,13 @@ export type DocsPage = {
     html: string;
     markdownUrl: string;
 };
+
+export type DocsSearchEntry = {
+    id: string;
+    section: string;
+    page: string;
+    heading: string | null;
+    subheading: string | null;
+    text: string;
+    url: string;
+};

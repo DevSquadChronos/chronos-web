@@ -49,6 +49,20 @@ class DocsCollection
     }
 
     /**
+     * Changes whenever a page file is added, removed or saved, without parsing any page.
+     */
+    public function fingerprint(): string
+    {
+        if (!is_dir($this->directory)) {
+            return '';
+        }
+
+        $files = (new Finder())->files()->in($this->directory)->depth('== 1')->name('*.md')->sortByName();
+
+        return hash('sha256', collect($files)->map(fn(SplFileInfo $file): string => $file->getRelativePathname() . ':' . $file->getMTime())->implode('|'));
+    }
+
+    /**
      * @return Collection<int, DocsPage>
      */
     public function pages(): Collection
