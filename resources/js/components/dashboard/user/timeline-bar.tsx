@@ -355,7 +355,7 @@ export default function TimelineBar({
                 <fieldset
                     aria-label={t('Day timeline')}
                     className={cn(
-                        'relative rounded-lg bg-muted',
+                        'relative shrink-0 rounded-lg bg-muted',
                         compact ? 'h-5' : 'h-7',
                     )}
                 >
