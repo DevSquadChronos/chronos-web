@@ -290,3 +290,38 @@ test('an epic never becomes a task and the tracked time of an epic task stays', 
             ->and(timeEntriesSnapshot())->toBe($before);
     });
 });
+
+test('given jira task ids, only those tasks are written', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project     = Project::factory()->create();
+        $connection  = JiraConnection::factory()->synced()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->linkedTo($project)->create();
+        $clicked     = JiraTask::factory()->for($jiraProject)->create();
+        JiraTask::factory()->for($jiraProject)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection, null, [$clicked->id]);
+
+        expect(Task::query()->sole()->jira_task_id)->toBe($clicked->id);
+    });
+});
+
+test('given jira task ids, a link left in the old project of a relinked jira project moves without a clash', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $old         = Project::factory()->create();
+        $new         = Project::factory()->create();
+        $connection  = JiraConnection::factory()->synced()->create();
+        $jiraProject = JiraProject::factory()->for($connection)->linkedTo($new)->create();
+        $jiraTask    = JiraTask::factory()->for($jiraProject)->create();
+        $stale       = Task::factory()->fromJira($jiraTask)->create(['project_id' => $old->id]);
+        $old->archive();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection, null, [$jiraTask->id]);
+
+        expect($stale->refresh()->jira_task_id)->toBeNull()
+            ->and(Task::query()->where('project_id', $new->id)->sole()->jira_task_id)->toBe($jiraTask->id);
+    });
+});

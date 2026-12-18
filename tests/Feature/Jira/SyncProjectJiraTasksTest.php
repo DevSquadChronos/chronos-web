@@ -107,6 +107,34 @@ test('the sync writes the issues of the linked jira projects and drops their van
     });
 });
 
+test('an issue stored while the sync fetches is kept with its task, though the fetched list misses it', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        ['connection' => $connection, 'projectA' => $projectA, 'jiraProjects' => $jiraProjects] = seedScopedJiraProjects();
+
+        JiraTask::factory()->for($jiraProjects['10001'])->create(['jira_id' => '20099', 'key' => 'WEB-99', 'name' => 'Gone from Jira']);
+
+        $importedTaskId = null;
+
+        fakeJiraSite(
+            [jiraProjectPayload('10001', 'WEB', 'Website'), jiraProjectPayload('10002', 'SUP', 'Support')],
+            [jiraIssuePayload('910001', 'WEB-1', 'Open task of WEB', '10001'), jiraIssuePayload('910002', 'SUP-1', 'Open task of SUP', '10002')],
+            beforeLastIssuesPage: function () use ($jiraProjects, $projectA, &$importedTaskId): void {
+                $this->travel(1)->seconds();
+
+                $jiraTask       = JiraTask::factory()->for($jiraProjects['10001'])->create(['jira_id' => '20077', 'key' => 'WEB-77', 'name' => 'Imported by a start link']);
+                $importedTaskId = Task::factory()->for($projectA)->fromJira($jiraTask)->create()->id;
+            },
+        );
+
+        app(SyncProjectJiraTasks::class)->handle($connection, $projectA);
+
+        expect(JiraTask::query()->where('jira_project_id', $jiraProjects['10001']->id)->orderBy('key')->pluck('key')->all())->toBe(['WEB-1', 'WEB-77'])
+            ->and(Task::query()->find($importedTaskId)?->jira_task_id)->toBe(JiraTask::query()->where('key', 'WEB-77')->value('id'));
+    });
+});
+
 test('the jira tasks, jira projects, chronos tasks and time entries of other projects are untouched', function (): void {
     fakeScopedJiraSite(doneIssueIds: ['910003', '30001', '30002']);
 

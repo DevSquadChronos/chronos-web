@@ -59,6 +59,7 @@ void createInertiaApp({
         switch (true) {
             case name.startsWith('auth/'):
             case name.startsWith('onboarding/'):
+            case name.startsWith('jira/'):
                 return AuthLayout;
             case name.startsWith('invitations/'):
             case name.startsWith('errors/'):

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Jira\BuildJiraStartLinkUrl;
 use App\Actions\Projects\AttachProjectMemberPreviews;
 use App\Actions\Projects\GetProjectJiraSync;
 use App\Actions\Projects\ListProjectJiraTaskRows;
@@ -16,11 +17,14 @@ use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Http\Resources\AvailableMemberResource;
 use App\Http\Resources\ProjectResource;
+use App\Models\JiraConnection;
+use App\Models\JiraProject;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Jira\Support\JiraSite;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -160,7 +164,8 @@ class ProjectsController
         ListProjectTasks $listProjectTasks,
         ListProjectJiraTasks $listProjectJiraTasks,
         GetProjectJiraSync $getProjectJiraSync,
-        ListProjectJiraTaskRows $listProjectJiraTaskRows
+        ListProjectJiraTaskRows $listProjectJiraTaskRows,
+        BuildJiraStartLinkUrl $buildJiraStartLinkUrl,
     ): Response {
         $this->authorize('view', $project);
 
@@ -184,13 +189,14 @@ class ProjectsController
         };
 
         return Inertia::render('projects/show', [
-            'project'      => fn() => new ProjectResource($project)->resolve(),
-            'members'      => fn() => $listProjectMembers->handle($memberJoinDates(), Role::query()->get()->keyBy('id')),
-            'chronosTasks' => fn() => $listProjectTasks->handle($project),
-            'jira'         => fn() => $jira(),
-            'jiraSync'     => fn() => $getProjectJiraSync->handle($project),
-            'jiraSearch'   => $request->jiraSearch(),
-            'jiraTasks'    => Inertia::scroll(function () use ($jira, $project, $request, $listProjectJiraTaskRows): Paginator {
+            'project'        => fn() => new ProjectResource($project)->resolve(),
+            'members'        => fn() => $listProjectMembers->handle($memberJoinDates(), Role::query()->get()->keyBy('id')),
+            'chronosTasks'   => fn() => $listProjectTasks->handle($project),
+            'jira'           => fn() => $jira(),
+            'jiraSync'       => fn() => $getProjectJiraSync->handle($project),
+            'jiraSearch'     => $request->jiraSearch(),
+            'jiraAutomation' => fn() => $request->user()->can('syncJira', $project) ? $this->jiraAutomationGuide($project, $organization, $buildJiraStartLinkUrl) : null,
+            'jiraTasks'      => Inertia::scroll(function () use ($jira, $project, $request, $listProjectJiraTaskRows): Paginator {
                 // Later pages and search reloads carry the tab the page already chose, so they skip rebuilding the tab counts.
                 // An unknown tab id only yields no rows: it is a bound parameter on a tenant-scoped query.
                 if ($request->jiraSprint() !== null && ($request->jiraPage() > 1 || !$request->asksForProp('jira'))) {
@@ -215,6 +221,31 @@ class ProjectsController
             'canAddMembers'   => fn() => $request->user()->can('addMembers', $project),
             'canManageTasks'  => fn() => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
+    }
+
+    /**
+     * What a project manager needs to set up the Jira automation that adds the start link to the project's work items.
+     *
+     * @return array{startUrl: string, jiraProjects: list<array{key: string, automationUrl: string}>, backfillJql: string}|null
+     */
+    private function jiraAutomationGuide(Project $project, Organization $organization, BuildJiraStartLinkUrl $buildJiraStartLinkUrl): ?array
+    {
+        /** @var list<string> $keys */
+        $keys = JiraProject::query()->where('project_id', $project->id)->orderBy('key')->pluck('key')->all();
+        $site = JiraConnection::query()->value('site');
+
+        if ($keys === [] || !is_string($site)) {
+            return null;
+        }
+
+        return [
+            'startUrl'     => $buildJiraStartLinkUrl->template($organization),
+            'jiraProjects' => array_map(fn(string $key): array => [
+                'key'           => $key,
+                'automationUrl' => 'https://' . JiraSite::host($site) . "/jira/software/projects/{$key}/settings/automation",
+            ], $keys),
+            'backfillJql' => 'project in (' . implode(', ', $keys) . ') AND statusCategory != Done AND issuetype != Epic ORDER BY created DESC',
+        ];
     }
 
     public function store(StoreProjectRequest $request): RedirectResponse

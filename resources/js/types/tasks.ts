@@ -36,6 +36,15 @@ export type ProjectJiraSync = {
     readonly lastSyncedAt: string | null;
 };
 
+export type ProjectJiraAutomation = {
+    readonly startUrl: string;
+    readonly jiraProjects: readonly {
+        readonly key: string;
+        readonly automationUrl: string;
+    }[];
+    readonly backfillJql: string;
+};
+
 export type ProjectJira = {
     readonly isLinked: boolean;
     readonly siteUrl: string;

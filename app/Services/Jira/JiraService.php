@@ -46,6 +46,12 @@ class JiraService
 
     private const int ISSUES_PAGE_SIZE = 100;
 
+    /** Jira answers a key it has no issue for, or one the connection cannot see, with a 400. */
+    private const array MISSING_ISSUE_STATUSES = [400];
+
+    /** A Jira issue key such as KAN-123: the project key, a dash, the issue number. */
+    public const string ISSUE_KEY_PATTERN = '/^[A-Z][A-Z0-9_]+-[0-9]+$/';
+
     public function authorizationUrl(string $state): string
     {
         return self::AUTHORIZE_URL . '?' . http_build_query([
@@ -174,7 +180,7 @@ class JiraService
         do {
             $query = [
                 'jql'        => "project = $projectId AND (statusCategory != Done OR statusCategoryChangedDate >= \"{$completedSince->toDateString()}\")",
-                'fields'     => implode(',', ['summary', 'project', 'issuetype', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
+                'fields'     => $this->issueFields($fieldIds),
                 'maxResults' => self::ISSUES_PAGE_SIZE,
             ];
 
@@ -192,6 +198,34 @@ class JiraService
         } while (is_string($nextPageToken) && $response->json('isLast') !== true);
 
         return $issues;
+    }
+
+    /**
+     * One issue by its key, whatever its status. Null when Jira has no such issue or the connection cannot see it:
+     * Jira answers that JQL with a 400, which is not a connection failure.
+     *
+     * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
+     *
+     * @throws JiraConnectionFailed
+     */
+    public function fetchIssueByKey(string $cloudId, string $accessToken, string $issueKey, array $fieldIds): ?JiraIssue
+    {
+        // The key goes into JQL as is: anything but a plain issue key could change the query.
+        throw_unless(preg_match(self::ISSUE_KEY_PATTERN, $issueKey) === 1, InvalidArgumentException::class, "Jira issue key [$issueKey] is not valid.");
+
+        $response = $this->apiGet($cloudId, $accessToken, '/search/jql', [
+            'jql'        => "key = $issueKey",
+            'fields'     => $this->issueFields($fieldIds),
+            'maxResults' => 1,
+        ], self::MISSING_ISSUE_STATUSES);
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $issue = $this->listOf($response->json('issues'))[0] ?? null;
+
+        return $issue === null ? null : JiraIssue::fromArray($issue, $fieldIds['storyPoints'], $fieldIds['sprints']);
     }
 
     /**
@@ -272,12 +306,19 @@ class JiraService
         return $doneIds;
     }
 
+    /** @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds */
+    private function issueFields(array $fieldIds): string
+    {
+        return implode(',', ['summary', 'project', 'issuetype', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]);
+    }
+
     /**
      * @param array<string, int|string> $query
+     * @param list<int> $expectedFailureStatuses failed statuses returned to the caller instead of thrown
      *
      * @throws JiraConnectionFailed|Throwable
      */
-    private function apiGet(string $cloudId, string $accessToken, string $path, array $query = []): Response
+    private function apiGet(string $cloudId, string $accessToken, string $path, array $query = [], array $expectedFailureStatuses = []): Response
     {
         $url = self::API_URL . rawurlencode($cloudId) . self::API_PATH . $path;
 
@@ -285,6 +326,7 @@ class JiraService
             $url,
             fn(PendingRequest $request) => $request->withToken($accessToken)->get($url, $query),
             $this->revokedOrUnreachable(...),
+            $expectedFailureStatuses,
         );
     }
 
