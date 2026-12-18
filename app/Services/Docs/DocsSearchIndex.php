@@ -28,10 +28,9 @@ class DocsSearchIndex
     {
         $key = sprintf('docs.search-index.v%d.%s.%s', self::VERSION, $collection->key, hash('sha256', $collection->fingerprint() . config('app.url')));
 
-        return Cache::remember($key, now()->addDay(), fn(): array => $collection->pages()
+        return Cache::remember($key, now()->addDay(), fn(): array => array_values($collection->pages()
             ->flatMap(fn(DocsPage $page): array => $this->sections($page, $collection->pageUrl($page), $this->renderer->render($page->body)->html))
-            ->values()
-            ->all());
+            ->all()));
     }
 
     /**
