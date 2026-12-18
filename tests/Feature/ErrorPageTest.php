@@ -10,6 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\withHeader;
 use function Pest\Laravel\withUnencryptedCookie;
 
 beforeEach(function (): void {
@@ -47,6 +48,13 @@ test('the error page is given the language kept in the cookie', function (string
     'spanish'     => ['es', 'es'],
     'unsupported' => ['fr', 'en'],
 ]);
+
+test('the error page follows the browser language without the cookie', function (): void {
+    withHeader('Accept-Language', 'es-ES,es;q=0.9')
+        ->get('/does-not-exist')
+        ->assertNotFound()
+        ->assertInertia(fn(Assert $page) => $page->where('locale', 'es'));
+});
 
 test('the error page is in english without the cookie', function (): void {
     get('/does-not-exist')

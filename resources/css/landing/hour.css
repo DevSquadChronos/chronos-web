@@ -1,0 +1,178 @@
+/*
+ * Landing page: the "One hour" ledger (#hour). Lane blocks, activity bars and their rise, the
+ * minute cursor and the dark readout's switch. Layout and type use Tailwind utilities, and these
+ * rules sit in the components layer so a utility on the same element wins.
+ */
+
+@layer components {
+    .lp .lp-hour-block {
+        grid-row: 1;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        padding: 0 8px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        color: var(--lp-on-brand);
+    }
+
+    .lp .lp-hour-block > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lp .lp-hour-block[data-tone='a'] {
+        background: var(--lp-fill-a);
+        color: var(--lp-on-fill-a);
+    }
+
+    .lp .lp-hour-block[data-tone='b'] {
+        background: var(--lp-fill-b);
+        color: var(--lp-on-fill-b);
+    }
+
+    .lp .lp-hour-block[data-tone='meet'] {
+        background: var(--lp-fill-meet);
+        color: var(--lp-on-fill-meet);
+    }
+
+    .lp .lp-hour-block[data-tone='cal'] {
+        border: 1.5px solid var(--lp-fill-meet);
+        color: var(--lp-ink);
+    }
+
+    .lp .lp-hour-block[data-tone='idle'],
+    .lp .lp-hour-idle-swatch {
+        border: 1px solid var(--lp-fill-idle);
+        color: var(--lp-ink);
+    }
+
+    .lp .lp-hour-block[data-tone='idle'] {
+        background: repeating-linear-gradient(
+            135deg,
+            var(--lp-fill-idle) 0 3px,
+            transparent 3px 7px
+        );
+    }
+
+    .lp .lp-hour-idle-swatch {
+        background: repeating-linear-gradient(
+            135deg,
+            var(--lp-fill-idle) 0 2px,
+            transparent 2px 5px
+        );
+    }
+
+    .lp .lp-hour-block[data-tone='gone'] {
+        border: 1px dashed var(--lp-line-strong);
+        color: var(--lp-ink-3);
+    }
+
+    .lp .lp-hour-bar {
+        height: var(--h);
+        border-radius: 2px 2px 0 0;
+        background: var(--lp-fill-a);
+        transform-origin: bottom;
+    }
+
+    .lp .lp-hour-bar[data-kind='b'] {
+        background: var(--lp-fill-b);
+    }
+
+    .lp .lp-hour-bar[data-kind='meet'] {
+        background: var(--lp-fill-meet);
+    }
+
+    .lp .lp-hour-bar[data-kind='idle'] {
+        background: var(--lp-fill-idle);
+        opacity: 0.5;
+    }
+
+    .lp .lp-hour-bar[data-kind='gone'] {
+        background: var(--lp-line-strong);
+        opacity: 0.5;
+    }
+
+    .lp .lp-hour-ledger.is-pre .lp-hour-bar {
+        transform: scaleY(0);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .lp .lp-hour-ledger.is-rising .lp-hour-bar {
+            transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1)
+                calc(var(--i) * 12ms);
+        }
+    }
+
+    .lp .lp-hour-cursor {
+        position: absolute;
+        top: -8px;
+        bottom: 20px;
+        width: 2px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: var(--lp-ink);
+        pointer-events: none;
+    }
+
+    .lp .lp-hour-cursor::before {
+        content: '';
+        position: absolute;
+        top: -4px;
+        left: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--lp-ink);
+    }
+
+    /* The readout stays dark in both themes, so it keeps its own accents. */
+    .lp .lp-hour-readout {
+        --lp-readout-accent: #a77be0;
+        --lp-readout-solid: #7a34ad;
+    }
+
+    .lp .lp-hour-readout :focus-visible {
+        outline-color: var(--lp-readout-accent);
+    }
+
+    .lp .lp-hour-switch {
+        position: relative;
+        flex: none;
+        width: 38px;
+        height: 22px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(241, 235, 248, 0.2);
+    }
+
+    .lp .lp-hour-switch::after {
+        content: '';
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.2s ease;
+    }
+
+    .lp .lp-hour-switch[aria-checked='true'] {
+        background: var(--lp-readout-accent);
+    }
+
+    .lp .lp-hour-switch[aria-checked='true']::after {
+        transform: translateX(16px);
+        background: #2a0b6e;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lp .lp-hour-switch::after {
+            transition: none;
+        }
+    }
+}

@@ -1,0 +1,353 @@
+/*
+ * Landing page (/welcome). Design tokens and shared identity pieces live here; each part of the
+ * page keeps what utilities cannot express in its own file under ./landing/. Everything is scoped
+ * under `.lp` so it never leaks into the app. Light and dark follow the app's `dark` class.
+ */
+@import './landing/hero.css';
+@import './landing/dock.css';
+@import './landing/hour.css';
+@import './landing/team.css';
+@import './landing/closing.css';
+
+.lp {
+    --lp-page: #f6f4f9;
+    --lp-surface: #ffffff;
+    --lp-surface-2: #f1ebf8;
+    --lp-ink: var(--color-oxford);
+    --lp-ink-2: #4a4562;
+    --lp-ink-3: #635c7b;
+    --lp-line: #e2daee;
+    --lp-line-strong: #cfc2e3;
+    /* App colours from resources/css/app.css; --lp-brand-2 and --lp-deep stay the same in dark. */
+    --lp-brand: var(--color-tekhelet);
+    --lp-brand-2: var(--color-tekhelet-2);
+    --lp-brand-ink: var(--lp-brand);
+    --lp-deep: var(--color-violet-deep);
+    --lp-live: var(--lp-brand-2);
+    --lp-fill-a: var(--lp-brand);
+    --lp-on-fill-a: #ffffff;
+    --lp-fill-b: #a57bd6;
+    /* Text on --lp-fill-b and --lp-fill-meet; at least 4.5:1 on both fills in both themes. */
+    --lp-on-fill-b: var(--lp-deep);
+    --lp-fill-meet: #2e9da3;
+    --lp-on-fill-meet: #062a2c;
+    --lp-fill-idle: #a9a3ba;
+    --lp-warn: #7d500e;
+    --lp-ok: #1f7a50;
+    --lp-danger: #b42338;
+    --lp-focus: var(--lp-live);
+    --lp-on-brand: #ffffff;
+    /* The call to action keeps its colours in dark, so it points at the app colours directly. */
+    --lp-cta-bg: var(--color-tekhelet);
+    --lp-cta-ink: var(--lp-on-brand);
+    --lp-cta-hover: var(--color-tekhelet-2);
+    --lp-hero-bg: linear-gradient(180deg, #f6f4f9 0%, #dcd0ee 100%);
+    --lp-final-bg: var(--lp-hero-bg);
+    --lp-grid-line: rgba(95, 32, 135, 0.07);
+    --lp-hero-ink: var(--lp-ink);
+    --lp-hero-ink-2: #4a4562;
+    --lp-hero-line: rgba(95, 32, 135, 0.16);
+    --lp-headline-fill: linear-gradient(
+        160deg,
+        var(--color-violet-deep) 0%,
+        var(--color-tekhelet) 30%,
+        var(--color-oxford) 55%,
+        var(--color-tekhelet) 78%,
+        var(--color-violet-deep) 100%
+    );
+    --lp-wordmark-fill: linear-gradient(
+        160deg,
+        var(--color-violet-deep) 0%,
+        var(--color-tekhelet) 100%
+    );
+    --lp-menubar-bg: rgba(255, 255, 255, 0.6);
+    --lp-tray: rgba(255, 255, 255, 0.88);
+    --lp-tray-soft: rgba(95, 32, 135, 0.06);
+    --lp-tray-soft-2: rgba(95, 32, 135, 0.12);
+    --lp-tray-input: #ffffff;
+    --lp-tray-strong: var(--color-oxford);
+    --lp-tray-shadow: 0 30px 80px -28px rgba(42, 11, 110, 0.45);
+    --lp-palette-bg: #ffffff;
+    --lp-mark-ghost: rgba(95, 32, 135, 0.07);
+    --lp-footer-bg: #e6dcf2;
+    --lp-obj-bg: var(--lp-deep);
+    --lp-obj-ink: #f1ebf8;
+    --lp-obj-ink-2: #c9bce0;
+    --lp-obj-line: rgba(212, 196, 234, 0.2);
+    --lp-trust-bg: var(--color-oxford);
+    --lp-r-lg: 22px;
+    --lp-r-md: 12px;
+    --lp-gutter: max(16px, env(safe-area-inset-left, 0px));
+    --lp-gutter-r: max(16px, env(safe-area-inset-right, 0px));
+    --lp-maxw: 1240px;
+    --lp-dock-w: 250px;
+    color-scheme: light;
+}
+
+.dark .lp {
+    --lp-page: var(--color-oxford);
+    --lp-surface: #141d33;
+    --lp-surface-2: #1a2240;
+    --lp-ink: #f1ebf8;
+    --lp-ink-2: #beb5d3;
+    --lp-ink-3: #958fae;
+    --lp-line: #253052;
+    --lp-line-strong: #34406a;
+    --lp-brand: var(--color-tekhelet-2);
+    --lp-brand-ink: #c6a6f0;
+    --lp-live: #a77be0;
+    --lp-fill-a: #a77be0;
+    --lp-on-fill-a: var(--lp-deep);
+    --lp-fill-b: #e0d0f5;
+    --lp-fill-meet: #5ccfd4;
+    --lp-fill-idle: #5d6584;
+    --lp-warn: #f5cf85;
+    --lp-ok: #5fd39b;
+    --lp-danger: #f08094;
+    --lp-hero-bg:
+        radial-gradient(
+            70% 60% at 100% 0%,
+            rgba(95, 32, 135, 0.35),
+            transparent 70%
+        ),
+        linear-gradient(180deg, #120b2c, #0b0f22);
+    --lp-final-bg:
+        radial-gradient(
+            70% 60% at 0% 100%,
+            rgba(95, 32, 135, 0.35),
+            transparent 70%
+        ),
+        linear-gradient(180deg, #0b0f22, #120b2c);
+    --lp-grid-line: rgba(212, 196, 234, 0.06);
+    --lp-hero-ink-2: #c9bce0;
+    --lp-hero-line: rgba(212, 196, 234, 0.18);
+    --lp-headline-fill: linear-gradient(
+        160deg,
+        #ffffff 0%,
+        #e4e4e9 18%,
+        #9d9da7 42%,
+        #f6f6f8 56%,
+        #b3b3bc 74%,
+        #ededf0 100%
+    );
+    --lp-wordmark-fill: linear-gradient(
+        160deg,
+        #ffffff 0%,
+        #e4e4e9 18%,
+        #9d9da7 42%,
+        #f6f6f8 56%,
+        #b3b3bc 74%,
+        #ededf0 100%
+    );
+    --lp-menubar-bg: rgba(14, 23, 42, 0.55);
+    --lp-tray: rgba(24, 20, 44, 0.88);
+    --lp-tray-soft: rgba(241, 235, 248, 0.07);
+    --lp-tray-soft-2: rgba(241, 235, 248, 0.14);
+    --lp-tray-input: rgba(14, 23, 42, 0.5);
+    --lp-tray-strong: #ffffff;
+    --lp-tray-shadow: 0 30px 80px -20px rgba(5, 2, 20, 0.7);
+    --lp-palette-bg: var(--color-oxford);
+    --lp-mark-ghost: rgba(241, 235, 248, 0.05);
+    --lp-footer-bg: #0b0f22;
+    --lp-trust-bg: #1b0c4a;
+    color-scheme: dark;
+}
+
+/* Shared pieces sit in the components layer so Tailwind utilities on the same element still win. */
+@layer components {
+    .lp {
+        background: var(--lp-page);
+        color: var(--lp-ink);
+        font-size: 17px;
+        line-height: 1.6;
+    }
+
+    .lp .lp-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .lp .lp-wrap {
+        max-width: var(--lp-maxw);
+        margin-inline: auto;
+        padding-left: var(--lp-gutter);
+        padding-right: var(--lp-gutter-r);
+    }
+
+    .lp h1,
+    .lp h2,
+    .lp h3 {
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+        text-wrap: balance;
+    }
+
+    .lp h2 {
+        font-size: clamp(32px, 4.4vw, 56px);
+    }
+
+    .lp h3 {
+        font-size: 21px;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+    }
+
+    .lp .lp-lede {
+        font-size: clamp(17px, 1.5vw, 19px);
+        color: var(--lp-ink-2);
+        max-width: 58ch;
+    }
+
+    .lp :focus-visible {
+        outline: 2px solid var(--lp-focus);
+        outline-offset: 3px;
+    }
+
+    /* The login page's grid, as a recurring identity layer. */
+    .lp .lp-gridded {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .lp .lp-gridded::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image:
+            linear-gradient(to right, var(--lp-grid-line) 1px, transparent 1px),
+            linear-gradient(to bottom, var(--lp-grid-line) 1px, transparent 1px);
+        background-size: 86px 86px;
+        mask-image: linear-gradient(180deg, #000 0%, transparent 30%);
+    }
+
+    .lp .lp-gridded.lp-from-bottom::before {
+        mask-image: linear-gradient(0deg, #000 0%, transparent 45%);
+    }
+
+    /*
+     * Timed sections. One variable drives the top padding and the scroll margin, so a jump to any
+     * section (nav click, timeline anchor) lands its content the same distance from the top:
+     * just under the compact time bar below 1320px, close to the edge once the dock replaces it.
+     */
+    .lp .lp-section {
+        --lp-section-pt: 80px;
+        --lp-land-gap: 73px;
+        padding-top: var(--lp-section-pt);
+        padding-bottom: 80px;
+        scroll-margin-top: calc(var(--lp-land-gap) - var(--lp-section-pt));
+    }
+
+    .lp .lp-section.lp-section-flush {
+        --lp-section-pt: 0px;
+    }
+
+    @media (min-width: 1024px) {
+        .lp .lp-section {
+            --lp-section-pt: 112px;
+            padding-bottom: 112px;
+        }
+    }
+
+    /* 1320px is DOCK_MIN_WIDTH in resources/js/components/landing/workday/dock-state.ts. */
+    @media (width >= 1320px) {
+        .lp .lp-section {
+            --lp-land-gap: 32px;
+        }
+    }
+
+    /* Section time stamp ("10:00") above each section heading. */
+    .lp .lp-stamp {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 18px;
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--lp-ink-3);
+    }
+
+    .lp .lp-stamp::before {
+        content: '';
+        width: 28px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--lp-live);
+    }
+
+    /* The one affordance every interactive demo shares. */
+    .lp .lp-try {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--lp-live);
+        white-space: nowrap;
+    }
+
+    .lp .lp-live-ctl {
+        cursor: pointer;
+    }
+
+    .lp .lp-live-ctl:hover {
+        filter: brightness(1.06);
+    }
+
+    /* Buttons (real links). */
+    .lp .lp-btn {
+        display: inline-flex;
+        white-space: nowrap;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 0 22px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        font-size: 16px;
+        font-weight: 700;
+        text-decoration: none;
+        transition:
+            transform 0.15s ease,
+            background-color 0.15s ease,
+            border-color 0.15s ease;
+    }
+
+    .lp .lp-btn:active {
+        transform: translateY(1px);
+    }
+
+    .lp .lp-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .lp .lp-btn-primary {
+        background: var(--lp-cta-bg);
+        color: var(--lp-cta-ink);
+    }
+
+    .lp .lp-btn-primary:hover {
+        background: var(--lp-cta-hover);
+    }
+
+    .lp .lp-btn-ghost {
+        border-color: var(--lp-hero-line);
+        color: var(--lp-hero-ink);
+    }
+
+    .lp .lp-btn-ghost:hover {
+        border-color: var(--lp-hero-ink-2);
+    }
+
+    .lp .lp-btn-line {
+        border-color: var(--lp-line-strong);
+        color: var(--lp-ink);
+    }
+
+    .lp .lp-btn-line:hover {
+        border-color: var(--lp-brand-ink);
+    }
+}

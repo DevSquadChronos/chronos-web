@@ -17,10 +17,10 @@ class SetLocale
     /** Plain cookie holding the language, so error pages thrown before the session starts can still use it. */
     public const string COOKIE = 'language';
 
-    private const int COOKIE_MINUTES = 525_600;
+    public const int COOKIE_MINUTES = 525_600;
 
     /**
-     * Apply the signed-in member's saved language; guests keep the default locale.
+     * Apply the signed-in member's saved language, or the guest's language (see guestLocale()).
      *
      * @param  Closure(Request): (Response)  $next
      */
@@ -28,22 +28,50 @@ class SetLocale
     {
         $user = $request->user();
 
-        if ($user instanceof User) {
-            App::setLocale($user->preferredLocale());
-        }
+        App::setLocale($user instanceof User ? $user->preferredLocale() : self::guestLocale($request));
 
         $response = $next($request);
 
-        $this->rememberLocale($request);
+        $this->rememberMemberLocale($request);
 
         return $response;
     }
 
-    /** Guests, and members whose language is not known yet, are remembered as English. */
-    private function rememberLocale(Request $request): void
+    /**
+     * A guest's language: the one they picked (the cookie), then their browser's language when it is one
+     * we support, then the default.
+     */
+    public static function guestLocale(Request $request): string
     {
-        $user   = $request->user();
-        $locale = $user instanceof User ? $user->preferredLocale() : Language::default()->value;
+        $cookie = $request->cookie(self::COOKIE);
+        $chosen = is_string($cookie) ? Language::tryFrom($cookie) : null;
+
+        if ($chosen instanceof Language) {
+            return $chosen->value;
+        }
+
+        $supported = array_values(array_unique([
+            Language::default()->value,
+            ...array_map(fn(Language $language): string => $language->value, Language::cases()),
+        ]));
+
+        return (string) $request->getPreferredLanguage($supported);
+    }
+
+    /**
+     * Keep the cookie in step with the member's saved language, so error pages rendered before the
+     * session starts (e.g. an unknown URL) still use it. A guest's cookie is only written when they
+     * pick a language (SwitchLanguageController), so a detected browser language is never stored.
+     */
+    private function rememberMemberLocale(Request $request): void
+    {
+        $user = $request->user();
+
+        if (!$user instanceof User) {
+            return;
+        }
+
+        $locale = $user->preferredLocale();
 
         if ($request->cookie(self::COOKIE) !== $locale) {
             Cookie::queue(self::COOKIE, $locale, self::COOKIE_MINUTES);

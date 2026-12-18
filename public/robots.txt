@@ -1,4 +1,6 @@
 User-agent: *
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -6,6 +8,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: GPTBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -13,6 +17,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: OAI-SearchBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -20,6 +26,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: ChatGPT-User
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -27,6 +35,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: ClaudeBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -34,6 +44,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Claude-User
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -41,6 +53,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Claude-SearchBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -48,6 +62,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: anthropic-ai
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -55,6 +71,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: PerplexityBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -62,6 +80,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Perplexity-User
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -69,6 +89,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Google-Extended
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -76,6 +98,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Applebot-Extended
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -83,6 +107,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: CCBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -90,6 +116,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Bytespider
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -97,6 +125,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: cohere-ai
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -104,6 +134,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Meta-ExternalAgent
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -111,6 +143,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: Amazonbot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -118,6 +152,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: DuckAssistBot
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml
@@ -125,6 +161,8 @@ Allow: /images/docs/
 Disallow: /
 
 User-agent: MistralAI-User
+Allow: /welcome
+Allow: /images/og-landing.png
 Allow: /docs/
 Allow: /llms.txt
 Allow: /sitemap.xml

@@ -1,0 +1,16 @@
+/* Landing page: integrations styles. In the components layer so utilities on the same element win. */
+
+@layer components {
+    /* Calendar beside tracked time: 15-minute rows with a rule every half hour. */
+    .lp .lp-int-cal-col {
+        display: grid;
+        grid-template-rows: repeat(8, 34px);
+        min-width: 0;
+        border-radius: 4px;
+        background: repeating-linear-gradient(
+            180deg,
+            var(--lp-line) 0 1px,
+            transparent 1px 68px
+        );
+    }
+}

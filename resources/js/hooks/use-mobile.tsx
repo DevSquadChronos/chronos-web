@@ -1,36 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 const MOBILE_BREAKPOINT = 768;
 
-const mql =
-    globalThis.window === undefined
-        ? undefined
-        : globalThis.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-
-function mediaQueryListener(callback: (event: MediaQueryListEvent) => void) {
-    if (!mql) {
-        return () => {};
-    }
-
-    mql.addEventListener('change', callback);
-
-    return () => {
-        mql.removeEventListener('change', callback);
-    };
-}
-
-function isSmallerThanBreakpoint(): boolean {
-    return mql?.matches ?? false;
-}
-
-function getServerSnapshot(): boolean {
-    return false;
-}
-
 export function useIsMobile(): boolean {
-    return useSyncExternalStore(
-        mediaQueryListener,
-        isSmallerThanBreakpoint,
-        getServerSnapshot,
-    );
+    return useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
 }
