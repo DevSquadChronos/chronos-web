@@ -302,6 +302,8 @@
     "Back to Chronos": "Voltar ao Chronos",
     "This sign-in link is missing something or is no longer valid. Start the sign-in again from the Chronos desktop app.": "Este link de login está incompleto ou não é mais válido. Inicie o login novamente pelo aplicativo de desktop do Chronos.",
     "We could not complete this desktop sign-in. Start it again from the Chronos desktop app.": "Não foi possível concluir este login no aplicativo de desktop. Inicie-o novamente pelo aplicativo de desktop do Chronos.",
+    "You can't sign in to the Chronos desktop app because an organization you belong to requires two-factor authentication. Turn it on in your account settings, then sign in again from the app.": "Você não pode entrar no aplicativo de desktop do Chronos porque uma organização da qual você faz parte exige a autenticação em duas etapas. Ative-a nas configurações da sua conta e entre novamente pelo aplicativo.",
+    "Cancel and go back to the app": "Cancelar e voltar ao aplicativo",
     "Two-factor authentication": "Autenticação em duas etapas",
     "Confirm it is you": "Confirme que é você",
     "Enter the code from your authenticator app, or one of your recovery codes.": "Digite o código do seu aplicativo autenticador ou um dos seus códigos de recuperação.",

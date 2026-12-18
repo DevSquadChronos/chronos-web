@@ -11,13 +11,22 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DesktopAuthorizeController
 {
-    public function __invoke(DesktopAuthorizeRequest $request): InertiaResponse
+    public function __invoke(DesktopAuthorizeRequest $request): InertiaResponse | Response
     {
         /** @var User $user */
         $user = $request->user();
+
+        $requiredByOrganization = $user->activeOrganizations()
+            ->whereNotNull('organizations.two_factor_required_at')
+            ->exists();
+
+        if ($requiredByOrganization && !$user->hasEnabledTwoFactorAuthentication()) {
+            return $this->twoFactorRequired($request);
+        }
 
         $code = Str::random(64);
 
@@ -41,5 +50,23 @@ class DesktopAuthorizeController
             ]),
             'error' => null,
         ]);
+    }
+
+    /**
+     * No code is issued. The page offers the member the two-factor settings, or a
+     * callback without a code, which the desktop app treats as a cancelled sign-in.
+     */
+    private function twoFactorRequired(DesktopAuthorizeRequest $request): Response
+    {
+        return Inertia::render('auth/desktop-authorized', [
+            'email'       => null,
+            'callbackUrl' => null,
+            'error'       => 'two_factor_required',
+            'settingsUrl' => route('security.edit'),
+            'cancelUrl'   => $request->string('redirect_uri')->toString() . '?' . http_build_query([
+                'state' => $request->string('state')->toString(),
+                'error' => 'two_factor_required',
+            ]),
+        ])->toResponse($request)->setStatusCode(Response::HTTP_FORBIDDEN);
     }
 }
