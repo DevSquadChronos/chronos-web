@@ -16,8 +16,16 @@ use Illuminate\Validation\Rule;
 
 class UploadScreenshotRequest extends FormRequest
 {
-    use AuthorizesTrackingSession;
+    use AuthorizesTrackingSession {
+        authorize as authorizeTrackingSession;
+    }
     use ResolvesRouteOrganization;
+
+    public function authorize(): bool
+    {
+        return $this->authorizeTrackingSession()
+            && $this->user()->can('upload', [Screenshot::class, $this->organization()]);
+    }
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
