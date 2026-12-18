@@ -30,7 +30,7 @@ class TaskTemplatesBuilder extends Builder
             ->when(
                 $sortDirection,
                 fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection)->orderBy('name'),
-                fn(self $query) => $query->orderBy('name')
+                fn(self $query)                        => $query->orderBy('name')
             );
     }
 }
