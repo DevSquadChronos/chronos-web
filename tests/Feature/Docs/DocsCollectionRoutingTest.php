@@ -95,3 +95,18 @@ test('llms.txt and the sitemap list every collection', function (): void {
         ->assertSee(url('docs/getting-started'))
         ->assertSee(url('docs/guides/examples'));
 });
+
+test('each collection serves a search index with one entry per page part', function (): void {
+    $this->get('/docs/search-index.json')
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', 'getting-started#getting-started-body')
+        ->assertJsonPath('0.page', 'Getting started')
+        ->assertJsonPath('0.heading', 'Getting started body')
+        ->assertJsonPath('0.url', url('docs/getting-started#getting-started-body'));
+
+    $this->get('/docs/guides/search-index.json')
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.page', 'Examples');
+});

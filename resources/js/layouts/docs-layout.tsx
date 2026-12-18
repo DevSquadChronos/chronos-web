@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppearanceToggleTab from '@/components/appearance-tabs';
 import DocsCollectionSwitcher from '@/components/docs/docs-collection-switcher';
+import DocsSearch from '@/components/docs/docs-search';
 import DocsSidebarNav from '@/components/docs/docs-sidebar-nav';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,7 +59,7 @@ export default function DocsLayout({
                         <span className="text-lg font-extrabold tracking-tight">
                             Chronos
                         </span>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="hidden text-sm text-muted-foreground sm:inline">
                             {collection.title}
                         </span>
                     </Link>
@@ -69,14 +70,22 @@ export default function DocsLayout({
                         className="ml-2 hidden md:flex"
                     />
 
-                    <div className="ml-auto flex items-center gap-3">
+                    <DocsSearch
+                        key={collection.key}
+                        indexUrl={`${collection.url}/search-index.json`}
+                        className="min-w-0 flex-1 sm:relative sm:ml-auto sm:w-80 sm:flex-none"
+                    />
+
+                    <div className="flex items-center gap-3">
                         <AppearanceToggleTab className="hidden sm:inline-flex" />
                         <Link
                             href={home()}
                             className="group inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
                         >
                             <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-                            {t('Back to Chronos')}
+                            <span className="sr-only sm:not-sr-only">
+                                {t('Back to Chronos')}
+                            </span>
                         </Link>
                     </div>
                 </div>

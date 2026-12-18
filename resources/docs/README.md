@@ -19,7 +19,7 @@ pages served below its own URL path. Collections are declared in `config/docs.ph
 
 To add a doc set (self-hosting, usage examples, desktop install, ...): add an entry to
 `config/docs.php` and put its pages in `resources/docs/<key>/`. Routes, sidebar, header switcher
-(shown once there are two or more collections), markdown endpoints, `llms.txt` and the sitemap
+(shown once there are two or more collections), markdown endpoints, the search index (`<path>/search-index.json`, read by the header search box), `llms.txt` and the sitemap
 all pick it up. A collection at `docs` can sit next to one at `docs/api`; the deeper path wins, so
 do not give an outer page the slug of an inner path segment (a test guards this).
 
