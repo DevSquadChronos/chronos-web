@@ -6,6 +6,7 @@ use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Actions\Mcp\CreateMcpToken;
 use App\Actions\TimeEntries\SnapshotTimeEntry;
+use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Enums\AlertRecipient;
 use App\Enums\MeetingApp;
 use App\Enums\OrganizationPermission;
@@ -357,6 +358,18 @@ function editTimeEntryFor(
             'tracked_seconds'  => $seconds,
         ]);
     });
+}
+
+function editTimeEdit(Organization $organization, TimeEntry $entry, User $actor, string $startedAt, string $endedAt): void
+{
+    $organization->run(fn() => app(UpdateTimeEntry::class)->handle($entry->refresh(), $actor, [
+        'started_at'     => CarbonImmutable::parse($startedAt),
+        'ended_at'       => CarbonImmutable::parse($endedAt),
+        'project_id'     => $entry->project_id,
+        'task_id'        => null,
+        'new_task_title' => null,
+        'reason'         => 'Correcting the tracker',
+    ]));
 }
 
 function timeEntryUpdateUrl(Organization $organization, TimeEntry | int $entry): string

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\TimeEntries\ResolveManualSpans;
 use App\Builders\TimeEntriesBuilder;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\UserDashboardWidget;
@@ -26,6 +27,7 @@ class UserDashboardWidgets
     public function __construct(
         private readonly RankTrackedTime $rankTrackedTime,
         private readonly MeasureTrackedTime $measureTrackedTime,
+        private readonly ResolveManualSpans $resolveManualSpans,
     ) {}
 
     /** @return array<string, mixed> */
@@ -80,22 +82,24 @@ class UserDashboardWidgets
      *     startedAt: ?string,
      *     finishedAt: ?string,
      *     trackedSeconds: int,
-     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>,
      * }>}
      */
     public function timeline(User $user, DashboardWindowDTO $window): array
     {
-        $entriesByDay = $this->entries($user, $window->from, $window->to)
+        $entries = $this->entries($user, $window->from, $window->to)
             ->whereNotNull('ended_at')
             ->with('project:id,name')
             ->orderBy('started_at')
             ->orderBy('id')
-            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source'])
-            ->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
+            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source']);
+
+        $manualSpans  = $this->resolveManualSpans->handle($entries);
+        $entriesByDay = $entries->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
 
         return [
             'days' => array_map(
-                fn(string $date) => $this->timelineDay($date, $entriesByDay->get($date, new EloquentCollection())),
+                fn(string $date) => $this->timelineDay($date, $entriesByDay->get($date, new EloquentCollection()), $manualSpans),
                 $window->days(),
             ),
         ];
@@ -135,17 +139,18 @@ class UserDashboardWidgets
     }
 
     /**
-     * @param EloquentCollection<int, TimeEntry> $entries
+     * @param EloquentCollection<int, TimeEntry>                        $entries
+     * @param array<int, list<array{startedAt: string, endedAt: string}>> $manualSpans
      *
      * @return array{
      *     date: string,
      *     startedAt: ?string,
      *     finishedAt: ?string,
      *     trackedSeconds: int,
-     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>,
      * }
      */
-    private function timelineDay(string $date, EloquentCollection $entries): array
+    private function timelineDay(string $date, EloquentCollection $entries, array $manualSpans): array
     {
         $bands      = [];
         $finishedAt = null;
@@ -156,12 +161,12 @@ class UserDashboardWidgets
             $finishedAt = $finishedAt === null ? $endedAt : $finishedAt->max($endedAt);
 
             $bands[] = [
-                'id'                 => $entry->id,
-                'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
-                'endedAt'            => $endedAt->toIso8601ZuluString('millisecond'),
-                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
-                'isPto'              => $entry->isPto(),
-                'label'              => $entry->project->name ?? __('PTO'),
+                'id'          => $entry->id,
+                'startedAt'   => $entry->started_at->toIso8601ZuluString('millisecond'),
+                'endedAt'     => $endedAt->toIso8601ZuluString('millisecond'),
+                'manualSpans' => $manualSpans[$entry->id] ?? [],
+                'isPto'       => $entry->isPto(),
+                'label'       => $entry->project->name ?? __('PTO'),
             ];
         }
 

@@ -272,9 +272,9 @@ test('the other sections still resolve while one of them is rescued', function (
 
     Exceptions::fake();
 
-    $this->partialMock(UserDashboardWidgets::class, function (MockInterface $mock): void {
-        $mock->shouldReceive('summary')->andThrow(new RuntimeException('section exploded'));
-    });
+    $widgets = Mockery::mock(app(UserDashboardWidgets::class));
+    $widgets->shouldReceive('summary')->andThrow(new RuntimeException('section exploded'));
+    $this->instance(UserDashboardWidgets::class, $widgets);
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))

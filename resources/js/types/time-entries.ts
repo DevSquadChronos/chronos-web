@@ -47,11 +47,17 @@ export type NotWorkingRow = {
     seconds: number;
 };
 
+export type ManualSpan = {
+    startedAt: string;
+    endedAt: string;
+};
+
 export type TimelineBand = {
     id: number;
     startedAt: string;
     endedAt: string | null;
     isManuallyAdjusted: boolean;
+    manualSpans: ManualSpan[];
     isPto: boolean;
     label: string;
 };

@@ -101,7 +101,7 @@ test('a part-day PTO with no tracked time is not time off and still shows its ba
         ->and($row['bands'][0]['isPto'])->toBeTrue();
 });
 
-test('a manually adjusted entry is flagged on its band', function (): void {
+test('a manually adjusted entry with nothing added by hand has no manual time on its band', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Dora');
 
@@ -115,8 +115,20 @@ test('a manually adjusted entry is flagged on its band', function (): void {
     $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
 
     expect($row['bands'])->toHaveCount(1)
-        ->and($row['bands'][0]['isManuallyAdjusted'])->toBeTrue()
+        ->and($row['bands'][0]['manualSpans'])->toBe([])
         ->and($row['bands'][0]['isPto'])->toBeFalse();
+});
+
+test('an edited entry carries only the stretch added by hand on its band', function (): void {
+    $owner  = User::factory()->withOrganization()->create();
+    $member = TodayReport::member($owner->currentOrganization, 'Dora');
+    $entry  = editTimeEntryFor($owner->currentOrganization, $member, editTimeProjectFor($owner->currentOrganization, $member), '2026-11-04T10:00:00Z', '2026-11-04T12:00:00Z');
+
+    editTimeEdit($owner->currentOrganization, $entry, $owner, '2026-11-04T10:00:00Z', '2026-11-04T12:15:00Z');
+
+    expect(TodayReport::rowOf(TodayReport::rows($owner), $member)['bands'][0]['manualSpans'])->toBe([
+        ['startedAt' => '2026-11-04T12:00:00.000Z', 'endedAt' => '2026-11-04T12:15:00.000Z'],
+    ]);
 });
 
 test('working and paused people come first, then not started, then time off', function (): void {

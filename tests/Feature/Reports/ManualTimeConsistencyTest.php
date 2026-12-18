@@ -194,6 +194,26 @@ test('an entry added by hand and shortened later counts its current length', fun
     expect(manualConsistencySeconds($organization, $owner, $member))->toBe(['overview' => 5400, 'manualTab' => 5400, 'measured' => 5400]);
 });
 
+test('every part of an entry added by hand keeps counting in full after time is added over it', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $member = reportsMember($organization, 'Tracked Dev');
+    manualConsistencyAdd($organization, $member, $owner, $project->id, '2026-10-21 09:00:00', '2026-10-21 12:00:00');
+
+    foreach ([['2026-10-21 10:00:00', '2026-10-21 10:30:00'], ['2026-10-21 11:00:00', '2026-10-21 11:15:00']] as [$startedAt, $endedAt]) {
+        $organization->run(fn() => app(OverwriteOverlappingEntries::class)->handle(
+            $member,
+            $owner,
+            CarbonImmutable::parse($startedAt, 'UTC'),
+            CarbonImmutable::parse($endedAt, 'UTC'),
+            'Client call',
+        ));
+        manualConsistencyAdd($organization, $member, $owner, $project->id, $startedAt, $endedAt);
+    }
+
+    expect(manualConsistencySeconds($organization, $owner, $member))->toBe(['overview' => 10800, 'manualTab' => 10800, 'measured' => 10800]);
+});
+
 test('a deleted entry added by hand adds no manual time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 

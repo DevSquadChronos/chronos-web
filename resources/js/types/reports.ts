@@ -2,6 +2,7 @@ import type { DashboardWindow } from '@/types/dashboard';
 import type { PersonOption } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
 import type { ProjectOption } from '@/types/projects';
+import type { ManualSpan } from '@/types/time-entries';
 
 export type ReportPreset =
     | 'yesterday'
@@ -286,7 +287,7 @@ export type TodayBand = {
     endedAt: string;
     label: string;
     isPto: boolean;
-    isManuallyAdjusted: boolean;
+    manualSpans: ManualSpan[];
 };
 
 export type TodayRow = {

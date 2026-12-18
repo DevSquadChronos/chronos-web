@@ -54,25 +54,37 @@ test('bands are the closed entries of the day ordered by start, labelled with th
 
     expect($day['bands'])->toBe([
         [
-            'id'                 => $early->id,
-            'startedAt'          => '2026-10-07T11:00:00.000Z',
-            'endedAt'            => '2026-10-07T12:00:00.000Z',
-            'isManuallyAdjusted' => false,
-            'isPto'              => false,
-            'label'              => 'Chronos',
+            'id'          => $early->id,
+            'startedAt'   => '2026-10-07T11:00:00.000Z',
+            'endedAt'     => '2026-10-07T12:00:00.000Z',
+            'manualSpans' => [],
+            'isPto'       => false,
+            'label'       => 'Chronos',
         ],
         [
-            'id'                 => $late->id,
-            'startedAt'          => '2026-10-07T13:00:00.000Z',
-            'endedAt'            => '2026-10-07T13:30:00.000Z',
-            'isManuallyAdjusted' => true,
-            'isPto'              => false,
-            'label'              => 'Chronos',
+            'id'          => $late->id,
+            'startedAt'   => '2026-10-07T13:00:00.000Z',
+            'endedAt'     => '2026-10-07T13:30:00.000Z',
+            'manualSpans' => [],
+            'isPto'       => false,
+            'label'       => 'Chronos',
         ],
     ])
         ->and(array_column($day['bands'], 'id'))->not->toContain($running->id)
         ->and($day['startedAt'])->toBe('2026-10-07T11:00:00.000Z')
         ->and($day['finishedAt'])->toBe('2026-10-07T13:30:00.000Z');
+});
+
+test('an edited entry carries only the stretch added by hand on its band', function (): void {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $user->currentOrganization;
+    $entry        = userDashboardEntry($organization, $user, timelineLocal('2026-10-07 08:00'), 3600);
+
+    editTimeEdit($organization, $entry, $user, '2026-10-07T11:00:00Z', '2026-10-07T12:20:00Z');
+
+    expect(userDashboardSlot($user, 'timeline')['days'][0]['bands'][0]['manualSpans'])->toBe([
+        ['startedAt' => '2026-10-07T12:00:00.000Z', 'endedAt' => '2026-10-07T12:20:00.000Z'],
+    ]);
 });
 
 test('the day readout uses the latest end, not the end of the last started entry', function (): void {

@@ -22,7 +22,10 @@ class BuildEditTimeDay
 {
     private const int ENTRIES_PER_PAGE = 15;
 
-    public function __construct(private readonly ResolveUnsyncedSeconds $resolveUnsyncedSeconds) {}
+    public function __construct(
+        private readonly ResolveUnsyncedSeconds $resolveUnsyncedSeconds,
+        private readonly ResolveManualSpans $resolveManualSpans,
+    ) {}
 
     /**
      * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
@@ -33,7 +36,7 @@ class BuildEditTimeDay
      *     entries: LengthAwarePaginator<int, array<mixed>>,
      *     notWorking: list<array{startedAt: string, endedAt: string, seconds: int}>,
      *     carriedOver: ?array{id: int, startedAt: string, endedAt: string, label: string, isPto: bool, previousDate: string},
-     *     timeline: list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, isPto: bool, label: string}>,
+     *     timeline: list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>,
      * }
      */
     public function handle(TimeSubjectDTO $subject, array $window, ?int $requestedPage, ?int $linkedEntryId): array
@@ -205,11 +208,12 @@ class BuildEditTimeDay
 
     /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, isPto: bool, label: string}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>
      */
     private function timeline(Collection $day): array
     {
-        $bands = [];
+        $bands       = [];
+        $manualSpans = $this->resolveManualSpans->handle($day);
 
         foreach ($day as $entry) {
             $bands[] = [
@@ -217,6 +221,7 @@ class BuildEditTimeDay
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'manualSpans'        => $manualSpans[$entry->id] ?? [],
                 'isPto'              => $entry->isPto(),
                 'label'              => $entry->project->name ?? __('PTO'),
             ];
