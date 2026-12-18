@@ -57,18 +57,13 @@ readonly class GoogleCalendarEvent
 
     private static function instant(mixed $time, string $calendarTimezone): ?CarbonImmutable
     {
-        if (!is_array($time)) {
-            return null;
-        }
+        $dateTime = is_array($time) ? data_get($time, 'dateTime') : null;
+        $date     = is_array($time) ? data_get($time, 'date') : null;
 
-        if (is_string($time['dateTime'] ?? null)) {
-            return CarbonImmutable::parse($time['dateTime'])->utc();
-        }
-
-        if (is_string($time['date'] ?? null)) {
-            return CarbonImmutable::parse($time['date'], $calendarTimezone)->startOfDay()->utc();
-        }
-
-        return null;
+        return match (true) {
+            is_string($dateTime) => CarbonImmutable::parse($dateTime)->utc(),
+            is_string($date)     => CarbonImmutable::parse($date, $calendarTimezone)->startOfDay()->utc(),
+            default              => null,
+        };
     }
 }

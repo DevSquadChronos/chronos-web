@@ -245,6 +245,46 @@ function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
     );
 }
 
+function DailyActivityBody({
+    days,
+    normal,
+    isTable,
+}: {
+    readonly days: readonly DailyActivity[];
+    readonly normal: string | null;
+    readonly isTable: boolean;
+}) {
+    const { t } = useTranslation();
+
+    if (days.length === 0) {
+        return (
+            <p className="flex h-48 items-center justify-center text-sm font-medium text-muted-foreground">
+                {t('No activity this period.')}
+            </p>
+        );
+    }
+
+    if (isTable) {
+        return <DaysTable days={days} />;
+    }
+
+    return (
+        <>
+            <Bars days={days} normal={normal} />
+            <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
+                <LegendItem
+                    label={t('Within normal range')}
+                    className="bg-tekhelet dark:bg-thistle"
+                />
+                <LegendItem
+                    label={t('Outside range')}
+                    className="bg-danger-600"
+                />
+            </div>
+        </>
+    );
+}
+
 export default function DailyActivityChart({ row, periodLabel }: Props) {
     const { t } = useTranslation();
     const { locale, number } = useFormat();
@@ -291,27 +331,11 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
             </CardHeader>
 
             <CardContent className="flex min-w-0 flex-col gap-4 px-0 pt-5">
-                {row.days.length === 0 ? (
-                    <p className="flex h-48 items-center justify-center text-sm font-medium text-muted-foreground">
-                        {t('No activity this period.')}
-                    </p>
-                ) : isTable ? (
-                    <DaysTable days={row.days} />
-                ) : (
-                    <>
-                        <Bars days={row.days} normal={normal} />
-                        <div className="flex flex-wrap gap-4 text-xs font-medium text-muted-foreground">
-                            <LegendItem
-                                label={t('Within normal range')}
-                                className="bg-tekhelet dark:bg-thistle"
-                            />
-                            <LegendItem
-                                label={t('Outside range')}
-                                className="bg-danger-600"
-                            />
-                        </div>
-                    </>
-                )}
+                <DailyActivityBody
+                    days={row.days}
+                    normal={normal}
+                    isTable={isTable}
+                />
             </CardContent>
         </Card>
     );

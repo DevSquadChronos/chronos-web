@@ -9,9 +9,8 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use Illuminate\Database\Eloquent\Collection;
 
-class ResolveTimeSubject
+readonly class ResolveTimeSubject
 {
     public function __construct(private ResolveVisibleMembers $resolveVisibleMembers) {}
 
@@ -25,13 +24,9 @@ class ResolveTimeSubject
             return TimeSubjectDTO::self($actor);
         }
 
-        $visible = $this->resolveVisibleMembers->handle($organization, $actor, $permission);
-
-        if (!$visible instanceof Collection) {
-            return null;
-        }
-
-        $member = $visible->first(fn(User $candidate): bool => $candidate->id === $memberId);
+        $member = $this->resolveVisibleMembers
+            ->handle($organization, $actor, $permission)
+            ?->first(fn(User $candidate): bool => $candidate->id === $memberId);
 
         if (!$member instanceof User) {
             return null;

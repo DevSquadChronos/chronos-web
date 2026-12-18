@@ -30,7 +30,7 @@ export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
     const currentUrlPath = new URL(
         page.url,
-        typeof globalThis.window === 'undefined'
+        globalThis.window === undefined
             ? 'http://localhost'
             : globalThis.location.origin,
     ).pathname;

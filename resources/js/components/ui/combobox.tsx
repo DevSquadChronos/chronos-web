@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -73,6 +73,7 @@ export function Combobox({
 }: ComboboxProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const contentId = useId();
     const portalContainer = usePortalContainer();
 
     const selectedOption = useMemo(
@@ -96,6 +97,7 @@ export function Combobox({
                     data-size={size}
                     role="combobox"
                     aria-expanded={open}
+                    aria-controls={open ? contentId : undefined}
                     aria-label={label}
                     disabled={disabled}
                     className={cn(
@@ -120,6 +122,7 @@ export function Combobox({
                 </button>
             </PopoverTrigger>
             <PopoverContent
+                id={contentId}
                 className={cn('w-56 p-0', contentClassName)}
                 align="start"
                 container={portalContainer}
@@ -223,6 +226,7 @@ export function MultiCombobox({
 }: MultiComboboxProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const contentId = useId();
     const portalContainer = usePortalContainer();
     const [localValue, setLocalValue] = useState(value);
     const onChangeRef = useRef(onChange);
@@ -260,14 +264,15 @@ export function MultiCombobox({
         });
     }
 
-    const triggerLabel =
-        selectedOptions.length === 0
-            ? placeholder
-            : selectedOptions.length === 1
-              ? selectedOptions[0].label
-              : t('{{count}} selected', {
-                    count: selectedOptions.length,
-                });
+    let triggerLabel = placeholder;
+
+    if (selectedOptions.length === 1) {
+        triggerLabel = selectedOptions[0].label;
+    } else if (selectedOptions.length > 1) {
+        triggerLabel = t('{{count}} selected', {
+            count: selectedOptions.length,
+        });
+    }
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -278,6 +283,7 @@ export function MultiCombobox({
                     data-size={size}
                     role="combobox"
                     aria-expanded={open}
+                    aria-controls={open ? contentId : undefined}
                     aria-label={label}
                     className={cn(
                         'select',
@@ -292,6 +298,7 @@ export function MultiCombobox({
                 </button>
             </PopoverTrigger>
             <PopoverContent
+                id={contentId}
                 className="w-56 p-0"
                 align="start"
                 container={portalContainer}

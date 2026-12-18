@@ -6,6 +6,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
@@ -161,8 +162,10 @@ export default function Security({
                   },
               );
 
-    const empty =
-        summary.lastEventAt === null ? (
+    let empty: ReactNode;
+
+    if (summary.lastEventAt === null) {
+        empty = (
             <SectionEmptyState
                 icon={ShieldCheck}
                 framed={false}
@@ -171,7 +174,9 @@ export default function Security({
                     'Nothing suspicious was detected. New events show up here as soon as they are detected.',
                 )}
             />
-        ) : hasFilters ? (
+        );
+    } else if (hasFilters) {
+        empty = (
             <SectionEmptyState
                 icon={SearchX}
                 tone="no-results"
@@ -184,7 +189,9 @@ export default function Security({
                     </Button>
                 }
             />
-        ) : (
+        );
+    } else {
+        empty = (
             <SectionEmptyState
                 icon={CalendarSearch}
                 tone="no-results"
@@ -193,6 +200,7 @@ export default function Security({
                 body={t('Pick a longer period to see older events.')}
             />
         );
+    }
 
     return (
         <>

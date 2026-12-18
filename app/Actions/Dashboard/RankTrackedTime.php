@@ -98,9 +98,6 @@ class RankTrackedTime
      */
     private function projectNames(Collection $projectIds): array
     {
-        /** @var array<int, string> $names */
-        $names = Project::query()->whereIn('id', $projectIds->filter()->unique()->values())->pluck('name', 'id')->all();
-
-        return $names;
+        return Project::query()->whereIn('id', $projectIds->filter()->unique()->values())->pluck('name', 'id')->all();
     }
 }

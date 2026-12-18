@@ -110,7 +110,7 @@ function IntervalCell({
     const { t } = useTranslation();
 
     return (
-        <div role="cell" className="whitespace-nowrap">
+        <td className="whitespace-nowrap">
             {before === null ? null : (
                 <span
                     className={cn(
@@ -131,7 +131,7 @@ function IntervalCell({
             {after === null ? null : (
                 <span>{formatInterval(after, timezone)}</span>
             )}
-        </div>
+        </td>
     );
 }
 
@@ -162,14 +162,12 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                 ) : (
                     <>
                         <div className="overflow-x-auto">
-                            <div
-                                role="table"
+                            <table
                                 aria-label={t('Edit log')}
-                                className="min-w-[1240px]"
+                                className="block min-w-[1240px]"
                             >
-                                <div role="rowgroup">
-                                    <div
-                                        role="row"
+                                <thead className="block">
+                                    <tr
                                         className={cn(
                                             ROW_CLASSES,
                                             TABLE_HEAD_BAND_CLASSES,
@@ -177,54 +175,45 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                         )}
                                     >
                                         {COLUMNS.map((column) => (
-                                            <div
+                                            <th
                                                 key={column.labelKey}
-                                                role="columnheader"
+                                                scope="col"
                                                 className={cn(
                                                     'whitespace-nowrap',
-                                                    column.alignEnd &&
-                                                        'text-right',
+                                                    column.alignEnd
+                                                        ? 'text-right'
+                                                        : 'text-left',
                                                 )}
                                             >
                                                 {t(column.labelKey, {
                                                     context:
                                                         column.labelContext,
                                                 })}
-                                            </div>
+                                            </th>
                                         ))}
-                                    </div>
-                                </div>
+                                    </tr>
+                                </thead>
 
-                                <div role="rowgroup">
+                                <tbody className="block">
                                     {log.data.map((entry) => (
-                                        <div
+                                        <tr
                                             key={entry.id}
-                                            role="row"
                                             className={cn(
                                                 ROW_CLASSES,
                                                 'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
                                             )}
                                         >
-                                            <div
-                                                role="cell"
-                                                className="whitespace-nowrap"
-                                            >
+                                            <td className="whitespace-nowrap">
                                                 {formatDayLabel(
                                                     entry.day,
                                                     timezone,
                                                     locale,
                                                 )}
-                                            </div>
-                                            <div
-                                                role="cell"
-                                                className="truncate text-foreground"
-                                            >
+                                            </td>
+                                            <td className="truncate text-foreground">
                                                 {entry.person}
-                                            </div>
-                                            <div
-                                                role="cell"
-                                                className="whitespace-nowrap"
-                                            >
+                                            </td>
+                                            <td className="whitespace-nowrap">
                                                 <time
                                                     dateTime={entry.changedAt}
                                                 >
@@ -234,8 +223,8 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                         locale,
                                                     )}
                                                 </time>
-                                            </div>
-                                            <div role="cell">
+                                            </td>
+                                            <td>
                                                 <span
                                                     className={cn(
                                                         'inline-flex h-5 items-center rounded-full px-1.5 text-xs/4 font-bold tracking-[0.08em] uppercase',
@@ -250,14 +239,13 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                         ],
                                                     )}
                                                 </span>
-                                            </div>
+                                            </td>
                                             <IntervalCell
                                                 before={entry.before}
                                                 after={entry.after}
                                                 timezone={timezone}
                                             />
-                                            <div
-                                                role="cell"
+                                            <td
                                                 className={cn(
                                                     'text-right font-bold whitespace-nowrap',
                                                     entry.differenceSeconds < 0
@@ -269,23 +257,17 @@ export default function EditLogTable({ log, timezone, action }: Props) {
                                                     entry.differenceSeconds,
                                                     duration,
                                                 )}
-                                            </div>
-                                            <div
-                                                role="cell"
-                                                className="truncate"
-                                            >
+                                            </td>
+                                            <td className="truncate">
                                                 {entry.changedBy}
-                                            </div>
-                                            <div
-                                                role="cell"
-                                                className="break-words text-muted-foreground"
-                                            >
+                                            </td>
+                                            <td className="break-words text-muted-foreground">
                                                 {entry.reason}
-                                            </div>
-                                        </div>
+                                            </td>
+                                        </tr>
                                     ))}
-                                </div>
-                            </div>
+                                </tbody>
+                            </table>
                         </div>
                         <PaginationFooter paginator={log} only={RELOAD_ONLY} />
                     </>

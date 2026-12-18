@@ -7,9 +7,9 @@ namespace App\Models;
 use App\Actions\Users\GenerateAvatarUrl;
 use App\Builders\UsersBuilder;
 use App\Enums\Language;
+use App\Models\Traits\HandleOrganizationMemberships;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
-use App\Support\DefaultOrganizationRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -19,8 +19,6 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -55,6 +53,7 @@ use Laravel\Sanctum\HasApiTokens;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'avatar_path'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
+    use HandleOrganizationMemberships;
     use HandleOrganizationPermissions;
     use HandlePermissions;
     use HasApiTokens;
@@ -84,25 +83,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return Str::of($this->name)->trim()->before(' ')->toString();
     }
 
-    /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
-    public function organizations(): BelongsToMany
-    {
-        return $this->belongsToMany(Organization::class)
-            ->using(OrganizationUser::class)
-            ->withPivot('role_id', 'deactivated_at')
-            ->withTimestamps();
-    }
-
-    /**
-     * Organizations where this user's membership has not been deactivated.
-     *
-     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
-     */
-    public function activeOrganizations(): BelongsToMany
-    {
-        return $this->organizations()->wherePivotNull('deactivated_at');
-    }
-
     /** @return HasOne<SigningKey, $this> */
     public function signingKey(): HasOne
     {
@@ -121,77 +101,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasOne(GoogleCalendarConnection::class);
     }
 
-    /** @return BelongsTo<Organization, $this> */
-    public function currentOrganization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
     public function emailDomain(): string
     {
         return Str::lower(Str::after($this->email, '@'));
-    }
-
-    public function isMemberOf(Organization $organization): bool
-    {
-        return $this->activeOrganizations()
-            ->whereKey($organization)
-            ->exists();
-    }
-
-    public function isDeactivatedIn(Organization $organization): bool
-    {
-        return $this->organizations()
-            ->wherePivotNotNull('deactivated_at')
-            ->whereKey($organization)
-            ->exists();
-    }
-
-    public function hasDeactivatedMembership(): bool
-    {
-        return $this->organizations()
-            ->wherePivotNotNull('deactivated_at')
-            ->exists();
-    }
-
-    public function firstActiveOrganization(): ?Organization
-    {
-        /** @var Organization|null */
-        return $this->activeOrganizations()
-            ->orderBy('name')
-            ->first();
-    }
-
-    /**
-     * The organizations this user owns. Roles are per organization, so the owner
-     * role is matched by slug through the roles table.
-     *
-     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
-     */
-    public function ownedOrganizations(): BelongsToMany
-    {
-        return $this->organizations()
-            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
-            ->where('roles.slug', DefaultOrganizationRoles::OWNER);
-    }
-
-    /**
-     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
-     */
-    public function ownedOrganizationsRequiringTransfer(): BelongsToMany
-    {
-        return $this->ownedOrganizations()
-            ->wherePivotNull('deactivated_at')
-            ->whereExists(fn(QueryBuilder $query) => $query
-                ->from('organization_user as other_members')
-                ->whereColumn('other_members.organization_id', 'organizations.id')
-                ->where('other_members.user_id', '!=', $this->id)
-                ->whereNull('other_members.deactivated_at'));
-    }
-
-    public function isOwnerOf(Organization $organization): bool
-    {
-        return $this->organizationRoleSlug($organization) === DefaultOrganizationRoles::OWNER;
     }
 
     /** @return array<int, int> */

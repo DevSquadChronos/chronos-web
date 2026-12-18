@@ -55,7 +55,7 @@ class TimeDoctorImportResource extends JsonResource
         return [
             'state'         => $state?->value,
             'phase'         => $state === TimeDoctorImportState::Running ? $report->currentEntity()?->value : null,
-            'progress'      => $state !== TimeDoctorImportState::Running ? 100 : ($totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100)),
+            'progress'      => $this->progressPercent($state, $processedJobs, $totalJobs),
             'processedJobs' => $processedJobs,
             'totalJobs'     => $totalJobs,
             'failedJobs'    => $batch->failedJobs ?? $summary['failedJobs'] ?? 0,
@@ -74,5 +74,17 @@ class TimeDoctorImportResource extends JsonResource
             'failed'  => $summary['failed'] ?? ['items' => [], 'total' => 0],
             'notes'   => $summary['notes'] ?? [],
         ];
+    }
+
+    /**
+     * A finished import always reads 100%, a running one the share of its jobs already done.
+     */
+    private function progressPercent(?TimeDoctorImportState $state, int $processedJobs, int $totalJobs): int
+    {
+        if ($state !== TimeDoctorImportState::Running) {
+            return 100;
+        }
+
+        return $totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100);
     }
 }

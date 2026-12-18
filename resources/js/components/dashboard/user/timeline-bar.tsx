@@ -120,6 +120,16 @@ function clockLabel(
     }).format(new Date(instant));
 }
 
+function bandKind(
+    band: Readonly<UserDashboardTimelineDay['bands'][number]>,
+): Kind {
+    if (band.isPto) {
+        return 'pto';
+    }
+
+    return band.isManuallyAdjusted ? 'adjusted' : 'worked';
+}
+
 function hourLabel(
     seconds: number,
     timeFormat: TimeFormat,
@@ -181,11 +191,7 @@ export default function TimelineBar({
                 return {
                     id: band.id,
                     label: band.label,
-                    kind: band.isPto
-                        ? 'pto'
-                        : band.isManuallyAdjusted
-                          ? 'adjusted'
-                          : 'worked',
+                    kind: bandKind(band),
                     from: secondsIntoDay(band.startedAt, day.date, timezone),
                     to: secondsIntoDay(endedAt, day.date, timezone),
                     clockRange: `${clockLabel(band.startedAt, timezone, timeFormat, locale)} – ${clockLabel(endedAt, timezone, timeFormat, locale)}`,
@@ -346,8 +352,7 @@ export default function TimelineBar({
             ) : null}
 
             <div className="flex flex-col gap-1.5 pt-0.5">
-                <div
-                    role="group"
+                <fieldset
                     aria-label={t('Day timeline')}
                     className={cn(
                         'relative rounded-lg bg-muted',
@@ -484,7 +489,7 @@ export default function TimelineBar({
                             }}
                         />
                     ))}
-                </div>
+                </fieldset>
 
                 <div aria-hidden="true" className="relative h-4.5">
                     {ticks.map((hour, index) => (

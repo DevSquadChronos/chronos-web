@@ -37,19 +37,27 @@ function DashboardWidgetRescue({
     );
 }
 
+/**
+ * Builds the `rescue` slot outside the widget's render so the deferred
+ * failure state is not a component redefined on every render.
+ */
+function rescueFor(slot: string) {
+    return function renderRescue({
+        reloading,
+    }: {
+        readonly reloading: boolean;
+    }) {
+        return <DashboardWidgetRescue slot={slot} reloading={reloading} />;
+    };
+}
+
 export default function DashboardWidget({
     slot,
     fallback,
     children,
 }: DashboardWidgetProps) {
     return (
-        <Deferred
-            data={slot}
-            fallback={fallback}
-            rescue={({ reloading }) => (
-                <DashboardWidgetRescue slot={slot} reloading={reloading} />
-            )}
-        >
+        <Deferred data={slot} fallback={fallback} rescue={rescueFor(slot)}>
             {children}
         </Deferred>
     );

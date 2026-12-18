@@ -13,7 +13,7 @@ use App\Enums\ReportFlag;
 use App\Enums\SortDirection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class DownloadOverviewCsv
+readonly class DownloadOverviewCsv
 {
     /** @return list<string> */
     public static function activitySummaryHeader(): array
@@ -22,8 +22,8 @@ class DownloadOverviewCsv
     }
 
     public function __construct(
-        private readonly StreamCsvDownload $streamCsvDownload,
-        private readonly SanitizeCsvCell $sanitizeCsvCell,
+        private StreamCsvDownload $streamCsvDownload,
+        private SanitizeCsvCell   $sanitizeCsvCell,
     ) {}
 
     public function handle(OverviewExport $export, OverviewReportDTO $report, OverviewSortColumn $sort, SortDirection $direction, string $filename): StreamedResponse
@@ -88,8 +88,12 @@ class DownloadOverviewCsv
             $valueA = $this->sortValue($firstRow, $sort);
             $valueB = $this->sortValue($secondRow, $sort);
 
+            if (is_null($valueA) && is_null($valueB)) {
+                return $byName;
+            }
+
             if (is_null($valueA) || is_null($valueB)) {
-                return $valueA === $valueB ? $byName : (is_null($valueA) ? 1 : -1);
+                return is_null($valueA) ? 1 : -1;
             }
 
             return $sign * ($valueA <=> $valueB) ?: $byName;

@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
-class ResolveCompanyDashboardQuery
+readonly class ResolveCompanyDashboardQuery
 {
-    public function __construct(private readonly ResolveDashboardVisibility $resolveDashboardVisibility) {}
+    public function __construct(private ResolveDashboardVisibility $resolveDashboardVisibility) {}
 
     public function handle(Organization $organization, CompanyDashboardRequest $request): CompanyDashboardQueryDTO
     {
@@ -148,8 +148,7 @@ class ResolveCompanyDashboardQuery
     /** @return list<int> */
     private function memberIds(Organization $organization, ?string $roleSlug): array
     {
-        /** @var list<int> $userIds */
-        $userIds = OrganizationUser::query()
+        return array_values(OrganizationUser::query()
             ->inOrganization($organization)
             ->when(!is_null($roleSlug), fn(Builder $query) => $query
                 ->withRoleSlug($roleSlug)
@@ -157,9 +156,7 @@ class ResolveCompanyDashboardQuery
             ->orderBy('organization_user.user_id')
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id) => (int) $id)
-            ->all();
-
-        return $userIds;
+            ->all());
     }
 
     /**
@@ -173,8 +170,7 @@ class ResolveCompanyDashboardQuery
     {
         $format = new TimeEntry()->getDateFormat();
 
-        /** @var array<int, int> $trackerIds */
-        $trackerIds = TimeEntry::query()
+        return TimeEntry::query()
             ->where('organization_id', $organization->id)
             ->when($projectIds !== null, fn($query) => $query->whereIn('project_id', $projectIds ?? []))
             ->where('started_at', '>=', $from->format($format))
@@ -182,8 +178,6 @@ class ResolveCompanyDashboardQuery
             ->distinct()
             ->pluck('user_id')
             ->all();
-
-        return $trackerIds;
     }
 
     /**

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Bar,
@@ -74,6 +75,26 @@ function TrackedBarShape(props: BarShapeProps) {
             {...props}
             fill={tracked > estimated ? OVER_COLOR : 'var(--color-tracked)'}
         />
+    );
+}
+
+type TooltipFormatter = NonNullable<
+    ComponentProps<typeof ChartTooltipContent>['formatter']
+>;
+
+function makeTooltipFormatter(
+    chartConfig: ChartConfig,
+    locale: string,
+): TooltipFormatter {
+    return (value, name) => (
+        <span className="flex w-full justify-between gap-4">
+            <span className="text-muted-foreground">
+                {chartConfig[String(name)]?.label ?? name}
+            </span>
+            <span className="font-mono tabular-nums">
+                {formatHours(Number(value) * 3600, locale)}
+            </span>
+        </span>
     );
 }
 
@@ -198,6 +219,10 @@ export default function EstimatesChart({ group, rows, view }: Props) {
         }),
         [t],
     );
+    const tooltipFormatter = useMemo(
+        () => makeTooltipFormatter(chartConfig, locale),
+        [chartConfig, locale],
+    );
     const data: Datum[] = rows.map((row) => {
         const rowLabel = row.key === '' ? noneLabel : row.label;
 
@@ -243,20 +268,7 @@ export default function EstimatesChart({ group, rows, view }: Props) {
                                 labelFormatter={(_, payload) =>
                                     payload[0]?.payload.label
                                 }
-                                formatter={(value, name) => (
-                                    <span className="flex w-full justify-between gap-4">
-                                        <span className="text-muted-foreground">
-                                            {chartConfig[String(name)]?.label ??
-                                                name}
-                                        </span>
-                                        <span className="font-mono tabular-nums">
-                                            {formatHours(
-                                                Number(value) * 3600,
-                                                locale,
-                                            )}
-                                        </span>
-                                    </span>
-                                )}
+                                formatter={tooltipFormatter}
                             />
                         }
                     />

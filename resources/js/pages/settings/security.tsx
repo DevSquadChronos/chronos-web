@@ -51,9 +51,8 @@ export default function Security({
             <Head title={t('Security settings')} />
 
             {requiredByOrganizations.length > 0 && (
-                <div
-                    role="status"
-                    className="mb-4 max-w-3xl rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                <output
+                    className="mb-4 block max-w-3xl rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
                     data-test="two-factor-required-banner"
                 >
                     <p>
@@ -79,7 +78,7 @@ export default function Security({
                             </Link>
                         </p>
                     )}
-                </div>
+                </output>
             )}
 
             <div className="mb-4 max-w-3xl">

@@ -123,9 +123,7 @@ class StoreRequest extends FormRequest
 
     private function organization(): Organization
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization;
+        /** @var Organization */
+        return tenant();
     }
 }

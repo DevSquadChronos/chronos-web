@@ -44,8 +44,8 @@ class TimeOffApprovalsController
                     ->with(['user:id,name,avatar,avatar_path', 'period'])
                     ->where('status', PtoRequestStatus::Pending)
                     ->where('user_id', '!=', $approver->id)
-                    ->orderBy('date')
-                    ->orderBy('id')
+                    ->oldest('date')
+                    ->oldest('id')
                     ->get(),
             ))->resolve()),
             'approved' => Inertia::defer(fn(): array => PtoApprovalResource::collection(PtoRequest::onePerPeriod(

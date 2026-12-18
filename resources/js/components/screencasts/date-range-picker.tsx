@@ -86,6 +86,38 @@ function buildShortcuts(
     ];
 }
 
+/** Placeholders for the blank cells before the first day of the month (at most six). */
+const BLANK_SLOTS = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+/**
+ * The days to highlight: the committed range, or the anchor and the hovered
+ * day while a new range is being picked.
+ */
+function selectedBounds(
+    anchor: string | null,
+    previewEnd: string | null,
+    rangeStart: string,
+    rangeEnd: string,
+): [string, string] {
+    if (anchor === null || previewEnd === null) {
+        return [rangeStart, rangeEnd];
+    }
+
+    return previewEnd < anchor ? [previewEnd, anchor] : [anchor, previewEnd];
+}
+
+function shortcutToneClasses(isSelected: boolean, onTop: boolean): string {
+    if (isSelected) {
+        return onTop
+            ? 'bg-accent font-medium text-brand'
+            : 'bg-indigo-600 font-medium text-white';
+    }
+
+    return onTop
+        ? 'bg-muted text-foreground hover:bg-accent'
+        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800';
+}
+
 type TriggerProps =
     | { readonly label: string; readonly trigger?: never }
     | { readonly trigger: ReactNode; readonly label?: never };
@@ -166,13 +198,14 @@ export default function DateRangePicker({
         onShortcut(shortcut);
     };
 
-    const previewEnd = hovered ?? anchor;
-    const [selectedStart, selectedEnd] =
-        anchor === null || previewEnd === null
-            ? [rangeStart, rangeEnd]
-            : previewEnd < anchor
-              ? [previewEnd, anchor]
-              : [anchor, previewEnd];
+    const [selectedStart, selectedEnd] = selectedBounds(
+        anchor,
+        hovered ?? anchor,
+        rangeStart,
+        rangeEnd,
+    );
+    const days = daysOf(month);
+    const leadingBlanks = days.findIndex((day) => day !== null);
 
     return (
         <Popover open={open} onOpenChange={toggle}>
@@ -214,15 +247,12 @@ export default function DateRangePicker({
                                     ? 'rounded-full px-3 py-1.5 text-[13px]'
                                     : 'rounded-md px-2 py-1.5 text-left text-sm',
                                 'transition-colors',
-                                shortcut.view === view &&
-                                    shortcut.start === rangeStart &&
-                                    shortcut.end === rangeEnd
-                                    ? shortcutsOnTop
-                                        ? 'bg-accent font-medium text-brand'
-                                        : 'bg-indigo-600 font-medium text-white'
-                                    : shortcutsOnTop
-                                      ? 'bg-muted text-foreground hover:bg-accent'
-                                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
+                                shortcutToneClasses(
+                                    shortcut.view === view &&
+                                        shortcut.start === rangeStart &&
+                                        shortcut.end === rangeEnd,
+                                    shortcutsOnTop,
+                                ),
                             )}
                         >
                             {shortcut.label}
@@ -266,9 +296,12 @@ export default function DateRangePicker({
                         className="grid grid-cols-7 gap-1 pt-1"
                         onMouseLeave={() => setHovered(null)}
                     >
-                        {daysOf(month).map((day, cell) => {
+                        {BLANK_SLOTS.slice(0, leadingBlanks).map((slot) => (
+                            <span key={slot} />
+                        ))}
+                        {days.slice(leadingBlanks).map((day) => {
                             if (day === null) {
-                                return <span key={`empty-${cell}`} />;
+                                return null;
                             }
 
                             const isEdge =

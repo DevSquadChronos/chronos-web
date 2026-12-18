@@ -9,29 +9,22 @@ use App\Models\User;
 use App\Services\TimeDoctor\DTO\TimeDoctorPendingConnection;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Crypt;
-use Throwable;
+use JsonException;
 
 /** Reads back what {@see StorePendingTimeDoctorConnection} saved; null when absent, stale, tampered with or someone else's. */
 class ResolvePendingTimeDoctorConnection
 {
     private const int TTL_MINUTES = 15;
 
+    /**
+     * @throws JsonException
+     */
     public function handle(Session $session, User $user): ?TimeDoctorPendingConnection
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        $payload = $session->get(TimeDoctorPendingConnection::SESSION_KEY);
-
-        if (!is_string($payload)) {
-            return null;
-        }
-
-        try {
-            $data = json_decode(Crypt::decryptString($payload), true, 512, JSON_THROW_ON_ERROR);
-        } catch (Throwable) {
-            return null;
-        }
+        $data = $this->decrypted($session->get(TimeDoctorPendingConnection::SESSION_KEY));
 
         if (
             !is_array($data)
@@ -44,5 +37,17 @@ class ResolvePendingTimeDoctorConnection
         }
 
         return TimeDoctorPendingConnection::fromPayload($data);
+    }
+
+    /** The decoded payload; null when nothing was stored, or it cannot be decrypted or parsed.
+     * @throws JsonException
+     */
+    private function decrypted(mixed $payload): mixed
+    {
+        if (!is_string($payload)) {
+            return null;
+        }
+
+        return rescue(fn(): mixed => json_decode(Crypt::decryptString($payload), true, 512, JSON_THROW_ON_ERROR), null, false);
     }
 }

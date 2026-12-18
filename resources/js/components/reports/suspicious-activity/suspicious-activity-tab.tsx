@@ -7,10 +7,40 @@ import SuspiciousActivityChart from '@/components/reports/suspicious-activity/su
 import SuspiciousActivityPeopleTable from '@/components/reports/suspicious-activity/suspicious-activity-people-table';
 import SuspiciousActivitySkeleton from '@/components/reports/suspicious-activity/suspicious-activity-skeleton';
 import SuspiciousActivitySummary from '@/components/reports/suspicious-activity/suspicious-activity-summary';
-import type { ReportsPageProps } from '@/types/reports';
+import type {
+    ReportsPageProps,
+    SuspiciousActivityReport,
+} from '@/types/reports';
+
+function SuspiciousActivityContent({
+    report,
+}: {
+    readonly report: SuspiciousActivityReport;
+}) {
+    const { t } = useTranslation();
+
+    if (report.totalEvents === 0) {
+        return (
+            <SectionEmptyState
+                icon={ShieldCheck}
+                title={t('No suspicious activity')}
+                body={t(
+                    'Nothing suspicious was detected for these people in this period.',
+                )}
+            />
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-8">
+            <SuspiciousActivitySummary report={report} />
+            <SuspiciousActivityChart report={report} />
+            <SuspiciousActivityPeopleTable report={report} />
+        </div>
+    );
+}
 
 export default function SuspiciousActivityTab() {
-    const { t } = useTranslation();
     const { suspiciousActivity } = usePage<ReportsPageProps>().props;
 
     return (
@@ -18,23 +48,8 @@ export default function SuspiciousActivityTab() {
             slot="suspiciousActivity"
             fallback={<SuspiciousActivitySkeleton />}
         >
-            {suspiciousActivity ===
-            undefined ? null : suspiciousActivity.totalEvents === 0 ? (
-                <SectionEmptyState
-                    icon={ShieldCheck}
-                    title={t('No suspicious activity')}
-                    body={t(
-                        'Nothing suspicious was detected for these people in this period.',
-                    )}
-                />
-            ) : (
-                <div className="flex flex-col gap-8">
-                    <SuspiciousActivitySummary report={suspiciousActivity} />
-                    <SuspiciousActivityChart report={suspiciousActivity} />
-                    <SuspiciousActivityPeopleTable
-                        report={suspiciousActivity}
-                    />
-                </div>
+            {suspiciousActivity === undefined ? null : (
+                <SuspiciousActivityContent report={suspiciousActivity} />
             )}
         </DashboardWidget>
     );

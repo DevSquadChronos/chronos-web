@@ -67,6 +67,16 @@ const FLAG_TONES: Record<ReportFlag, keyof typeof STATUS_TONE_CLASSES> = {
 
 const VISIBLE_FLAGS = 2;
 
+const SORT_ICONS = {
+    asc: ArrowUp,
+    desc: ArrowDown,
+} as const;
+
+const ARIA_SORT = {
+    asc: 'ascending',
+    desc: 'descending',
+} as const;
+
 const ROWS_PER_PAGE = 10;
 
 const ROW_CLASSES =
@@ -106,7 +116,11 @@ function sorted(
         const valueB = sortValue(b, key);
 
         if (valueA === null || valueB === null) {
-            return valueA === valueB ? byName : valueA === null ? 1 : -1;
+            if (valueA === valueB) {
+                return byName;
+            }
+
+            return valueA === null ? 1 : -1;
         }
 
         return sign * (valueA - valueB) || byName;
@@ -176,7 +190,7 @@ function Flags({ flags }: { readonly flags: readonly ReportFlag[] }) {
 
 function PersonCell({ person }: { readonly person: Readonly<OverviewPerson> }) {
     return (
-        <div role="cell" className="flex min-w-0 items-center gap-2">
+        <td className="flex min-w-0 items-center gap-2">
             <UserAvatar
                 user={{ name: person.name, avatar: person.avatar }}
                 className="size-7 shrink-0 rounded-[9px]"
@@ -193,7 +207,7 @@ function PersonCell({ person }: { readonly person: Readonly<OverviewPerson> }) {
                     </span>
                 )}
             </span>
-        </div>
+        </td>
     );
 }
 
@@ -229,14 +243,12 @@ function Table({
     return (
         <>
             <div className="overflow-x-auto">
-                <div
-                    role="table"
+                <table
                     aria-label={t('Activity summary')}
-                    className="min-w-[960px]"
+                    className="block min-w-[960px]"
                 >
-                    <div role="rowgroup">
-                        <div
-                            role="row"
+                    <thead className="block">
+                        <tr
                             className={cn(
                                 ROW_CLASSES,
                                 TABLE_HEAD_BAND_CLASSES,
@@ -249,20 +261,16 @@ function Table({
                                     context: column.labelContext,
                                 });
                                 const SortIcon = isActive
-                                    ? sort.direction === 'asc'
-                                        ? ArrowUp
-                                        : ArrowDown
+                                    ? SORT_ICONS[sort.direction]
                                     : ChevronsUpDown;
 
                                 return (
-                                    <div
+                                    <th
+                                        scope="col"
                                         key={column.key}
-                                        role="columnheader"
                                         aria-sort={
                                             isActive
-                                                ? sort.direction === 'asc'
-                                                    ? 'ascending'
-                                                    : 'descending'
+                                                ? ARIA_SORT[sort.direction]
                                                 : undefined
                                         }
                                         className={cn(
@@ -290,78 +298,70 @@ function Table({
                                                 )}
                                             />
                                         </button>
-                                    </div>
+                                    </th>
                                 );
                             })}
-                        </div>
-                    </div>
+                        </tr>
+                    </thead>
 
-                    <div role="rowgroup">
+                    <tbody className="block">
                         {pageRows.map((person) => (
-                            <div
+                            <tr
                                 key={person.id}
-                                role="row"
                                 className={cn(
                                     ROW_CLASSES,
                                     'min-h-[52px] border-b border-divider text-[13px]/[18px] font-medium text-body even:bg-muted/45 dark:even:bg-white/[0.025]',
                                 )}
                             >
                                 <PersonCell person={person} />
-                                <div
-                                    role="cell"
-                                    className="text-right font-bold text-foreground"
-                                >
+                                <td className="text-right font-bold text-foreground">
                                     {formatHoursMinutes(
                                         person.trackedSeconds,
                                         locale,
                                     )}
-                                </div>
-                                <div role="cell" className="text-right">
+                                </td>
+                                <td className="text-right">
                                     {formatPercentage(
                                         person.idlePercent,
                                         locale,
                                     )}
-                                </div>
-                                <div role="cell">
+                                </td>
+                                <td>
                                     <ActivityShare
                                         percent={person.activityPercent}
                                     />
-                                </div>
-                                <div role="cell" className="text-right">
+                                </td>
+                                <td className="text-right">
                                     {formatHoursMinutes(
                                         person.manualSeconds,
                                         locale,
                                     )}
-                                </div>
-                                <div
-                                    role="cell"
-                                    className="min-w-0 overflow-x-auto"
-                                >
+                                </td>
+                                <td className="min-w-0 overflow-x-auto">
                                     <Flags flags={person.flags} />
-                                </div>
-                            </div>
+                                </td>
+                            </tr>
                         ))}
-                    </div>
+                    </tbody>
 
-                    <div role="rowgroup">
-                        <div
-                            role="row"
+                    <tfoot className="block">
+                        <tr
                             className={cn(
                                 ROW_CLASSES,
                                 'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                             )}
                         >
-                            <div role="cell">{t('Total')}</div>
-                            <div role="cell" className="text-right">
+                            <td>{t('Total')}</td>
+                            <td className="text-right">
                                 {formatHoursMinutes(
                                     totals.trackedSeconds,
                                     locale,
                                 )}
-                            </div>
-                            <div role="cell" className="text-right">
+                            </td>
+                            <td className="text-right">
                                 {formatPercentage(totals.idlePercent, locale)}
-                            </div>
-                            <div role="cell">
+                            </td>
+                            <td>
                                 {totals.activityPercent === null
                                     ? '—'
                                     : t('{{percent}} avg', {
@@ -370,21 +370,21 @@ function Table({
                                               locale,
                                           ),
                                       })}
-                            </div>
-                            <div role="cell" className="text-right">
+                            </td>
+                            <td className="text-right">
                                 {formatHoursMinutes(
                                     totals.manualSeconds,
                                     locale,
                                 )}
-                            </div>
-                            <div role="cell">
+                            </td>
+                            <td>
                                 {t('{{count}} flagged', {
                                     count: totals.flaggedCount,
                                 })}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
             </div>
 
             <ClientPaginationFooter

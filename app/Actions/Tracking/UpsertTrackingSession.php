@@ -179,24 +179,18 @@ class UpsertTrackingSession
         $entryIds = $periods->pluck('time_entry_id')->filter()->unique()->values()->all();
 
         if ($entryIds === []) {
-            /** @var Collection<int, TimeEntry> $empty */
-            $empty = new Collection();
-
-            return $empty;
+            /** @var Collection<int, TimeEntry> */
+            return new Collection();
         }
 
-        /** @var Collection<int, TimeEntry> $entries */
-        $entries = TimeEntry::query()->whereKey($entryIds)->get()->keyBy('id');
-
-        return $entries;
+        /** @var Collection<int, TimeEntry> */
+        return TimeEntry::query()->whereKey($entryIds)->get()->keyBy('id');
     }
 
     private function projectIdFor(TrackingSession $session): int
     {
-        /** @var int $projectId */
-        $projectId = Task::query()->whereKey($session->task_id)->value('project_id');
-
-        return $projectId;
+        /** @var int */
+        return Task::query()->whereKey($session->task_id)->value('project_id');
     }
 
     private function instantKey(CarbonImmutable $instant): string

@@ -55,8 +55,8 @@ class CompanyDashboardController
     /** @return list<array{slug: string, name: string}> */
     private function rolesWithMembers(Organization $organization, CompanyDashboardQueryDTO $query): array
     {
-        /** @var list<array{slug: string, name: string}> $roles */
-        $roles = Role::query()
+        /** @var list<array{slug: string, name: string}> */
+        return Role::query()
             ->where('roles.organization_id', $organization->id)
             ->whereExists(fn($members) => $members
                 ->from('organization_user')
@@ -68,8 +68,6 @@ class CompanyDashboardController
             ->select(['roles.slug', 'roles.name'])->get()
             ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
             ->all();
-
-        return $roles;
     }
 
     /** @return array<string, DeferProp> */

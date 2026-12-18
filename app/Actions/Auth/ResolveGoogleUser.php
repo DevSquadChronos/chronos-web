@@ -22,24 +22,35 @@ class ResolveGoogleUser
             ->orWhere('email', $googleUser->getEmail())
             ->first();
 
-        if ($user instanceof User) {
-            if ($user->google_id !== null && $user->google_id !== $googleUser->getId()) {
-                return null;
-            }
+        return $user instanceof User
+            ? $this->linkExistingUser($user, $googleUser)
+            : $this->createUser($googleUser);
+    }
 
-            if (!$user->hasVerifiedEmail()) {
-                $this->discardUnprovenCredentials($user);
-            }
-
-            $user->update([
-                'google_id'         => $googleUser->getId(),
-                'avatar'            => $googleUser->getAvatar(),
-                'email_verified_at' => $user->email_verified_at ?? Carbon::now(),
-            ]);
-
-            return $user;
+    /**
+     * Links the Google account to the matching user, unless that user is already linked to another Google account.
+     */
+    private function linkExistingUser(User $user, SocialiteUser $googleUser): ?User
+    {
+        if (!is_null($user->google_id) && $user->google_id !== $googleUser->getId()) {
+            return null;
         }
 
+        if (!$user->hasVerifiedEmail()) {
+            $this->discardUnprovenCredentials($user);
+        }
+
+        $user->update([
+            'google_id'         => $googleUser->getId(),
+            'avatar'            => $googleUser->getAvatar(),
+            'email_verified_at' => $user->email_verified_at ?? Carbon::now(),
+        ]);
+
+        return $user;
+    }
+
+    private function createUser(SocialiteUser $googleUser): User
+    {
         return User::query()->create([
             'name'              => $googleUser->getName(),
             'email'             => $googleUser->getEmail(),

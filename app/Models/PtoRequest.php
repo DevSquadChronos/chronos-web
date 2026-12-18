@@ -108,10 +108,8 @@ class PtoRequest extends Model
     public function periodDays(): Collection
     {
         if ($this->batch_id === null) {
-            /** @var Collection<int, PtoRequest> $single */
-            $single = new Collection([$this]);
-
-            return $single;
+            /** @var Collection<int, PtoRequest> */
+            return new Collection([$this]);
         }
 
         return $this->period->sortBy(fn(self $day): string => $day->date->toDateString())->values();
