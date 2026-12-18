@@ -101,3 +101,18 @@ test('an entry belongs to the local day it starts on', function (): void {
         ->and(array_column($yesterday['bands'], 'id'))->toBe([$entry->id])
         ->and($today['bands'])->toBe([]);
 });
+
+test('an entry left with no counted time draws no band and leaves the day bounds alone', function (): void {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, timelineLocal('2026-10-07 07:00'), 1800, ['tracked_seconds' => 0]);
+    $counted = userDashboardEntry($organization, $user, timelineLocal('2026-10-07 08:00'), 3600);
+    userDashboardEntry($organization, $user, timelineLocal('2026-10-07 10:00'), 1800, ['tracked_seconds' => 0]);
+
+    $day = userDashboardSlot($user, 'timeline')['days'][0];
+
+    expect(array_column($day['bands'], 'id'))->toBe([$counted->id])
+        ->and($day['startedAt'])->toBe('2026-10-07T11:00:00.000Z')
+        ->and($day['finishedAt'])->toBe('2026-10-07T12:00:00.000Z');
+});
