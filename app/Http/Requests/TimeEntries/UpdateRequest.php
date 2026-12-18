@@ -71,9 +71,7 @@ class UpdateRequest extends FormRequest
 
     public function entry(): TimeEntry
     {
-        /** @var TimeEntry $entry */
-        $entry = $this->route('timeEntry');
-
-        return $entry;
+        /** @var TimeEntry */
+        return $this->route('timeEntry');
     }
 }

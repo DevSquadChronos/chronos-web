@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ChevronsUpDown, Users } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -73,6 +74,14 @@ function defaultDirection(key: SortKey): SortDirection {
     return key === 'name' ? 'ascending' : 'descending';
 }
 
+function sortIconFor(isActive: boolean, direction: SortDirection): LucideIcon {
+    if (!isActive) {
+        return ChevronsUpDown;
+    }
+
+    return direction === 'ascending' ? ArrowUp : ArrowDown;
+}
+
 function share(
     part: number,
     row: Readonly<TeamDashboardPersonRow>,
@@ -123,8 +132,16 @@ function ranked(
         const valueA = rankValue(a, key);
         const valueB = rankValue(b, key);
 
-        if (valueA === null || valueB === null) {
-            return valueA === valueB ? byName : valueA === null ? 1 : -1;
+        if (valueA === null && valueB === null) {
+            return byName;
+        }
+
+        if (valueA === null) {
+            return 1;
+        }
+
+        if (valueB === null) {
+            return -1;
         }
 
         return sign * (valueA - valueB) || byName;
@@ -167,41 +184,40 @@ function MetricCells({
 
     return (
         <>
-            <div
-                role="cell"
+            <td
                 className={cn(
                     'text-right',
                     !isTotal && 'font-bold text-foreground',
                 )}
             >
                 {duration(trackedSeconds)}
-            </div>
-            <div role="cell" className="text-right">
+            </td>
+            <td className="text-right">
                 {percentOrDash(
                     UNAVAILABLE_METRICS.productiveSeconds,
                     trackedSeconds,
                 )}
-            </div>
-            <div role="cell" className="text-right whitespace-nowrap">
+            </td>
+            <td className="text-right whitespace-nowrap">
                 {trackedSeconds > 0
                     ? `${formatPercent(idleSeconds, trackedSeconds)} · ${duration(idleSeconds)}`
                     : '–'}
-            </div>
-            <div role="cell" className="text-right">
+            </td>
+            <td className="text-right">
                 {percentOrDash(values.meetingSeconds, trackedSeconds)}
-            </div>
-            <div role="cell" className="text-right">
+            </td>
+            <td className="text-right">
                 {percentOrDash(
                     values.manualSeconds + UNAVAILABLE_METRICS.mobileSeconds,
                     trackedSeconds,
                 )}
-            </div>
-            <div role="cell" className="text-right">
+            </td>
+            <td className="text-right">
                 {trackedSeconds > 0
                     ? duration(UNAVAILABLE_METRICS.unproductiveSeconds)
                     : '–'}
-            </div>
-            <div role="cell" className="text-right">
+            </td>
+            <td className="text-right">
                 {!isTotal && daysAbsent > 0 ? (
                     <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
                         {t('{{count}} days', {
@@ -211,7 +227,7 @@ function MetricCells({
                 ) : (
                     daysAbsent
                 )}
-            </div>
+            </td>
         </>
     );
 }
@@ -224,7 +240,7 @@ function PersonCell({
     const { t } = useTranslation();
 
     return (
-        <div role="cell" className="flex min-w-0 items-center gap-2">
+        <td className="flex min-w-0 items-center gap-2">
             <span className="relative flex shrink-0">
                 <UserAvatar
                     user={{ name: row.name, avatar: row.avatar }}
@@ -248,7 +264,7 @@ function PersonCell({
                     {row.isWorkingNow ? t('Working') : t('Offline')}
                 </span>
             </span>
-        </div>
+        </td>
     );
 }
 
@@ -362,14 +378,12 @@ export default function ComparePeopleSection() {
 
             <div className={FRAME_CLASSES}>
                 <div className="overflow-x-auto">
-                    <div
-                        role="table"
+                    <table
                         aria-label={t('Compare people')}
-                        className="min-w-[1080px]"
+                        className="block min-w-[1080px]"
                     >
-                        <div role="rowgroup">
-                            <div
-                                role="row"
+                        <thead className="block">
+                            <tr
                                 className={cn(
                                     ROW_CLASSES,
                                     TABLE_HEAD_BAND_CLASSES,
@@ -378,16 +392,15 @@ export default function ComparePeopleSection() {
                             >
                                 {COLUMNS.map((column) => {
                                     const isActive = column.key === sort.key;
-                                    const SortIcon = isActive
-                                        ? sort.direction === 'ascending'
-                                            ? ArrowUp
-                                            : ArrowDown
-                                        : ChevronsUpDown;
+                                    const SortIcon = sortIconFor(
+                                        isActive,
+                                        sort.direction,
+                                    );
 
                                     return (
-                                        <div
+                                        <th
                                             key={column.key}
-                                            role="columnheader"
+                                            scope="col"
                                             aria-sort={
                                                 isActive
                                                     ? sort.direction
@@ -395,8 +408,9 @@ export default function ComparePeopleSection() {
                                             }
                                             className={cn(
                                                 'flex',
-                                                column.key !== 'name' &&
-                                                    'justify-end',
+                                                column.key === 'name'
+                                                    ? 'text-left'
+                                                    : 'justify-end text-right',
                                             )}
                                         >
                                             <button
@@ -421,19 +435,18 @@ export default function ComparePeopleSection() {
                                                     )}
                                                 />
                                             </button>
-                                        </div>
+                                        </th>
                                     );
                                 })}
-                            </div>
-                        </div>
+                            </tr>
+                        </thead>
 
                         {hasRows ? (
                             <>
-                                <div role="rowgroup">
+                                <tbody className="block">
                                     {pageRows.map((row) => (
-                                        <div
+                                        <tr
                                             key={row.userId}
-                                            role="row"
                                             className={cn(
                                                 ROW_CLASSES,
                                                 'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
@@ -441,28 +454,27 @@ export default function ComparePeopleSection() {
                                         >
                                             <PersonCell row={row} />
                                             <MetricCells values={row} />
-                                        </div>
+                                        </tr>
                                     ))}
-                                </div>
-                                <div role="rowgroup">
-                                    <div
-                                        role="row"
+                                </tbody>
+                                <tfoot className="block">
+                                    <tr
                                         className={cn(
                                             ROW_CLASSES,
                                             'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                         )}
                                     >
-                                        <div role="cell" className="truncate">
+                                        <td className="truncate">
                                             {t('Total · {{count}} people', {
                                                 count: rows.length,
                                             })}
-                                        </div>
+                                        </td>
                                         <MetricCells values={totals} isTotal />
-                                    </div>
-                                </div>
+                                    </tr>
+                                </tfoot>
                             </>
                         ) : null}
-                    </div>
+                    </table>
                 </div>
 
                 {rows.length === 0 ? (

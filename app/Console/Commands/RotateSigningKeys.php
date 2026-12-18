@@ -20,16 +20,17 @@ class RotateSigningKeys extends Command
         $identifier = $this->argument('user');
         $all        = (bool) $this->option('all');
 
-        if (($identifier === null) === !$all) {
+        if (is_null($identifier) === !$all) {
             $this->error('Give exactly one of a user (id or email) or --all.');
 
             return self::FAILURE;
         }
 
-        if ($all) {
-            return $this->rotateEveryone();
-        }
+        return $all ? $this->rotateEveryone() : $this->rotateOne($rotateSigningKey, $identifier);
+    }
 
+    private function rotateOne(RotateSigningKey $rotateSigningKey, string $identifier): int
+    {
         $user = User::query()
             ->where(is_numeric($identifier) ? 'id' : 'email', $identifier)
             ->first();

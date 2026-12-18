@@ -38,17 +38,13 @@ class UpdateTaskRequest extends FormRequest
 
     private function project(): Project
     {
-        /** @var Project $project */
-        $project = $this->route('project');
-
-        return $project;
+        /** @var Project */
+        return $this->route('project');
     }
 
     private function task(): Task
     {
-        /** @var Task $task */
-        $task = $this->route('task');
-
-        return $task;
+        /** @var Task */
+        return $this->route('task');
     }
 }

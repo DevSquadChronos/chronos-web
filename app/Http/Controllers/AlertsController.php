@@ -163,7 +163,7 @@ class AlertsController
             $filters['search'],
         );
 
-        $alerts = $query->clone()->paginate(self::PER_PAGE, ['*'], 'page');
+        $alerts = $query->clone()->paginate(self::PER_PAGE);
 
         if ($alerts->isEmpty() && $alerts->currentPage() > 1) {
             $alerts = $query->paginate(self::PER_PAGE, ['*'], 'page', $alerts->lastPage());

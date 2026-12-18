@@ -49,8 +49,7 @@ export function HoursStepper({
     const clamp = (value: number) => Math.min(maxHours, Math.max(STEP, value));
 
     return (
-        <div
-            role="group"
+        <fieldset
             aria-labelledby={labelId}
             className="flex items-center justify-between gap-4 rounded-xl border border-border px-3 py-2"
         >
@@ -90,6 +89,6 @@ export function HoursStepper({
                     <PlusIcon className="size-4" aria-hidden="true" />
                 </button>
             </div>
-        </div>
+        </fieldset>
     );
 }

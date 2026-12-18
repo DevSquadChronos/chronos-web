@@ -29,7 +29,7 @@ export const NAV_TOOLTIP_CLASSES =
 export function NavMain({
     items,
     className,
-}: {
+}: Readonly<{
     items: {
         titleKey: string;
         url: string;
@@ -43,7 +43,7 @@ export function NavMain({
         }[];
     }[];
     className?: string;
-}) {
+}>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const { t } = useTranslation();
 

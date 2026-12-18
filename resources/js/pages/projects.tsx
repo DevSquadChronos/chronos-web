@@ -40,6 +40,19 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
+function updateFilter(
+    key: 'search' | 'members' | 'manager' | 'tab',
+    value: string | string[] | null,
+) {
+    updateQuery({ [key]: value }, 'page', [
+        'projects',
+        'filters',
+        'counts',
+        'memberOptions',
+        'managerOptions',
+    ]);
+}
+
 export default function Projects({
     projects,
     filters,
@@ -74,19 +87,6 @@ export default function Projects({
     function restoreProject(project: Project) {
         setRestoring(project);
         setRestoreOpen(true);
-    }
-
-    function updateFilter(
-        key: 'search' | 'members' | 'manager' | 'tab',
-        value: string | string[] | null,
-    ) {
-        updateQuery({ [key]: value }, 'page', [
-            'projects',
-            'filters',
-            'counts',
-            'memberOptions',
-            'managerOptions',
-        ]);
     }
 
     const isEmptyOrganization = counts.all === 0;

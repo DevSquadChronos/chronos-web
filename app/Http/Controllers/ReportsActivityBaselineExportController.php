@@ -15,12 +15,12 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ReportsActivityBaselineExportController
+readonly class ReportsActivityBaselineExportController
 {
     public function __construct(
-        private readonly ResolveReportQueryFromRequest $resolveReportQuery,
-        private readonly BuildActivityBaselineExport $buildActivityBaselineExport,
-        private readonly BuildFlaggedPeriodsExport $buildFlaggedPeriodsExport,
+        private ResolveReportQueryFromRequest $resolveReportQuery,
+        private BuildActivityBaselineExport   $buildActivityBaselineExport,
+        private BuildFlaggedPeriodsExport     $buildFlaggedPeriodsExport,
     ) {}
 
     public function baseline(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse

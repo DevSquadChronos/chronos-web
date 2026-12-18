@@ -23,7 +23,7 @@ type Props = {
 export default function CreateOrganizationDialog({
     open,
     onOpenChange,
-}: Props) {
+}: Readonly<Props>) {
     const { t } = useTranslation();
 
     return (

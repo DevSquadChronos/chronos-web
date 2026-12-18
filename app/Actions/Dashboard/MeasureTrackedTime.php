@@ -66,8 +66,8 @@ class MeasureTrackedTime
         $format = new TimeEntry()->getDateFormat();
         $now    = CarbonImmutable::now()->min($window->to);
 
-        /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> $totals */
-        $totals = TimeEntry::query()
+        /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> */
+        return TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->when(!$withPto, fn(TimeEntriesBuilder $query) => $query->withoutPto())
             ->unless($includeRunning, fn(TimeEntriesBuilder $query) => $query->whereNotNull('ended_at'))
@@ -78,8 +78,6 @@ class MeasureTrackedTime
             ->groupBy('user_id')
             ->get()
             ->keyBy(fn(object $row) => (int) $row->user_id);
-
-        return $totals;
     }
 
     /**

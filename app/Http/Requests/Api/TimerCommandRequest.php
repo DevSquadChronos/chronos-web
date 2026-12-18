@@ -28,10 +28,8 @@ class TimerCommandRequest extends FormRequest
 
     public function organization(): Organization
     {
-        /** @var Organization $organization */
-        $organization = $this->route('organization');
-
-        return $organization;
+        /** @var Organization */
+        return $this->route('organization');
     }
 
     /**

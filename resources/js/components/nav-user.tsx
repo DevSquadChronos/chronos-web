@@ -20,14 +20,14 @@ import UserAvatar from '@/components/user-avatar';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 
+function handleLogout(): void {
+    router.post(logout.url());
+}
+
 export function NavUser({ role }: Readonly<{ role?: string }>) {
     const { auth } = usePage().props;
     const { isMobile } = useSidebar();
     const { t } = useTranslation();
-
-    function handleLogout() {
-        router.post(logout.url());
-    }
 
     if (isMobile) {
         return null;

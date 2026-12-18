@@ -9,6 +9,7 @@ use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
+use Override;
 
 class DestroyRequest extends FormRequest
 {
@@ -20,7 +21,7 @@ class DestroyRequest extends FormRequest
             && $this->user()->can('delete', $this->entry());
     }
 
-    #[\Override]
+    #[Override]
     protected function failedAuthorization(): never
     {
         $entry = $this->entry();
@@ -65,9 +66,7 @@ class DestroyRequest extends FormRequest
 
     public function entry(): TimeEntry
     {
-        /** @var TimeEntry $entry */
-        $entry = $this->route('timeEntry');
-
-        return $entry;
+        /** @var TimeEntry */
+        return $this->route('timeEntry');
     }
 }

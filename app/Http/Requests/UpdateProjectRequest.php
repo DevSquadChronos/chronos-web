@@ -29,9 +29,7 @@ class UpdateProjectRequest extends FormRequest
 
     private function project(): Project
     {
-        /** @var Project $project */
-        $project = $this->route('project');
-
-        return $project;
+        /** @var Project */
+        return $this->route('project');
     }
 }

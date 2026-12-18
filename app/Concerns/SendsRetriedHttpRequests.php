@@ -31,7 +31,7 @@ trait SendsRetriedHttpRequests
     private const int MAX_RETRY_AFTER_SECONDS = 30;
 
     /** Logs a request that failed for good; $status is null when the connection failed. */
-    abstract private function logFailure(string $url, ?int $status): void;
+    abstract protected function logFailure(string $url, ?int $status): void;
 
     /**
      * @template TFailure of Throwable

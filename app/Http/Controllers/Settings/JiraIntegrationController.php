@@ -85,25 +85,36 @@ class JiraIntegrationController
             return $this->failed($redirect, JiraConnectionFailed::authorizationFailed()->getMessage());
         }
 
+        $failure = $this->connectAndSync($request, $user, $organization, $oauth['site'], $connectJira, $startJiraSync);
+
+        return is_null($failure) ? $redirect : $this->failed($redirect, $failure);
+    }
+
+    /**
+     * Connects the site and starts the first sync. Returns the message to show when the member cancelled on Jira or
+     * the connection failed, null once connected.
+     */
+    private function connectAndSync(Request $request, User $user, Organization $organization, string $site, ConnectJira $connectJira, StartJiraSync $startJiraSync): ?string
+    {
         if ($request->query->has('error')) {
-            return $this->failed($redirect, __('Jira was not connected.'));
+            return __('Jira was not connected.');
         }
 
         try {
-            $connection = $connectJira->handle($user, $oauth['site'], (string) $request->query('code'));
+            $connection = $connectJira->handle($user, $site, (string) $request->query('code'));
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira connect failed', [
                 'organization_id' => $organization->id,
-                'site'            => $oauth['site'],
+                'site'            => $site,
                 'error'           => $exception->getMessage(),
             ]);
 
-            return $this->failed($redirect, $exception->getMessage());
+            return $exception->getMessage();
         }
 
         $startJiraSync->handle($connection);
 
-        return $redirect;
+        return null;
     }
 
     public function sync(StartJiraSync $startJiraSync): RedirectResponse

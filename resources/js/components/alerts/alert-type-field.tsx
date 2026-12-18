@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { AlertFormOptions, AlertTypeValue } from '@/types/alerts';
@@ -10,6 +11,7 @@ type Props = {
 
 export default function AlertTypeField({ value, options, onChange }: Props) {
     const { t } = useTranslation();
+    const idPrefix = useId();
 
     return (
         <fieldset className="grid gap-2">
@@ -19,12 +21,14 @@ export default function AlertTypeField({ value, options, onChange }: Props) {
             {options.map((option) => (
                 <label
                     key={option.value}
+                    htmlFor={`${idPrefix}-${option.value}`}
                     className={cn(
                         'flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent/60 has-focus-visible:ring-2 has-focus-visible:ring-ring',
                         value === option.value && 'border-brand bg-brand/5',
                     )}
                 >
                     <input
+                        id={`${idPrefix}-${option.value}`}
                         type="radio"
                         name="alert-type"
                         value={option.value}

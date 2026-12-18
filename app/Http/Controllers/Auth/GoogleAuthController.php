@@ -15,12 +15,12 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Throwable;
 
-class GoogleAuthController
+readonly class GoogleAuthController
 {
     public function __construct(
-        private readonly ResolveGoogleUser $resolveGoogleUser,
-        private readonly CompletePendingInvitation $completePendingInvitation,
-        private readonly SelfJoinOffer $selfJoinOffer,
+        private ResolveGoogleUser         $resolveGoogleUser,
+        private CompletePendingInvitation $completePendingInvitation,
+        private SelfJoinOffer             $selfJoinOffer,
     ) {}
 
     public function redirect(Request $request): RedirectResponse
@@ -38,26 +38,7 @@ class GoogleAuthController
     public function callback(Request $request): RedirectResponse
     {
         $intent = (string) session()->pull('google_auth_intent', 'login');
-
-        if ($request->has('error')) {
-            return $this->failed($intent);
-        }
-
-        try {
-            $googleUser = Socialite::driver('google')->user();
-        } catch (Throwable $e) {
-            report($e);
-
-            return $this->failed($intent);
-        }
-
-        try {
-            $user = $this->resolveGoogleUser->handle($googleUser);
-        } catch (Throwable $e) {
-            report($e);
-
-            return $this->failed($intent);
-        }
+        $user   = $this->googleUserFrom($request);
 
         if (!$user instanceof User) {
             return $this->failed($intent);
@@ -67,13 +48,36 @@ class GoogleAuthController
             return $this->challengeTwoFactor($user);
         }
 
-        Auth::login($user, remember: true);
+        return $this->logIn($request, $user);
+    }
 
-        if ($this->completePendingInvitation->handle($request, $user)) {
-            return redirect()->intended(route('home', absolute: false));
+    /**
+     * Null when the member canceled on Google, when Google or the account lookup failed (reported), or when the
+     * Google account cannot sign in here.
+     */
+    private function googleUserFrom(Request $request): ?User
+    {
+        if ($request->has('error')) {
+            return null;
         }
 
-        if ($this->selfJoinOffer->existsFor($user)) {
+        try {
+            return $this->resolveGoogleUser->handle(Socialite::driver('google')->user());
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    /**
+     * A completed pending invitation wins over the self-join offer.
+     */
+    private function logIn(Request $request, User $user): RedirectResponse
+    {
+        Auth::login($user, remember: true);
+
+        if (!$this->completePendingInvitation->handle($request, $user) && $this->selfJoinOffer->existsFor($user)) {
             return redirect()->route('join.create');
         }
 

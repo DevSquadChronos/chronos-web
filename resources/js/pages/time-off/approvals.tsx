@@ -35,12 +35,30 @@ function SectionHeading({
     );
 }
 
+/**
+ * Describe a deferred section: loading, empty, or how many rows it holds.
+ */
+function sectionMeta(
+    rows: readonly unknown[] | undefined,
+    labels: {
+        readonly loading: string;
+        readonly empty: string;
+        readonly count: (count: number) => string;
+    },
+): string {
+    if (rows === undefined) {
+        return labels.loading;
+    }
+
+    return rows.length === 0 ? labels.empty : labels.count(rows.length);
+}
+
 export default function TimeOffApprovals({
     timezone,
     approvalsCount,
     toApprove,
     approved,
-}: TimeOffApprovalsPageProps) {
+}: Readonly<TimeOffApprovalsPageProps>) {
     const { t } = useTranslation();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const organization = organizations.find(
@@ -73,15 +91,12 @@ export default function TimeOffApprovals({
                 <section className="grid gap-3">
                     <SectionHeading
                         title={t('To approve')}
-                        meta={
-                            toApprove === undefined
-                                ? t('Loading…')
-                                : toApprove.length === 0
-                                  ? t('Nothing waiting')
-                                  : t('{{count}} requests', {
-                                        count: toApprove.length,
-                                    })
-                        }
+                        meta={sectionMeta(toApprove, {
+                            loading: t('Loading…'),
+                            empty: t('Nothing waiting'),
+                            count: (count) =>
+                                t('{{count}} requests', { count }),
+                        })}
                     />
                     <TimeOffRequestsTable
                         variant="to-approve"
@@ -102,15 +117,12 @@ export default function TimeOffApprovals({
                 <section className="grid gap-3">
                     <SectionHeading
                         title={t('Approved', { context: 'section' })}
-                        meta={
-                            approved === undefined
-                                ? t('Loading…')
-                                : approved.length === 0
-                                  ? t('Nothing approved yet')
-                                  : t('{{count}} requests approved', {
-                                        count: approved.length,
-                                    })
-                        }
+                        meta={sectionMeta(approved, {
+                            loading: t('Loading…'),
+                            empty: t('Nothing approved yet'),
+                            count: (count) =>
+                                t('{{count}} requests approved', { count }),
+                        })}
                     />
                     <TimeOffRequestsTable
                         variant="approved"

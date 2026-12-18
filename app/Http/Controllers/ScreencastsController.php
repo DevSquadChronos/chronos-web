@@ -24,6 +24,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ScreencastsController
 {
@@ -65,7 +66,7 @@ class ScreencastsController
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
             ->orderBy('id')
-            ->paginate(60, pageName: 'page', page: $request->integer('page', 1), total: $tab === ScreencastTab::LowActivity ? $summary['lowActivity'] : $summary['all'])
+            ->paginate(60, page: $request->integer('page', 1), total: $tab === ScreencastTab::LowActivity ? $summary['lowActivity'] : $summary['all'])
             ->withQueryString();
 
         return Inertia::render('screencasts/index', [
@@ -122,6 +123,9 @@ class ScreencastsController
         return back();
     }
 
+    /**
+     * @throws Throwable
+     */
     public function restore(RestoreScreencastsRequest $request, RestoreScreencasts $restoreScreencasts): RedirectResponse
     {
         /** @var User $actor */

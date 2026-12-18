@@ -50,16 +50,15 @@ class ValidateEntryWindow
         $startedAt = $entry['started_at'];
         $endedAt   = $entry['ended_at'];
 
-        if ($endedAt->lessThanOrEqualTo($startedAt)) {
-            return ['ended_at' => __('The end time must be after the start time.')];
-        }
+        $windowErrors = match (true) {
+            $endedAt->lessThanOrEqualTo($startedAt)                                                   => ['ended_at' => __('The end time must be after the start time.')],
+            $endedAt->isFuture()                                                                      => ['ended_at' => __('An entry cannot end in the future.')],
+            $startedAt->lessThan($entry['day']['from']) || $endedAt->greaterThan($entry['day']['to']) => ['ended_at' => __('An entry must stay inside the day being edited. Split it instead.')],
+            default                                                                                   => null,
+        };
 
-        if ($endedAt->isFuture()) {
-            return ['ended_at' => __('An entry cannot end in the future.')];
-        }
-
-        if ($startedAt->lessThan($entry['day']['from']) || $endedAt->greaterThan($entry['day']['to'])) {
-            return ['ended_at' => __('An entry must stay inside the day being edited. Split it instead.')];
+        if (!is_null($windowErrors)) {
+            return $windowErrors;
         }
 
         $conflict = $this->overlappingEntry($subject, $startedAt, $endedAt, $entry['overwrite'], $ignoring);
@@ -83,36 +82,45 @@ class ValidateEntryWindow
             return [];
         }
 
-        $allowedProjectIds = $subject->projectIds;
-
-        $belongsToMember = Project::query()
-            ->whereKey($projectId)
-            ->whereNull('archived_at')
-            ->whereIn('id', ProjectUser::query()->where('user_id', $subject->member->id)->select('project_id'))
-            ->when($allowedProjectIds !== null, fn(Builder $query) => $query->whereIn('id', $allowedProjectIds ?? []))
-            ->exists();
-
-        if (!$belongsToMember) {
+        if (!$this->belongsToMember($subject, $projectId)) {
             return ['project_id' => $subject->isSelf
                 ? __('Pick a project you are assigned to.')
                 : __('Pick a project this member is assigned to.')];
         }
 
-        if ($taskId === 0) {
-            return [];
-        }
+        return $this->taskErrors($projectId, $taskId, $editing);
+    }
 
-        if ($editing instanceof TimeEntry && $editing->task_id === $taskId && $editing->project_id === $projectId) {
-            return [];
-        }
+    /** An active project the member is assigned to and, for someone else's time, one the actor may see. */
+    private function belongsToMember(TimeSubjectDTO $subject, int $projectId): bool
+    {
+        $allowedProjectIds = $subject->projectIds;
 
-        $taskBelongsToProject = Task::query()
+        return Project::query()
+            ->whereKey($projectId)
+            ->whereNull('archived_at')
+            ->whereIn('id', ProjectUser::query()->where('user_id', $subject->member->id)->select('project_id'))
+            ->when($allowedProjectIds !== null, fn(Builder $query) => $query->whereIn('id', $allowedProjectIds ?? []))
+            ->exists();
+    }
+
+    /**
+     * No task, or the task the edited entry already has, needs no check; any other must be offered in the project.
+     *
+     * @return array<string, string>
+     */
+    private function taskErrors(int $projectId, int $taskId, ?TimeEntry $editing): array
+    {
+        $keepsTask = $taskId === 0
+            || ($editing instanceof TimeEntry && $editing->task_id === $taskId && $editing->project_id === $projectId);
+
+        $isValid = $keepsTask || Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
             ->offered()
             ->exists();
 
-        return $taskBelongsToProject ? [] : ['task_id' => __('Pick a task that belongs to the selected project.')];
+        return $isValid ? [] : ['task_id' => __('Pick a task that belongs to the selected project.')];
     }
 
     private function keepsOwnCalendarEventTask(TimeEntry $editing, int $projectId, int $taskId): bool

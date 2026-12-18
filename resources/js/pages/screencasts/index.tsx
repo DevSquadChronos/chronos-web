@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
@@ -34,6 +35,7 @@ import {
 } from '@/routes/screencasts';
 import type { Organization } from '@/types';
 import type {
+    ActivityPeak,
     CaptureGroup,
     CaptureResource,
     ScreencastsDeletedFlash,
@@ -149,6 +151,52 @@ function groupByHour(
     }));
 }
 
+function selectAllState(
+    selectedCount: number,
+    totalCount: number,
+): boolean | 'indeterminate' {
+    if (selectedCount === 0) {
+        return false;
+    }
+
+    return selectedCount === totalCount ? true : 'indeterminate';
+}
+
+function CaptureActivity({
+    group,
+    peak,
+}: {
+    readonly group: CaptureGroup;
+    readonly peak: ActivityPeak | undefined;
+}) {
+    return (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ActivityBar
+                kind="keyboard"
+                count={group.captures[0].keystrokes}
+                peak={peak?.keystrokes ?? null}
+                durationSeconds={group.captures[0].durationSeconds}
+                showLabel
+            />
+            <ActivityBar
+                kind="mouse"
+                count={group.captures[0].mouseMovements}
+                peak={peak?.mouseMovements ?? null}
+                durationSeconds={group.captures[0].durationSeconds}
+                showLabel
+            />
+        </div>
+    );
+}
+
+function captureActivityRenderer(
+    peakFor: (capturedAt: string) => ActivityPeak | undefined,
+): (group: CaptureGroup) => ReactNode {
+    return (group) => (
+        <CaptureActivity group={group} peak={peakFor(group.capturedAt)} />
+    );
+}
+
 export default function ScreencastsIndex({
     members,
     memberName,
@@ -194,12 +242,10 @@ export default function ScreencastsIndex({
     const visibleSelectedIds = allCaptureIds.filter((id) =>
         selectedIds.has(id),
     );
-    const allCapturesChecked: boolean | 'indeterminate' =
-        visibleSelectedIds.length === 0
-            ? false
-            : visibleSelectedIds.length === allCaptureIds.length
-              ? true
-              : 'indeterminate';
+    const allCapturesChecked = selectAllState(
+        visibleSelectedIds.length,
+        allCaptureIds.length,
+    );
     const selectedGroups = captureGroups.filter((group) =>
         group.captures.some((capture) => selectedIds.has(capture.id)),
     );
@@ -634,27 +680,7 @@ export default function ScreencastsIndex({
                         />
                     )
                 }
-                activity={(group) => (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <ActivityBar
-                            kind="keyboard"
-                            count={group.captures[0].keystrokes}
-                            peak={peakFor(group.capturedAt)?.keystrokes ?? null}
-                            durationSeconds={group.captures[0].durationSeconds}
-                            showLabel
-                        />
-                        <ActivityBar
-                            kind="mouse"
-                            count={group.captures[0].mouseMovements}
-                            peak={
-                                peakFor(group.capturedAt)?.mouseMovements ??
-                                null
-                            }
-                            durationSeconds={group.captures[0].durationSeconds}
-                            showLabel
-                        />
-                    </div>
-                )}
+                activity={captureActivityRenderer(peakFor)}
             />
         </div>
     );

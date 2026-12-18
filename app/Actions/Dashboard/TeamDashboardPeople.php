@@ -150,8 +150,8 @@ class TeamDashboardPeople
 
         [$workdayCase, $bindings] = DashboardWindowDTO::dayCase($workdays, 'started_at', new TimeEntry()->getDateFormat());
 
-        /** @var array<int, array<string, int>> $workedDays */
-        $workedDays = TimeEntry::query()
+        /** @var array<int, array<string, int>> */
+        return TimeEntry::query()
             ->forPeopleBetween($userIds, $workdays[0]['from'], array_last($workdays)['to'])
             ->where('tracked_seconds', '>', 0)
             ->toBase()
@@ -162,8 +162,6 @@ class TeamDashboardPeople
             ->groupBy(fn(object $row) => (int) $row->user_id)
             ->map(fn(Collection $rows) => array_flip($rows->pluck('workday')->all()))
             ->all();
-
-        return $workedDays;
     }
 
     /**

@@ -27,7 +27,7 @@ export default function RolePermissionsDialog({
     role,
     permissionKeys,
     permissions,
-}: Props) {
+}: Readonly<Props>) {
     const { t } = useTranslation();
     const grantedPermissions = permissions.filter((permission) =>
         permissionKeys.includes(permission.key),
