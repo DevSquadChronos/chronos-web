@@ -29,7 +29,7 @@ export default function TimeOff({
     bookedDays,
     approvalsCount,
     requests,
-}: TimeOffPageProps) {
+}: Readonly<TimeOffPageProps>) {
     const { t } = useTranslation();
     const labels = useTimeOffLabels();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;

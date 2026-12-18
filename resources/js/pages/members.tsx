@@ -50,6 +50,28 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
+function setMembersRole(role: string) {
+    updateQuery({ membersRole: role === 'all' ? null : role }, 'membersPage', [
+        'members',
+        'membersFilters',
+    ]);
+}
+
+function setPendingRole(role: string) {
+    updateQuery({ pendingRole: role === 'all' ? null : role }, 'pendingPage', [
+        'pendingInvitations',
+        'pendingFilters',
+    ]);
+}
+
+function setPendingStatus(status: string) {
+    updateQuery(
+        { pendingStatus: status === 'all' ? null : status },
+        'pendingPage',
+        ['pendingInvitations', 'pendingFilters'],
+    );
+}
+
 export default function Members({
     members,
     membersFilters,
@@ -98,14 +120,6 @@ export default function Members({
             ]),
     );
 
-    function setMembersRole(role: string) {
-        updateQuery(
-            { membersRole: role === 'all' ? null : role },
-            'membersPage',
-            ['members', 'membersFilters'],
-        );
-    }
-
     const [pendingSearch, setPendingSearch] = useDebouncedValue(
         pendingFilters.search ?? '',
         (value) =>
@@ -114,22 +128,6 @@ export default function Members({
                 'pendingFilters',
             ]),
     );
-
-    function setPendingRole(role: string) {
-        updateQuery(
-            { pendingRole: role === 'all' ? null : role },
-            'pendingPage',
-            ['pendingInvitations', 'pendingFilters'],
-        );
-    }
-
-    function setPendingStatus(status: string) {
-        updateQuery(
-            { pendingStatus: status === 'all' ? null : status },
-            'pendingPage',
-            ['pendingInvitations', 'pendingFilters'],
-        );
-    }
 
     const membersTable = (
         <ActiveMembersTable

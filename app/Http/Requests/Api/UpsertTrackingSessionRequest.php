@@ -196,27 +196,14 @@ class UpsertTrackingSessionRequest extends FormRequest
         CarbonImmutable $sessionStart,
         CarbonImmutable $sessionEnd,
     ): ?array {
-        if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt)) {
-            return ['field' => 'ended_at', 'message' => __('A period cannot end before it started.')];
-        }
-
-        if ($period->isOpen() && !$isLastPeriod) {
-            return ['field' => 'ended_at', 'message' => __('Only the last period may still be open.')];
-        }
-
-        if ($previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)) {
-            return ['field' => 'started_at', 'message' => __('Periods must be ordered chronologically and must not overlap.')];
-        }
-
-        if ($period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)) {
-            return ['field' => 'started_at', 'message' => __('A period must fall within the session window.')];
-        }
-
-        if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)) {
-            return ['field' => 'ended_at', 'message' => __('A period must fall within the session window.')];
-        }
-
-        return null;
+        return match (true) {
+            $period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt) => ['field' => 'ended_at', 'message' => __('A period cannot end before it started.')],
+            $period->isOpen() && !$isLastPeriod                                                           => ['field' => 'ended_at', 'message' => __('Only the last period may still be open.')],
+            $previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)         => ['field' => 'started_at', 'message' => __('Periods must be ordered chronologically and must not overlap.')],
+            $period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)   => ['field' => 'started_at', 'message' => __('A period must fall within the session window.')],
+            $period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)     => ['field' => 'ended_at', 'message' => __('A period must fall within the session window.')],
+            default                                                                                       => null,
+        };
     }
 
     private function validateOpenPeriodMatchesStatus(Validator $validator, TrackingSessionSyncDTO $sync): void

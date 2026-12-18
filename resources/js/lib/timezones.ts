@@ -69,12 +69,14 @@ function toOption(zone: string): TimezoneOption {
     const minutes = String(absolute % 60).padStart(2, '0');
 
     const segments = zone.split('/');
-    const region = segments.length > 1 ? segments[0].replace(/_/g, ' ') : null;
-    const city = segments[segments.length - 1].replace(/_/g, ' ');
+    const region =
+        segments.length > 1 ? segments[0].replaceAll('_', ' ') : null;
+    const city = (segments.at(-1) ?? zone).replaceAll('_', ' ');
+    const regionSuffix = region === null ? '' : `, ${region}`;
 
     return {
         value: zone,
-        label: `(UTC ${sign}${hours}:${minutes}) ${city}${region === null ? '' : `, ${region}`}`,
+        label: `(UTC ${sign}${hours}:${minutes}) ${city}${regionSuffix}`,
         offsetMinutes,
     };
 }

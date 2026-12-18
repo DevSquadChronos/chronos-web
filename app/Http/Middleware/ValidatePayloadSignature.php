@@ -39,19 +39,25 @@ class ValidatePayloadSignature
             return ['code' => 'signature_missing', 'status' => 400];
         }
 
+        return $this->signatureFailure($request, $signature);
+    }
+
+    /**
+     * An outdated key is reported before the signature is checked, so the app knows to fetch a new key.
+     *
+     * @return array{code: string, status: int}|null
+     */
+    private function signatureFailure(Request $request, string $signature): ?array
+    {
         $key = $this->currentKey($request);
 
-        if ($key === null) {
+        if (is_null($key)) {
             return ['code' => 'signature_key_outdated', 'status' => 409];
         }
 
         $expected = 'v1=' . hash_hmac('sha256', $this->signedString($request), $key);
 
-        if (!hash_equals($expected, $signature)) {
-            return ['code' => 'signature_invalid', 'status' => 400];
-        }
-
-        return null;
+        return hash_equals($expected, $signature) ? null : ['code' => 'signature_invalid', 'status' => 400];
     }
 
     private function currentKey(Request $request): ?string

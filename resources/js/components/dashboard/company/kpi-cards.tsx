@@ -36,14 +36,13 @@ function KpiCard({ label, icon: Icon, render }: KpiCardProps) {
             <DashboardWidget
                 slot="kpis"
                 fallback={
-                    <div
+                    <output
                         className="flex flex-col gap-2"
-                        role="status"
                         aria-label={t('Loading')}
                     >
                         <SkeletonBlock className="h-8 w-24" />
                         <SkeletonBlock className="h-3 w-32" />
-                    </div>
+                    </output>
                 }
             >
                 {kpis === undefined ? null : render(kpis)}

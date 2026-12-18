@@ -45,6 +45,13 @@ Keep working. Chronos keeps your time and sends it when the connection is back. 
 
 Totals on the web can take a moment to catch up. Check again in a minute.
 
+## Chronos says you can't sign in without two-factor authentication
+
+Your organization requires two-factor authentication. Until you turn it on, you can't sign in to the desktop app.
+
+1. On the page that opens in your browser, click **Enable two-factor authentication** and finish the setup. Click **Cancel and go back to the app** if you'd rather do it later.
+2. Go back to the desktop app and sign in again.
+
 ## You can't sign out
 
 Chronos won't sign you out until your tracked time is sent. Reconnect to the internet and try again.

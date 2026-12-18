@@ -62,8 +62,8 @@ class RankCompanyProjects
         $format = new TimeEntry()->getDateFormat();
         $now    = CarbonImmutable::now()->min($window->to);
 
-        /** @var Collection<int, object{project_id: int, user_id: int, seconds: int}> $rows */
-        $rows = TimeEntry::query()
+        /** @var Collection<int, object{project_id: int, user_id: int, seconds: int}> */
+        return TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->toBase()
             ->select('project_id', 'user_id')
@@ -75,8 +75,6 @@ class RankCompanyProjects
                 'user_id'    => (int) $row->user_id,
                 'seconds'    => (int) $row->seconds,
             ]);
-
-        return $rows;
     }
 
     /**

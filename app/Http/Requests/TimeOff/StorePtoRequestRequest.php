@@ -46,9 +46,7 @@ class StorePtoRequestRequest extends FormRequest
     /** @return non-empty-list<string> */
     public function dates(): array
     {
-        /** @var non-empty-list<string> $dates */
-        $dates = array_values($this->validated('dates'));
-
-        return $dates;
+        /** @var non-empty-list<string> */
+        return array_values($this->validated('dates'));
     }
 }

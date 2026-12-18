@@ -62,8 +62,8 @@ class BuildHoursByProject
      */
     private function trackedSeconds(ReportQueryDTO $query): Collection
     {
-        /** @var Collection<int, object{project_id: int|string, user_id: int|string, seconds: int|string}> $rows */
-        $rows = TimeEntry::query()
+        /** @var Collection<int, object{project_id: int|string, user_id: int|string, seconds: int|string}> */
+        return TimeEntry::query()
             ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->projectIds ?? $query->visibleProjectIds)
             ->withoutPto()
             ->toBase()
@@ -72,8 +72,6 @@ class BuildHoursByProject
             ->groupBy('project_id', 'user_id')
             ->havingRaw('SUM(tracked_seconds) > 0')
             ->get();
-
-        return $rows;
     }
 
     /**
@@ -82,10 +80,7 @@ class BuildHoursByProject
      */
     private function projectNames(Collection $rows): array
     {
-        /** @var array<int, string> $names */
-        $names = Project::query()->whereIn('id', $rows->pluck('project_id')->unique())->pluck('name', 'id')->all();
-
-        return $names;
+        return Project::query()->whereIn('id', $rows->pluck('project_id')->unique())->pluck('name', 'id')->all();
     }
 
     /**
@@ -106,15 +101,12 @@ class BuildHoursByProject
      */
     private function roleNames(Organization $organization, Collection $people): array
     {
-        /** @var array<int, string> $roles */
-        $roles = OrganizationUser::query()
+        return OrganizationUser::query()
             ->where('organization_user.organization_id', $organization->id)
             ->whereIn('organization_user.user_id', $people->keys()->all())
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->pluck('roles.name', 'organization_user.user_id')
             ->all();
-
-        return $roles;
     }
 
     /**

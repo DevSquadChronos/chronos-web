@@ -7,11 +7,13 @@ use App\Http\Controllers\Docs\LlmsTxtController;
 use App\Http\Controllers\Docs\SitemapController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationAcceptController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\SelfJoinController;
 use App\Http\Controllers\Settings\GoogleCalendarOAuthCallbackController;
 use App\Http\Controllers\Settings\JiraOAuthCallbackController;
+use App\Http\Controllers\SwitchLanguageController;
 use App\Services\Docs\DocsRegistry;
 use App\Services\Docs\DocsRouteRegistrar;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->middleware('throttle:10,1,integrations')
         ->name('integrations.google-calendar.oauth.callback');
 });
+
+Route::get('welcome', LandingController::class)->name('welcome');
+Route::put('language', SwitchLanguageController::class)
+    ->middleware('throttle:10,1,language')
+    ->name('language.change');
 
 Route::get('invitations/{token}/accept', InvitationAcceptController::class)
     ->middleware('signed')

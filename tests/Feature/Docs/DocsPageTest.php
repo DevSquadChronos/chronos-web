@@ -85,7 +85,11 @@ test('llms.txt lists every page with its markdown url', function (): void {
 });
 
 test('the sitemap lists every page', function (): void {
+    config()->set('landing.enabled', true);
+
     $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+    $response->assertSee(route('welcome'));
 
     $api = app(DocsRegistry::class)->find('api');
 
@@ -94,11 +98,17 @@ test('the sitemap lists every page', function (): void {
     );
 });
 
-test('robots.txt allows only the docs', function (): void {
+test('the sitemap leaves out the landing page when it is disabled', function (): void {
+    config()->set('landing.enabled', false);
+
+    $this->get('/sitemap.xml')->assertOk()->assertDontSee(route('welcome'));
+});
+
+test('robots.txt allows only the landing page and the docs', function (): void {
     $robots = file_get_contents(public_path('robots.txt'));
 
     expect($robots)
-        ->toContain("User-agent: *\nAllow: /docs/\nAllow: /llms.txt\nAllow: /sitemap.xml\nAllow: /images/docs/\nDisallow: /\n")
+        ->toContain("User-agent: *\nAllow: /welcome\nAllow: /images/og-landing.png\nAllow: /docs/\nAllow: /llms.txt\nAllow: /sitemap.xml\nAllow: /images/docs/\nDisallow: /\n")
         ->toContain('User-agent: GPTBot')
         ->toContain('User-agent: ClaudeBot');
 });

@@ -71,7 +71,7 @@ class RequestPto
             $days     = array_map(fn(int $index): CarbonImmutable => $days[$index], $working);
             $expected = array_map(fn(int $index): int => $expected[$index], $working);
 
-            $errors    = $this->errorsFor($organization, $member, $dates, $days, $expected);
+            $errors    = $this->errorsFor($organization, $member, $dates, $days);
             $partOfDay = false;
 
             if ($hours !== null && $errors === []) {
@@ -118,11 +118,10 @@ class RequestPto
     /**
      * @param non-empty-list<string> $dates
      * @param list<CarbonImmutable> $days
-     * @param list<int> $expected
      *
      * @return array<string, array<mixed>|string>
      */
-    private function errorsFor(Organization $organization, User $member, array $dates, array $days, array $expected): array
+    private function errorsFor(Organization $organization, User $member, array $dates, array $days): array
     {
         $timezone  = $organization->resolvedTimezone();
         $today     = CarbonImmutable::now($timezone)->startOfDay();

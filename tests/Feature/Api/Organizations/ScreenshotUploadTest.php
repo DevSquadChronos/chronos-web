@@ -4,12 +4,16 @@ declare(strict_types = 1);
 
 use App\Enums\TrackingSubmissionStatus;
 use App\Models\Activity;
+use App\Models\MonitoringSetting;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\TrackingSubmission;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -22,7 +26,7 @@ function screenshotUploadUrl(Organization | string $organization, string $client
 }
 
 /** @return array{session: TrackingSession, period: TrackingSessionPeriod} */
-function openTrackingPeriodFor(Organization $organization, App\Models\User $member): array
+function openTrackingPeriodFor(Organization $organization, User $member): array
 {
     return $organization->run(function () use ($member): array {
         $session   = TrackingSession::factory()->startedBy($member)->create();
@@ -439,4 +443,66 @@ test('the activity split is null when no activity rows fall within the capture w
         expect($screenshot->mouse_activity_percent)->toBeNull()
             ->and($screenshot->keyboard_activity_percent)->toBeNull();
     });
+});
+
+/** @return array{image: UploadedFile, captured_at: string, display_index: int, client_id: string} */
+function screenshotUploadPayload(): array
+{
+    return [
+        'image'         => UploadedFile::fake()->image('screenshot.png'),
+        'captured_at'   => now()->toIso8601String(),
+        'display_index' => 0,
+        'client_id'     => newClientId(),
+    ];
+}
+
+function expectNoScreenshotStored(Organization $organization): void
+{
+    expect(Storage::disk(config('filesystems.default'))->allFiles())->toBeEmpty();
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+}
+
+test('an upload is refused when screenshot capture is off', function (Closure $turnCaptureOff): void {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $organization->run(fn() => $turnCaptureOff($member));
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->post(screenshotUploadUrl($organization, $session->client_session_id), screenshotUploadPayload())
+        ->assertForbidden();
+
+    expectNoScreenshotStored($organization);
+    $organization->run(fn() => expect(TrackingSubmission::query()->count())->toBe(0));
+})->with([
+    'by the organization' => fn(User $member) => MonitoringSetting::storeForOrganization(['screenshot_capture' => false]),
+    'by the member role'  => fn(User $member) => MonitoringSetting::storeForRole(
+        Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail(),
+        ['screenshot_capture' => false],
+    ),
+    'by a member override' => fn(User $member) => MonitoringSetting::storeForUser($member, ['screenshot_capture' => false]),
+]);
+
+test('an upload for a pending session is refused when screenshot capture is off', function (): void {
+    Storage::fake(config('filesystems.default'));
+
+    $organization    = Organization::factory()->create();
+    $member          = activeMemberOf($organization);
+    $clientSessionId = (string) Str::uuid();
+
+    $organization->run(function () use ($member, $clientSessionId): void {
+        TrackingSubmission::factory()->session()->pending()->forSession($clientSessionId)->create(['user_id' => $member->id]);
+        MonitoringSetting::storeForOrganization(['screenshot_capture' => false]);
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->post(screenshotUploadUrl($organization, $clientSessionId), screenshotUploadPayload())
+        ->assertForbidden();
+
+    expectNoScreenshotStored($organization);
+    $organization->run(fn() => expect(TrackingSubmission::query()->count())->toBe(1));
 });

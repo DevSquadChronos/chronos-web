@@ -29,7 +29,7 @@ function visiblePages(page: number, pageCount: number): (number | 'gap')[] {
     );
 
     return near
-        .sort((a, b) => a - b)
+        .toSorted((a, b) => a - b)
         .flatMap((candidate, index, sorted) =>
             index > 0 && candidate - sorted[index - 1] > 1
                 ? (['gap', candidate] as const)

@@ -15,14 +15,14 @@ import UserAvatar from '@/components/user-avatar';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 
+function handleLogout(): void {
+    router.post(logout.url());
+}
+
 export function Navbar() {
     const { auth } = usePage().props;
     const { toggleSidebar } = useSidebar();
     const { t } = useTranslation();
-
-    function handleLogout() {
-        router.post(logout.url());
-    }
 
     return (
         <header className="flex h-14 shrink-0 items-center justify-between border-b bg-background px-4 md:hidden">

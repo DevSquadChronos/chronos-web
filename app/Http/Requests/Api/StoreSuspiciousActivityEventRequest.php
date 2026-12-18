@@ -67,9 +67,7 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
     /** @return array<string, string|null>|null */
     public function details(): ?array
     {
-        /** @var array<string, string|null>|null $details */
-        $details = $this->validated('details');
-
-        return $details;
+        /** @var array<string, string|null>|null */
+        return $this->validated('details');
     }
 }

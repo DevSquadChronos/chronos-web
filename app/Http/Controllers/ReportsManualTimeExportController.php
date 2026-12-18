@@ -13,9 +13,9 @@ use App\Http\Requests\Reports\ReportsRequest;
 use App\Models\Organization;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ReportsManualTimeExportController
+readonly class ReportsManualTimeExportController
 {
-    public function __construct(private readonly ResolveReportQueryFromRequest $resolveReportQuery) {}
+    public function __construct(private ResolveReportQueryFromRequest $resolveReportQuery) {}
 
     public function summary(ReportsRequest $request, ExportManualTimeSummary $export): StreamedResponse
     {

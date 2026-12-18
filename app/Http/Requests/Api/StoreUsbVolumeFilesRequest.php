@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\UsbDeviceAction;
+use App\Exceptions\Tracking\UsbDeviceEventNotResolved;
 use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
@@ -73,7 +74,7 @@ class StoreUsbVolumeFilesRequest extends FormRequest
 
     public function usbDeviceEvent(): UsbDeviceEvent
     {
-        return $this->usbDeviceEvent ?? throw new \RuntimeException('USB device event not resolved yet.');
+        return $this->usbDeviceEvent ?? throw new UsbDeviceEventNotResolved('USB device event not resolved yet.');
     }
 
     /**

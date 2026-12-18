@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import type { TFunction } from 'i18next';
 import { CircleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ import {
     findBalanceShortfall,
     PART_OF_DAY_MAX_HOURS,
 } from '@/lib/time-off';
+import type { BalanceShortfall } from '@/lib/time-off';
 import { cn } from '@/lib/utils';
 import { store as storeRoute } from '@/routes/timeOff';
 import type { BookedDay, TimeOffBalances } from '@/types/time-off';
@@ -60,51 +62,61 @@ function DangerAlert({
     );
 }
 
-export default function RequestTimeOffCard({
-    organization,
-    today,
-    balances,
-    expectedDaySeconds,
-    maxPeriodDays,
-    bookedDays,
-}: Props) {
-    const { t } = useTranslation();
-    const labels = useTimeOffLabels();
-    const [range, setRange] = useState<DateRange>({ start: null, end: null });
-    const { data, setData, post, processing, errors, clearErrors, transform } =
-        useForm<{
-            dates: string[];
-            hours: number | null;
-        }>({ dates: [], hours: null });
+type TimeOffLabels = ReturnType<typeof useTimeOffLabels>;
 
-    transform((form) => ({
-        dates: form.dates,
-        hours: form.dates.length === 1 ? form.hours : null,
-    }));
+/**
+ * The balance problem with the current pick. With no days picked yet, an
+ * empty balance for this year is still reported so the card warns up front.
+ */
+function shortfallFor(
+    balances: TimeOffBalances | null,
+    dates: readonly string[],
+    hours: number | null,
+    expectedDaySeconds: number,
+    thisYear: string,
+): BalanceShortfall | null {
+    if (balances === null) {
+        return null;
+    }
 
-    const isPartOfDay = data.hours !== null;
-    const weekdays = countWeekdays(data.dates);
-    const bookedDates = new Set(bookedDays.map((day) => day.date));
-    const alreadyBooked = data.dates.filter((date) => bookedDates.has(date));
-    const thisYear = today.slice(0, 4);
-    const shortfall =
-        balances === null
-            ? null
-            : data.dates.length === 0
-              ? balances.available[thisYear] === 0
-                  ? { year: thisYear, available: 0, requested: 0 }
-                  : null
-              : findBalanceShortfall(
-                    data.dates,
-                    data.hours,
-                    expectedDaySeconds,
-                    balances.available,
-                );
-    const tooManyDays = data.dates.length > maxPeriodDays;
+    if (dates.length > 0) {
+        return findBalanceShortfall(
+            dates,
+            hours,
+            expectedDaySeconds,
+            balances.available,
+        );
+    }
 
+    return balances.available[thisYear] === 0
+        ? { year: thisYear, available: 0, requested: 0 }
+        : null;
+}
+
+function problemsFor(
+    t: TFunction,
+    labels: TimeOffLabels,
+    {
+        dates,
+        weekdays,
+        isPartOfDay,
+        maxPeriodDays,
+        tooManyDays,
+        alreadyBooked,
+        errors,
+    }: {
+        readonly dates: readonly string[];
+        readonly weekdays: number;
+        readonly isPartOfDay: boolean;
+        readonly maxPeriodDays: number;
+        readonly tooManyDays: boolean;
+        readonly alreadyBooked: readonly string[];
+        readonly errors: Readonly<Record<string, string>>;
+    },
+): string[] {
     const problems: string[] = [];
 
-    if (data.dates.length > 0 && weekdays === 0) {
+    if (dates.length > 0 && weekdays === 0) {
         problems.push(
             isPartOfDay
                 ? t('Pick a weekday.')
@@ -135,31 +147,132 @@ export default function RequestTimeOffCard({
         }
     }
 
-    let shortfallMessage: string | null = null;
+    return problems;
+}
 
-    if (shortfall !== null) {
-        const values = {
-            available: labels.hours(shortfall.available),
-            requested: labels.hours(shortfall.requested),
-        };
-
-        if (shortfall.available === 0) {
-            shortfallMessage = t(
-                "You've used all your time off for {{year}}. It resets on 1 Jan.",
-                { year: shortfall.year },
-            );
-        } else if (isPartOfDay) {
-            shortfallMessage = t(
-                'You have {{available}} available and this asks for {{requested}}. Pick fewer hours.',
-                values,
-            );
-        } else {
-            shortfallMessage = t(
-                'You have {{available}} available and this asks for {{requested}}. Pick fewer days, or switch to Part of day.',
-                values,
-            );
-        }
+function shortfallMessageFor(
+    t: TFunction,
+    labels: TimeOffLabels,
+    shortfall: BalanceShortfall,
+    isPartOfDay: boolean,
+): string {
+    if (shortfall.available === 0) {
+        return t(
+            "You've used all your time off for {{year}}. It resets on 1 Jan.",
+            { year: shortfall.year },
+        );
     }
+
+    const values = {
+        available: labels.hours(shortfall.available),
+        requested: labels.hours(shortfall.requested),
+    };
+
+    if (isPartOfDay) {
+        return t(
+            'You have {{available}} available and this asks for {{requested}}. Pick fewer hours.',
+            values,
+        );
+    }
+
+    return t(
+        'You have {{available}} available and this asks for {{requested}}. Pick fewer days, or switch to Part of day.',
+        values,
+    );
+}
+
+function submitLabel(
+    t: TFunction,
+    labels: TimeOffLabels,
+    {
+        shortfall,
+        dates,
+        hours,
+        weekdays,
+        isPartOfDay,
+        expectedDaySeconds,
+    }: {
+        readonly shortfall: BalanceShortfall | null;
+        readonly dates: readonly string[];
+        readonly hours: number | null;
+        readonly weekdays: number;
+        readonly isPartOfDay: boolean;
+        readonly expectedDaySeconds: number;
+    },
+): string {
+    if (shortfall !== null) {
+        return shortfall.available === 0
+            ? t('No time off left')
+            : t('Not enough time off');
+    }
+
+    if (dates.length === 0 || weekdays === 0) {
+        return t('Pick a day');
+    }
+
+    if (isPartOfDay && hours !== null) {
+        return t('Request {{hours}} on {{day}}', {
+            hours: labels.hours(hours * 3600),
+            day: labels.period({ date: dates[0], endDate: dates[0] }),
+        });
+    }
+
+    return t('Request {{count}} days · {{hours}}', {
+        count: weekdays,
+        hours: labels.hours(weekdays * expectedDaySeconds),
+    });
+}
+
+export default function RequestTimeOffCard({
+    organization,
+    today,
+    balances,
+    expectedDaySeconds,
+    maxPeriodDays,
+    bookedDays,
+}: Props) {
+    const { t } = useTranslation();
+    const labels = useTimeOffLabels();
+    const [range, setRange] = useState<DateRange>({ start: null, end: null });
+    const { data, setData, post, processing, errors, clearErrors, transform } =
+        useForm<{
+            dates: string[];
+            hours: number | null;
+        }>({ dates: [], hours: null });
+
+    transform((form) => ({
+        dates: form.dates,
+        hours: form.dates.length === 1 ? form.hours : null,
+    }));
+
+    const isPartOfDay = data.hours !== null;
+    const weekdays = countWeekdays(data.dates);
+    const bookedDates = new Set(bookedDays.map((day) => day.date));
+    const alreadyBooked = data.dates.filter((date) => bookedDates.has(date));
+    const thisYear = today.slice(0, 4);
+    const shortfall = shortfallFor(
+        balances,
+        data.dates,
+        data.hours,
+        expectedDaySeconds,
+        thisYear,
+    );
+    const tooManyDays = data.dates.length > maxPeriodDays;
+
+    const problems = problemsFor(t, labels, {
+        dates: data.dates,
+        weekdays,
+        isPartOfDay,
+        maxPeriodDays,
+        tooManyDays,
+        alreadyBooked,
+        errors,
+    });
+
+    const shortfallMessage =
+        shortfall === null
+            ? null
+            : shortfallMessageFor(t, labels, shortfall, isPartOfDay);
 
     const changeRange = (next: DateRange) => {
         clearErrors();
@@ -197,25 +310,14 @@ export default function RequestTimeOffCard({
         });
     };
 
-    let label: string;
-
-    if (shortfall !== null && shortfall.available === 0) {
-        label = t('No time off left');
-    } else if (shortfall !== null) {
-        label = t('Not enough time off');
-    } else if (data.dates.length === 0 || weekdays === 0) {
-        label = t('Pick a day');
-    } else if (isPartOfDay && data.hours !== null) {
-        label = t('Request {{hours}} on {{day}}', {
-            hours: labels.hours(data.hours * 3600),
-            day: labels.period({ date: data.dates[0], endDate: data.dates[0] }),
-        });
-    } else {
-        label = t('Request {{count}} days · {{hours}}', {
-            count: weekdays,
-            hours: labels.hours(weekdays * expectedDaySeconds),
-        });
-    }
+    const label = submitLabel(t, labels, {
+        shortfall,
+        dates: data.dates,
+        hours: data.hours,
+        weekdays,
+        isPartOfDay,
+        expectedDaySeconds,
+    });
 
     const canSubmit =
         !processing &&

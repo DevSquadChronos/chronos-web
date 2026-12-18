@@ -350,6 +350,11 @@ export default function ClockInput({
                                 onMouseDown={(event) => event.preventDefault()}
                                 onMouseMove={() => setHighlighted(clock)}
                                 onClick={() => select(clock)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        select(clock);
+                                    }
+                                }}
                                 className={cn(
                                     'flex min-h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-sm text-foreground tabular-nums',
                                     beforeAnchor && 'text-muted-foreground',

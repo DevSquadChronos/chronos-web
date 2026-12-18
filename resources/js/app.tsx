@@ -63,6 +63,7 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('invitations/'):
             case name.startsWith('errors/'):
+            case name === 'welcome':
             case name.startsWith('docs/'):
                 return [];
             case name.startsWith('organization-settings/'):

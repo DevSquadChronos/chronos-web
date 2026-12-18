@@ -16,6 +16,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Throwable;
 
 class JiraService
 {
@@ -64,7 +65,7 @@ class JiraService
         ], encoding_type: PHP_QUERY_RFC3986);
     }
 
-    /** @throws JiraConnectionFailed */
+    /** @throws JiraConnectionFailed|Throwable */
     public function exchangeCode(string $code): JiraTokens
     {
         $response = $this->send(self::TOKEN_URL, fn(PendingRequest $request) => $request->post(self::TOKEN_URL, [
@@ -78,7 +79,7 @@ class JiraService
         return JiraTokens::fromResponse($response);
     }
 
-    /** @throws JiraConnectionFailed */
+    /** @throws JiraConnectionFailed|Throwable */
     public function refreshTokens(string $refreshToken): JiraTokens
     {
         $response = $this->send(self::TOKEN_URL, fn(PendingRequest $request) => $request->post(self::TOKEN_URL, [
@@ -91,7 +92,7 @@ class JiraService
         return JiraTokens::fromResponse($response);
     }
 
-    /** @throws JiraConnectionFailed */
+    /** @throws JiraConnectionFailed|Throwable */
     public function findCloudId(string $accessToken, string $site): string
     {
         $response = $this->send(
@@ -112,7 +113,7 @@ class JiraService
     /**
      * @return list<JiraProject>
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchProjects(string $cloudId, string $accessToken): array
     {
@@ -139,7 +140,7 @@ class JiraService
     /**
      * @return array{storyPoints: list<string>, sprints: list<string>}
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchFieldIds(string $cloudId, string $accessToken): array
     {
@@ -167,7 +168,7 @@ class JiraService
      * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      * @return list<JiraIssue>
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchIssues(string $cloudId, string $accessToken, string $projectId, array $fieldIds, CarbonInterface $completedSince): array
     {
@@ -233,7 +234,7 @@ class JiraService
      *
      * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchSprint(string $cloudId, string $accessToken, string $sprintId, array $fieldIds): ?JiraSprint
     {
@@ -268,7 +269,7 @@ class JiraService
      * @param array<int, string> $issueIds
      * @return list<string>
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchDoneIssueIds(string $cloudId, string $accessToken, array $issueIds): array
     {
@@ -315,7 +316,7 @@ class JiraService
      * @param array<string, int|string> $query
      * @param list<int> $expectedFailureStatuses failed statuses returned to the caller instead of thrown
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     private function apiGet(string $cloudId, string $accessToken, string $path, array $query = [], array $expectedFailureStatuses = []): Response
     {
@@ -337,7 +338,7 @@ class JiraService
         return $revoked ? JiraConnectionFailed::accessRevoked() : JiraConnectionFailed::unreachable();
     }
 
-    private function logFailure(string $url, ?int $status): void
+    protected function logFailure(string $url, ?int $status): void
     {
         Log::warning('Atlassian request failed', [
             'organization_id' => tenant()?->getTenantKey(),

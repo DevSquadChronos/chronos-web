@@ -64,15 +64,11 @@ export function TextSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div
-            className="flex flex-col gap-2"
-            role="status"
-            aria-label={t('Loading')}
-        >
+        <output className="flex flex-col gap-2" aria-label={t('Loading')}>
             <SkeletonBlock className="h-3 w-[72%]" />
             <SkeletonBlock className="h-3 w-[60%]" />
             <SkeletonBlock className="h-3 w-[56%]" />
-        </div>
+        </output>
     );
 }
 
@@ -82,18 +78,14 @@ export function TimelineSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div
-            className="flex flex-col gap-2"
-            role="status"
-            aria-label={t('Loading')}
-        >
+        <output className="flex flex-col gap-2" aria-label={t('Loading')}>
             <SkeletonBlock className="h-6 w-full rounded-lg" />
             <div className="flex justify-between">
                 {TIMELINE_TICKS.map((tick) => (
                     <SkeletonBlock key={tick} className="h-2 w-7" />
                 ))}
             </div>
-        </div>
+        </output>
     );
 }
 
@@ -103,9 +95,8 @@ export function TileGridSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div
+        <output
             className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
-            role="status"
             aria-label={t('Loading')}
         >
             {TILES.map((tile) => (
@@ -119,7 +110,7 @@ export function TileGridSkeleton() {
                     </div>
                 </div>
             ))}
-        </div>
+        </output>
     );
 }
 
@@ -127,14 +118,10 @@ export function ChartSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div
-            className="flex flex-col gap-4"
-            role="status"
-            aria-label={t('Loading')}
-        >
+        <output className="flex flex-col gap-4" aria-label={t('Loading')}>
             <SkeletonBlock className="h-3 w-[30%]" />
             <SkeletonBlock className="h-45 w-full" />
-        </div>
+        </output>
     );
 }
 
@@ -144,16 +131,12 @@ export function TableSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div
-            className="flex flex-col gap-2"
-            role="status"
-            aria-label={t('Loading')}
-        >
+        <output className="flex flex-col gap-2" aria-label={t('Loading')}>
             <SkeletonBlock className="h-11 w-full rounded-lg" />
             {TABLE_ROWS.map((row) => (
                 <SkeletonBlock key={row} className="h-8 w-full" />
             ))}
-        </div>
+        </output>
     );
 }
 
@@ -174,7 +157,7 @@ export function DataTableSkeleton() {
     const { t } = useTranslation();
 
     return (
-        <div className="flex flex-col" role="status" aria-label={t('Loading')}>
+        <output className="flex flex-col" aria-label={t('Loading')}>
             <div className="grid grid-cols-8 gap-4 border-b border-border bg-muted px-4 py-3">
                 {DATA_TABLE_SKELETON_COLUMNS.map((column) => (
                     <SkeletonBlock key={column} className="h-2.5 w-[40%]" />
@@ -199,7 +182,7 @@ export function DataTableSkeleton() {
                     ))}
                 </div>
             ))}
-        </div>
+        </output>
     );
 }
 

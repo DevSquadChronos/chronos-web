@@ -41,7 +41,7 @@ trait SendsRetriedHttpRequests
     private bool $failFast = false;
 
     /** Logs a request that failed for good; $status is null when the connection failed. */
-    abstract private function logFailure(string $url, ?int $status): void;
+    abstract protected function logFailure(string $url, ?int $status): void;
 
     public function failingFast(): static
     {
