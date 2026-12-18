@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Organizations;
 
+use App\Actions\Members\ClearReportingLinesForMember;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class TransferOrganizationOwnership
 {
+    public function __construct(private readonly ClearReportingLinesForMember $clearReportingLinesForMember) {}
+
     /**
      * Both memberships are locked and re-checked inside the transaction, so two
      * concurrent transfers can never leave the organization with zero or two owners.
@@ -44,6 +47,7 @@ class TransferOrganizationOwnership
             }
 
             $candidateMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+            $this->clearReportingLinesForMember->handle($organization, $newOwner);
             $ownerMembership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
             $newOwner->notify(new OrganizationOwnershipTransferred($organization, $currentOwner->name, $newOwner->name, isNewOwner: true)->afterCommit());
