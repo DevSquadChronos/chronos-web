@@ -24,7 +24,7 @@ class ProjectResource extends JsonResource
             'description' => $this->description,
             'isArchived'  => $this->isArchived(),
             'status'      => $this->isArchived() ? 'archived' : 'active',
-            'memberCount' => (int) $this->memberCount,
+            'memberCount' => $this->whenHas('memberCount', fn(mixed $count): int => (int) $count, 0),
             'members'     => collect($this->members_preview ?? [])
                 ->map(fn(User $user) => [
                     'id'     => $user->id,
