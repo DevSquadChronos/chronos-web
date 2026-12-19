@@ -42,13 +42,13 @@ trait ResolvesTimeSubject
 
         $requested = $this->requestedMemberId();
 
-        if ($requested !== null) {
+        if (!is_null($requested)) {
             return $this->resolveRequested($organization, $actor, $requested);
         }
 
         $remembered = $this->rememberedMemberId();
 
-        if ($remembered === null || $remembered === $actor->id) {
+        if (is_null($remembered) || $remembered === $actor->id) {
             return TimeSubjectDTO::self($actor);
         }
 

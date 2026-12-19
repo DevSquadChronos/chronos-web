@@ -43,9 +43,7 @@ trait ProfileValidationRules
         $rules = ['required', 'string', 'email', 'max:255'];
 
         if ($checkUniqueness) {
-            $rules[] = $userId === null
-                ? Rule::unique(User::class)
-                : Rule::unique(User::class)->ignore($userId);
+            $rules[] = Rule::unique(User::class)->ignore($userId);
         }
 
         return $rules;

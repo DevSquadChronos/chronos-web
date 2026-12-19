@@ -56,7 +56,7 @@ trait ResolvesTimeQuery
 
         // LLM clients often send optional strings as "" or " ": treat them as left out.
         $request->merge(array_map(
-            fn(mixed $value) => is_string($value) && trim($value) === '' ? null : $value,
+            fn(mixed $value): mixed => is_string($value) && trim($value) === '' ? null : $value,
             ['start' => $request->get('start'), 'end' => $request->get('end')],
         ));
 
@@ -89,7 +89,7 @@ trait ResolvesTimeQuery
             ownTimeOnly: !$canViewTeamTime->handle($organization, $user),
         );
 
-        if ($requestedProjectIds !== [] && $query->projectIds === null) {
+        if ($requestedProjectIds !== [] && is_null($query->projectIds)) {
             throw ValidationException::withMessages(['project_ids' => 'None of the requested projects exist or are visible to you.']);
         }
 
