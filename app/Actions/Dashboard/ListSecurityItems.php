@@ -41,8 +41,8 @@ class ListSecurityItems
 
         /** @var Collection<int, SuspiciousActivityEvent> $page */
         $page       = new Collection($events->items());
-        $usbDevices = $this->usbDevices($page);
-        $gitRemotes = $this->gitRemotes($page);
+        $usbDevices = $this->reportsBehind($page, SuspiciousActivityPattern::ExternalDevice, UsbDeviceEvent::class);
+        $gitRemotes = $this->reportsBehind($page, SuspiciousActivityPattern::GitRemoteChanged, GitRemoteEvent::class);
 
         return $events->through(fn(SuspiciousActivityEvent $event) => $this->item($event, $usbDevices, $gitRemotes));
     }
@@ -74,48 +74,29 @@ class ListSecurityItems
     }
 
     /**
-     * The USB reports behind the page's external device events, keyed by person and client event id.
+     * The USB or git remote reports behind the page's events of the pattern, keyed by person and client event id.
+     *
+     * @template TReport of UsbDeviceEvent|GitRemoteEvent
      *
      * @param Collection<int, SuspiciousActivityEvent> $events
+     * @param class-string<TReport> $reportClass
      *
-     * @return SupportCollection<string, UsbDeviceEvent>
+     * @return SupportCollection<string, TReport>
      */
-    private function usbDevices(Collection $events): SupportCollection
+    private function reportsBehind(Collection $events, SuspiciousActivityPattern $pattern, string $reportClass): SupportCollection
     {
-        $sources = $this->sourcesFor($events, SuspiciousActivityPattern::ExternalDevice);
+        $sources = $this->sourcesFor($events, $pattern);
 
         if ($sources->isEmpty()) {
             return collect();
         }
 
-        return UsbDeviceEvent::query()
+        /** @var SupportCollection<string, TReport> */
+        return $reportClass::query()
             ->whereIn('user_id', $sources->pluck('user_id')->unique()->all())
             ->whereIn('client_event_id', $sources->pluck('client_event_id')->unique()->all())
             ->get()
-            ->keyBy(fn(UsbDeviceEvent $device) => "{$device->user_id}:{$device->client_event_id}")
-            ->toBase();
-    }
-
-    /**
-     * The git remote reports behind the page's git remote events, keyed by person and client event id.
-     *
-     * @param Collection<int, SuspiciousActivityEvent> $events
-     *
-     * @return SupportCollection<string, GitRemoteEvent>
-     */
-    private function gitRemotes(Collection $events): SupportCollection
-    {
-        $sources = $this->sourcesFor($events, SuspiciousActivityPattern::GitRemoteChanged);
-
-        if ($sources->isEmpty()) {
-            return collect();
-        }
-
-        return GitRemoteEvent::query()
-            ->whereIn('user_id', $sources->pluck('user_id')->unique()->all())
-            ->whereIn('client_event_id', $sources->pluck('client_event_id')->unique()->all())
-            ->get()
-            ->keyBy(fn(GitRemoteEvent $remote) => "{$remote->user_id}:{$remote->client_event_id}")
+            ->keyBy(fn(UsbDeviceEvent | GitRemoteEvent $report) => "{$report->user_id}:{$report->client_event_id}")
             ->toBase();
     }
 

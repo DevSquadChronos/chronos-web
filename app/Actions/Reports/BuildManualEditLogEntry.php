@@ -7,6 +7,7 @@ namespace App\Actions\Reports;
 use App\DTO\Reports\ManualEditLogEntryDTO;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\TimeEntryAdjustment;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,6 +17,20 @@ use Carbon\CarbonImmutable;
 class BuildManualEditLogEntry
 {
     public const string DELETED_USER = 'Deleted user';
+
+    /**
+     * User names by id for the entry owners and the people who made the changes, as handle() expects them.
+     *
+     * @param iterable<int, TimeEntryAdjustment> $adjustments
+     * @return array<int, string>
+     */
+    public function names(iterable $adjustments): array
+    {
+        return User::query()
+            ->whereKey(collect($adjustments)->flatMap(fn(TimeEntryAdjustment $adjustment) => [$adjustment->user_id, $adjustment->getAttribute('entry_user_id')])->unique()->all())
+            ->pluck('name', 'id')
+            ->all();
+    }
 
     /** @param array<int, string> $names user names by id, for the entry owners and the people who made the changes */
     public function handle(TimeEntryAdjustment $adjustment, string $timezone, array $names): ManualEditLogEntryDTO

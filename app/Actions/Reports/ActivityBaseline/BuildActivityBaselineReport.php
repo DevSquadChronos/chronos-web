@@ -15,6 +15,7 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 
 class BuildActivityBaselineReport
 {
@@ -61,7 +62,7 @@ class BuildActivityBaselineReport
 
         $members = $this->resolveVisibleMembers->handle($organization, $viewer, OrganizationPermission::ViewTeamScreencasts);
 
-        return $members instanceof \Illuminate\Database\Eloquent\Collection ? array_fill_keys($members->modelKeys(), true) : [];
+        return $members instanceof Collection ? array_fill_keys($members->modelKeys(), true) : [];
     }
 
     /**

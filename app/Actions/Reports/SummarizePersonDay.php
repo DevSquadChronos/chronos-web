@@ -108,13 +108,9 @@ class SummarizePersonDay
     /** @param  Collection<int, TimeEntry>  $tracked */
     private function lastEnd(Collection $tracked): ?CarbonImmutable
     {
-        $ends = $tracked
+        return $tracked
             ->map(fn(TimeEntry $entry): ?CarbonImmutable => $entry->ended_at === null ? null : CarbonImmutable::instance($entry->ended_at))
-            ->filter()
-            ->sortDesc()
-            ->values();
-
-        return $ends->first();
+            ->max();
     }
 
     /**
