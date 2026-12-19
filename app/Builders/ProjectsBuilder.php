@@ -89,7 +89,7 @@ class ProjectsBuilder extends Builder
     public function forManager(?int $managerId): self
     {
         return $this->when(
-            $managerId !== null,
+            !is_null($managerId),
             fn(self $query) => $query->whereExists(
                 fn(QueryBuilder $subQuery) => $this->managerMemberships($subQuery)
                     ->selectRaw('1')

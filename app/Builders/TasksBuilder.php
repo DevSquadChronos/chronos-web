@@ -71,9 +71,9 @@ class TasksBuilder extends Builder
     {
         return $this
             ->where('tasks.is_ad_hoc', false)
-            ->where(function (self $query): void {
-                $query->where('tasks.is_from_jira', false)->orWhereIn('tasks.jira_task_id', JiraTask::query()->whereNull('completed_at')->where('is_epic', false)->select('id'));
-            });
+            ->where(fn(self $query) => $query
+                ->where('tasks.is_from_jira', false)
+                ->orWhereIn('tasks.jira_task_id', JiraTask::query()->whereNull('completed_at')->where('is_epic', false)->select('id')));
     }
 
     /**
@@ -90,9 +90,7 @@ class TasksBuilder extends Builder
     public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
     {
         return $this->addSelect([
-            'tracked_seconds_today' => TimeEntry::query()
-                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
-                ->whereColumn('time_entries.task_id', 'tasks.id')
+            'tracked_seconds_today' => $this->trackedSecondsSubquery()
                 ->where('time_entries.user_id', $userId)
                 ->startedBetween($from, $to),
         ]);
@@ -104,10 +102,7 @@ class TasksBuilder extends Builder
     public function withAllTimeTrackedSecondsForMember(int $userId): self
     {
         return $this->addSelect([
-            'tracked_seconds_all_time' => TimeEntry::query()
-                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
-                ->whereColumn('time_entries.task_id', 'tasks.id')
-                ->where('time_entries.user_id', $userId),
+            'tracked_seconds_all_time' => $this->trackedSecondsSubquery()->where('time_entries.user_id', $userId),
         ]);
     }
 
@@ -125,9 +120,7 @@ class TasksBuilder extends Builder
     public function withTrackedSeconds(): self
     {
         return $this->addSelect([
-            'tracked_seconds' => TimeEntry::query()
-                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
-                ->whereColumn('time_entries.task_id', 'tasks.id'),
+            'tracked_seconds' => $this->trackedSecondsSubquery(),
         ]);
     }
 
@@ -164,5 +157,15 @@ class TasksBuilder extends Builder
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->withTrackedSeconds();
+    }
+
+    /**
+     * The sum of the seconds tracked on the outer query's task, zero when nothing was tracked.
+     */
+    private function trackedSecondsSubquery(): TimeEntriesBuilder
+    {
+        return TimeEntry::query()
+            ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
+            ->whereColumn('time_entries.task_id', 'tasks.id');
     }
 }
