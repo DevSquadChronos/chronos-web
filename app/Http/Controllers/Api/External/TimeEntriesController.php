@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api\External;
 
+use App\Builders\TimeEntriesBuilder;
 use App\Http\Requests\Api\External\ListTimeEntriesRequest;
 use App\Http\Resources\Api\External\TimeEntryDetailResource;
 use App\Models\TimeEntry;
@@ -22,11 +23,11 @@ class TimeEntriesController
         $entries = TimeEntry::query()
             ->withLatestAdjustment()
             ->with(['user:id,email', 'project:id,name', 'task:id,title,is_from_jira,jira_issue_key'])
-            ->when($request->boolean('include_deleted'), fn($query) => $query->withTrashed())
+            ->when($request->boolean('include_deleted'), fn(TimeEntriesBuilder $query): TimeEntriesBuilder => $query->withTrashed())
             ->where($basis, '>=', $from->format($format))
             ->where($basis, '<', $to->format($format))
-            ->when($request->filled('user_id'), fn($query) => $query->where('user_id', $request->integer('user_id')))
-            ->when($request->filled('project_id'), fn($query) => $query->where('project_id', $request->integer('project_id')))
+            ->when($request->filled('user_id'), fn(TimeEntriesBuilder $query): TimeEntriesBuilder => $query->where('user_id', $request->integer('user_id')))
+            ->when($request->filled('project_id'), fn(TimeEntriesBuilder $query): TimeEntriesBuilder => $query->where('project_id', $request->integer('project_id')))
             ->orderBy('started_at')
             ->orderBy('id')
             ->paginate($request->integer('limit', 200));

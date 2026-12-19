@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api\External\Activity;
 
+use App\Builders\TimeEntriesBuilder;
 use App\Http\Requests\Api\External\Activity\WorklogRequest;
 use App\Http\Resources\Api\External\TimeEntryResource;
 use App\Models\TimeEntry;
@@ -18,7 +19,7 @@ class WorklogController
             ->with(['project:id,name', 'task:id,title'])
             ->whereNotNull('ended_at')
             ->startedBetween($request->from(), $request->to())
-            ->when($request->memberId(), fn($query, int $memberId) => $query->where('user_id', $memberId))
+            ->when($request->memberId(), fn(TimeEntriesBuilder $query, int $memberId): TimeEntriesBuilder => $query->where('user_id', $memberId))
             ->orderBy('started_at')
             ->orderBy('id')
             ->cursorPaginate($request->perPage())

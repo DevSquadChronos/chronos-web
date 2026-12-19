@@ -20,21 +20,21 @@ class TimeSummaryController
 
     public function __invoke(TimeSummaryRequest $request, Organization $organization, MeasureTrackedTime $measureTrackedTime): JsonResponse
     {
-        $userId   = $request->user()->id;
-        $timezone = $organization->resolvedTimezone();
-        $windows  = $request->windows();
+        $userId       = $request->user()->id;
+        $timezone     = $organization->resolvedTimezone();
+        $withActivity = $request->boolean('with_activity');
 
         $summary  = [];
         $activity = [];
 
-        foreach ($windows as $window) {
+        foreach ($request->windows() as $window) {
             $summary[$window['key']] = (int) TimeEntry::query()
                 ->where('user_id', $userId)
                 ->where('started_at', '>=', $window['from'])
                 ->where('started_at', '<', $window['to'])
                 ->sum('tracked_seconds');
 
-            if (!$request->boolean('with_activity') || !in_array($window['key'], self::ACTIVITY_KEYS, true)) {
+            if (!$withActivity || !in_array($window['key'], self::ACTIVITY_KEYS, true)) {
                 continue;
             }
 
@@ -47,9 +47,11 @@ class TimeSummaryController
             ];
         }
 
-        return response()->json($request->boolean('with_activity')
-            ? ['summary' => $summary, 'activity' => (object) $activity]
-            : ['summary' => $summary]);
+        if (!$withActivity) {
+            return response()->json(['summary' => $summary]);
+        }
+
+        return response()->json(['summary' => $summary, 'activity' => (object) $activity]);
     }
 
     private function dashboardWindow(CarbonImmutable $from, CarbonImmutable $to, string $timezone): DashboardWindowDTO
