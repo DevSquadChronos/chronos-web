@@ -44,6 +44,7 @@ class Project extends Model
     use BelongsToTenant;
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
     public const string CALENDAR_NAME = 'Google Calendar';
 
     public function isArchived(): bool

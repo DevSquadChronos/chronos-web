@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -40,7 +41,7 @@ class Timebox extends Model
     use HasFactory;
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'warn_before_limit' => true,
     ];

@@ -20,6 +20,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -81,7 +82,7 @@ class Alert extends Model
     ];
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'project_ids' => '[]',
         'audience'    => 'everyone',

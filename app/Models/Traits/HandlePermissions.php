@@ -73,29 +73,20 @@ trait HandlePermissions
             return;
         }
 
-        $this->permissions()->attach(Permission::where('name', $permission->value)->firstOrFail());
+        $this->permissions()->attach(Permission::query()->where('name', $permission->value)->firstOrFail());
 
-        if (app()->runningUnitTests()) {
-            return;
-        }
-
-        Cache::forget($this->permissionsCacheKey());
-        Cache::remember(
-            $this->permissionsCacheKey(),
-            $this->rememberUntil(),
-            fn() => $this->permissions()->pluck('name')->all()
-        );
+        $this->refreshPermissionsCache();
     }
 
     public function hasPermissionTo(Can $permission): bool
     {
         /** @var array<string> $permissions */
         $permissions = app()->runningUnitTests()
-            ? $this->permissions()->pluck('name')->all()
+            ? $this->storedPermissionNames()
             : Cache::remember(
                 $this->permissionsCacheKey(),
                 $this->rememberUntil(),
-                fn() => $this->permissions()->pluck('name')->all()
+                fn(): array => $this->storedPermissionNames()
             );
 
         return in_array($permission->value, $permissions, true);
@@ -106,6 +97,20 @@ trait HandlePermissions
     {
         $this->permissions()->sync($permissions);
 
+        $this->refreshPermissionsCache();
+    }
+
+    /** @return array<int, string> */
+    private function storedPermissionNames(): array
+    {
+        return $this->permissions()->pluck('name')->all();
+    }
+
+    /**
+     * Replaces the cached permission names with the stored ones. Tests read the database directly, so they skip it.
+     */
+    private function refreshPermissionsCache(): void
+    {
         if (app()->runningUnitTests()) {
             return;
         }
@@ -114,7 +119,7 @@ trait HandlePermissions
         Cache::remember(
             $this->permissionsCacheKey(),
             $this->rememberUntil(),
-            fn() => $this->permissions()->pluck('name')->all()
+            fn(): array => $this->storedPermissionNames()
         );
     }
 

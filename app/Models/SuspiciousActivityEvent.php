@@ -153,8 +153,8 @@ class SuspiciousActivityEvent extends Model
     private function matchingSearch(Builder $query, string $search): void
     {
         $term     = '%' . addcslashes($search, '%_\\') . '%';
-        $patterns = array_filter(SuspiciousActivityPattern::cases(), fn(SuspiciousActivityPattern $pattern) => Str::contains($pattern->label(), $search, true));
-        $rules    = array_filter(SuspiciousCommandRule::cases(), fn(SuspiciousCommandRule $rule) => Str::contains($rule->label(), $search, true));
+        $patterns = array_filter(SuspiciousActivityPattern::cases(), fn(SuspiciousActivityPattern $pattern): bool => Str::contains($pattern->label(), $search, true));
+        $rules    = array_filter(SuspiciousCommandRule::cases(), fn(SuspiciousCommandRule $rule): bool => Str::contains($rule->label(), $search, true));
 
         $query->where(fn(Builder $query) => $query
             ->whereHas('user', fn(Builder $query) => $query->where('name', 'like', $term))

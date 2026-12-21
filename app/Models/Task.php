@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -49,7 +50,7 @@ class Task extends Model
     use HasFactory;
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = ['is_from_jira' => false];
 
     /** @param QueryBuilder $query */
