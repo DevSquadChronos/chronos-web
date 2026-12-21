@@ -108,7 +108,7 @@ export default function AlertRow({
         );
 
     return (
-        <TableRow className="relative h-[68px] focus-within:bg-accent/60 hover:bg-accent/60">
+        <TableRow className="relative h-17 focus-within:bg-accent/60 hover:bg-accent/60">
             <TableCell className="py-3">
                 <Link
                     href={editUrl}
@@ -145,7 +145,7 @@ export default function AlertRow({
                             ? t('Pause {{name}}', { name: alert.name })
                             : t('Resume {{name}}', { name: alert.name })
                     }
-                    className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
+                    size="sm"
                 />
             </TableCell>
             <TableCell className="relative z-10 py-3">

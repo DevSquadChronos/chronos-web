@@ -49,7 +49,7 @@ export default function DeleteOrganization({ organization }: Props) {
     }
 
     return (
-        <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-25 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
                 <p className="text-sm font-medium">
                     {t('Delete this organization')}
