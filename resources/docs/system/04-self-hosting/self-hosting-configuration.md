@@ -12,7 +12,7 @@ All settings live in the `.env` file, created from `.env.example` during [instal
 
 ## Settings
 
-Set these. Everything else in `.env.example` can keep its default, except the empty `DTT_APP_CALLBACK_URI=` line, which you must delete or the desktop app cannot sign in.
+Set these. Everything else in `.env.example` can keep its default, except the empty `CHRONOS_APP_CALLBACK_URI=` line, which you must delete or the desktop app cannot sign in.
 
 | Group     | Variable                                                                                          | What it does                                                                            | Example                                   |
 | --------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -93,12 +93,12 @@ Each organization then connects its Jira site from the web app settings.
 Your server has a public page at `/welcome` that presents Chronos to visitors. Anyone can open it without signing in. Two settings add buttons to it:
 
 ```env
-DTT_REPOSITORY_URL=https://github.com/<your-org>/chronos
-DTT_APP_DOWNLOAD_URL=https://downloads.example.com/Chronos.dmg
+CHRONOS_REPOSITORY_URL=https://github.com/<your-org>/chronos
+CHRONOS_APP_DOWNLOAD_URL=https://downloads.example.com/Chronos.dmg
 ```
 
-- `DTT_REPOSITORY_URL` adds the "View on GitHub" buttons, linking to the source code.
-- `DTT_APP_DOWNLOAD_URL` adds the "Download for macOS" button. It is the same setting members use to download the desktop app, see [Desktop app](/docs/self-hosting-desktop-app).
+- `CHRONOS_REPOSITORY_URL` adds the "View on GitHub" buttons, linking to the source code.
+- `CHRONOS_APP_DOWNLOAD_URL` adds the "Download for macOS" button. It is the same setting members use to download the desktop app, see [Desktop app](/docs/self-hosting-desktop-app).
 
 Leave a setting empty and its buttons are hidden.
 

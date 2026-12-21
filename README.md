@@ -22,7 +22,7 @@ _Remember to use **redis** for the CACHE_STORE, QUEUE_CONNECTION, SESSION_DRIVER
 1. **Clone the repository**
 ```sh
 git clone <repo-url>
-cd dtt-admin
+cd chronos-web
 ```
 2. **Install PHP dependencies**
 ```sh

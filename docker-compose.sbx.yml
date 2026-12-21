@@ -1,4 +1,4 @@
-# dtt-admin (Chronos, DTT) — sandbox stack. Product infra only: no domains, ports or secrets
+# chronos-web (Chronos) — sandbox stack. Product infra only: no domains, ports or secrets
 # here. Per-environment values come from the environment variables set in Scout
 # (APP_KEY, APP_URL, DB_DATABASE, DB_USERNAME, DB_PASSWORD, REVERB_APP_*...),
 # which also fill the ${...} below. Integrations (Google, Atlassian, Time Doctor,
