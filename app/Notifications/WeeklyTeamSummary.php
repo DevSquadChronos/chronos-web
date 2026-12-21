@@ -75,27 +75,36 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $flaggedRows = array_values(array_filter($this->rows, fn(TeamSummaryRowDTO $row) => $row->isFlagged()));
+        $flaggedRows = array_values(array_filter($this->rows, fn(TeamSummaryRowDTO $row): bool => $row->isFlagged()));
         $flagged     = count($flaggedRows);
+        $title       = $this->title();
+
+        $subject = $flagged === 0
+            ? $title
+            : trans_choice(
+                '{1} :title: :count person needs attention|[2,*] :title: :count people need attention',
+                $flagged,
+                ['title' => $title, 'count' => $flagged],
+            );
 
         return new MailMessage()
-            ->subject($flagged === 0 ? $this->title() : trans_choice('{1} :title: :count person needs attention|[2,*] :title: :count people need attention', $flagged, ['title' => $this->title(), 'count' => $flagged]))
+            ->subject($subject)
             ->markdown('mail.weekly-team-summary', [
                 'organizationName'  => $this->organizationName,
                 'weekLabel'         => $this->weekLabel(),
                 'reportsUrl'        => $this->reportsUrl,
                 'reasonText'        => $this->reason(),
                 'coversOwnProjects' => $this->coversOwnProjects(),
-                'title'             => $this->title(),
+                'title'             => $title,
                 'overview'          => $this->overview($flagged),
                 'flaggedCount'      => $flagged,
                 'flagCounts'        => $this->flagCounts($flaggedRows),
                 'moreCount'         => max(0, $flagged - self::SHOWN_PEOPLE),
-                'rows'              => array_map(fn(TeamSummaryRowDTO $row) => [
+                'rows'              => array_map(fn(TeamSummaryRowDTO $row): array => [
                     'name'   => $row->name,
                     'hours'  => $this->duration($row->trackedSeconds),
                     'target' => $this->duration($row->targetSeconds),
-                    'flags'  => array_map(fn(TeamSummaryFlag $flag) => $flag->label(), $row->flags),
+                    'flags'  => array_map(fn(TeamSummaryFlag $flag): string => $flag->label(), $row->flags),
                 ], array_slice($flaggedRows, 0, self::SHOWN_PEOPLE)),
             ]);
     }
@@ -143,7 +152,7 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
             'previous'      => $this->hours($previous),
             'manualPercent' => $percent($manual),
             'manual'        => $this->hours($manual),
-            'split'         => array_map(fn(array $part) => [
+            'split'         => array_map(fn(array $part): array => [
                 'label'   => $part['label'],
                 'hours'   => $this->hours($part['seconds']),
                 'percent' => $percent($part['seconds']),
@@ -155,8 +164,13 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
     /** @param list<TeamSummaryRowDTO> $flaggedRows */
     private function flagCounts(array $flaggedRows): string
     {
+        $countWith = fn(TeamSummaryFlag $flag): int => count(array_filter(
+            $flaggedRows,
+            fn(TeamSummaryRowDTO $row): bool => in_array($flag, $row->flags, true),
+        ));
+
         return implode(' · ', array_map(
-            fn(TeamSummaryFlag $flag) => $flag->label() . ' ' . count(array_filter($flaggedRows, fn(TeamSummaryRowDTO $row) => in_array($flag, $row->flags, true))),
+            fn(TeamSummaryFlag $flag): string => $flag->label() . ' ' . $countWith($flag),
             TeamSummaryFlag::cases(),
         ));
     }
@@ -176,15 +190,21 @@ class WeeklyTeamSummary extends Notification implements ShouldQueue
 
     private function title(): string
     {
-        return $this->coversOwnProjects() ? __('Your projects last week') : __(':organization last week', ['organization' => $this->organizationName]);
+        if ($this->coversOwnProjects()) {
+            return __('Your projects last week');
+        }
+
+        return __(':organization last week', ['organization' => $this->organizationName]);
     }
 
     private function reason(): string
     {
+        $replace = ['organization' => $this->organizationName];
+
         return match ($this->role) {
-            DefaultOrganizationRoles::OWNER   => __("You get this email every Monday because you're the owner of :organization on Chronos.", ['organization' => $this->organizationName]),
-            DefaultOrganizationRoles::MANAGER => __("You get this email every Monday because you're a project manager of :organization on Chronos.", ['organization' => $this->organizationName]),
-            default                           => __("You get this email every Monday because you're an admin of :organization on Chronos.", ['organization' => $this->organizationName]),
+            DefaultOrganizationRoles::OWNER   => __("You get this email every Monday because you're the owner of :organization on Chronos.", $replace),
+            DefaultOrganizationRoles::MANAGER => __("You get this email every Monday because you're a project manager of :organization on Chronos.", $replace),
+            default                           => __("You get this email every Monday because you're an admin of :organization on Chronos.", $replace),
         };
     }
 

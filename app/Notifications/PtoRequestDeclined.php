@@ -35,7 +35,8 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $day = $this->date->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
+        $locale = app()->getLocale();
+        $day    = $this->date->copy()->locale($locale)->isoFormat(DateFormat::DAY_LABEL);
 
         $mail = new MailMessage()->subject(__('Your time off request was rejected'));
 
@@ -43,7 +44,7 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
             ? $mail->line(__('Your request for time off on :day was rejected.', ['day' => $day]))
             : $mail->line(__('Your request for time off from :from to :to was rejected.', [
                 'from' => $day,
-                'to'   => $this->until->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL),
+                'to'   => $this->until->copy()->locale($locale)->isoFormat(DateFormat::DAY_LABEL),
             ]));
 
         if (is_null($this->reason)) {
@@ -61,6 +62,12 @@ class PtoRequestDeclined extends Notification implements ShouldQueue
     {
         $line = trim((string) preg_replace('/\s+/u', ' ', $text));
 
-        return new HtmlString((string) preg_replace_callback('/[\\\\`*_{}\[\]()#+\-.!|~<>&"\'=]/', fn(array $match): string => '&#' . ord($match[0]) . ';', $line));
+        $encoded = preg_replace_callback(
+            '/[\\\\`*_{}\[\]()#+\-.!|~<>&"\'=]/',
+            fn(array $match): string => '&#' . ord($match[0]) . ';',
+            $line,
+        );
+
+        return new HtmlString((string) $encoded);
     }
 }

@@ -35,9 +35,17 @@ class PtoRequestSubmitted extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        $formattedDays = array_map(
+            fn(string $day): string => CarbonImmutable::parse($day)->isoFormat(DateFormat::DAY_LABEL),
+            $this->days,
+        );
+
         return new MailMessage()
             ->subject(__(':name requested time off', ['name' => $this->requesterName]))
-            ->line(__(':name requested time off on: :days.', ['name' => $this->requesterName, 'days' => implode(', ', array_map(fn(string $day): string => CarbonImmutable::parse($day)->isoFormat(DateFormat::DAY_LABEL), $this->days))]))
+            ->line(__(':name requested time off on: :days.', [
+                'name' => $this->requesterName,
+                'days' => implode(', ', $formattedDays),
+            ]))
             ->action(__('Review requests'), $this->approvalsUrl);
     }
 }

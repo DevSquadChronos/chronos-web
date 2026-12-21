@@ -37,10 +37,12 @@ class OrganizationInvitationReceived extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
+        $organizationName = $this->organization->name;
+
         return new MailMessage()
-            ->subject(__("You've been invited to join :organization", ['organization' => $this->organization->name]))
+            ->subject(__("You've been invited to join :organization", ['organization' => $organizationName]))
             ->markdown('mail.organization-invitation', [
-                'organizationName' => $this->organization->name,
+                'organizationName' => $organizationName,
                 'expiresInDays'    => (int) config('invitations.expires_in_days'),
                 'url'              => $this->acceptUrl,
             ]);
