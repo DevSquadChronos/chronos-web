@@ -52,15 +52,15 @@ readonly class ReportsController
         return Inertia::render('reports/index', [
             'period'            => $request->period(),
             'tab'               => $query->tab,
-            'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], $this->visibleTabs($user)),
+            'tabs'              => array_map(fn(ReportTab $tab): array => ['value' => $tab->value, 'label' => $tab->label()], $this->visibleTabs($user)),
             'window'            => $query->window->toArray(),
             'timezone'          => $query->window->timezone,
             'hasStoredTimezone' => !is_null($user->timezone),
             'scope'             => $query->scope,
             'filters'           => [
                 'teams'    => $query->roleSlugs ?? [],
-                'people'   => array_map(fn(int $id) => (string) $id, $query->selectedPeopleIds),
-                'projects' => array_map(fn(int $id) => (string) $id, $query->projectIds ?? []),
+                'people'   => array_map(fn(int $id): string => (string) $id, $query->selectedPeopleIds),
+                'projects' => array_map(fn(int $id): string => (string) $id, $query->projectIds ?? []),
             ],
             ...$buildReportFilterOptions->handle($organization, $query),
             'hasPeople'            => $query->hasPeople(),
@@ -92,7 +92,7 @@ readonly class ReportsController
 
         return response()->streamDownload(
             function () use ($writeEstimatesCsv, $report): void {
-                $output = fopen('php://output', 'w');
+                $output = fopen('php://output', 'wb');
 
                 throw_if($output === false, RuntimeException::class, 'Unable to open the output stream for the estimates export.');
 

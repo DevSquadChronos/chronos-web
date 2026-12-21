@@ -15,6 +15,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -58,15 +59,16 @@ class CompanyDashboardController
         /** @var list<array{slug: string, name: string}> */
         return Role::query()
             ->where('roles.organization_id', $organization->id)
-            ->whereExists(fn($members) => $members
+            ->whereExists(fn(QueryBuilder $members): QueryBuilder => $members
                 ->from('organization_user')
                 ->whereColumn('organization_user.role_id', 'roles.id')
                 ->where('organization_user.organization_id', $organization->id)
-                ->when($query->scopeUserIds !== null, fn($scoped) => $scoped->whereIn('organization_user.user_id', $query->scopeUserIds ?? [])))
+                ->when($query->scopeUserIds !== null, fn(QueryBuilder $scoped): QueryBuilder => $scoped->whereIn('organization_user.user_id', $query->scopeUserIds ?? [])))
             ->orderBy('roles.name')
             ->toBase()
-            ->select(['roles.slug', 'roles.name'])->get()
-            ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
+            ->select(['roles.slug', 'roles.name'])
+            ->get()
+            ->map(fn(object $role): array => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
             ->all();
     }
 
@@ -74,8 +76,8 @@ class CompanyDashboardController
     private function deferredWidgets(CompanyDashboardQueryDTO $query, bool $canViewSecurityEvents): array
     {
         return collect(CompanyDashboardWidget::cases())
-            ->reject(fn(CompanyDashboardWidget $widget) => $widget === CompanyDashboardWidget::Risk && !$canViewSecurityEvents)
-            ->mapWithKeys(fn(CompanyDashboardWidget $widget) => [
+            ->reject(fn(CompanyDashboardWidget $widget): bool => $widget === CompanyDashboardWidget::Risk && !$canViewSecurityEvents)
+            ->mapWithKeys(fn(CompanyDashboardWidget $widget): array => [
                 $widget->value => Inertia::defer(fn() => $widget->measure($query), $widget->group()),
             ])
             ->all();

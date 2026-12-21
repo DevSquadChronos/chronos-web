@@ -50,9 +50,9 @@ class MonitoringController
 
         $settings = $resolveMonitoringSettings->handle();
         $roles    = $roleModels
-            ->map(fn(Role $role) => new RoleMonitoringResource($role, $resolveMonitoringSettings)->resolve())
+            ->map(fn(Role $role): array => new RoleMonitoringResource($role, $resolveMonitoringSettings)->resolve())
             ->all();
-        $members = $memberPage->through(function (User $member) use ($rolesById, $resolveMonitoringSettings) {
+        $members = $memberPage->through(function (User $member) use ($rolesById, $resolveMonitoringSettings): array {
             /** @var OrganizationUser $membership */
             $membership = $member->pivot;
 
@@ -66,11 +66,11 @@ class MonitoringController
             'membersFilters'            => $membersFilters,
             'section'                   => $request->section()->value,
             'screenshotIntervalOptions' => array_map(
-                fn(ScreenshotInterval $interval) => ['value' => $interval->value, 'label' => $interval->label()],
+                fn(ScreenshotInterval $interval): array => ['value' => $interval->value, 'label' => $interval->label()],
                 ScreenshotInterval::cases(),
             ),
             'idleReminderOptions' => array_map(
-                fn(IdleReminder $idleReminder) => ['value' => $idleReminder->value, 'label' => $idleReminder->label()],
+                fn(IdleReminder $idleReminder): array => ['value' => $idleReminder->value, 'label' => $idleReminder->label()],
                 IdleReminder::cases(),
             ),
         ]);

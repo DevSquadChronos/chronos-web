@@ -83,8 +83,8 @@ class UserDashboardController
     private function deferredWidgets(UserDashboardWidgets $widgets, User $user, DashboardWindowDTO $window): array
     {
         return collect(UserDashboardWidget::cases())
-            ->reject(fn(UserDashboardWidget $widget) => $widget === UserDashboardWidget::Timeline && !$window->isSingleDay())
-            ->mapWithKeys(fn(UserDashboardWidget $widget) => [
+            ->reject(fn(UserDashboardWidget $widget): bool => $widget === UserDashboardWidget::Timeline && !$window->isSingleDay())
+            ->mapWithKeys(fn(UserDashboardWidget $widget): array => [
                 $widget->value => Inertia::defer(
                     fn() => $widgets->resolve($widget, $user, $window),
                     $widget->value,

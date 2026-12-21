@@ -41,9 +41,9 @@ readonly class TeamDashboardController
             'hasStoredTimezone' => $user->timezone !== null,
             'scope'             => $query->scope,
             'filters'           => [
-                'projects' => array_map(fn(int $id) => (string) $id, $query->projectIds ?? []),
+                'projects' => array_map(fn(int $id): string => (string) $id, $query->projectIds ?? []),
                 'roles'    => $query->roleSlugs ?? [],
-                'people'   => array_map(fn(int $id) => (string) $id, $query->selectedPeopleIds),
+                'people'   => array_map(fn(int $id): string => (string) $id, $query->selectedPeopleIds),
             ],
             'projectOptions'         => fn() => $buildDashboardFilterOptions->projectOptions($query->visibleProjectIds),
             'roleOptions'            => fn() => $buildDashboardFilterOptions->roleOptions(),
@@ -92,8 +92,8 @@ readonly class TeamDashboardController
     private function deferredWidgets(TeamDashboardWidgets $widgets, TeamDashboardQueryDTO $query): array
     {
         return collect(TeamDashboardWidget::cases())
-            ->reject(fn(TeamDashboardWidget $widget) => $widget === TeamDashboardWidget::RecentScreencasts && !$query->canViewTeamScreencasts())
-            ->mapWithKeys(fn(TeamDashboardWidget $widget) => [
+            ->reject(fn(TeamDashboardWidget $widget): bool => $widget === TeamDashboardWidget::RecentScreencasts && !$query->canViewTeamScreencasts())
+            ->mapWithKeys(fn(TeamDashboardWidget $widget): array => [
                 $widget->value => Inertia::defer(
                     fn() => $widgets->resolve($widget, $query),
                     $widget->group(),
