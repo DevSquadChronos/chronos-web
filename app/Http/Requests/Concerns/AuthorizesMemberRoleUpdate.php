@@ -20,7 +20,7 @@ trait AuthorizesMemberRoleUpdate
 
         $membership = OrganizationUser::query()->forMember($organization, $targetUser)->first();
 
-        abort_if($membership === null, 404);
+        abort_if(is_null($membership), 404);
 
         return $this->user()->can('updateMemberRole', [$organization, $membership]);
     }
