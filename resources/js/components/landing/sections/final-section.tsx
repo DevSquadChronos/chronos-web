@@ -1,14 +1,12 @@
 import { BookOpen, Code, Laptop, Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import chronosMark from '@/images/chronos-mark.png';
+import { ChronosMark } from '@/components/chronos-mark';
 import { index as docsIndex, show as docsPage } from '@/routes/docs/system';
 
 type FinalSectionProps = {
     readonly repositoryUrl: string | null;
     readonly desktopDownloadUrl: string | null;
 };
-
-const MARK_MASK = `url(${chronosMark}) center / contain no-repeat`;
 
 /**
  * The evening closing band. Not a timed section: its centre is where the scroll timeline ends,
@@ -26,10 +24,9 @@ export default function FinalSection({
             aria-labelledby="final-h"
             className="lp-gridded lp-from-bottom lp-final overflow-hidden text-(--lp-hero-ink)"
         >
-            <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[-6vw] left-[-8vw] -z-10 block aspect-[1024/982] w-[clamp(260px,36vw,520px)] bg-(--lp-mark-ghost)"
-                style={{ mask: MARK_MASK, WebkitMask: MARK_MASK }}
+            <ChronosMark
+                ariaHidden
+                className="pointer-events-none absolute top-[-6vw] left-[-8vw] -z-10 aspect-[1024/982] w-[clamp(260px,36vw,520px)] bg-(--lp-mark-ghost)"
             />
             <div className="lp-wrap grid grid-cols-1 items-end gap-8 py-[clamp(72px,10vw,128px)] min-[861px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                 <div>

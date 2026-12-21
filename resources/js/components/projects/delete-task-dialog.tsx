@@ -1,16 +1,6 @@
-import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
+import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { destroy } from '@/routes/projects/tasks';
 import type { ProjectTask } from '@/types/tasks';
 
@@ -30,7 +20,7 @@ export default function DeleteTaskDialog({
     task,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useForm();
+    const { submit, processing } = useDialogSubmit(onOpenChange);
 
     function destroyTask() {
         submit(
@@ -40,44 +30,26 @@ export default function DeleteTaskDialog({
                 project: project.id,
                 task: task.id,
             }),
-            {
-                preserveScroll: true,
-                onSuccess: () => onOpenChange(false),
-            },
         );
     }
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Delete this task?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            '"{{title}}" will be permanently deleted. This cannot be undone.',
-                            {
-                                title: task.title,
-                            },
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            destroyTask();
-                        }}
-                    >
-                        {processing && <Spinner />}
-                        {t('Delete task')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Delete this task?')}
+            description={t(
+                '"{{title}}" will be permanently deleted. This cannot be undone.',
+                {
+                    title: task.title,
+                },
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Delete task')}
+            variant="danger"
+            processing={processing}
+            keepOpenOnConfirm
+            onConfirm={destroyTask}
+        />
     );
 }

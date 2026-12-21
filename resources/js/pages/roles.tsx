@@ -18,9 +18,9 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { store as storeRole, update as updateRoleName } from '@/routes/roles';
 import { update as updateRolePermission } from '@/routes/roles/permissions';
-import type { Organization } from '@/types';
 
 type Permission = {
     key: string;
@@ -43,8 +43,6 @@ type Props = {
 };
 
 type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
     can: {
         organization: {
             manageRoles: boolean;
@@ -54,11 +52,8 @@ type PageProps = {
 
 export default function Roles({ permissions, roles }: Props) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId, can } =
-        usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const { can } = usePage<PageProps>().props;
+    const currentOrganization = useCurrentOrganization();
     const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
     const [draftName, setDraftName] = useState('');
     const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);

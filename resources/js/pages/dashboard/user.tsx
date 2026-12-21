@@ -20,6 +20,7 @@ import TimelineSection, {
 } from '@/components/dashboard/user/timeline-section';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import {
     SECTION_CARD_CLASSES,
     UNAVAILABLE_METRICS,
@@ -35,31 +36,14 @@ import {
 import { index as projectsIndex } from '@/routes/projects';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import dayRoute from '@/routes/time/day';
-import type { Organization } from '@/types';
 import type { UserDashboardPageProps } from '@/types/user-dashboard';
-
-type PageProps = UserDashboardPageProps & {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function UserDashboard() {
     const { t } = useTranslation();
     const { locale } = useFormat();
-    const {
-        organizations,
-        currentOrganizationId,
-        viewer,
-        tracker,
-        period,
-        window,
-        timezone,
-        can,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    const { viewer, tracker, period, window, timezone, can } =
+        usePage<UserDashboardPageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
     const periodLabel = formatPeriodLabel(
         period,
         window,

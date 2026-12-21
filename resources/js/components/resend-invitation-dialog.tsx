@@ -1,14 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Props = {
     readonly open: boolean;
@@ -26,28 +17,19 @@ export default function ResendInvitationDialog({
     const { t } = useTranslation();
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Resend invitation?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            "This sends a new invitation email to {{email}} and resets the link's expiration.",
-                            {
-                                email,
-                            },
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={onConfirm}>
-                        {t('Resend invitation')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Resend invitation?')}
+            description={t(
+                "This sends a new invitation email to {{email}} and resets the link's expiration.",
+                {
+                    email,
+                },
+            )}
+            cancelLabel={t('Close')}
+            confirmLabel={t('Resend invitation')}
+            onConfirm={onConfirm}
+        />
     );
 }

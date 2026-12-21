@@ -1,10 +1,11 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import ClearMonitoringOverridesSheet from '@/components/organization-settings/clear-monitoring-overrides-sheet';
 import MemberMonitoringSheet from '@/components/organization-settings/member-monitoring-sheet';
 import RoleMonitoringSheet from '@/components/organization-settings/role-monitoring-sheet';
+import SettingSwitchRow from '@/components/organization-settings/setting-switch-row';
 import PaginationFooter from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,15 +21,14 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import { update } from '@/routes/monitoring';
 import { destroy as destroyMemberMonitoring } from '@/routes/monitoring/members';
 import { destroy as destroyRoleMonitoring } from '@/routes/monitoring/roles';
-import type { Organization } from '@/types';
 import type {
     EffectiveMonitoring,
     MemberMonitoringRow,
@@ -66,11 +66,6 @@ type Props = {
     readonly idleReminderOptions: readonly MonitoringOption[];
 };
 
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
-
 function setSection(value: string) {
     updateQuery({ section: value }, null, [
         'section',
@@ -89,10 +84,7 @@ export default function Monitoring({
     idleReminderOptions,
 }: Props) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     const [memberSearch, setMemberSearch] = useDebouncedValue(
         membersFilters.search ?? '',
@@ -180,28 +172,20 @@ export default function Monitoring({
                                         title={t('Monitoring')}
                                     />
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="screenshot_capture">
-                                                {t('Screenshot capture')}{' '}
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                {t(
-                                                    'Periodic screen captures while a timer is running.',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="screenshot_capture"
-                                            checked={data.screenshot_capture}
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'screenshot_capture',
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                    <SettingSwitchRow
+                                        id="screenshot_capture"
+                                        checked={data.screenshot_capture}
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'screenshot_capture',
+                                                checked,
+                                            )
+                                        }
+                                        label={t('Screenshot capture')}
+                                        description={t(
+                                            'Periodic screen captures while a timer is running.',
+                                        )}
+                                    />
 
                                     {captureIsOff && (
                                         <p
@@ -214,34 +198,23 @@ export default function Monitoring({
                                         </p>
                                     )}
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="blur_screenshots">
-                                                {t('Blur screenshots')}{' '}
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                {t(
-                                                    'Store a blurred version to protect sensitive content.',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="blur_screenshots"
-                                            checked={data.blur_screenshots}
-                                            disabled={captureIsOff}
-                                            aria-describedby={
-                                                captureIsOff
-                                                    ? 'capture-off-explanation'
-                                                    : undefined
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'blur_screenshots',
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                    <SettingSwitchRow
+                                        id="blur_screenshots"
+                                        checked={data.blur_screenshots}
+                                        disabled={captureIsOff}
+                                        ariaDescribedBy={
+                                            captureIsOff
+                                                ? 'capture-off-explanation'
+                                                : undefined
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            setData('blur_screenshots', checked)
+                                        }
+                                        label={t('Blur screenshots')}
+                                        description={t(
+                                            'Store a blurred version to protect sensitive content.',
+                                        )}
+                                    />
 
                                     <div className="grid gap-4 @min-[640px]:grid-cols-2">
                                         <div className="grid gap-2">
@@ -349,86 +322,55 @@ export default function Monitoring({
 
                                     <Separator />
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="usb_monitoring">
-                                                {t(
-                                                    'USB device monitoring',
-                                                )}{' '}
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                {t(
-                                                    'Record when members connect or remove external storage on their Mac, including a list of the files on it.',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="usb_monitoring"
-                                            checked={data.usb_monitoring}
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'usb_monitoring',
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                    <SettingSwitchRow
+                                        id="usb_monitoring"
+                                        checked={data.usb_monitoring}
+                                        onCheckedChange={(checked) =>
+                                            setData('usb_monitoring', checked)
+                                        }
+                                        label={t('USB device monitoring')}
+                                        description={t(
+                                            'Record when members connect or remove external storage on their Mac, including a list of the files on it.',
+                                        )}
+                                    />
 
                                     <Separator />
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="git_remote_monitoring">
-                                                {t(
-                                                    'Git remote monitoring',
-                                                )}{' '}
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                {t(
-                                                    'Record when members add, change or remove a git remote on their Mac.',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="git_remote_monitoring"
-                                            checked={data.git_remote_monitoring}
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'git_remote_monitoring',
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                    <SettingSwitchRow
+                                        id="git_remote_monitoring"
+                                        checked={data.git_remote_monitoring}
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'git_remote_monitoring',
+                                                checked,
+                                            )
+                                        }
+                                        label={t('Git remote monitoring')}
+                                        description={t(
+                                            'Record when members add, change or remove a git remote on their Mac.',
+                                        )}
+                                    />
 
                                     <Separator />
 
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="space-y-0.5">
-                                            <Label htmlFor="members_can_delete_screenshots">
-                                                {t(
-                                                    'Members can delete their own screenshots',
-                                                )}{' '}
-                                            </Label>
-                                            <p className="text-sm text-muted-foreground">
-                                                {t(
-                                                    'Let members remove screenshots captured of their own activity',
-                                                )}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            id="members_can_delete_screenshots"
-                                            checked={
-                                                data.members_can_delete_screenshots
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                setData(
-                                                    'members_can_delete_screenshots',
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
+                                    <SettingSwitchRow
+                                        id="members_can_delete_screenshots"
+                                        checked={
+                                            data.members_can_delete_screenshots
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'members_can_delete_screenshots',
+                                                checked,
+                                            )
+                                        }
+                                        label={t(
+                                            'Members can delete their own screenshots',
+                                        )}
+                                        description={t(
+                                            'Let members remove screenshots captured of their own activity',
+                                        )}
+                                    />
                                 </div>
                             </CardContent>
                         </Card>

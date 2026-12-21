@@ -6,22 +6,15 @@ import ReportFilters from '@/components/reports/report-filters';
 import ReportTabContent from '@/components/reports/report-tab-content';
 import ReportTabs from '@/components/reports/report-tabs';
 import TimezoneSelect from '@/components/time/timezone-select';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useReportQuery } from '@/hooks/use-report-query';
 import { REPORT_TAB_LABEL_KEYS, TODAY_TAB } from '@/lib/reports';
 import { cn } from '@/lib/utils';
-import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
-
-type PageProps = ReportsPageProps & {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function Reports() {
     const { t } = useTranslation();
     const {
-        organizations,
-        currentOrganizationId,
         period,
         tab,
         tabs,
@@ -35,11 +28,8 @@ export default function Reports() {
         estimateGroup,
         estimates,
         estimatesExportLimit,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    } = usePage<ReportsPageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
     const activeTab = tabs.find((option) => option.value === tab);
     const activeTabKey = REPORT_TAB_LABEL_KEYS[tab];
     const activeTabLabel =

@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChronosMark } from '@/components/chronos-mark';
 import { Button } from '@/components/ui/button';
-import chronosMark from '@/images/chronos-mark.png';
 import { home } from '@/routes';
 
 type Props = {
@@ -48,7 +48,6 @@ export default function ErrorPage({ status, message }: Props) {
     const { titleKey, descriptionKey } = messages[status] ?? messages[500];
     const title = t(titleKey);
     const description = t(descriptionKey);
-    const markMask = `url(${chronosMark}) center / contain no-repeat`;
     const canGoBack = useSyncExternalStore(
         subscribe,
         () => globalThis.history.length > 1,
@@ -61,10 +60,9 @@ export default function ErrorPage({ status, message }: Props) {
 
             <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-background)_0%,#DCD0EE_100%)] px-6 py-16 font-sans text-sm leading-normal text-foreground antialiased dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
                 <div className="flex w-full max-w-120 flex-col items-center gap-6 text-center">
-                    <span
-                        aria-hidden
-                        className="block aspect-1024/982 w-20 bg-brand"
-                        style={{ mask: markMask, WebkitMask: markMask }}
+                    <ChronosMark
+                        ariaHidden
+                        className="aspect-1024/982 w-20 bg-brand"
                     />
 
                     <span className="text-[96px] leading-none font-extrabold tracking-[-.04em] text-brand tabular-nums">

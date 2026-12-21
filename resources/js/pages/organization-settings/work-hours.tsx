@@ -8,8 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import UserAvatar from '@/components/user-avatar';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
-import type { Organization } from '@/types';
 
 type Member = {
     userId: number;
@@ -22,8 +22,6 @@ type Member = {
 type PageProps = {
     expectedWeeklyHours: number;
     members: Member[];
-    organizations: Organization[];
-    currentOrganizationId: number | null;
 };
 
 function HoursInput({
@@ -142,16 +140,8 @@ function MemberRow({
 
 export default function WorkHours() {
     const { t } = useTranslation();
-    const {
-        expectedWeeklyHours,
-        members,
-        organizations,
-        currentOrganizationId,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    const { expectedWeeklyHours, members } = usePage<PageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
 
     return (
         <>

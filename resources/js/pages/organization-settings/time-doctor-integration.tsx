@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, Ellipsis, Plug, Unplug } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,19 +17,14 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useIsClient } from '@/hooks/use-is-client';
 import { useLiveTimeDoctorImport } from '@/hooks/use-live-time-doctor-import';
 import { useFormat } from '@/lib/format';
 import { timeDoctor as timeDoctorIntegration } from '@/lib/integrations';
 import { stateLabels } from '@/lib/time-doctor';
 import { index as integrationsIndex } from '@/routes/integrations';
-import type { Organization } from '@/types';
 import type { TimeDoctorIntegrationPageProps } from '@/types/time-doctor';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function TimeDoctorIntegration({
     timeDoctor,
@@ -37,10 +32,7 @@ export default function TimeDoctorIntegration({
 }: Readonly<TimeDoctorIntegrationPageProps>) {
     const { t } = useTranslation();
     const { date } = useFormat();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
     const [connectOpen, setConnectOpen] = useState(false);
     const [disconnectOpen, setDisconnectOpen] = useState(false);
     const isClient = useIsClient();

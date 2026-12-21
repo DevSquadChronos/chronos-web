@@ -1,4 +1,4 @@
-import { Deferred, Head, usePage } from '@inertiajs/react';
+import { Deferred, Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
@@ -9,17 +9,12 @@ import RequestTimeOffCard from '@/components/time-off/request-time-off-card';
 import { WithdrawRequestDialog } from '@/components/time-off/time-off-dialogs';
 import TimeOffTabs from '@/components/time-off/time-off-tabs';
 import { Card } from '@/components/ui/card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useTimeOffLabels } from '@/hooks/use-time-off-labels';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
-import type { Organization } from '@/types';
 import type { PtoRequestRow, TimeOffPageProps } from '@/types/time-off';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function TimeOff({
     timezone,
@@ -32,10 +27,7 @@ export default function TimeOff({
 }: Readonly<TimeOffPageProps>) {
     const { t } = useTranslation();
     const labels = useTimeOffLabels();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
     const today = todayIn(timezone);
     const [withdrawing, setWithdrawing] = useState<PtoRequestRow | null>(null);
 

@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,13 +22,13 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex, show } from '@/routes/members';
 import { update as updateReportsTo } from '@/routes/members/reports-to';
 import { update as updateRole } from '@/routes/members/role';
-import type { Organization } from '@/types';
 import type {
     MemberDetailTab,
     GitRemoteEvent,
@@ -93,11 +93,6 @@ type Props = {
     readonly gitRemoteEvents?: Paginator<GitRemoteEvent>;
 };
 
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
-
 export default function MemberShow({
     member,
     canEdit,
@@ -113,13 +108,10 @@ export default function MemberShow({
 }: Props) {
     const { t } = useTranslation();
     const { date, number } = useFormat();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
     const [reportsToError, setReportsToError] = useState<string | null>(null);
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
     const roleLabel =
         roles.find((role) => role.value === member.role)?.label ?? member.role;
     const grantedCount = permissions.filter(

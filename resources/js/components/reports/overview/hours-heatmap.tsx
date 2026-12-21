@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
 import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
-import ExportCsvLink from '@/components/reports/overview/export-csv-link';
+import ExportCsvButton from '@/components/export-csv-button';
 import OverviewSection from '@/components/reports/overview/overview-section';
 import UserAvatar from '@/components/user-avatar';
 import {
@@ -371,7 +371,8 @@ export default function HoursHeatmap({
                 { range },
             )}
             action={
-                <ExportCsvLink
+                <ExportCsvButton
+                    variant="button"
                     href={reportsExport.url(
                         { organization, export: 'hours-by-day' },
                         { query },

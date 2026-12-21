@@ -1,24 +1,13 @@
 import { router } from '@inertiajs/react';
-import {
-    CalendarDays,
-    Check,
-    MoreHorizontal,
-    RotateCcw,
-    X,
-} from 'lucide-react';
+import { CalendarDays, Check, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ExpandButton from '@/components/expand-button';
+import RowActionsMenu from '@/components/row-actions-menu';
 import SecurityEventDetails from '@/components/security/security-event-details';
 import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
 import UserAvatar from '@/components/user-avatar';
 import { useFormat } from '@/lib/format';
@@ -172,60 +161,48 @@ export default function SecurityEventRow({
                 </TableCell>
                 <TableCell className="py-3">
                     {hasActions && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
-                                >
-                                    <MoreHorizontal aria-hidden="true" />
-                                    <span className="sr-only">
-                                        {t('Actions for {{title}}', {
-                                            title: event.title,
-                                        })}
-                                    </span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                {event.canChangeStatus &&
-                                    (event.status === 'open' ? (
-                                        <>
-                                            <DropdownMenuItem
-                                                onClick={() =>
-                                                    changeStatus('reviewed')
-                                                }
-                                            >
-                                                <Check aria-hidden="true" />
-                                                {t('Mark as reviewed')}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                onClick={() =>
-                                                    changeStatus('dismissed')
-                                                }
-                                            >
-                                                <X aria-hidden="true" />
-                                                {t('Dismiss')}
-                                            </DropdownMenuItem>
-                                        </>
-                                    ) : (
+                        <RowActionsMenu
+                            label={t('Actions for {{title}}', {
+                                title: event.title,
+                            })}
+                        >
+                            {event.canChangeStatus &&
+                                (event.status === 'open' ? (
+                                    <>
                                         <DropdownMenuItem
-                                            onClick={() => changeStatus('open')}
+                                            onClick={() =>
+                                                changeStatus('reviewed')
+                                            }
                                         >
-                                            <RotateCcw aria-hidden="true" />
-                                            {t('Reopen')}
+                                            <Check aria-hidden="true" />
+                                            {t('Mark as reviewed')}
                                         </DropdownMenuItem>
-                                    ))}
-                                {event.day !== null && (
-                                    <DropdownMenuItem onClick={openDay}>
-                                        <CalendarDays aria-hidden="true" />
-                                        {t("Open {{name}}'s day", {
-                                            name: event.person.name,
-                                        })}
+                                        <DropdownMenuItem
+                                            onClick={() =>
+                                                changeStatus('dismissed')
+                                            }
+                                        >
+                                            <X aria-hidden="true" />
+                                            {t('Dismiss')}
+                                        </DropdownMenuItem>
+                                    </>
+                                ) : (
+                                    <DropdownMenuItem
+                                        onClick={() => changeStatus('open')}
+                                    >
+                                        <RotateCcw aria-hidden="true" />
+                                        {t('Reopen')}
                                     </DropdownMenuItem>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                                ))}
+                            {event.day !== null && (
+                                <DropdownMenuItem onClick={openDay}>
+                                    <CalendarDays aria-hidden="true" />
+                                    {t("Open {{name}}'s day", {
+                                        name: event.person.name,
+                                    })}
+                                </DropdownMenuItem>
+                            )}
+                        </RowActionsMenu>
                     )}
                 </TableCell>
             </TableRow>

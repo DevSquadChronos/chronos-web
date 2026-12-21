@@ -19,6 +19,7 @@ import TopTasksSection from '@/components/dashboard/top-tasks-section';
 import UsageListSection from '@/components/dashboard/usage-list-section';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Button } from '@/components/ui/button';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useTeamDashboardQuery } from '@/hooks/use-team-dashboard-query';
 import {
     UNAVAILABLE_METRICS,
@@ -30,20 +31,12 @@ import { team as teamDashboard } from '@/routes/dashboard';
 import { exportMethod as teamExport } from '@/routes/dashboard/team';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as screencastsIndex } from '@/routes/screencasts';
-import type { Organization } from '@/types';
 import type { TeamDashboardPageProps } from '@/types/dashboard';
-
-type PageProps = TeamDashboardPageProps & {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function TeamDashboard() {
     const { t } = useTranslation();
     const { locale } = useFormat();
     const {
-        organizations,
-        currentOrganizationId,
         period,
         window,
         timezone,
@@ -53,11 +46,8 @@ export default function TeamDashboard() {
         personOptions,
         canViewTeamScreencasts,
         can,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    } = usePage<TeamDashboardPageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
     const periodLabel = formatPeriodLabel(
         period,
         window,

@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import ExportCsvLink from '@/components/reports/overview/export-csv-link';
+import ExportCsvButton from '@/components/export-csv-button';
 import { exportMethod } from '@/routes/security';
 
 export default function SecurityExportLink({
@@ -11,6 +11,9 @@ export default function SecurityExportLink({
     const query = url.includes('?') ? url.slice(url.indexOf('?')) : '';
 
     return (
-        <ExportCsvLink href={`${exportMethod({ organization }).url}${query}`} />
+        <ExportCsvButton
+            variant="button"
+            href={`${exportMethod({ organization }).url}${query}`}
+        />
     );
 }

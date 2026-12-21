@@ -1,14 +1,14 @@
 import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import SettingSwitchRow from '@/components/organization-settings/setting-switch-row';
+import SettingsSection, {
+    SettingsSaveFooter,
+} from '@/components/organization-settings/settings-section';
 import TimezoneCombobox from '@/components/time/timezone-combobox';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { update as updateOrganizationCreation } from '@/routes/organization/organizationCreation';
 import { update as updatePtoRequests } from '@/routes/organization/ptoRequests';
 import { update as updateTimezone } from '@/routes/organization/timezone';
@@ -60,39 +60,28 @@ export default function General({
             >
                 {({ errors, processing }) => (
                     <>
-                        <Card>
-                            <CardContent>
-                                <div className="space-y-6">
-                                    <Heading
-                                        variant="small"
-                                        title={t('Organization')}
-                                        description={t(
-                                            "Update your organization's name",
-                                        )}
-                                    />
+                        <SettingsSection
+                            title={t('Organization')}
+                            description={t("Update your organization's name")}
+                        >
+                            <div className="grid gap-2">
+                                <Label htmlFor="name">{t('Name')}</Label>
+                                <Input
+                                    id="name"
+                                    type="text"
+                                    required
+                                    minLength={2}
+                                    maxLength={60}
+                                    name="name"
+                                    defaultValue={organization.name}
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                        </SettingsSection>
 
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="name">
-                                            {t('Name')}
-                                        </Label>
-                                        <Input
-                                            id="name"
-                                            type="text"
-                                            required
-                                            minLength={2}
-                                            maxLength={60}
-                                            name="name"
-                                            defaultValue={organization.name}
-                                        />
-                                        <InputError message={errors.name} />
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <div className="flex justify-end">
-                            <Button disabled={processing}>{t('Save')}</Button>
-                        </div>
+                        <SettingsSaveFooter processing={processing}>
+                            {t('Save')}
+                        </SettingsSaveFooter>
                     </>
                 )}
             </Form>
@@ -110,59 +99,35 @@ export default function General({
                     );
                 }}
             >
-                <Card>
-                    <CardContent>
-                        <div className="space-y-6">
-                            <Heading
-                                variant="small"
-                                title={t('Security')}
-                                description={t(
-                                    'Control how members sign in to this organization',
-                                )}
-                            />
+                <SettingsSection
+                    title={t('Security')}
+                    description={t(
+                        'Control how members sign in to this organization',
+                    )}
+                >
+                    <SettingSwitchRow
+                        id="require_two_factor"
+                        label={t('Require two-factor authentication')}
+                        description={t(
+                            'Members without two-factor authentication are asked to set it up at their next login before they can access the organization. Turning this off does not remove two-factor authentication from accounts that already use it.',
+                        )}
+                        checked={twoFactorForm.data.require_two_factor}
+                        onCheckedChange={(checked) =>
+                            twoFactorForm.setData('require_two_factor', checked)
+                        }
+                    />
 
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="space-y-0.5">
-                                    <Label htmlFor="require_two_factor">
-                                        {t('Require two-factor authentication')}
-                                    </Label>
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'Members without two-factor authentication are asked to set it up at their next login before they can access the organization. Turning this off does not remove two-factor authentication from accounts that already use it.',
-                                        )}
-                                    </p>
-                                </div>
-                                <Switch
-                                    id="require_two_factor"
-                                    checked={
-                                        twoFactorForm.data.require_two_factor
-                                    }
-                                    onCheckedChange={(checked) =>
-                                        twoFactorForm.setData(
-                                            'require_two_factor',
-                                            checked,
-                                        )
-                                    }
-                                />
-                            </div>
+                    <InputError
+                        message={twoFactorForm.errors.require_two_factor}
+                    />
+                </SettingsSection>
 
-                            <InputError
-                                message={
-                                    twoFactorForm.errors.require_two_factor
-                                }
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <div className="flex justify-end">
-                    <Button
-                        disabled={twoFactorForm.processing}
-                        data-test="update-two-factor-requirement-button"
-                    >
-                        {t('Save')}{' '}
-                    </Button>
-                </div>
+                <SettingsSaveFooter
+                    processing={twoFactorForm.processing}
+                    dataTest="update-two-factor-requirement-button"
+                >
+                    {t('Save')}
+                </SettingsSaveFooter>
             </form>
 
             <form
@@ -182,54 +147,41 @@ export default function General({
                     );
                 }}
             >
-                <Card>
-                    <CardContent>
-                        <div className="space-y-6">
-                            <Heading
-                                variant="small"
-                                title={t('Time zone')}
-                                description={t(
-                                    'Hours and days across the organization are shown in this time zone',
+                <SettingsSection
+                    title={t('Time zone')}
+                    description={t(
+                        'Hours and days across the organization are shown in this time zone',
+                    )}
+                >
+                    <div className="grid gap-2">
+                        <Label htmlFor="timezone">{t('Time zone')}</Label>
+                        <TimezoneCombobox
+                            id="timezone"
+                            value={timezoneForm.data.timezone}
+                            organizationTimezone={organization.timezone}
+                            onValueChange={(value) =>
+                                timezoneForm.setData('timezone', value)
+                            }
+                            disabled={!canUpdateTimezone}
+                        />
+                        {!canUpdateTimezone && (
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    'You do not have permission to change the time zone.',
                                 )}
-                            />
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="timezone">
-                                    {t('Time zone')}
-                                </Label>
-                                <TimezoneCombobox
-                                    id="timezone"
-                                    value={timezoneForm.data.timezone}
-                                    organizationTimezone={organization.timezone}
-                                    onValueChange={(value) =>
-                                        timezoneForm.setData('timezone', value)
-                                    }
-                                    disabled={!canUpdateTimezone}
-                                />
-                                {!canUpdateTimezone && (
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'You do not have permission to change the time zone.',
-                                        )}
-                                    </p>
-                                )}
-                                <InputError
-                                    message={timezoneForm.errors.timezone}
-                                />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                            </p>
+                        )}
+                        <InputError message={timezoneForm.errors.timezone} />
+                    </div>
+                </SettingsSection>
 
                 {canUpdateTimezone && (
-                    <div className="flex justify-end">
-                        <Button
-                            disabled={timezoneForm.processing}
-                            data-test="update-timezone-button"
-                        >
-                            {t('Save')}
-                        </Button>
-                    </div>
+                    <SettingsSaveFooter
+                        processing={timezoneForm.processing}
+                        dataTest="update-timezone-button"
+                    >
+                        {t('Save')}
+                    </SettingsSaveFooter>
                 )}
             </form>
 
@@ -246,98 +198,70 @@ export default function General({
                     );
                 }}
             >
-                <Card>
-                    <CardContent>
-                        <div className="space-y-6">
-                            <Heading
-                                variant="small"
-                                title={t('Time off')}
-                                description={t(
-                                    'Control how members request paid time off',
-                                )}
-                            />
+                <SettingsSection
+                    title={t('Time off')}
+                    description={t('Control how members request paid time off')}
+                >
+                    <SettingSwitchRow
+                        id="pto_requests_enabled"
+                        label={t('Allow members to request paid time off')}
+                        description={t(
+                            'Members can request paid time off for a day and someone who can approve time off approves or declines it. Turning this off hides the paid time off flow in the web app.',
+                        )}
+                        checked={ptoRequestsForm.data.pto_requests_enabled}
+                        onCheckedChange={(checked) =>
+                            ptoRequestsForm.setData(
+                                'pto_requests_enabled',
+                                checked,
+                            )
+                        }
+                    />
 
-                            <div className="flex items-start justify-between gap-4">
-                                <div className="space-y-0.5">
-                                    <Label htmlFor="pto_requests_enabled">
-                                        {t(
-                                            'Allow members to request paid time off',
-                                        )}
-                                    </Label>
-                                    <p className="text-sm text-muted-foreground">
-                                        {t(
-                                            'Members can request paid time off for a day and someone who can approve time off approves or declines it. Turning this off hides the paid time off flow in the web app.',
-                                        )}
-                                    </p>
-                                </div>
-                                <Switch
-                                    id="pto_requests_enabled"
-                                    checked={
-                                        ptoRequestsForm.data
-                                            .pto_requests_enabled
-                                    }
-                                    onCheckedChange={(checked) =>
-                                        ptoRequestsForm.setData(
-                                            'pto_requests_enabled',
-                                            checked,
-                                        )
-                                    }
-                                />
-                            </div>
+                    <InputError
+                        message={ptoRequestsForm.errors.pto_requests_enabled}
+                    />
 
-                            <InputError
-                                message={
-                                    ptoRequestsForm.errors.pto_requests_enabled
-                                }
-                            />
+                    <div className="grid gap-2">
+                        <Label htmlFor="time_off_allowance_hours">
+                            {t('Yearly time-off allowance (hours)')}
+                        </Label>
+                        <Input
+                            id="time_off_allowance_hours"
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            max={8784}
+                            step={0.5}
+                            className="max-w-40"
+                            value={
+                                ptoRequestsForm.data.time_off_allowance_hours
+                            }
+                            onChange={(event) =>
+                                ptoRequestsForm.setData(
+                                    'time_off_allowance_hours',
+                                    event.target.value,
+                                )
+                            }
+                        />
+                        <p className="text-sm text-muted-foreground">
+                            {t(
+                                'Hours of paid time off each member can take per calendar year. It resets on 1 January. Leave it empty for no limit.',
+                            )}
+                        </p>
+                        <InputError
+                            message={
+                                ptoRequestsForm.errors.time_off_allowance_hours
+                            }
+                        />
+                    </div>
+                </SettingsSection>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="time_off_allowance_hours">
-                                    {t('Yearly time-off allowance (hours)')}
-                                </Label>
-                                <Input
-                                    id="time_off_allowance_hours"
-                                    type="number"
-                                    inputMode="decimal"
-                                    min={0}
-                                    max={8784}
-                                    step={0.5}
-                                    className="max-w-40"
-                                    value={
-                                        ptoRequestsForm.data
-                                            .time_off_allowance_hours
-                                    }
-                                    onChange={(event) =>
-                                        ptoRequestsForm.setData(
-                                            'time_off_allowance_hours',
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                <p className="text-sm text-muted-foreground">
-                                    {t(
-                                        'Hours of paid time off each member can take per calendar year. It resets on 1 January. Leave it empty for no limit.',
-                                    )}
-                                </p>
-                                <InputError
-                                    message={
-                                        ptoRequestsForm.errors
-                                            .time_off_allowance_hours
-                                    }
-                                />
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <div className="flex justify-end">
-                    <Button
-                        disabled={ptoRequestsForm.processing}
-                        data-test="update-pto-requests-button"
-                    >
-                        {t('Save')}
-                    </Button>
-                </div>
+                <SettingsSaveFooter
+                    processing={ptoRequestsForm.processing}
+                    dataTest="update-pto-requests-button"
+                >
+                    {t('Save')}
+                </SettingsSaveFooter>
             </form>
 
             {canManageOrganizationCreation && (
@@ -376,55 +300,33 @@ function OrganizationCreationForm({
                 );
             }}
         >
-            <Card>
-                <CardContent>
-                    <div className="space-y-6">
-                        <Heading
-                            variant="small"
-                            title={t('Organization creation')}
-                            description={t(
-                                'Control whether new organizations can be created on the platform',
-                            )}
-                        />
+            <SettingsSection
+                title={t('Organization creation')}
+                description={t(
+                    'Control whether new organizations can be created on the platform',
+                )}
+            >
+                <SettingSwitchRow
+                    id="allow_organization_creation"
+                    label={t('Allow organization creation')}
+                    description={t(
+                        'When off, nobody can create a new organization. Existing organizations and their members are not affected.',
+                    )}
+                    checked={form.data.allow_organization_creation}
+                    onCheckedChange={(checked) =>
+                        form.setData('allow_organization_creation', checked)
+                    }
+                />
 
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="allow_organization_creation">
-                                    {t('Allow organization creation')}
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                    {t(
-                                        'When off, nobody can create a new organization. Existing organizations and their members are not affected.',
-                                    )}
-                                </p>
-                            </div>
-                            <Switch
-                                id="allow_organization_creation"
-                                checked={form.data.allow_organization_creation}
-                                onCheckedChange={(checked) =>
-                                    form.setData(
-                                        'allow_organization_creation',
-                                        checked,
-                                    )
-                                }
-                            />
-                        </div>
+                <InputError message={form.errors.allow_organization_creation} />
+            </SettingsSection>
 
-                        <InputError
-                            message={form.errors.allow_organization_creation}
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-
-            <div className="flex justify-end">
-                <Button
-                    disabled={form.processing}
-                    data-test="update-organization-creation-button"
-                >
-                    {t('Save')}
-                </Button>
-            </div>
+            <SettingsSaveFooter
+                processing={form.processing}
+                dataTest="update-organization-creation-button"
+            >
+                {t('Save')}
+            </SettingsSaveFooter>
         </form>
     );
 }

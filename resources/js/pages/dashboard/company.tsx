@@ -13,6 +13,7 @@ import TimeByProjectTable from '@/components/dashboard/company/time-by-project-t
 import UtilizationCard from '@/components/dashboard/company/utilization-card';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import GetStartedCard from '@/components/get-started-card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { formatDateRange } from '@/lib/calendar';
 import {
     COMPANY_PERIOD_OPTIONS,
@@ -21,13 +22,7 @@ import {
 } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
 import { company as companyDashboard } from '@/routes/dashboard';
-import type { Organization } from '@/types';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
-
-type PageProps = CompanyDashboardPageProps & {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 function SectionTitle({ children }: Readonly<{ children: string }>) {
     return (
@@ -41,8 +36,6 @@ export default function CompanyDashboard() {
     const { t } = useTranslation();
     const { locale } = useFormat();
     const {
-        organizations,
-        currentOrganizationId,
         companyName,
         period,
         window,
@@ -51,11 +44,8 @@ export default function CompanyDashboard() {
         filters,
         roles,
         can,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    } = usePage<CompanyDashboardPageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
     const periodQuery = dashboardPeriodQuery(period, window);
     const reportsQuery = reportsPeriodQuery(window);
     const filterQuery: Record<string, string> =

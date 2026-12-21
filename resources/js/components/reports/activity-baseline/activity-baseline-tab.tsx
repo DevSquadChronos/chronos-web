@@ -2,10 +2,10 @@ import { usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DashboardWidget from '@/components/dashboard-widget';
+import ExportCsvButton from '@/components/export-csv-button';
 import BaselineSkeleton from '@/components/reports/activity-baseline/baseline-skeleton';
 import BaselineTable from '@/components/reports/activity-baseline/baseline-table';
 import DailyActivityChart from '@/components/reports/activity-baseline/daily-activity-chart';
-import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import FlaggedPeriodsTable from '@/components/reports/activity-baseline/flagged-periods-table';
 import { formatDateRange } from '@/lib/calendar';
 import { useFormat } from '@/lib/format';
@@ -70,7 +70,7 @@ function BaselineContent({ organization, query }: Props) {
                         )}
                     </p>
                 </div>
-                <ExportCsvLink
+                <ExportCsvButton
                     href={baselineExport.url({ organization }, { query })}
                 />
             </div>

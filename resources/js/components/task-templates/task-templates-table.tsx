@@ -1,22 +1,19 @@
 import { Link } from '@inertiajs/react';
-import { Eye, MoreHorizontal, Pencil, Search, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
+import RowActionsMenu from '@/components/row-actions-menu';
 import SortableDateHeader from '@/components/sortable-date-header';
+import TableSearchInput from '@/components/table-search-input';
 import DeleteTaskTemplateDialog from '@/components/task-templates/delete-task-template-dialog';
 import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import TruncatedText from '@/components/truncated-text';
-import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -110,12 +107,10 @@ export default function TaskTemplatesTable({
     return (
         <>
             <div className="flex flex-wrap items-center justify-end gap-2">
-                <Input
-                    size="sm"
-                    icon={<Search />}
+                <TableSearchInput
                     placeholder={t('Search task templates…')}
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={setSearch}
                     className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
                 />
             </div>
@@ -176,67 +171,51 @@ export default function TaskTemplatesTable({
                                           })}
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                            >
-                                                <MoreHorizontal />
-                                                <span className="sr-only">
-                                                    {t(
-                                                        'Open actions for {{name}}',
-                                                        {
-                                                            name: taskTemplate.name,
-                                                        },
-                                                    )}
-                                                </span>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <Link
-                                                href={show.url({
-                                                    organization:
-                                                        organization.slug,
-                                                    taskTemplate:
-                                                        taskTemplate.id,
-                                                })}
-                                            >
-                                                <DropdownMenuItem>
-                                                    <Eye />
-                                                    {t('View template')}
-                                                </DropdownMenuItem>
-                                            </Link>
-                                            <DropdownMenuItem
-                                                onClick={() =>
-                                                    void openEdit(taskTemplate)
-                                                }
-                                                disabled={
-                                                    loadingEditId ===
-                                                    taskTemplate.id
-                                                }
-                                            >
-                                                {loadingEditId ===
-                                                taskTemplate.id ? (
-                                                    <Spinner />
-                                                ) : (
-                                                    <Pencil />
-                                                )}
-                                                {t('Edit template')}
+                                    <RowActionsMenu
+                                        iconAriaHidden={false}
+                                        label={t('Open actions for {{name}}', {
+                                            name: taskTemplate.name,
+                                        })}
+                                    >
+                                        <Link
+                                            href={show.url({
+                                                organization: organization.slug,
+                                                taskTemplate: taskTemplate.id,
+                                            })}
+                                        >
+                                            <DropdownMenuItem>
+                                                <Eye />
+                                                {t('View template')}
                                             </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() =>
-                                                    setDeleting(taskTemplate)
-                                                }
-                                            >
-                                                <Trash2 />
-                                                {t('Delete template')}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                        </Link>
+                                        <DropdownMenuItem
+                                            onClick={() =>
+                                                void openEdit(taskTemplate)
+                                            }
+                                            disabled={
+                                                loadingEditId ===
+                                                taskTemplate.id
+                                            }
+                                        >
+                                            {loadingEditId ===
+                                            taskTemplate.id ? (
+                                                <Spinner />
+                                            ) : (
+                                                <Pencil />
+                                            )}
+                                            {t('Edit template')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            onClick={() =>
+                                                setDeleting(taskTemplate)
+                                            }
+                                        >
+                                            <Trash2 />
+                                            {t('Delete template')}
+                                        </DropdownMenuItem>
+                                    </RowActionsMenu>
                                 </TableCell>
                             </TableRow>
                         ))

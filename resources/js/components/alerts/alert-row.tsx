@@ -4,7 +4,6 @@ import {
     Copy,
     Gauge,
     Hourglass,
-    MoreHorizontal,
     Pause,
     Pencil,
     Play,
@@ -12,15 +11,12 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import RowActionsMenu from '@/components/row-actions-menu';
 import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -153,48 +149,36 @@ export default function AlertRow({
                 />
             </TableCell>
             <TableCell className="relative z-10 py-3">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon-sm">
-                            <MoreHorizontal aria-hidden="true" />
-                            <span className="sr-only">
-                                {t('Actions for {{name}}', {
-                                    name: alert.name,
-                                })}
-                            </span>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                            <Link href={editUrl} {...SHEET_VISIT}>
-                                <Pencil aria-hidden="true" />
-                                {t('Edit')}
-                            </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={duplicateAlert}>
-                            <Copy aria-hidden="true" />
-                            {t('Duplicate')}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => setActive(!alert.active)}
-                        >
-                            {alert.active ? (
-                                <Pause aria-hidden="true" />
-                            ) : (
-                                <Play aria-hidden="true" />
-                            )}
-                            {alert.active ? t('Pause') : t('Resume')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => onDelete(alert)}
-                        >
-                            <Trash2 aria-hidden="true" />
-                            {t('Delete')}
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <RowActionsMenu
+                    label={t('Actions for {{name}}', { name: alert.name })}
+                >
+                    <DropdownMenuItem asChild>
+                        <Link href={editUrl} {...SHEET_VISIT}>
+                            <Pencil aria-hidden="true" />
+                            {t('Edit')}
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={duplicateAlert}>
+                        <Copy aria-hidden="true" />
+                        {t('Duplicate')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setActive(!alert.active)}>
+                        {alert.active ? (
+                            <Pause aria-hidden="true" />
+                        ) : (
+                            <Play aria-hidden="true" />
+                        )}
+                        {alert.active ? t('Pause') : t('Resume')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onDelete(alert)}
+                    >
+                        <Trash2 aria-hidden="true" />
+                        {t('Delete')}
+                    </DropdownMenuItem>
+                </RowActionsMenu>
             </TableCell>
         </TableRow>
     );
