@@ -1,8 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import DashboardWidget from '@/components/dashboard-widget';
-import ExportCsvButton from '@/components/export-csv-button';
 import EditLogTable from '@/components/reports/manual-time/edit-log-table';
+import ExportLink from '@/components/reports/manual-time/export-link';
 import ManualHoursTable from '@/components/reports/manual-time/manual-hours-table';
 import ManualTimeSkeleton from '@/components/reports/manual-time/manual-time-skeleton';
 import { logExport, summaryExport } from '@/routes/reports/manual-time';
@@ -30,12 +30,12 @@ export default function ManualTimeTab({ organization, query }: Props) {
                     <ManualHoursTable
                         summary={manualTimeSummary}
                         action={
-                            <ExportCsvButton
+                            <ExportLink
                                 href={summaryExport.url(
                                     { organization },
                                     { query },
                                 )}
-                                ariaLabel={t('Export CSV of manual hours')}
+                                label={t('Export CSV of manual hours')}
                             />
                         }
                     />
@@ -51,12 +51,12 @@ export default function ManualTimeTab({ organization, query }: Props) {
                         log={manualEditLog}
                         timezone={timezone}
                         action={
-                            <ExportCsvButton
+                            <ExportLink
                                 href={logExport.url(
                                     { organization },
                                     { query },
                                 )}
-                                ariaLabel={t('Export CSV of the edit log')}
+                                label={t('Export CSV of the edit log')}
                             />
                         }
                     />

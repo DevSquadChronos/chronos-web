@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { destroy } from '@/routes/projects/tasks';
 import type { ProjectTask } from '@/types/tasks';
 
@@ -20,7 +20,7 @@ export default function DeleteTaskDialog({
     task,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function destroyTask() {
         submit(
@@ -30,6 +30,10 @@ export default function DeleteTaskDialog({
                 project: project.id,
                 task: task.id,
             }),
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+            },
         );
     }
 

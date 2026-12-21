@@ -2,8 +2,8 @@ import { Link } from '@inertiajs/react';
 import { CircleCheck, Film, Keyboard } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import ExportCsvButton from '@/components/export-csv-button';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
+import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import { Button } from '@/components/ui/button';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
@@ -149,7 +149,7 @@ export default function FlaggedPeriodsTable({
                         {subtitle}
                     </p>
                 </div>
-                {count > 0 && <ExportCsvButton href={exportHref} />}
+                {count > 0 && <ExportCsvLink href={exportHref} />}
             </div>
 
             {emptyState ?? (

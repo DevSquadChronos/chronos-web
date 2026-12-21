@@ -1,5 +1,6 @@
+import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import TableSearchInput from '@/components/table-search-input';
+import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -94,10 +95,12 @@ export default function MembersFilterBar({
                     </SelectContent>
                 </Select>
             )}
-            <TableSearchInput
+            <Input
+                size="sm"
+                icon={<Search />}
                 placeholder={searchPlaceholder}
                 value={searchValue}
-                onChange={onSearchChange}
+                onChange={(event) => onSearchChange(event.target.value)}
                 className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
             />
         </div>

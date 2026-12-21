@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { destroy } from '@/routes/projects/members';
 import type { ProjectMember } from '@/types/projects';
 
@@ -20,7 +20,7 @@ export default function RemoveProjectMemberDialog({
     member,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function remove() {
         submit(
@@ -30,6 +30,10 @@ export default function RemoveProjectMemberDialog({
                 project: project.id,
                 user: member.id,
             }),
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+            },
         );
     }
 

@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { destroy } from '@/routes/integrations/google-calendar';
 
 type Props = {
@@ -15,10 +15,13 @@ export default function DisconnectGoogleCalendarDialog({
     organization,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function disconnect() {
-        submit('delete', destroy.url({ organization: organization.slug }));
+        submit('delete', destroy.url({ organization: organization.slug }), {
+            preserveScroll: true,
+            onSuccess: () => onOpenChange(false),
+        });
     }
 
     return (

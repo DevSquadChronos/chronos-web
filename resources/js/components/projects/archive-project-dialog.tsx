@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { archive as archiveProject } from '@/routes/projects';
 import type { Project } from '@/types/projects';
 
@@ -18,7 +18,7 @@ export default function ArchiveProjectDialog({
     project,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function archive() {
         submit(
@@ -27,6 +27,10 @@ export default function ArchiveProjectDialog({
                 organization: organization.slug,
                 project: project.id,
             }),
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+            },
         );
     }
 

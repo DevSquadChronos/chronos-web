@@ -1,7 +1,6 @@
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ICON_BUTTON_CLASSES } from '@/components/landing/nav/nav-styles';
-import SegmentedControl from '@/components/segmented-control';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -78,18 +77,24 @@ export function LanguageButtons() {
             <legend className="mb-2 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase">
                 {t('Language')}
             </legend>
-            <SegmentedControl
-                className="flex gap-1 rounded-xl bg-muted p-1"
-                itemClassName="flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
-                activeClassName="bg-background font-semibold text-foreground shadow-sm"
-                value={locale}
-                disabled={isChanging}
-                onSelect={changeLanguage}
-                options={availableLocales.map((option) => ({
-                    value: option.value,
-                    content: option.label,
-                }))}
-            />
+            <div className="flex gap-1 rounded-xl bg-muted p-1">
+                {availableLocales.map((option) => (
+                    <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={option.value === locale}
+                        disabled={isChanging}
+                        onClick={() => changeLanguage(option.value)}
+                        className={cn(
+                            'flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60',
+                            option.value === locale &&
+                                'bg-background font-semibold text-foreground shadow-sm',
+                        )}
+                    >
+                        {option.label}
+                    </button>
+                ))}
+            </div>
         </fieldset>
     );
 }

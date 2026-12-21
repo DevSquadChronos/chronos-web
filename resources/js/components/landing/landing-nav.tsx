@@ -1,9 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, Server } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChronosLockup } from '@/components/chronos-mark';
 import {
     LanguageButtons,
     LanguageMenu,
@@ -21,6 +20,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import chronosMark from '@/images/chronos-mark.png';
 import { cn } from '@/lib/utils';
 import { home, login } from '@/routes';
 import { index as docsIndex, show as docsPage } from '@/routes/docs/system';
@@ -31,13 +31,18 @@ const SHEET_LINK_CLASSES =
 /** The Chronos mark and wordmark, filled with the hero's wordmark gradient. */
 function Wordmark() {
     return (
-        <ChronosLockup
-            markVariant="landing"
-            markAriaHidden
-            className="lp-wordmark inline-flex items-center gap-2.5 text-[22px] leading-none font-extrabold tracking-[-0.03em]"
-            markClassName="text-[30px]"
-            textClassName="lp-wordmark-text"
-        />
+        <span className="lp-wordmark inline-flex items-center gap-2.5 text-[22px] leading-none font-extrabold tracking-[-0.03em]">
+            <span
+                aria-hidden
+                className="lp-mark text-[30px]"
+                style={
+                    {
+                        '--lp-mark-image': `url(${chronosMark})`,
+                    } as CSSProperties
+                }
+            />
+            <span className="lp-wordmark-text">Chronos</span>
+        </span>
     );
 }
 

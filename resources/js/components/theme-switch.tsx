@@ -1,7 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import SegmentedControl from '@/components/segmented-control';
 import {
     SidebarMenu,
     SidebarMenuButton,
@@ -106,23 +105,27 @@ export function ThemeSwitch() {
                     <span className="text-sm font-medium text-sidebar-muted">
                         {t('Theme')}
                     </span>
-                    <SegmentedControl
-                        as="fieldset"
+                    <fieldset
                         aria-label={t('Theme')}
                         className="flex gap-0.5 rounded-xl bg-sidebar-accent p-0.5"
-                        itemClassName="grid h-[30px] w-[34px] place-items-center rounded-[10px] text-sidebar-icon outline-hidden transition-colors hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-                        value={appearance}
-                        onSelect={updateAppearance}
-                        options={options.map(
-                            ({ value, icon: Icon, activeSegment }) => ({
-                                value,
-                                title: labelFor(value),
-                                ariaLabel: labelFor(value),
-                                className: activeSegment,
-                                content: <Icon className="size-4" />,
-                            }),
-                        )}
-                    />
+                    >
+                        {options.map(({ value, icon: Icon, activeSegment }) => (
+                            <button
+                                key={value}
+                                type="button"
+                                title={labelFor(value)}
+                                aria-label={labelFor(value)}
+                                aria-pressed={appearance === value}
+                                onClick={() => updateAppearance(value)}
+                                className={cn(
+                                    'grid h-[30px] w-[34px] place-items-center rounded-[10px] text-sidebar-icon outline-hidden transition-colors hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                                    activeSegment,
+                                )}
+                            >
+                                <Icon className="size-4" />
+                            </button>
+                        ))}
+                    </fieldset>
                 </div>
             </SidebarMenuItem>
         </SidebarMenu>

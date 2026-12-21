@@ -8,10 +8,10 @@ import {
 } from '@/components/dashboard/section-card';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import DashboardWidget from '@/components/dashboard-widget';
-import ExportCsvButton from '@/components/export-csv-button';
 import HoursByProjectTable from '@/components/reports/hours-by-project/hours-by-project-table';
 import type { HoursByProjectGrouping } from '@/components/reports/hours-by-project/hours-by-project-table';
 import ProjectShareBars from '@/components/reports/hours-by-project/project-share-bars';
+import ExportCsvLink from '@/components/reports/overview/export-csv-link';
 import OverviewSection from '@/components/reports/overview/overview-section';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -128,10 +128,7 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
                             ))}
                         </TabsList>
                     </Tabs>
-                    <ExportCsvButton
-                        href={exportHref(groupBy)}
-                        variant="button"
-                    />
+                    <ExportCsvLink href={exportHref(groupBy)} />
                 </div>
             }
         >

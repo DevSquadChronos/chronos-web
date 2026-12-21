@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { destroy as destroyRole } from '@/routes/roles';
 
 type Role = {
@@ -22,7 +22,7 @@ export default function DeleteRoleDialog({
     role,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function destroy() {
         submit(
@@ -31,6 +31,10 @@ export default function DeleteRoleDialog({
                 organization: organization.slug,
                 role: role.id,
             }),
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+            },
         );
     }
 

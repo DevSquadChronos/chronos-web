@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next';
-import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
+import { CalendarIcon, ChevronDownIcon, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
-import TableSearchInput from '@/components/table-search-input';
 import { Combobox } from '@/components/ui/combobox';
+import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -260,11 +260,13 @@ export default function SecurityToolbar({
                     </SelectContent>
                 </Select>
 
-                <TableSearchInput
+                <Input
+                    size="sm"
+                    icon={<Search />}
                     placeholder={t('Search events or people')}
-                    ariaLabel={t('Search events or people')}
+                    aria-label={t('Search events or people')}
                     value={search}
-                    onChange={onSearchChange}
+                    onChange={(event) => onSearchChange(event.target.value)}
                     className="w-full max-w-full shrink-0 sm:ms-auto sm:w-65 [&>input]:h-10.5"
                 />
             </div>

@@ -1,6 +1,6 @@
+import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '@/components/confirm-dialog';
-import { useDialogSubmit } from '@/hooks/use-dialog-submit';
 import { restore as restoreProject } from '@/routes/projects';
 import type { Project } from '@/types/projects';
 
@@ -18,7 +18,7 @@ export default function RestoreProjectDialog({
     project,
 }: Props) {
     const { t } = useTranslation();
-    const { submit, processing } = useDialogSubmit(onOpenChange);
+    const { submit, processing } = useForm();
 
     function restore() {
         submit(
@@ -27,6 +27,10 @@ export default function RestoreProjectDialog({
                 organization: organization.slug,
                 project: project.id,
             }),
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+            },
         );
     }
 

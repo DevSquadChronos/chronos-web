@@ -1,8 +1,9 @@
+import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import TableSearchInput from '@/components/table-search-input';
 import { Combobox, MultiCombobox } from '@/components/ui/combobox';
 import type { ComboboxOption } from '@/components/ui/combobox';
+import { Input } from '@/components/ui/input';
 import UserAvatar from '@/components/user-avatar';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { cn } from '@/lib/utils';
@@ -104,11 +105,13 @@ export default function ProjectsFilterBar({
                 )}
             />
 
-            <TableSearchInput
+            <Input
+                size="sm"
+                icon={<Search />}
                 placeholder={t('Search projects')}
-                ariaLabel={t('Search projects')}
+                aria-label={t('Search projects')}
                 value={search}
-                onChange={setSearch}
+                onChange={(event) => setSearch(event.target.value)}
                 className="w-full font-medium @min-[640px]:w-[260px] @min-[640px]:shrink-0"
             />
         </div>

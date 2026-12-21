@@ -1,12 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import RowActionsMenu from '@/components/row-actions-menu';
 import SortableDateHeader from '@/components/sortable-date-header';
-import TableSearchInput from '@/components/table-search-input';
 import DeleteTaskTemplateDialog from '@/components/task-templates/delete-task-template-dialog';
 import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import TruncatedText from '@/components/truncated-text';
@@ -14,6 +13,7 @@ import {
     DropdownMenuItem,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
@@ -107,10 +107,12 @@ export default function TaskTemplatesTable({
     return (
         <>
             <div className="flex flex-wrap items-center justify-end gap-2">
-                <TableSearchInput
+                <Input
+                    size="sm"
+                    icon={<Search />}
                     placeholder={t('Search task templates…')}
                     value={search}
-                    onChange={setSearch}
+                    onChange={(event) => setSearch(event.target.value)}
                     className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
                 />
             </div>

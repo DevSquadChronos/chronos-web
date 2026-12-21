@@ -1,5 +1,6 @@
+import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import TableSearchInput from '@/components/table-search-input';
+import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -119,11 +120,13 @@ export default function AlertsToolbar({
                     </SelectContent>
                 </Select>
 
-                <TableSearchInput
+                <Input
+                    size="sm"
+                    icon={<Search />}
                     placeholder={t('Search alerts')}
-                    ariaLabel={t('Search alerts')}
+                    aria-label={t('Search alerts')}
                     value={search}
-                    onChange={onSearchChange}
+                    onChange={(event) => onSearchChange(event.target.value)}
                     className="w-full max-w-full shrink-0 sm:w-[260px] [&>input]:h-[42px]"
                 />
             </div>

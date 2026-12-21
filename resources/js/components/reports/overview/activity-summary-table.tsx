@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
 import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
-import ExportCsvButton from '@/components/export-csv-button';
+import ExportCsvLink from '@/components/reports/overview/export-csv-link';
 import OverviewSection from '@/components/reports/overview/overview-section';
 import UserAvatar from '@/components/user-avatar';
 import {
@@ -427,8 +427,7 @@ export default function ActivitySummaryTable({
             title={t('Activity summary')}
             subtitle={caption}
             action={
-                <ExportCsvButton
-                    variant="button"
+                <ExportCsvLink
                     href={reportsExport.url(
                         { organization, export: 'activity-summary' },
                         {
