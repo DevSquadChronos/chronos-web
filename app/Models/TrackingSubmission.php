@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -34,7 +35,7 @@ class TrackingSubmission extends Model
     /** @use HasFactory<TrackingSubmissionFactory> */
     use HasFactory;
 
-    #[\Override]
+    #[Override]
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
     /** @param QueryBuilder $query */

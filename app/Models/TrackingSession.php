@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -38,7 +39,7 @@ class TrackingSession extends Model
     /** @use HasFactory<TrackingSessionFactory> */
     use HasFactory;
 
-    #[\Override]
+    #[Override]
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
     public function totalTrackedSeconds(): int

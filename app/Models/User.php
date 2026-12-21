@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use Override;
 
 /**
  * @property int $id
@@ -63,7 +64,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     use TwoFactorAuthenticatable;
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'language' => 'en',
     ];
@@ -73,7 +74,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function resolvedTimezone(): string
     {
-        return !is_null($this->timezone) && in_array($this->timezone, timezone_identifiers_list(), true)
+        return in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
             : tenant()->resolvedTimezone();
     }
