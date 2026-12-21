@@ -34,11 +34,11 @@ readonly class JiraIssue
      */
     public static function fromArray(array $issue, array $storyPointFieldIds, array $sprintFieldIds = []): self
     {
-        $fields  = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
-        $project = is_array($fields['project'] ?? null) ? $fields['project'] : [];
-        $epic    = self::epic($fields);
-        $type    = is_array($fields['issuetype'] ?? null) ? $fields['issuetype'] : [];
-        $done    = self::completedAt($fields);
+        $fields      = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
+        $project     = is_array($fields['project'] ?? null) ? $fields['project'] : [];
+        $epic        = self::epic($fields);
+        $type        = is_array($fields['issuetype'] ?? null) ? $fields['issuetype'] : [];
+        $completedAt = self::completedAt($fields);
 
         return new self(
             id: (string) $issue['id'],
@@ -46,8 +46,8 @@ readonly class JiraIssue
             name: (string) ($fields['summary'] ?? ''),
             projectId: (string) ($project['id'] ?? ''),
             estimatePoints: self::estimatePoints($fields, $storyPointFieldIds),
-            completedAt: $done,
-            sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), $done !== null),
+            completedAt: $completedAt,
+            sprint: self::chooseSprint(self::sprints($fields, $sprintFieldIds), !is_null($completedAt)),
             issueType: is_string($type['name'] ?? null) ? $type['name'] : null,
             isEpic: is_int($type['hierarchyLevel'] ?? null) && $type['hierarchyLevel'] >= self::EPIC_HIERARCHY_LEVEL,
             epicKey: is_string($epic['key'] ?? null) ? $epic['key'] : null,
@@ -146,9 +146,20 @@ readonly class JiraIssue
     {
         $inState = array_values(array_filter($sprints, fn(JiraSprint $sprint): bool => $sprint->state === $state));
 
-        usort($inState, fn(JiraSprint $first, JiraSprint $second): int => [$first->{$date}?->getTimestamp() ?? 0, (int) $first->id] <=> [$second->{$date}?->getTimestamp() ?? 0, (int) $second->id]);
+        usort($inState, fn(JiraSprint $first, JiraSprint $second): int => self::sortKey($first, $date) <=> self::sortKey($second, $date));
 
         return $inState;
+    }
+
+    /**
+     * @param JiraSprint $sprint
+     * @param 'startedAt'|'endedAt' $date
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function sortKey(JiraSprint $sprint, string $date): array
+    {
+        return [$sprint->{$date}?->getTimestamp() ?? 0, (int) $sprint->id];
     }
 
     /**

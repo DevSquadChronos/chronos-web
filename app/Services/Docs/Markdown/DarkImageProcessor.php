@@ -30,7 +30,7 @@ class DarkImageProcessor
         foreach ($images as $image) {
             $darkUrl = $this->darkUrl($image->getUrl());
 
-            if ($darkUrl === null) {
+            if (is_null($darkUrl)) {
                 continue;
             }
 

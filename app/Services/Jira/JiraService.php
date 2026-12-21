@@ -74,7 +74,7 @@ class JiraService
             'client_secret' => config('services.atlassian.client_secret'),
             'code'          => $code,
             'redirect_uri'  => config('services.atlassian.redirect'),
-        ]), fn() => JiraConnectionFailed::authorizationFailed());
+        ]), fn(): JiraConnectionFailed => JiraConnectionFailed::authorizationFailed());
 
         return JiraTokens::fromResponse($response);
     }
@@ -98,11 +98,15 @@ class JiraService
         $response = $this->send(
             self::ACCESSIBLE_RESOURCES_URL,
             fn(PendingRequest $request) => $request->withToken($accessToken)->get(self::ACCESSIBLE_RESOURCES_URL),
-            fn()                        => JiraConnectionFailed::authorizationFailed(),
+            fn(): JiraConnectionFailed  => JiraConnectionFailed::authorizationFailed(),
         );
 
         foreach ($this->listOf($response->json()) as $resource) {
-            if (is_string($resource['id'] ?? null) && is_string($resource['url'] ?? null) && JiraSite::host($resource['url']) === $site) {
+            $isRequestedSite = is_string($resource['id'] ?? null)
+                && is_string($resource['url'] ?? null)
+                && JiraSite::host($resource['url']) === $site;
+
+            if ($isRequestedSite) {
                 return $resource['id'];
             }
         }
@@ -206,7 +210,7 @@ class JiraService
      *
      * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      *
-     * @throws JiraConnectionFailed
+     * @throws JiraConnectionFailed|Throwable
      */
     public function fetchIssueByKey(string $cloudId, string $accessToken, string $issueKey, array $fieldIds): ?JiraIssue
     {
@@ -225,7 +229,7 @@ class JiraService
 
         $issue = $this->listOf($response->json('issues'))[0] ?? null;
 
-        return $issue === null ? null : JiraIssue::fromArray($issue, $fieldIds['storyPoints'], $fieldIds['sprints']);
+        return is_null($issue) ? null : JiraIssue::fromArray($issue, $fieldIds['storyPoints'], $fieldIds['sprints']);
     }
 
     /**
@@ -238,9 +242,7 @@ class JiraService
      */
     public function fetchSprint(string $cloudId, string $accessToken, string $sprintId, array $fieldIds): ?JiraSprint
     {
-        if (!ctype_digit($sprintId)) {
-            throw new InvalidArgumentException("Jira sprint id [{$sprintId}] is not numeric.");
-        }
+        throw_unless(ctype_digit($sprintId), InvalidArgumentException::class, "Jira sprint id [{$sprintId}] is not numeric.");
 
         if ($fieldIds['sprints'] === []) {
             return null;

@@ -27,7 +27,7 @@ class PlanTimeDoctorWorklogWindows extends ImportTimeDoctorStep
         $end           = CarbonImmutable::now('UTC')->startOfDay();
         $oldest        = $end->subYear();
         $chosen        = $connection->import_start_date?->toDateString();
-        $start         = $chosen === null ? $oldest : max($oldest, CarbonImmutable::parse($chosen, 'UTC')->startOfDay());
+        $start         = is_null($chosen) ? $oldest : max($oldest, CarbonImmutable::parse($chosen, 'UTC')->startOfDay());
         $timeDoctorIds = OrganizationUser::query()
             ->where('organization_id', $this->organization->id)
             ->whereNotNull('time_doctor_id')

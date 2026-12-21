@@ -81,7 +81,7 @@ class ImportTimeDoctorProjects extends ImportTimeDoctorStep
             return $this->reject($timeDoctorProject, __('A project with a similar name already exists.'));
         }
 
-        if ($project->time_doctor_id !== null) {
+        if (!is_null($project->time_doctor_id)) {
             return $this->reject($timeDoctorProject, __('A project with this name is already linked to another Time Doctor project.'));
         }
 

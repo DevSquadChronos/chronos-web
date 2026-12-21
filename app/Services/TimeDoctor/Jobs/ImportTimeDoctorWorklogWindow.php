@@ -153,17 +153,22 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
     {
         return hash('sha256', implode('|', [
             $entry->userId,
-            $entry->start->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            $this->startedAtString($entry),
             $entry->mode ?? '',
             $entry->taskId ?? '',
         ]));
+    }
+
+    private function startedAtString(TimeDoctorWorklogEntry $entry): string
+    {
+        return $entry->start->utc()->format('Y-m-d\TH:i:s.v\Z');
     }
 
     /** @return array<string, mixed> */
     private function contextFor(TimeDoctorWorklogEntry $entry): array
     {
         return [
-            'startedAt'   => $entry->start->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            'startedAt'   => $this->startedAtString($entry),
             'projectName' => $entry->projectName,
             'taskName'    => $entry->taskName,
         ];
@@ -178,8 +183,9 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
     ): TimeDoctorRecordOutcome {
         $key       = $this->keyFor($entry);
         $existing  = TimeEntry::withTrashed()->where('time_doctor_key', $key)->first();
+        $seconds   = (int) $entry->time;
         $startedAt = $entry->start->utc();
-        $endedAt   = $startedAt->addSeconds((int) $entry->time);
+        $endedAt   = $startedAt->addSeconds($seconds);
 
         if ($this->isSkipped($existing, $userId, $entry, $key, $startedAt, $endedAt)) {
             return TimeDoctorRecordOutcome::Unchanged;
@@ -187,7 +193,6 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
 
         [$projectId, $taskId] = $this->links($entry);
         $isManual             = $entry->mode === 'manual';
-        $seconds              = (int) $entry->time;
 
         $timeEntry = $existing ?? new TimeEntry();
         $timeEntry->fill([
@@ -245,7 +250,7 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
         $overlaps = TimeEntry::query()
             ->where('user_id', $userId)
             ->overlapping($startedAt, $endedAt)
-            ->when($existing instanceof TimeEntry, fn(Builder $query) => $query->whereKeyNot($existing?->id))
+            ->when($existing instanceof TimeEntry, fn(Builder $query): Builder => $query->whereKeyNot($existing?->id))
             ->exists();
 
         if ($overlaps) {
@@ -262,14 +267,14 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
      */
     private function links(TimeDoctorWorklogEntry $entry): array
     {
-        $projectId = $entry->projectId === null ? null : $this->projectIdFor($entry->projectId);
-        $task      = $entry->taskId === null ? null : $this->taskFor($entry->taskId);
+        $projectId = is_null($entry->projectId) ? null : $this->projectIdFor($entry->projectId);
+        $task      = is_null($entry->taskId) ? null : $this->taskFor($entry->taskId);
 
-        if ($task === null) {
+        if (is_null($task)) {
             return [$projectId, null];
         }
 
-        if ($projectId === null) {
+        if (is_null($projectId)) {
             return [$task['project_id'], $task['id']];
         }
 

@@ -28,7 +28,7 @@ readonly class GoogleCalendarEvent
         $startsAt = self::instant($item['start'] ?? null, $calendarTimezone);
         $endsAt   = self::instant($item['end'] ?? null, $calendarTimezone);
 
-        if ($startsAt === null || $endsAt === null) {
+        if (is_null($startsAt) || is_null($endsAt)) {
             return null;
         }
 
