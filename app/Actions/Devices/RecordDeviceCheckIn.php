@@ -23,12 +23,10 @@ class RecordDeviceCheckIn
             ['computer_name' => $attributes['computer_name'], 'app_version' => $attributes['app_version']],
         );
 
-        $checkIn = new DeviceCheckIn();
-
         DeviceCheckIn::query()->insertOrIgnore([
             'organization_id' => $device->organization_id,
             'device_id'       => $device->id,
-            'seen_at'         => DeviceCheckIn::slotFor(now())->format($checkIn->getDateFormat()),
+            'seen_at'         => DeviceCheckIn::slotFor(now())->format(new DeviceCheckIn()->getDateFormat()),
         ]);
 
         return $device;

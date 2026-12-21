@@ -27,17 +27,19 @@ class StartJiraSync
                 'updated_at'      => now(),
             ]) === 1;
 
-        if ($started) {
-            /** @var Organization $organization */
-            $organization = tenant();
-
-            if ($project instanceof Project) {
-                SyncProjectJiraTasksJob::dispatch($organization, $connection->id, $project->id);
-            } else {
-                SyncJiraProjectsJob::dispatch($organization, $connection->id);
-            }
+        if (!$started) {
+            return false;
         }
 
-        return $started;
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        if ($project instanceof Project) {
+            SyncProjectJiraTasksJob::dispatch($organization, $connection->id, $project->id);
+        } else {
+            SyncJiraProjectsJob::dispatch($organization, $connection->id);
+        }
+
+        return true;
     }
 }

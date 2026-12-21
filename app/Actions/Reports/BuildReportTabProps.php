@@ -167,10 +167,7 @@ class BuildReportTabProps
             ->paginate(self::EDIT_LOG_PER_PAGE, pageName: 'log_page')
             ->withQueryString();
 
-        $names = User::query()
-            ->whereKey(collect($page->items())->flatMap(fn(TimeEntryAdjustment $adjustment) => [$adjustment->user_id, $adjustment->getAttribute('entry_user_id')])->unique()->all())
-            ->pluck('name', 'id')
-            ->all();
+        $names = $this->buildManualEditLogEntry->names($page->items());
 
         return $page->through(fn(TimeEntryAdjustment $adjustment) => $this->buildManualEditLogEntry->handle($adjustment, $query->window->timezone, $names));
     }

@@ -6,13 +6,16 @@ namespace App\Actions\TaskTemplates;
 
 use App\Models\TaskTemplate;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class UpdateTaskTemplate
 {
-    /** @param array<string, mixed> $data */
+    /** @param array<string, mixed> $data
+     * @throws Throwable
+     */
     public function handle(TaskTemplate $taskTemplate, array $data): TaskTemplate
     {
-        return DB::transaction(function () use ($taskTemplate, $data) {
+        return DB::transaction(function () use ($taskTemplate, $data): TaskTemplate {
             $taskTemplate->update([
                 'name'        => $data['name'],
                 'description' => $data['description'] ?? null,

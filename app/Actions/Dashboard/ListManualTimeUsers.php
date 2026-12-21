@@ -15,13 +15,14 @@ class ListManualTimeUsers
      */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
+        $label         = __('people with manually adjusted time');
         $manualSeconds = array_filter(
             array_map(fn(array $person) => $person['manualSeconds'], $query->trackedTime()),
             fn(int $seconds) => $seconds > 0,
         );
 
         if ($manualSeconds === []) {
-            return ['label' => __('people with manually adjusted time'), 'users' => []];
+            return ['label' => $label, 'users' => []];
         }
 
         /** @var Collection<int, User> $users */
@@ -39,24 +40,18 @@ class ListManualTimeUsers
                 continue;
             }
 
-            $rows[] = [
-                'id'        => $user->id,
-                'name'      => $user->name,
-                'avatarUrl' => $user->avatar,
-                'value'     => $this->formatDuration($seconds),
-                'seconds'   => $seconds,
-            ];
+            $rows[] = ['user' => $user, 'seconds' => $seconds];
         }
 
-        usort($rows, fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['name'] <=> $b['name']);
+        usort($rows, fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['user']->name <=> $b['user']->name);
 
         return [
-            'label' => __('people with manually adjusted time'),
+            'label' => $label,
             'users' => array_map(fn(array $row) => [
-                'id'        => $row['id'],
-                'name'      => $row['name'],
-                'avatarUrl' => $row['avatarUrl'],
-                'value'     => $row['value'],
+                'id'        => $row['user']->id,
+                'name'      => $row['user']->name,
+                'avatarUrl' => $row['user']->avatar,
+                'value'     => $this->formatDuration($row['seconds']),
             ], $rows),
         ];
     }
@@ -66,10 +61,12 @@ class ListManualTimeUsers
         $hours   = intdiv($seconds, 3600);
         $minutes = intdiv($seconds % 3600, 60);
 
-        if ($hours === 0) {
-            return __(':duration manual', ['duration' => "{$minutes}m"]);
-        }
+        $duration = match (true) {
+            $hours === 0   => "{$minutes}m",
+            $minutes === 0 => "{$hours}h",
+            default        => "{$hours}h {$minutes}m",
+        };
 
-        return __(':duration manual', ['duration' => $minutes === 0 ? "{$hours}h" : "{$hours}h {$minutes}m"]);
+        return __(':duration manual', ['duration' => $duration]);
     }
 }

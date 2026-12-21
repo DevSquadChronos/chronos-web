@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -33,40 +34,48 @@ class RecordSuspiciousActivityOccurrence
 
     private const int LOCK_WAIT_SECONDS = 5;
 
-    /** @param array<string, string|null>|null $details */
+    /** @param array<string, string|null>|null $details
+     * @throws LockTimeoutException
+     */
     public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null, ?string $subject = null, ?string $computerName = null): ?SuspiciousActivityEvent
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         return Cache::lock("suspicious-activity:{$organization->id}:{$userId}:{$pattern->value}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details, $subject, $computerName): ?SuspiciousActivityEvent {
-                $replayed = SuspiciousActivityOccurrence::query()
-                    ->where('user_id', $userId)
-                    ->where('pattern', $pattern)
-                    ->where('client_event_id', $clientEventId)
-                    ->exists();
+            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(
+                fn(): ?SuspiciousActivityEvent => $this->record($userId, $pattern, $clientEventId, $occurredAt, $details, $subject, $computerName),
+            ));
+    }
 
-                if ($replayed) {
-                    return null;
-                }
+    /** @param array<string, string|null>|null $details */
+    private function record(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details, ?string $subject, ?string $computerName): ?SuspiciousActivityEvent
+    {
+        $replayed = SuspiciousActivityOccurrence::query()
+            ->where('user_id', $userId)
+            ->where('pattern', $pattern)
+            ->where('client_event_id', $clientEventId)
+            ->exists();
 
-                $rule  = SuspiciousCommandRule::tryFrom((string) ($details['rule'] ?? ''));
-                $event = $this->eventFor($userId, $pattern, $occurredAt, $rule, $subject);
+        if ($replayed) {
+            return null;
+        }
 
-                SuspiciousActivityOccurrence::query()->create([
-                    'user_id'                      => $userId,
-                    'suspicious_activity_event_id' => $event->id,
-                    'pattern'                      => $pattern,
-                    'client_event_id'              => $clientEventId,
-                    'computer_name'                => $computerName,
-                    'occurred_at'                  => $occurredAt,
-                    'details'                      => $details,
-                    'window_seconds'               => isset($details['window_seconds']) ? (int) $details['window_seconds'] : null,
-                ]);
+        $rule  = SuspiciousCommandRule::tryFrom((string) ($details['rule'] ?? ''));
+        $event = $this->eventFor($userId, $pattern, $occurredAt, $rule, $subject);
 
-                return $event;
-            }));
+        SuspiciousActivityOccurrence::query()->create([
+            'user_id'                      => $userId,
+            'suspicious_activity_event_id' => $event->id,
+            'pattern'                      => $pattern,
+            'client_event_id'              => $clientEventId,
+            'computer_name'                => $computerName,
+            'occurred_at'                  => $occurredAt,
+            'details'                      => $details,
+            'window_seconds'               => isset($details['window_seconds']) ? (int) $details['window_seconds'] : null,
+        ]);
+
+        return $event;
     }
 
     private function eventFor(int $userId, SuspiciousActivityPattern $pattern, CarbonImmutable $occurredAt, ?SuspiciousCommandRule $rule, ?string $subject): SuspiciousActivityEvent

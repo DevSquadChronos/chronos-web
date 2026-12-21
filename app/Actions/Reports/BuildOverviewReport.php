@@ -74,8 +74,8 @@ class BuildOverviewReport
                 role: $person->getAttribute('role_name'),
                 trackedSeconds: $withPto[$person->id]['trackedSeconds'],
                 workedSeconds: $measured[$person->id]['trackedSeconds'],
-                idleSeconds: max(0, min((int) round(array_sum($activity['idle'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
-                meetingSeconds: max(0, min((int) round(array_sum($activity['meeting'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
+                idleSeconds: $this->withinTracked($activity['idle'][$person->id] ?? [], $measured[$person->id]['trackedSeconds']),
+                meetingSeconds: $this->withinTracked($activity['meeting'][$person->id] ?? [], $measured[$person->id]['trackedSeconds']),
                 manualSeconds: $measured[$person->id]['manualSeconds'],
                 activityPercent: $this->weightedActivity(
                     [$person->id => $dailyTracked[$person->id] ?? []],
@@ -155,6 +155,16 @@ class BuildOverviewReport
             ReportFlag::LowActivity   => $usualActivity !== null && array_any($activityByDay, fn(float $activity) => round($activity) < $usualActivity - self::ACTIVITY_RANGE_POINTS),
             ReportFlag::HighManual    => $measured['manualSeconds'] * 100 > $tracked * self::HIGH_MANUAL_PERCENT,
         }));
+    }
+
+    /**
+     * The period total of daily seconds, rounded and kept between zero and the person's tracked time.
+     *
+     * @param array<string, float> $secondsByDay
+     */
+    private function withinTracked(array $secondsByDay, int $trackedSeconds): int
+    {
+        return max(0, min((int) round(array_sum($secondsByDay)), $trackedSeconds));
     }
 
     /**

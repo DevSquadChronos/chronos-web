@@ -224,9 +224,10 @@ class EvaluateAlerts
         $thresholdPercent    = (int) $alert->idle_percent;
         $scopedProjectFilter = $alert->project_ids === [] ? null : $projectIds->all();
 
-        $timezone = tenant()->resolvedTimezone();
-        $today    = CarbonImmutable::now($timezone)->toDateString();
-        $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
+        $timezone    = tenant()->resolvedTimezone();
+        $today       = CarbonImmutable::now($timezone)->toDateString();
+        $window      = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
+        $crossingKey = "day:$today";
 
         foreach ($memberIds as $memberId) {
             $member = $members->get($memberId);
@@ -243,17 +244,19 @@ class EvaluateAlerts
                 continue;
             }
 
-            if ($idle / $tracked * 100 <= $thresholdPercent) {
+            $idlePercent = $idle / $tracked * 100;
+
+            if ($idlePercent <= $thresholdPercent) {
                 continue;
             }
 
-            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:$today", null)) {
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, $crossingKey, null)) {
                 continue;
             }
 
             $context = [
                 'member'  => (string) $member->name,
-                'idle'    => (int) round($idle / $tracked * 100),
+                'idle'    => (int) round($idlePercent),
                 'tracked' => $tracked,
             ];
 
@@ -261,7 +264,7 @@ class EvaluateAlerts
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::IdleTime,
-                crossingKey: "day:$today",
+                crossingKey: $crossingKey,
                 context: $context,
             ));
         }

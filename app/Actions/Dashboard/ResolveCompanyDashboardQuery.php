@@ -14,7 +14,6 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
@@ -146,13 +145,12 @@ readonly class ResolveCompanyDashboardQuery
     }
 
     /** @return list<int> */
-    private function memberIds(Organization $organization, ?string $roleSlug): array
+    private function memberIds(Organization $organization, string $roleSlug): array
     {
         return array_values(OrganizationUser::query()
             ->inOrganization($organization)
-            ->when(!is_null($roleSlug), fn(Builder $query) => $query
-                ->withRoleSlug($roleSlug)
-                ->where('roles.organization_id', $organization->id))
+            ->withRoleSlug($roleSlug)
+            ->where('roles.organization_id', $organization->id)
             ->orderBy('organization_user.user_id')
             ->pluck('organization_user.user_id')
             ->map(fn(mixed $id) => (int) $id)
