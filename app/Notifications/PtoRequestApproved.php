@@ -33,7 +33,8 @@ class PtoRequestApproved extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $day = $this->date->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
+        $locale = app()->getLocale();
+        $day    = $this->date->copy()->locale($locale)->isoFormat(DateFormat::DAY_LABEL);
 
         $mail = new MailMessage()->subject(__('Your time off request was approved'));
 
@@ -43,7 +44,7 @@ class PtoRequestApproved extends Notification implements ShouldQueue
 
         return $mail->line(__('Your request for time off from :from to :to was approved.', [
             'from' => $day,
-            'to'   => $this->until->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL),
+            'to'   => $this->until->copy()->locale($locale)->isoFormat(DateFormat::DAY_LABEL),
         ]));
     }
 }
