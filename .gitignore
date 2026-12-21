@@ -15,6 +15,7 @@
 /.ds
 /.ai/skills/ds-*
 /.claude/skills/ds-*
+/.mcp.json
 /vendor
 .DS_Store
 .env
