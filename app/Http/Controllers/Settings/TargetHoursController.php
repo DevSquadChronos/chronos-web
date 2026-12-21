@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class TargetHoursController
 {
@@ -33,22 +34,21 @@ class TargetHoursController
         /** @var Organization $organization */
         $organization = tenant();
 
+        /** @var User $user */
+        $user = $request->user();
+
         $membership = OrganizationUser::query()
             ->select(['id', 'default_target_minutes', 'expected_weekly_hours'])
-            ->forMember($organization, $request->user())
+            ->forMember($organization, $user)
             ->active()
             ->firstOrFail();
 
-        $workHoursMinutes = $membership->workHoursDailyTarget($organization);
-
-        /** @var User $user */
-        $user         = $request->user();
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();
 
         return Inertia::render('organization-settings/target-hours', [
             'defaultTargetMinutes' => $membership->dailyTargetMinutes($organization),
             'hasPersonalDefault'   => $membership->default_target_minutes !== null,
-            'workHoursMinutes'     => $workHoursMinutes,
+            'workHoursMinutes'     => $membership->workHoursDailyTarget($organization),
             'weeklyHours'          => $membership->weeklyHours($organization),
             'accountTimezone'      => $user->resolvedTimezone(),
             'currentMonth'         => $currentMonth->format('Y-m'),
@@ -87,6 +87,9 @@ class TargetHoursController
         return back();
     }
 
+    /**
+     * @throws Throwable
+     */
     public function storeMonth(StoreMonthlyHourTargetRequest $request, StoreTargetMonth $storeTargetMonth): RedirectResponse
     {
         /** @var User $user */
@@ -102,6 +105,7 @@ class TargetHoursController
         /** @var User $user */
         $user   = $request->user();
         $target = $this->ownedMonth($user, $month);
+
         $this->authorize('update', $target);
         $this->assertEligibleMonth($user, $month);
 
@@ -116,13 +120,18 @@ class TargetHoursController
         /** @var User $user */
         $user   = $request->user();
         $target = $this->ownedMonth($user, $month);
+
         $this->authorize('delete', $target);
         $this->assertEligibleMonth($user, $month);
+
         $target->delete();
 
         return back();
     }
 
+    /**
+     * @throws Throwable
+     */
     public function restoreMonth(Request $request, string $month, RestoreTargetMonth $restoreTargetMonth): RedirectResponse
     {
         /** @var User $user */
@@ -173,7 +182,7 @@ class TargetHoursController
         return MonthlyHourTarget::query()
             ->where('user_id', $user->id)
             ->whereDate('month', '>=', $current->toDateString())
-            ->orderBy('month')
+            ->oldest('month')
             ->get()
             ->map(function (MonthlyHourTarget $target): array {
                 $workdays = WorkdaysInMonth::count($target->month);

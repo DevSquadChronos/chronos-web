@@ -24,6 +24,7 @@ use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -49,10 +50,11 @@ class MembersController
         /** @var Collection<string, Role> $rolesBySlug */
         $rolesBySlug = $roles->keyBy('slug');
 
-        $actor = auth()->user();
+        /** @var User $actor */
+        $actor = $request->user();
 
         $assignableRoles = RoleOptionResource::collection(
-            $roles->filter(fn(Role $role) => $actor->canAssignRole($organization, $role))->sortBy('slug')->values()
+            $roles->filter(fn(Role $role): bool => $actor->canAssignRole($organization, $role))->sortBy('slug')->values()
         )->resolve();
 
         $membersFilters = $request->membersFilters();
@@ -71,7 +73,7 @@ class MembersController
 
         return Inertia::render('members', [
             'members' => $members
-                ->through(fn(User $user) => new MemberResource($user, $roles, $actor, $organization)->resolve()),
+                ->through(fn(User $user): array => new MemberResource($user, $roles, $actor, $organization)->resolve()),
             'membersFilters'     => [...$membersFilters, 'status' => $membersFilters['status']->value],
             'pendingInvitations' => OrganizationInvitation::query()
                 ->forPendingInvitationsListing(
@@ -83,19 +85,19 @@ class MembersController
                 )
                 ->paginate(15, ['*'], 'pendingPage')
                 ->onEachSide(1)
-                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
+                ->through(fn(OrganizationInvitation $invitation): array => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
                 ->withQueryString(),
             'pendingFilters' => [...$pendingFilters, 'status' => $pendingFilters['status']?->value],
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
             'invitableRoles' => $assignableRoles,
             'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
-            'canCreateRole'  => auth()->user()->can('create', Role::class),
+            'canCreateRole'  => $actor->can('create', Role::class),
             'allowedDomains' => OrganizationAllowedDomain::query()
                 ->forOrganization($organization)
                 ->with('creator')
                 ->orderBy('domain')
                 ->get()
-                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $rolesBySlug)->resolve())
+                ->map(fn(OrganizationAllowedDomain $allowedDomain): array => new AllowedDomainResource($allowedDomain, $rolesBySlug)->resolve())
                 ->all(),
             'selfJoinRoles'           => $assignableRoles,
             'canManageAllowedDomains' => $actor->can('manageAllowedDomains', $organization),
@@ -117,17 +119,20 @@ class MembersController
 
         $this->authorize('viewMemberDetail', [$organization, $membership]);
 
+        /** @var User $actor */
+        $actor = $request->user();
+
         $filesEvent = $request->filesEvent();
 
         return Inertia::render('members/show', [
-            ...$getMemberDetail->handle($organization, $user, $membership, auth()->user()),
+            ...$getMemberDetail->handle($organization, $user, $membership, $actor),
             'tab'             => $request->tab()->value,
-            'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
+            'usbDeviceEvents' => Inertia::defer(fn(): LengthAwarePaginator => $listMemberUsbDeviceEvents->handle($user)),
             'filesSearch'     => $request->filesSearch(),
             'usbVolumeFiles'  => is_null($filesEvent)
                 ? null
-                : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
-            'gitRemoteEvents' => Inertia::defer(fn() => $listMemberGitRemoteEvents->handle($user)),
+                : Inertia::scroll(fn(): LengthAwarePaginator => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
+            'gitRemoteEvents' => Inertia::defer(fn(): LengthAwarePaginator => $listMemberGitRemoteEvents->handle($user)),
         ]);
     }
 

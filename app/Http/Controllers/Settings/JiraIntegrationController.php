@@ -50,7 +50,7 @@ class JiraIntegrationController
                 ->withoutCalendar()
                 ->orderBy('name')
                 ->get(['id', 'name', 'archived_at'])
-                ->map(fn(Project $project) => ['id' => $project->id, 'name' => $project->name, 'archived' => $project->isArchived()])
+                ->map(fn(Project $project): array => ['id' => $project->id, 'name' => $project->name, 'archived' => $project->isArchived()])
                 ->values()
                 ->all(),
         ]);
@@ -88,33 +88,6 @@ class JiraIntegrationController
         $failure = $this->connectAndSync($request, $user, $organization, $oauth['site'], $connectJira, $startJiraSync);
 
         return is_null($failure) ? $redirect : $this->failed($redirect, $failure);
-    }
-
-    /**
-     * Connects the site and starts the first sync. Returns the message to show when the member cancelled on Jira or
-     * the connection failed, null once connected.
-     */
-    private function connectAndSync(Request $request, User $user, Organization $organization, string $site, ConnectJira $connectJira, StartJiraSync $startJiraSync): ?string
-    {
-        if ($request->query->has('error')) {
-            return __('Jira was not connected.');
-        }
-
-        try {
-            $connection = $connectJira->handle($user, $site, (string) $request->query('code'));
-        } catch (JiraConnectionFailed $exception) {
-            Log::warning('Jira connect failed', [
-                'organization_id' => $organization->id,
-                'site'            => $site,
-                'error'           => $exception->getMessage(),
-            ]);
-
-            return $exception->getMessage();
-        }
-
-        $startJiraSync->handle($connection);
-
-        return null;
     }
 
     public function sync(StartJiraSync $startJiraSync): RedirectResponse
@@ -160,6 +133,33 @@ class JiraIntegrationController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira disconnected')]);
 
         return to_route('integrations.jira.show', ['organization' => $organization->slug]);
+    }
+
+    /**
+     * Connects the site and starts the first sync. Returns the message to show when the member canceled on Jira or
+     * the connection failed, null once connected.
+     */
+    private function connectAndSync(Request $request, User $user, Organization $organization, string $site, ConnectJira $connectJira, StartJiraSync $startJiraSync): ?string
+    {
+        if ($request->query->has('error')) {
+            return __('Jira was not connected.');
+        }
+
+        try {
+            $connection = $connectJira->handle($user, $site, (string) $request->query('code'));
+        } catch (JiraConnectionFailed $exception) {
+            Log::warning('Jira connect failed', [
+                'organization_id' => $organization->id,
+                'site'            => $site,
+                'error'           => $exception->getMessage(),
+            ]);
+
+            return $exception->getMessage();
+        }
+
+        $startJiraSync->handle($connection);
+
+        return null;
     }
 
     private function authorizedOrganization(): Organization

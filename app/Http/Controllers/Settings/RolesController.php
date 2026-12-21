@@ -62,9 +62,11 @@ class RolesController
     public function store(StoreRoleRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request): void {
+            $name = $request->validated('name');
+
             $role = Role::create([
-                'name' => $request->validated('name'),
-                'slug' => Role::generateUniqueSlug($request->validated('name')),
+                'name' => $name,
+                'slug' => Role::generateUniqueSlug($name),
             ]);
 
             foreach ($request->validated('permissions', []) as $permission) {

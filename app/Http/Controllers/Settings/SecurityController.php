@@ -29,20 +29,18 @@ class SecurityController
             ->orderBy('organizations.name')
             ->get();
 
-        $props = [
+        return Inertia::render('settings/security', [
             'passwordRules'           => Password::defaults()->toPasswordRulesString(),
             'hasPassword'             => !is_null($user->password),
             'twoFactorEnabled'        => $twoFactorEnabled,
             'twoFactorPending'        => !$twoFactorEnabled && !is_null($user->two_factor_secret),
             'requiredByOrganizations' => $requiringOrganizations
-                ->map(fn(Organization $organization) => [
+                ->map(fn(Organization $organization): array => [
                     'name' => $organization->name,
                     'slug' => $organization->slug,
                 ])
                 ->all(),
-        ];
-
-        return Inertia::render('settings/security', $props);
+        ]);
     }
 
     public function update(PasswordUpdateRequest $request): RedirectResponse

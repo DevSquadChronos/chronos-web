@@ -28,7 +28,7 @@ readonly class SelfJoinController
 
         return Inertia::render('onboarding/join', [
             'organizations' => $organizations
-                ->map(fn(Organization $organization) => [
+                ->map(fn(Organization $organization): array => [
                     'id'   => $organization->id,
                     'name' => $organization->name,
                     'slug' => $organization->slug,

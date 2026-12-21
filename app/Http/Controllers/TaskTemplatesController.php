@@ -35,7 +35,7 @@ class TaskTemplatesController
                 ->forTaskTemplatesListing($filters['search'], $filters['sort'])
                 ->paginate(15)
                 ->onEachSide(1)
-                ->through(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
+                ->through(fn(TaskTemplate $taskTemplate): array => new TaskTemplateResource($taskTemplate)->resolve())
                 ->withQueryString(),
             'filters' => $filters,
         ]);
@@ -50,7 +50,7 @@ class TaskTemplatesController
                 ->withCount('taskTemplateTasks as taskCount')
                 ->orderBy('name')
                 ->get()
-                ->map(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
+                ->map(fn(TaskTemplate $taskTemplate): array => new TaskTemplateResource($taskTemplate)->resolve())
         );
     }
 
