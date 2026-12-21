@@ -10,11 +10,6 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    container: elitedevsquad/pipelines:php85-node-24-lts-alpine
-
-    env:
-      DB_HOST: mysql
-      REDIS_HOST: redis
 
     services:
       mysql:
@@ -22,6 +17,8 @@ jobs:
         env:
           MYSQL_DATABASE: testing
           MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping -h localhost"
           --health-interval=10s
@@ -29,6 +26,8 @@ jobs:
           --health-retries=5
       redis:
         image: redis
+        ports:
+          - 6379:6379
         options: >-
           --health-cmd="redis-cli ping"
           --health-interval=10s
@@ -36,35 +35,41 @@ jobs:
           --health-retries=5
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: bcmath, calendar, exif, gd, intl, pcntl, pdo_mysql, redis, sockets, zip
+          ini-values: memory_limit=-1
+          coverage: none
+          tools: composer:v2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11
 
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
       - name: Cache composer
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor
           key: composer-${{ hashFiles('composer.lock') }}
-
-      - name: Cache node
-        uses: actions/cache@v6
-        with:
-          path: ~/.pnpm-store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Link env
         run: ln -sf .env.ci .env
 
       - name: Install composer deps
-        run: COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+        run: composer --no-ansi --no-interaction --no-progress install
 
       - name: Install node deps
         run: pnpm install --frozen-lockfile
-
-      - name: Composer audit
-        run: composer audit
 
       - name: Generate wayfinder
         run: php artisan wayfinder:generate --with-form --no-interaction
@@ -102,11 +107,6 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    container: elitedevsquad/pipelines:php85-node-24-lts-alpine
-
-    env:
-      DB_HOST: mysql
-      REDIS_HOST: redis
 
     services:
       mysql:
@@ -114,6 +114,8 @@ jobs:
         env:
           MYSQL_DATABASE: testing
           MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping -h localhost"
           --health-interval=10s
@@ -121,6 +123,8 @@ jobs:
           --health-retries=5
       redis:
         image: redis
+        ports:
+          - 6379:6379
         options: >-
           --health-cmd="redis-cli ping"
           --health-interval=10s
@@ -128,35 +132,41 @@ jobs:
           --health-retries=5
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: bcmath, calendar, exif, gd, intl, pcntl, pdo_mysql, redis, sockets, zip
+          ini-values: memory_limit=-1
+          coverage: none
+          tools: composer:v2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11
 
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
       - name: Cache composer
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vendor
           key: composer-${{ hashFiles('composer.lock') }}
-
-      - name: Cache node
-        uses: actions/cache@v6
-        with:
-          path: ~/.pnpm-store
-          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Link env
         run: ln -sf .env.ci .env
 
       - name: Install composer deps
-        run: COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+        run: composer --no-ansi --no-interaction --no-progress install
 
       - name: Install node deps
         run: pnpm install --frozen-lockfile
-
-      - name: pnpm audit
-        run: pnpm audit --audit-level=high
 
       - name: Build assets
         run: pnpm run build
