@@ -1,17 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { destroy } from '@/routes/allowed-domains';
 import type { AllowedDomain } from '@/types/members';
 
@@ -58,34 +48,21 @@ export default function RemoveAllowedDomainDialog({
     }
 
     return (
-        <AlertDialog open={open} onOpenChange={handleOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Remove @{{domain}}?', {
-                            domain: allowedDomain.domain,
-                        })}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'Nobody new will be able to join with a Google account on this domain. People who already joined through it keep their access and their role.',
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={processing}>
-                        {t('Cancel')}
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={confirmRemove}
-                    >
-                        {processing && <Spinner />}
-                        {t('Remove domain')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={handleOpenChange}
+            title={t('Remove @{{domain}}?', {
+                domain: allowedDomain.domain,
+            })}
+            description={t(
+                'Nobody new will be able to join with a Google account on this domain. People who already joined through it keep their access and their role.',
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Remove domain')}
+            variant="danger"
+            processing={processing}
+            cancelDisabled={processing}
+            onConfirm={confirmRemove}
+        />
     );
 }
