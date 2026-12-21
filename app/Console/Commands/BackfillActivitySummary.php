@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Bus;
 
 #[Signature('activity-summary:backfill {--organization=* : Organization ids; every organization when omitted} {--verify : Compare a sample of stored slots with a rebuild, writing nothing}')]
@@ -30,11 +31,13 @@ class BackfillActivitySummary extends Command
         $until   = ActivitySlot::slotStart(CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES));
         $results = 0;
 
-        Organization::query()->when($ids !== [], fn($query) => $query->whereKey($ids))->each(function (Organization $organization) use ($verify, $until, $buildActivitySlotRows, &$results): void {
-            $results += $organization->run(fn(): int => $verify
-                ? $this->verify($organization, $buildActivitySlotRows)
-                : $this->backfill($organization, $until));
-        });
+        Organization::query()
+            ->when($ids !== [], fn(Builder $query): Builder => $query->whereKey($ids))
+            ->each(function (Organization $organization) use ($verify, $until, $buildActivitySlotRows, &$results): void {
+                $results += $organization->run(fn(): int => $verify
+                    ? $this->verify($organization, $buildActivitySlotRows)
+                    : $this->backfill($organization, $until));
+            });
 
         return $verify && $results > 0 ? self::FAILURE : self::SUCCESS;
     }
@@ -52,14 +55,21 @@ class BackfillActivitySummary extends Command
         $jobs = [];
 
         for ($month = CarbonImmutable::parse((string) $first, 'UTC')->startOfMonth(); $month->lessThan($until); $month = $month->addMonth()) {
-            $jobs[] = new SummarizeActivityWindow($organization->id, $month->toDateTimeString(), $month->addMonth()->min($until)->toDateTimeString(), backfill: true);
+            $jobs[] = new SummarizeActivityWindow(
+                $organization->id,
+                $month->toDateTimeString(),
+                $month->addMonth()->min($until)->toDateTimeString(),
+                backfill: true,
+            );
         }
 
         Bus::chain($jobs)->onConnection(QueueConnection::LongTimeout->value)->dispatch();
 
-        $this->line("Organization $organization->id: queued " . count($jobs) . ' monthly summary job(s).');
+        $queued = count($jobs);
 
-        return count($jobs);
+        $this->line("Organization $organization->id: queued $queued monthly summary job(s).");
+
+        return $queued;
     }
 
     private function verify(Organization $organization, BuildActivitySlotRows $buildActivitySlotRows): int
@@ -84,7 +94,8 @@ class BackfillActivitySummary extends Command
                 ->where('slot_start', '>=', $from->toDateTimeString())
                 ->where('slot_start', '<', $to->toDateTimeString())
                 ->toBase()
-                ->select(['slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])->get();
+                ->select(['slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])
+                ->get();
 
             $rebuilt = $buildActivitySlotRows->handle([(int) $day->user_id], $from, $to)->get();
 
@@ -110,10 +121,12 @@ class BackfillActivitySummary extends Command
         foreach ($rows as $row) {
             $values = (array) $row;
 
-            $normalized[] = CarbonImmutable::parse((string) $values['slot_start'])->toDateTimeString() . '|' . $values['covering_projects'] . '|' . implode('|', array_map(
-                fn(string $column) => (int) $values[$column],
+            $counters = array_map(
+                fn(string $column): int => (int) $values[$column],
                 ['project_id', 'covered', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'],
-            ));
+            );
+
+            $normalized[] = CarbonImmutable::parse((string) $values['slot_start'])->toDateTimeString() . '|' . $values['covering_projects'] . '|' . implode('|', $counters);
         }
 
         sort($normalized);

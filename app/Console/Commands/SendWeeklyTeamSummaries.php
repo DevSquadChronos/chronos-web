@@ -74,13 +74,14 @@ class SendWeeklyTeamSummaries extends Command
 
     private function sendFor(Organization $organization, CarbonImmutable $now, BuildWeeklyTeamSummary $buildSummary, ResolveTeamSummaryRecipients $resolveRecipients): void
     {
-        $monday = $now->subWeek()->startOfWeek(CarbonImmutable::MONDAY);
-        $sunday = $monday->addDays(6);
-        $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, $monday->toDateString(), $sunday->toDateString(), $now->timezoneName);
+        $monday    = $now->subWeek()->startOfWeek(CarbonImmutable::MONDAY);
+        $weekStart = $monday->toDateString();
+        $weekEnd   = $monday->addDays(6)->toDateString();
+        $window    = DashboardWindowDTO::forDates(DashboardPeriod::Range, $weekStart, $weekEnd, $now->timezoneName);
 
         $recipients = array_values(array_filter(
             $resolveRecipients->handle($organization),
-            fn(array $recipient) => !Cache::has(WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $monday->toDateString())),
+            fn(array $recipient): bool => !Cache::has(WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $weekStart)),
         ));
 
         if ($recipients === []) {
@@ -96,20 +97,20 @@ class SendWeeklyTeamSummaries extends Command
         $reportsUrl = route('reports.index', [
             'organization' => $organization->slug,
             'period'       => ReportPeriod::Range->value,
-            'start'        => $monday->toDateString(),
-            'end'          => $sunday->toDateString(),
+            'start'        => $weekStart,
+            'end'          => $weekEnd,
             'tab'          => ReportTab::Overview->value,
         ]);
 
         foreach ($recipients as $recipient) {
-            $claimKey      = WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $monday->toDateString());
+            $claimKey      = WeeklyTeamSummary::claimKey($organization->id, $recipient['user']->id, $weekStart);
             $recipientRows = array_values($rowsByScope[$this->scopeKey($recipient['projectIds'])]);
 
             if (!Cache::add($claimKey, true, now()->addDays(8))) {
                 continue;
             }
 
-            if (!array_any($recipientRows, fn(TeamSummaryRowDTO $row) => $row->trackedSeconds > 0)) {
+            if (!array_any($recipientRows, fn(TeamSummaryRowDTO $row): bool => $row->trackedSeconds > 0)) {
                 $this->skipped++;
 
                 continue;
@@ -119,7 +120,7 @@ class SendWeeklyTeamSummaries extends Command
                 $recipient['user']->notify(new WeeklyTeamSummary(
                     organizationId: $organization->id,
                     recipientId: $recipient['user']->id,
-                    weekStart: $monday->toDateString(),
+                    weekStart: $weekStart,
                     organizationName: $organization->name,
                     reportsUrl: $reportsUrl,
                     role: $recipient['role'],
