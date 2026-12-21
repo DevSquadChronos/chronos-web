@@ -1,0 +1,137 @@
+/* Landing page: hero, fake menu bar, nav and the interactive tray popup. */
+
+/* In the components layer, so Tailwind utilities on the same element still win. */
+@layer components {
+    .lp .lp-hero {
+        color: var(--lp-hero-ink);
+        background: var(--lp-hero-bg);
+        overflow: hidden;
+    }
+
+    .lp .lp-menubar {
+        background: var(--lp-menubar-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* The Chronos mark as a mask, filled like the wordmark next to it. */
+    .lp .lp-mark {
+        display: inline-block;
+        flex: none;
+        width: 1em;
+        height: 1em;
+        background: currentColor;
+        mask: var(--lp-mark-image) center / contain no-repeat;
+        -webkit-mask: var(--lp-mark-image) center / contain no-repeat;
+    }
+
+    .lp .lp-wordmark .lp-mark {
+        background: var(--lp-wordmark-fill);
+    }
+
+    .lp .lp-wordmark-text {
+        background: var(--lp-wordmark-fill);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .lp .lp-hero-title {
+        font-size: clamp(44px, 13cqi, 116px);
+        hyphens: auto;
+        overflow-wrap: break-word;
+        line-height: 0.92;
+        letter-spacing: -0.055em;
+        background: var(--lp-headline-fill);
+        background-size: 220% 100%;
+        background-position: 0 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        padding-bottom: 0.06em;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .lp .lp-hero-title {
+            animation: lp-hero-sheen 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.25s
+                both;
+        }
+    }
+
+    @keyframes lp-hero-sheen {
+        from {
+            background-position: 100% 0;
+        }
+
+        to {
+            background-position: 0 0;
+        }
+    }
+
+    .lp .lp-nav .lp-btn {
+        min-height: 40px;
+        padding: 0 18px;
+        font-size: 15px;
+    }
+
+    .lp .lp-tray {
+        background: var(--lp-tray);
+        backdrop-filter: blur(24px) saturate(1.3);
+        -webkit-backdrop-filter: blur(24px) saturate(1.3);
+        box-shadow: var(--lp-tray-shadow);
+    }
+
+    .lp .lp-tray:focus {
+        outline: none;
+    }
+
+    .lp .lp-tray kbd {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 6px;
+        border: 1px solid var(--lp-hero-line);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        background: var(--lp-tray-soft);
+        color: var(--lp-hero-ink);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1;
+    }
+
+    .lp .lp-tray-search::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .lp .lp-tray-palette {
+        background: var(--lp-palette-bg);
+        box-shadow: var(--lp-tray-shadow);
+    }
+
+    .lp .lp-hero .lp-lede {
+        color: var(--lp-hero-ink-2);
+    }
+
+    /* Sections reached from the nav take focus from script (tabindex="-1"); the jump needs no ring. */
+    .lp :is(section, header)[tabindex='-1']:focus {
+        outline: none;
+    }
+}
+
+/*
+ * Focus states stay outside the layer: they must beat the resting `border-(--lp-hero-line)`
+ * utility the tray and its search field carry.
+ */
+.lp .lp-tray:focus-within {
+    border-color: var(--lp-live);
+}
+
+.lp .lp-tray-search:focus,
+.lp .lp-tray-search:focus-visible {
+    outline: none;
+    border-color: var(--lp-live);
+    box-shadow: 0 0 0 3px var(--lp-tray-soft-2);
+}

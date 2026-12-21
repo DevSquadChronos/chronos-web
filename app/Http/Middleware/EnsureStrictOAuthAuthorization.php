@@ -27,16 +27,10 @@ class EnsureStrictOAuthAuthorization
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->query('code_challenge_method') !== 'S256') {
-            return OAuthConsentPage::error($request, 'invalid_request', 400);
-        }
+        $refusal = $this->refusalFor($request);
 
-        if (in_array('none', explode(' ', (string) $request->query('prompt')), true)) {
-            return OAuthConsentPage::error($request, 'consent_required', 400);
-        }
-
-        if ($request->filled('client_id') && !Client::query()->whereKey((string) $request->query('client_id'))->exists()) {
-            return OAuthConsentPage::error($request, 'unknown_client', 400);
+        if (!is_null($refusal)) {
+            return OAuthConsentPage::error($request, $refusal, 400);
         }
 
         $request->query->set('prompt', 'consent');
@@ -46,5 +40,19 @@ class EnsureStrictOAuthAuthorization
         return $response->isClientError()
             ? OAuthConsentPage::error($request, 'invalid_request', 400)
             : $response;
+    }
+
+    /**
+     * The OAuth error for a request refused before it reaches Passport, checked in order, or null when it may go on.
+     * The client lookup only runs once the PKCE method and prompt are acceptable.
+     */
+    private function refusalFor(Request $request): ?string
+    {
+        return match (true) {
+            $request->query('code_challenge_method') !== 'S256'                                                          => 'invalid_request',
+            in_array('none', explode(' ', (string) $request->query('prompt')), true)                                     => 'consent_required',
+            $request->filled('client_id') && !Client::query()->whereKey((string) $request->query('client_id'))->exists() => 'unknown_client',
+            default                                                                                                      => null,
+        };
     }
 }

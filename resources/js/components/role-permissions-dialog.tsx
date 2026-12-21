@@ -27,7 +27,7 @@ export default function RolePermissionsDialog({
     role,
     permissionKeys,
     permissions,
-}: Props) {
+}: Readonly<Props>) {
     const { t } = useTranslation();
     const grantedPermissions = permissions.filter((permission) =>
         permissionKeys.includes(permission.key),
@@ -39,7 +39,7 @@ export default function RolePermissionsDialog({
                 {role}
                 <Info className="size-3.5 text-muted-foreground" />
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{role}</DialogTitle>
                     <DialogDescription>

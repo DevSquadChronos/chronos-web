@@ -35,7 +35,7 @@ router.on('flash', (event) => {
         return;
     }
 
-    toast[data.type](data.message);
+    toast[data.type](data.message, { description: data.description });
 });
 
 // `navigate` is skipped when a visit replaces the current history entry (a redirect back to
@@ -59,9 +59,11 @@ void createInertiaApp({
         switch (true) {
             case name.startsWith('auth/'):
             case name.startsWith('onboarding/'):
+            case name.startsWith('jira/'):
                 return AuthLayout;
             case name.startsWith('invitations/'):
             case name.startsWith('errors/'):
+            case name === 'welcome':
             case name.startsWith('docs/'):
                 return [];
             case name.startsWith('organization-settings/'):

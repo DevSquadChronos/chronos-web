@@ -1,5 +1,6 @@
 import { Link, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import {
@@ -22,15 +23,20 @@ type Props = {
     readonly subtitle: string;
     /** Builds the deep-link for a user. Omit to render the rows without a link (e.g. Needs Attention until the Security page ships). */
     readonly linkFor?: (userId: number) => string;
+    /** Turns the raw row value into display text, e.g. a timestamp into a localized date. */
+    readonly formatValue?: (value: string) => string;
+    readonly emptyText?: string;
     readonly onClose: () => void;
 };
 
 function UserRow({
     user,
     linkFor,
+    formatValue,
 }: Readonly<{
     user: DashboardItemUser;
     linkFor?: (userId: number) => string;
+    formatValue?: (value: string) => string;
 }>) {
     const content = (
         <>
@@ -38,11 +44,20 @@ function UserRow({
                 user={{ name: user.name, avatar: user.avatarUrl }}
                 size="sm"
             />
-            <span className="flex-1 truncate text-sm font-medium text-foreground">
-                {user.name}
-            </span>
-            <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
-                {user.value}
+            <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium text-foreground">
+                    {user.name}
+                </span>
+                {user.detail !== undefined && (
+                    <span className="truncate text-[13px]/[18px] text-muted-foreground">
+                        {user.detail}
+                    </span>
+                )}
+            </div>
+            <span className="shrink-0 text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
+                {formatValue === undefined
+                    ? user.value
+                    : formatValue(user.value)}
             </span>
         </>
     );
@@ -80,6 +95,8 @@ export default function ItemUsersSheet({
     title,
     subtitle,
     linkFor,
+    formatValue,
+    emptyText,
     onClose,
 }: Props) {
     const { t } = useTranslation();
@@ -93,7 +110,7 @@ export default function ItemUsersSheet({
     useEffect(() => {
         const request = http;
 
-        request.get(fetchUrl, {
+        void request.get(fetchUrl, {
             onSuccess: (data) => setResponse(data),
             onError: () => setFailed(true),
             onFinish: () => setLoading(false),
@@ -106,6 +123,35 @@ export default function ItemUsersSheet({
 
     const users = response?.users ?? [];
 
+    let body: ReactNode;
+
+    if (loading) {
+        body = ['first', 'second', 'third', 'fourth'].map((row) => (
+            <UserRowSkeleton key={`item-user-${row}`} />
+        ));
+    } else if (failed) {
+        body = (
+            <p className="text-sm font-medium text-muted-foreground">
+                {t("We couldn't load this list. Please try again.")}
+            </p>
+        );
+    } else if (users.length === 0) {
+        body = (
+            <p className="text-sm font-medium text-muted-foreground">
+                {emptyText ?? t('No one matches this in the selected period.')}
+            </p>
+        );
+    } else {
+        body = users.map((user) => (
+            <UserRow
+                key={user.id}
+                user={user}
+                linkFor={linkFor}
+                formatValue={formatValue}
+            />
+        ));
+    }
+
     return (
         <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-96">
@@ -114,29 +160,7 @@ export default function ItemUsersSheet({
                     <SheetDescription>{subtitle}</SheetDescription>
                 </SheetHeader>
 
-                <SheetBody className="gap-1">
-                    {loading ? (
-                        ['first', 'second', 'third', 'fourth'].map((row) => (
-                            <UserRowSkeleton key={`item-user-${row}`} />
-                        ))
-                    ) : failed ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            {t("We couldn't load this list. Please try again.")}
-                        </p>
-                    ) : users.length === 0 ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            {t('No one matches this in the selected period.')}
-                        </p>
-                    ) : (
-                        users.map((user) => (
-                            <UserRow
-                                key={user.id}
-                                user={user}
-                                linkFor={linkFor}
-                            />
-                        ))
-                    )}
-                </SheetBody>
+                <SheetBody className="gap-1">{body}</SheetBody>
             </SheetContent>
         </Sheet>
     );

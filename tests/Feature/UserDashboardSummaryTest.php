@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
@@ -310,13 +311,8 @@ test('meeting time sums the flagged minutes inside the selected period only', fu
     $organization->run(function () use ($user): void {
         $session = TrackingSession::factory()->startedBy($user)->create();
 
-        foreach (range(1, 20) as $minute) {
-            Activity::factory()->forSession($session)->idle()->inMeeting()->at(summaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
-
-        foreach (range(1, 5) as $minute) {
-            Activity::factory()->forSession($session)->idle()->inMeeting()->at(summaryLocal('2026-10-06 08:00')->addMinutes($minute))->create();
-        }
+        insertActivities($session, activityMinutes(summaryLocal('2026-10-07 08:00'), 20, firstMinute: 1), meetingApp: MeetingApp::Zoom);
+        insertActivities($session, activityMinutes(summaryLocal('2026-10-06 08:00'), 5, firstMinute: 1), meetingApp: MeetingApp::Zoom);
     });
 
     expect(userDashboardSlot($user, 'summary')['meetingSeconds'])->toBe(1200)

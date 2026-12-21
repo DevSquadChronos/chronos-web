@@ -37,15 +37,15 @@ function ShareCell({ percent }: { readonly percent: number | null }) {
 
     if (percent === null) {
         return (
-            <div role="cell" className="text-muted-foreground">
+            <td className="text-muted-foreground">
                 <span aria-hidden="true">—</span>
                 <span className="sr-only">{t('No tracked time')}</span>
-            </div>
+            </td>
         );
     }
 
     return (
-        <div role="cell" className="flex items-center gap-3">
+        <td className="flex items-center gap-3">
             <span
                 className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-[2px] bg-muted"
                 aria-hidden="true"
@@ -61,7 +61,7 @@ function ShareCell({ percent }: { readonly percent: number | null }) {
             <span className="min-w-[4ch] text-right">
                 {formatPercentage(percent, locale)}
             </span>
-        </div>
+        </td>
     );
 }
 
@@ -117,14 +117,12 @@ export default function MeetingTimeTable({
 
                 {rows.length > 0 ? (
                     <div className="overflow-x-auto">
-                        <div
-                            role="table"
+                        <table
                             aria-label={t('Time in meetings')}
-                            className="min-w-[560px]"
+                            className="block min-w-[560px]"
                         >
-                            <div role="rowgroup">
-                                <div
-                                    role="row"
+                            <thead className="block">
+                                <tr
                                     className={cn(
                                         ROW_CLASSES,
                                         TABLE_HEAD_BAND_CLASSES,
@@ -132,35 +130,31 @@ export default function MeetingTimeTable({
                                     )}
                                 >
                                     {COLUMNS.map((column) => (
-                                        <div
+                                        <th
+                                            scope="col"
                                             key={column.labelKey}
-                                            role="columnheader"
                                             className={cn(
                                                 column.alignEnd
                                                     ? 'text-right'
-                                                    : undefined,
+                                                    : 'text-left',
                                             )}
                                         >
                                             {t(column.labelKey)}
-                                        </div>
+                                        </th>
                                     ))}
-                                </div>
-                            </div>
+                                </tr>
+                            </thead>
 
-                            <div role="rowgroup">
+                            <tbody className="block">
                                 {rows.map((row) => (
-                                    <div
+                                    <tr
                                         key={row.userId}
-                                        role="row"
                                         className={cn(
                                             ROW_CLASSES,
                                             'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
                                         )}
                                     >
-                                        <div
-                                            role="cell"
-                                            className="flex min-w-0 items-center gap-2"
-                                        >
+                                        <td className="flex min-w-0 items-center gap-2">
                                             <UserAvatar
                                                 user={{
                                                     name: row.name,
@@ -175,59 +169,55 @@ export default function MeetingTimeTable({
                                             <span className="truncate text-foreground">
                                                 {row.name}
                                             </span>
-                                        </div>
-                                        <div
-                                            role="cell"
-                                            className="text-right font-semibold text-foreground"
-                                        >
+                                        </td>
+                                        <td className="text-right font-semibold text-foreground">
                                             {formatHoursMinutes(
                                                 row.meetingSeconds,
                                                 locale,
                                             )}
-                                        </div>
-                                        <div role="cell" className="text-right">
+                                        </td>
+                                        <td className="text-right">
                                             {formatHoursMinutes(
                                                 row.trackedSeconds,
                                                 locale,
                                             )}
-                                        </div>
+                                        </td>
                                         <ShareCell percent={row.sharePercent} />
-                                    </div>
+                                    </tr>
                                 ))}
-                            </div>
+                            </tbody>
 
-                            <div role="rowgroup">
-                                <div
-                                    role="row"
+                            <tfoot className="block">
+                                <tr
                                     className={cn(
                                         ROW_CLASSES,
                                         'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                     )}
                                 >
-                                    <div role="cell">{t('Total')}</div>
-                                    <div role="cell" className="text-right">
+                                    <td>{t('Total')}</td>
+                                    <td className="text-right">
                                         {formatHoursMinutes(
                                             total.meetingSeconds,
                                             locale,
                                         )}
-                                    </div>
-                                    <div role="cell" className="text-right">
+                                    </td>
+                                    <td className="text-right">
                                         {formatHoursMinutes(
                                             total.trackedSeconds,
                                             locale,
                                         )}
-                                    </div>
-                                    <div role="cell">
+                                    </td>
+                                    <td>
                                         {total.sharePercent === null
                                             ? '—'
                                             : formatPercentage(
                                                   total.sharePercent,
                                                   locale,
                                               )}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 ) : null}
             </div>

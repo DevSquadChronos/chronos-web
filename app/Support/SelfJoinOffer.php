@@ -18,10 +18,8 @@ class SelfJoinOffer
             return new Collection();
         }
 
-        /** @var Collection<int, Organization> $organizations */
-        $organizations = Organization::query()->forSelfJoinOffer($user)->orderBy('name')->get();
-
-        return $organizations;
+        /** @var Collection<int, Organization> */
+        return Organization::query()->forSelfJoinOffer($user)->orderBy('name')->get();
     }
 
     public function existsFor(User $user): bool

@@ -33,7 +33,7 @@ class TaskTemplatesController
         return Inertia::render('task-templates', [
             'taskTemplates' => TaskTemplate::query()
                 ->forTaskTemplatesListing($filters['search'], $filters['sort'])
-                ->paginate(15, ['*'], 'page')
+                ->paginate(15)
                 ->onEachSide(1)
                 ->through(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
                 ->withQueryString(),

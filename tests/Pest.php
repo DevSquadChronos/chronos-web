@@ -6,9 +6,10 @@ use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Actions\Mcp\CreateMcpToken;
 use App\Enums\AlertRecipient;
+use App\Enums\MeetingApp;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntryAdjustmentAction;
-use App\Models\Activity;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Alert;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
@@ -26,7 +27,6 @@ use App\Notifications\WeeklyTeamSummary;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -441,13 +441,11 @@ function companyDashboardSlot(User $viewer, string $slot, array $query = [], ?Or
 {
     $url = companyDashboardUrl($organization ?? $viewer->currentOrganization, $query);
 
-    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
-
     /** @var array<string, mixed> $payload */
     $payload = actingAs($viewer)
         ->get($url, [
             'X-Inertia'                   => 'true',
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'dashboard/company',
             'X-Inertia-Partial-Data'      => $slot,
         ])
@@ -458,6 +456,42 @@ function companyDashboardSlot(User $viewer, string $slot, array $query = [], ?Or
 }
 
 /**
+ * Inserts one activity sample per timestamp in a single query. It skips the model events, so the late-sample summary refresh
+ * does not run per row; summarize explicitly (see `summarizeActivityUntil`) when a test reads the summary tables.
+ *
+ * @param array<int, CarbonInterface> $capturedAts
+ */
+function insertActivities(TrackingSession $session, array $capturedAts, bool $active = false, ?MeetingApp $meetingApp = null, ?int $mouse = null, ?int $keyboard = null): void
+{
+    $now = now();
+
+    DB::table('activities')->insert(array_map(fn(CarbonInterface $capturedAt): array => [
+        'organization_id'           => $session->organization_id,
+        'tracking_session_id'       => $session->id,
+        'mouse_activity_percent'    => $mouse ?? ($active ? 60 : 0),
+        'keyboard_activity_percent' => $keyboard ?? ($active ? 40 : 0),
+        'keystrokes'                => 10,
+        'mouse_movements'           => 20,
+        'meeting_app'               => $meetingApp?->value,
+        'captured_at'               => $capturedAt->copy()->utc()->format('Y-m-d H:i:s'),
+        'created_at'                => $now,
+        'updated_at'                => $now,
+    ], $capturedAts));
+}
+
+/**
+ * One timestamp per minute, `$count` of them, the first `$firstMinute` minutes after `$from`.
+ *
+ * @return array<int, CarbonImmutable>
+ */
+function activityMinutes(CarbonInterface $from, int $count, int $firstMinute = 0): array
+{
+    $start = CarbonImmutable::instance($from);
+
+    return array_map(fn(int $index): CarbonImmutable => $start->addMinutes($firstMinute + $index), $count > 0 ? range(0, $count - 1) : []);
+}
+
+/**
  * Consecutive one-minute activity samples for a member, active or fully idle.
  */
 function activitySamples(Organization $organization, User $member, CarbonInterface $from, int $minutes, bool $active = true, ?TrackingSession $session = null): TrackingSession
@@ -465,11 +499,7 @@ function activitySamples(Organization $organization, User $member, CarbonInterfa
     return $organization->run(function () use ($member, $from, $minutes, $active, $session): TrackingSession {
         $session ??= TrackingSession::factory()->startedBy($member)->create();
 
-        foreach (range(0, $minutes - 1) as $minute) {
-            $factory = Activity::factory()->forSession($session)->at(CarbonImmutable::instance($from)->addMinutes($minute));
-
-            ($active ? $factory->active() : $factory->idle())->create();
-        }
+        insertActivities($session, activityMinutes($from, $minutes), $active);
 
         return $session;
     });
@@ -506,6 +536,16 @@ function userDashboardEntry(Organization $organization, User $user, CarbonInterf
 }
 
 /**
+ * The Inertia asset version the partial reloads must send. It only changes with the front-end build, so one lookup per process is enough.
+ */
+function inertiaVersion(): string
+{
+    static $version = null;
+
+    return $version ??= (string) app(HandleInertiaRequests::class)->version(request());
+}
+
+/**
  * @param array<string, mixed> $query
  *
  * @return array<string, mixed>
@@ -514,12 +554,10 @@ function userDashboardSlot(User $user, string $slot, array $query = [], ?Organiz
 {
     $url = userDashboardUrl($organization ?? $user->currentOrganization, $query);
 
-    $page = actingAs($user)->get($url)->assertOk()->viewData('page');
-
     /** @var array<string, mixed> $payload */
     $payload = actingAs($user)
         ->withHeaders([
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'dashboard/user',
             'X-Inertia-Partial-Data'      => $slot,
         ])
@@ -539,12 +577,10 @@ function teamDashboardSlot(User $viewer, string $slot, array $query = [], ?Organ
 {
     $url = teamDashboardUrl($organization ?? $viewer->currentOrganization, $query);
 
-    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
-
     /** @var array<string, mixed> $payload */
     $payload = actingAs($viewer)
         ->get($url, [
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'dashboard/team',
             'X-Inertia-Partial-Data'      => $slot,
         ])
@@ -694,13 +730,12 @@ function reportsManagerOrganization(): array
  */
 function reportsSlot(User $viewer, string $slot, array $query = []): array
 {
-    $url  = reportsUrl($viewer->currentOrganization, $query);
-    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+    $url = reportsUrl($viewer->currentOrganization, $query);
 
     /** @var array<string, mixed> $payload */
     $payload = actingAs($viewer)
         ->get($url, [
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'reports/index',
             'X-Inertia-Partial-Data'      => $slot,
         ])
@@ -815,11 +850,9 @@ function reportsHoursByProject(User $viewer, array $query = []): ?array
 {
     $url = reportsUrl($viewer->currentOrganization, $query);
 
-    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
-
     return actingAs($viewer)
         ->get($url, [
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'reports/index',
             'X-Inertia-Partial-Data'      => 'hoursByProject',
         ])
@@ -833,13 +866,12 @@ function reportsHoursByProject(User $viewer, array $query = []): ?array
  */
 function reportsOverview(User $viewer, array $query = []): array
 {
-    $url  = reportsUrl($viewer->currentOrganization, $query);
-    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+    $url = reportsUrl($viewer->currentOrganization, $query);
 
     /** @var array<string, mixed> $overview */
     $overview = actingAs($viewer)
         ->get($url, [
-            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Version'           => inertiaVersion(),
             'X-Inertia-Partial-Component' => 'reports/index',
             'X-Inertia-Partial-Data'      => 'overview',
         ])
@@ -867,27 +899,13 @@ function reportsSession(Organization $organization, User $user, Project $project
 
 function reportsSamples(Organization $organization, TrackingSession $session, string $capturedAt, int $mouse, int $keyboard = 0, int $count = 1): void
 {
-    $start = CarbonImmutable::parse($capturedAt, 'UTC');
-
-    $organization->run(fn() => Activity::factory()
-        ->count($count)
-        ->forSession($session)
-        ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
-        ->create(['mouse_activity_percent' => $mouse, 'keyboard_activity_percent' => $keyboard]));
+    $organization->run(fn() => insertActivities($session, activityMinutes(CarbonImmutable::parse($capturedAt, 'UTC'), $count), mouse: $mouse, keyboard: $keyboard));
 }
 
 /** Stores `$count` silent minutes flagged as a meeting, one per minute from `$firstMinute`. */
 function reportsMeetingSamples(Organization $organization, TrackingSession $session, string $firstMinute, int $count): void
 {
-    $start = CarbonImmutable::parse($firstMinute, 'UTC');
-
-    $organization->run(fn() => Activity::factory()
-        ->count($count)
-        ->forSession($session)
-        ->idle()
-        ->inMeeting()
-        ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
-        ->create());
+    $organization->run(fn() => insertActivities($session, activityMinutes(CarbonImmutable::parse($firstMinute, 'UTC'), $count), meetingApp: MeetingApp::Zoom));
 }
 
 /** @param array<string, mixed> $query */

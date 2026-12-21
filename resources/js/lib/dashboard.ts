@@ -1,4 +1,9 @@
-import { DEFAULT_LOCALE_TAG, formatDuration, formatNumber } from '@/lib/format';
+import {
+    DEFAULT_LOCALE_TAG,
+    formatDuration,
+    formatNumber,
+    withPlainSpaces,
+} from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,
@@ -99,9 +104,8 @@ export function formatPeriodLabel(
         return monthDay.format(utcDay(window.endDate));
     }
 
-    return monthDay.formatRange(
-        utcDay(window.startDate),
-        utcDay(window.endDate),
+    return withPlainSpaces(
+        monthDay.formatRange(utcDay(window.startDate), utcDay(window.endDate)),
     );
 }
 

@@ -2,15 +2,19 @@
 
 declare(strict_types = 1);
 
+use App\Enums\SuspiciousActivityPattern;
 use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
+use App\Http\Controllers\CompanyDashboardAgentCoverageDevicesController;
 use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyDashboardExternalDeviceUsersController;
 use App\Http\Controllers\CompanyDashboardManualTimeUsersController;
 use App\Http\Controllers\CompanyDashboardOverworkUsersController;
+use App\Http\Controllers\CompanyDashboardSuspiciousActivityUsersController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\JiraStartLinkController;
 use App\Http\Controllers\MemberReportsToController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
@@ -49,6 +53,10 @@ use App\Http\Controllers\TimeOffController;
 use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('jira/start/{key}', JiraStartLinkController::class)
+    ->middleware('throttle:30,1,jira-start')
+    ->name('jira.start-link');
+
 Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/', [UserDashboardController::class, 'index'])->name('index');
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
@@ -57,6 +65,10 @@ Route::prefix('dashboard')->as('dashboard.')->group(function (): void {
     Route::get('/company/overwork/{signal}/users', CompanyDashboardOverworkUsersController::class)->name('company.overwork.users');
     Route::get('/company/manual-time/users', CompanyDashboardManualTimeUsersController::class)->name('company.manual-time.users');
     Route::get('/company/external-devices/users', CompanyDashboardExternalDeviceUsersController::class)->name('company.external-devices.users');
+    Route::get('/company/suspicious-activity/{pattern}/users', CompanyDashboardSuspiciousActivityUsersController::class)
+        ->whereIn('pattern', [SuspiciousActivityPattern::SuspiciousCommand->value, SuspiciousActivityPattern::ArtificialActivity->value])
+        ->name('company.suspicious-activity.users');
+    Route::get('/company/agent-coverage/devices', CompanyDashboardAgentCoverageDevicesController::class)->name('company.agent-coverage.devices');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1,exports')->name('export');
 });
 

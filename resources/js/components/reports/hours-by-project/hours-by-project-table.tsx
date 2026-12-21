@@ -156,6 +156,26 @@ function PersonLabel({
     );
 }
 
+const SORT_ICONS = {
+    asc: ArrowUp,
+    desc: ArrowDown,
+} as const;
+
+const ARIA_SORT = {
+    asc: 'ascending',
+    desc: 'descending',
+} as const;
+
+function ariaSortFor(
+    sort: HeadSort | undefined,
+): 'ascending' | 'descending' | undefined {
+    if (sort === undefined || sort.direction === null) {
+        return undefined;
+    }
+
+    return ARIA_SORT[sort.direction];
+}
+
 function SortButton({
     label,
     sort,
@@ -164,11 +184,7 @@ function SortButton({
     readonly sort: HeadSort;
 }) {
     const SortIcon =
-        sort.direction === null
-            ? ChevronsUpDown
-            : sort.direction === 'asc'
-              ? ArrowUp
-              : ArrowDown;
+        sort.direction === null ? ChevronsUpDown : SORT_ICONS[sort.direction];
 
     return (
         <button
@@ -204,8 +220,7 @@ export function HeadRow({
     readonly hasToggle?: boolean;
 }) {
     return (
-        <div
-            role="row"
+        <tr
             className={cn(
                 ROW_BASE_CLASSES,
                 columns,
@@ -213,28 +228,25 @@ export function HeadRow({
                 'h-11 text-xs/4 font-bold tracking-[0.04em] uppercase',
             )}
         >
-            {hasToggle ? <div role="presentation" /> : null}
+            {hasToggle ? <td /> : null}
             {labels.map(({ label, end, sort }) => (
-                <div
+                <th
                     key={label}
-                    role="columnheader"
-                    aria-sort={
-                        sort?.direction === 'asc'
-                            ? 'ascending'
-                            : sort?.direction === 'desc'
-                              ? 'descending'
-                              : undefined
-                    }
-                    className={cn(HEAD_CELL_CLASSES, end && 'justify-end')}
+                    scope="col"
+                    aria-sort={ariaSortFor(sort)}
+                    className={cn(
+                        HEAD_CELL_CLASSES,
+                        end ? 'justify-end text-right' : 'text-left',
+                    )}
                 >
                     {sort === undefined ? (
                         label
                     ) : (
                         <SortButton label={label} sort={sort} />
                     )}
-                </div>
+                </th>
             ))}
-        </div>
+        </tr>
     );
 }
 
@@ -248,20 +260,19 @@ export function NestedTable({
     readonly children: ReactNode;
 }) {
     return (
-        <div
-            role="table"
+        <table
             aria-label={caption}
-            className="ml-12 overflow-hidden rounded-xl border border-border bg-card"
+            className="ml-12 block overflow-hidden rounded-xl border border-border bg-card"
         >
-            <div role="rowgroup">
+            <thead className="block">
                 <HeadRow
                     columns={NESTED_COLUMNS}
                     hasToggle={false}
                     labels={labels}
                 />
-            </div>
-            <div role="rowgroup">{children}</div>
-        </div>
+            </thead>
+            <tbody className="block">{children}</tbody>
+        </table>
     );
 }
 
@@ -273,24 +284,22 @@ export function DetailRow({
     readonly children: ReactNode;
 }) {
     return (
-        <div
+        <tr
             id={panelId}
-            role="row"
             className={cn(
-                'px-6 py-3 not-last:border-b not-last:border-divider',
+                'block px-6 py-3 not-last:border-b not-last:border-divider',
                 ENTER_CLASSES,
                 EXPANDED_CLASSES,
             )}
         >
-            <div role="cell">{children}</div>
-        </div>
+            <td className="block">{children}</td>
+        </tr>
     );
 }
 
 export function NestedRow({ children }: { readonly children: ReactNode }) {
     return (
-        <div
-            role="row"
+        <tr
             className={cn(
                 ROW_BASE_CLASSES,
                 NESTED_COLUMNS,
@@ -298,7 +307,7 @@ export function NestedRow({ children }: { readonly children: ReactNode }) {
             )}
         >
             {children}
-        </div>
+        </tr>
     );
 }
 
@@ -306,12 +315,9 @@ function Tracked({ seconds }: { readonly seconds: number }) {
     const { locale } = useFormat();
 
     return (
-        <div
-            role="cell"
-            className="text-right font-bold whitespace-nowrap text-foreground"
-        >
+        <td className="text-right font-bold whitespace-nowrap text-foreground">
             {formatDashboardDuration(seconds, locale)}
-        </div>
+        </td>
     );
 }
 
@@ -324,13 +330,13 @@ function ProjectPersonRow({
 }) {
     return (
         <NestedRow>
-            <div role="cell" className="min-w-0">
+            <td className="min-w-0">
                 <PersonLabel person={person} />
-            </div>
+            </td>
             <Tracked seconds={person.seconds} />
-            <div role="cell">
+            <td>
                 <ShareBar percent={person.share} colorClass={colorClass} />
-            </div>
+            </td>
         </NestedRow>
     );
 }
@@ -344,13 +350,13 @@ function PersonProjectRow({
 }) {
     return (
         <NestedRow>
-            <div role="cell" className="min-w-0">
+            <td className="min-w-0">
                 <ProjectLabel name={project.name} colorClass={colorClass} />
-            </div>
+            </td>
             <Tracked seconds={project.seconds} />
-            <div role="cell">
+            <td>
                 <ShareBar percent={project.share} colorClass={colorClass} />
-            </div>
+            </td>
         </NestedRow>
     );
 }
@@ -373,8 +379,7 @@ function ProjectGroupRows({
 
     return (
         <>
-            <div
-                role="row"
+            <tr
                 className={cn(
                     ROW_BASE_CLASSES,
                     PROJECT_COLUMNS,
@@ -384,25 +389,23 @@ function ProjectGroupRows({
                 )}
                 style={enterDelay(index)}
             >
-                <div role="cell">
+                <td>
                     <ExpandButton
                         panelId={panelId}
                         expanded={expanded}
                         label={project.name}
                         onToggle={onToggle}
                     />
-                </div>
-                <div role="cell" className="min-w-0">
+                </td>
+                <td className="min-w-0">
                     <ProjectLabel name={project.name} colorClass={colorClass} />
-                </div>
-                <div role="cell" className="text-right">
-                    {project.peopleCount}
-                </div>
+                </td>
+                <td className="text-right">{project.peopleCount}</td>
                 <Tracked seconds={project.seconds} />
-                <div role="cell">
+                <td>
                     <ShareBar percent={project.share} colorClass={colorClass} />
-                </div>
-            </div>
+                </td>
+            </tr>
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
@@ -447,8 +450,7 @@ function PersonGroupRows({
 
     return (
         <>
-            <div
-                role="row"
+            <tr
                 className={cn(
                     ROW_BASE_CLASSES,
                     PERSON_COLUMNS,
@@ -458,28 +460,26 @@ function PersonGroupRows({
                 )}
                 style={enterDelay(index)}
             >
-                <div role="cell">
+                <td>
                     <ExpandButton
                         panelId={panelId}
                         expanded={expanded}
                         label={person.name}
                         onToggle={onToggle}
                     />
-                </div>
-                <div role="cell" className="min-w-0">
+                </td>
+                <td className="min-w-0">
                     <PersonLabel person={person} />
-                </div>
-                <div role="cell" className="text-right">
-                    {person.projectCount}
-                </div>
+                </td>
+                <td className="text-right">{person.projectCount}</td>
                 <Tracked seconds={person.seconds} />
-                <div role="cell" className="min-w-0">
+                <td className="min-w-0">
                     <ProjectLabel
                         name={person.mainProject.name}
                         colorClass={colorOf(person.mainProject.id)}
                     />
-                </div>
-            </div>
+                </td>
+            </tr>
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
@@ -520,26 +520,23 @@ function TotalRow({
     const { locale } = useFormat();
 
     return (
-        <div
-            role="row"
+        <tr
             className={cn(
                 ROW_BASE_CLASSES,
                 byProject ? PROJECT_COLUMNS : PERSON_COLUMNS,
                 TOTAL_ROW_CLASSES,
             )}
         >
-            <div role="presentation" />
-            <div role="cell">{t('Total')}</div>
-            <div role="cell" className="text-right">
+            <td />
+            <td>{t('Total')}</td>
+            <td className="text-right">
                 {byProject ? data.peopleCount : null}
-            </div>
-            <div role="cell" className="text-right whitespace-nowrap">
+            </td>
+            <td className="text-right whitespace-nowrap">
                 {formatDashboardDuration(data.totalSeconds, locale)}
-            </div>
-            <div role="cell">
-                {byProject ? formatPercentage(100, locale) : null}
-            </div>
-        </div>
+            </td>
+            <td>{byProject ? formatPercentage(100, locale) : null}</td>
+        </tr>
     );
 }
 
@@ -574,14 +571,13 @@ function TableContent({ data, groupBy }: Props) {
 
     return (
         <div className="overflow-x-auto">
-            <div
-                role="table"
+            <table
                 aria-label={t(
                     byProject ? 'Hours by project' : 'Hours by person',
                 )}
-                className="min-w-170"
+                className="block min-w-170"
             >
-                <div role="rowgroup">
+                <thead className="block">
                     {byProject ? (
                         <HeadRow
                             columns={PROJECT_COLUMNS}
@@ -615,8 +611,8 @@ function TableContent({ data, groupBy }: Props) {
                             ]}
                         />
                     )}
-                </div>
-                <div role="rowgroup">
+                </thead>
+                <tbody className="block">
                     {byProject
                         ? data.projects.map((project, index) => (
                               <ProjectGroupRows
@@ -638,11 +634,11 @@ function TableContent({ data, groupBy }: Props) {
                                   onToggle={() => toggle(person.id)}
                               />
                           ))}
-                </div>
-                <div role="rowgroup">
+                </tbody>
+                <tfoot className="block">
                     <TotalRow data={data} byProject={byProject} />
-                </div>
-            </div>
+                </tfoot>
+            </table>
         </div>
     );
 }

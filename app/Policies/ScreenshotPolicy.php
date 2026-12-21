@@ -9,6 +9,7 @@ use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\Concerns\ResolvesCurrentOrganization;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -25,6 +26,15 @@ class ScreenshotPolicy
     public function viewTeam(User $user): bool
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ViewTeamScreencasts);
+    }
+
+    public function upload(User $user, Organization $organization): bool
+    {
+        if (!$user->isMemberOf($organization)) {
+            return false;
+        }
+
+        return $this->resolveMonitoringSettings->handle($user->organizationRole($organization), $user)['screenshotCapture'];
     }
 
     public function delete(User $user, Screenshot $screenshot): bool

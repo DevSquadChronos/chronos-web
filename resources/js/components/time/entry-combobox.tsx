@@ -74,8 +74,10 @@ export default function EntryCombobox({
                     type="button"
                     disabled={disabled}
                     aria-label={ariaLabel}
-                    aria-invalid={invalid}
-                    className="select h-10 w-full min-w-0 text-left"
+                    className={cn(
+                        'select h-10 w-full min-w-0 text-left',
+                        invalid && 'border-destructive',
+                    )}
                 >
                     <TruncatedText
                         text={selected?.label ?? placeholder}

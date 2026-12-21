@@ -12,6 +12,10 @@
 /resources/js/routes
 /resources/js/wayfinder
 /specs
+/.ds
+/.ai/skills/ds-*
+/.claude/skills/ds-*
+/.mcp.json
 /vendor
 .DS_Store
 .env
@@ -33,3 +37,4 @@ yarn-error.log
 .pnpm-store
 laradumps.yaml
 /.playwright-mcp
+/.scannerwork

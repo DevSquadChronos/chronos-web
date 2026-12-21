@@ -22,6 +22,7 @@ use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /** Imports one Time Doctor user's worklog for one 7-day window, then makes the user a member of the projects they logged time on. */
 class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
@@ -74,6 +75,9 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
         return __('The worklog for this week could not be imported.');
     }
 
+    /**
+     * @throws Throwable
+     */
     public function handle(RecordTimeEntryAdjustment $recordAdjustment, EnsureFreshTimeDoctorToken $ensureToken): void
     {
         $connection = TimeDoctorConnection::query()->firstOrFail();
@@ -177,20 +181,7 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
         $startedAt = $entry->start->utc();
         $endedAt   = $startedAt->addSeconds((int) $entry->time);
 
-        // A person's edit in Chronos (which records the before/after changes) is never overwritten by a re-run.
-        if ($existing instanceof TimeEntry && ($existing->trashed() || $existing->adjustments()->whereNotNull('changes')->exists())) {
-            return TimeDoctorRecordOutcome::Unchanged;
-        }
-
-        $overlaps = TimeEntry::query()
-            ->where('user_id', $userId)
-            ->overlapping($startedAt, $endedAt)
-            ->when($existing instanceof TimeEntry, fn(Builder $query) => $query->whereKeyNot($existing?->id))
-            ->exists();
-
-        if ($overlaps) {
-            $this->report()->skip(TimeDoctorImportEntity::TimeEntry, $key, __('overlaps an existing time entry'), $this->contextFor($entry));
-
+        if ($this->isSkipped($existing, $userId, $entry, $key, $startedAt, $endedAt)) {
             return TimeDoctorRecordOutcome::Unchanged;
         }
 
@@ -239,6 +230,29 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
         }
 
         return $created ? TimeDoctorRecordOutcome::Created : TimeDoctorRecordOutcome::Updated;
+    }
+
+    /**
+     * A person's edit in Chronos (which records the before/after changes) is never overwritten by a re-run,
+     * and an entry that overlaps other time of the person is reported as skipped.
+     */
+    private function isSkipped(?TimeEntry $existing, int $userId, TimeDoctorWorklogEntry $entry, string $key, CarbonImmutable $startedAt, CarbonImmutable $endedAt): bool
+    {
+        if ($existing instanceof TimeEntry && ($existing->trashed() || $existing->adjustments()->whereNotNull('changes')->exists())) {
+            return true;
+        }
+
+        $overlaps = TimeEntry::query()
+            ->where('user_id', $userId)
+            ->overlapping($startedAt, $endedAt)
+            ->when($existing instanceof TimeEntry, fn(Builder $query) => $query->whereKeyNot($existing?->id))
+            ->exists();
+
+        if ($overlaps) {
+            $this->report()->skip(TimeDoctorImportEntity::TimeEntry, $key, __('overlaps an existing time entry'), $this->contextFor($entry));
+        }
+
+        return $overlaps;
     }
 
     /**

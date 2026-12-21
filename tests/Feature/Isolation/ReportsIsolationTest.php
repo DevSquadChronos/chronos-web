@@ -2,14 +2,13 @@
 
 declare(strict_types = 1);
 
-use App\Models\Activity;
+use App\Enums\MeetingApp;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -178,12 +177,8 @@ test('the overview never holds another organization\'s people, hours or activity
     $meetingSessionA = reportsSession($organizationA, $shared, $projectA);
     $meetingSessionB = reportsSession($organizationB, $shared, $projectB);
 
-    $organizationA->run(fn() => Activity::factory()->count(3)->forSession($meetingSessionA)->state(['mouse_activity_percent' => 90, 'keyboard_activity_percent' => 0])->inMeeting()
-        ->sequence(fn(Sequence $sequence) => ['captured_at' => CarbonImmutable::parse('2026-10-20 09:40:00', 'UTC')->addMinutes($sequence->index)])
-        ->create());
-    $organizationB->run(fn() => Activity::factory()->count(12)->forSession($meetingSessionB)->state(['mouse_activity_percent' => 90, 'keyboard_activity_percent' => 0])->inMeeting()
-        ->sequence(fn(Sequence $sequence) => ['captured_at' => CarbonImmutable::parse('2026-10-20 13:00:00', 'UTC')->addMinutes($sequence->index)])
-        ->create());
+    $organizationA->run(fn() => insertActivities($meetingSessionA, activityMinutes(CarbonImmutable::parse('2026-10-20 09:40:00', 'UTC'), 3), meetingApp: MeetingApp::Zoom, mouse: 90, keyboard: 0));
+    $organizationB->run(fn() => insertActivities($meetingSessionB, activityMinutes(CarbonImmutable::parse('2026-10-20 13:00:00', 'UTC'), 12), meetingApp: MeetingApp::Zoom, mouse: 90, keyboard: 0));
 
     $overview = reportsOverview($ownerA, ['period' => 'last-week']);
     $people   = reportsOverviewPeople($overview);

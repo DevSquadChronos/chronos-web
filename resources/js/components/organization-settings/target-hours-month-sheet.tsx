@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -92,20 +92,28 @@ export default function TargetHoursMonthSheet({
             Math.round(minutes) * 60,
             padMinutes ? 'dashboard' : 'compact',
         );
-    const split =
-        workdays === 0
-            ? null
-            : mode === 'per_workday'
-              ? t('Month total: {{duration}} over {{count}} workdays', {
-                    duration: formatMinutes(dayMinutes * workdays, true),
-                    count: workdays,
-                })
-              : totalHours !== '' && Number.isFinite(total) && total > 0
-                ? t('About {{duration}} per workday over {{count}} workdays', {
-                      duration: formatMinutes((total * 60) / workdays),
-                      count: workdays,
-                  })
-                : null;
+    const describeSplit = (): string | null => {
+        if (workdays === 0) {
+            return null;
+        }
+
+        if (mode === 'per_workday') {
+            return t('Month total: {{duration}} over {{count}} workdays', {
+                duration: formatMinutes(dayMinutes * workdays, true),
+                count: workdays,
+            });
+        }
+
+        if (totalHours !== '' && Number.isFinite(total) && total > 0) {
+            return t('About {{duration}} per workday over {{count}} workdays', {
+                duration: formatMinutes((total * 60) / workdays),
+                count: workdays,
+            });
+        }
+
+        return null;
+    };
+    const split = describeSplit();
 
     function close(nextOpen: boolean) {
         if (!processing) {
@@ -113,7 +121,7 @@ export default function TargetHoursMonthSheet({
         }
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
 
         setErrors({});

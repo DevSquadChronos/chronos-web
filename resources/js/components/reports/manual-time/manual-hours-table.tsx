@@ -41,10 +41,7 @@ function ShareCell({
     const { number } = useFormat();
 
     return (
-        <div
-            role="cell"
-            className="flex items-center justify-end gap-2 whitespace-nowrap"
-        >
+        <td className="flex items-center justify-end gap-2 whitespace-nowrap">
             {isHighManual && !isTotal ? (
                 <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
                     {t('High manual')}
@@ -64,7 +61,7 @@ function ShareCell({
                           maximumFractionDigits: 1,
                       })}
             </span>
-        </div>
+        </td>
     );
 }
 
@@ -95,14 +92,12 @@ export default function ManualHoursTable({ summary, action }: Props) {
                     />
                 ) : (
                     <div className="overflow-x-auto">
-                        <div
-                            role="table"
+                        <table
                             aria-label={t('Manual hours by person')}
-                            className="min-w-[760px]"
+                            className="block min-w-[760px]"
                         >
-                            <div role="rowgroup">
-                                <div
-                                    role="row"
+                            <thead className="block">
+                                <tr
                                     className={cn(
                                         ROW_CLASSES,
                                         TABLE_HEAD_BAND_CLASSES,
@@ -110,98 +105,92 @@ export default function ManualHoursTable({ summary, action }: Props) {
                                     )}
                                 >
                                     {COLUMNS.map((column) => (
-                                        <div
+                                        <th
+                                            scope="col"
                                             key={column.labelKey}
-                                            role="columnheader"
                                             className={cn(
                                                 'whitespace-nowrap',
-                                                column.alignEnd && 'text-right',
+                                                column.alignEnd
+                                                    ? 'text-right'
+                                                    : 'text-left',
                                             )}
                                         >
                                             {t(column.labelKey)}
-                                        </div>
+                                        </th>
                                     ))}
-                                </div>
-                            </div>
+                                </tr>
+                            </thead>
 
-                            <div role="rowgroup">
+                            <tbody className="block">
                                 {rows.map((row) => (
-                                    <div
+                                    <tr
                                         key={row.userId}
-                                        role="row"
                                         className={cn(
                                             ROW_CLASSES,
                                             'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
                                         )}
                                     >
-                                        <div
-                                            role="cell"
-                                            className="truncate text-foreground"
-                                        >
+                                        <td className="truncate text-foreground">
                                             {row.name}
-                                        </div>
-                                        <div
-                                            role="cell"
-                                            className="text-right font-bold text-foreground"
-                                        >
+                                        </td>
+                                        <td className="text-right font-bold text-foreground">
                                             {formatDashboardDuration(
                                                 row.manualSeconds,
                                                 locale,
                                             )}
-                                        </div>
-                                        <div role="cell" className="text-right">
+                                        </td>
+                                        <td className="text-right">
                                             {formatDashboardDuration(
                                                 row.trackedSeconds,
                                                 locale,
                                             )}
-                                        </div>
+                                        </td>
                                         <ShareCell
                                             share={row.share}
                                             isHighManual={row.isHighManual}
                                         />
-                                        <div role="cell" className="text-right">
+                                        <td className="text-right">
                                             {number(row.edits)}
-                                        </div>
-                                    </div>
+                                        </td>
+                                    </tr>
                                 ))}
-                            </div>
+                            </tbody>
 
-                            <div role="rowgroup">
-                                <div
-                                    role="row"
+                            <tfoot className="block">
+                                <tr
                                     className={cn(
                                         ROW_CLASSES,
                                         'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                     )}
                                 >
-                                    <div role="cell" className="truncate">
+                                    <td className="truncate">
                                         {t('Total · {{count}} people', {
                                             count: rows.length,
                                         })}
-                                    </div>
-                                    <div role="cell" className="text-right">
+                                    </td>
+                                    <td className="text-right">
                                         {formatDashboardDuration(
                                             totals.manualSeconds,
                                             locale,
                                         )}
-                                    </div>
-                                    <div role="cell" className="text-right">
+                                    </td>
+                                    <td className="text-right">
                                         {formatDashboardDuration(
                                             totals.trackedSeconds,
                                             locale,
                                         )}
-                                    </div>
+                                    </td>
                                     <ShareCell
                                         share={totals.share}
                                         isHighManual={totals.isHighManual}
                                         isTotal
                                     />
-                                    <div role="cell" className="text-right">
+                                    <td className="text-right">
                                         {number(totals.edits)}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 )}
             </div>

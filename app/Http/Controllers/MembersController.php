@@ -30,6 +30,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class MembersController
 {
@@ -130,6 +131,9 @@ class MembersController
         ]);
     }
 
+    /**
+     * @throws Throwable
+     */
     public function deactivate(User $user, RevokeMcpToken $revokeMcpToken, RevokeMcpOAuthConnectionsInOrganization $revokeMcpOAuthConnections): RedirectResponse
     {
         /** @var Organization $organization */

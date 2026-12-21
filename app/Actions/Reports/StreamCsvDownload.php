@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
-use RuntimeException;
+use App\Exceptions\Reports\CsvOutputStreamUnavailable;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StreamCsvDownload
@@ -20,7 +20,7 @@ class StreamCsvDownload
                 $output = fopen('php://output', 'w');
 
                 if ($output === false) {
-                    throw new RuntimeException("Unable to open the output stream for {$filename}.");
+                    throw new CsvOutputStreamUnavailable("Unable to open the output stream for {$filename}.");
                 }
 
                 fputcsv($output, $header, escape: '');

@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { TableHead } from '@/components/ui/table';
 import type { SortDirection } from '@/lib/query-string';
 
+const DIRECTION_ICONS = {
+    asc: ArrowUp,
+    desc: ArrowDown,
+} as const;
+
 export default function SortableDateHeader({
     direction,
     onToggle,
@@ -13,12 +18,7 @@ export default function SortableDateHeader({
     readonly label?: string;
 }) {
     const { t } = useTranslation();
-    const Icon =
-        direction === 'asc'
-            ? ArrowUp
-            : direction === 'desc'
-              ? ArrowDown
-              : ArrowUpDown;
+    const Icon = direction ? DIRECTION_ICONS[direction] : ArrowUpDown;
 
     return (
         <TableHead>

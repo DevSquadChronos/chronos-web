@@ -26,33 +26,42 @@ function cancelFixture(): array
 
 test('a member cancels their own pending request', function (): void {
     [$organization, $member] = cancelFixture();
-    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $member->id]));
+    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $member->id, 'date' => '2026-12-21']));
     Event::fake([PtoRequestCancelled::class]);
 
-    actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertRedirect();
+    actingAs($member)->post(cancelTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'Request withdrawn')
+        ->assertInertiaFlash('toast.description', 'Mon, Dec 21, 2026');
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe(PtoRequestStatus::Cancelled);
     Event::assertDispatchedTimes(PtoRequestCancelled::class, 1);
 });
 
-test('a decided request cannot be cancelled', function (string $state): void {
+test('a decided or withdrawn request cannot be cancelled, and the member is told why', function (string $state, string $message): void {
     [$organization, $member] = cancelFixture();
     $request                 = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $member->id]));
+
+    actingAs($member)->post(cancelTimeOffUrl($organization, $request))
+        ->assertRedirect()
+        ->assertSessionHasErrors(['request' => $message]);
+
+    expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
+})->with([
+    'approved'  => ['approved', 'This request has already been decided.'],
+    'declined'  => ['declined', 'This request has already been decided.'],
+    'cancelled' => ['cancelled', 'This request was withdrawn.'],
+]);
+
+test('another member\'s request cannot be cancelled, whatever its status', function (string $state): void {
+    [$organization, $member] = cancelFixture();
+    $other                   = activeMemberOf($organization);
+    $request                 = $organization->run(fn() => PtoRequest::factory()->{$state}()->create(['user_id' => $other->id]));
 
     actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertForbidden();
 
     expect($organization->run(fn() => $request->fresh()->status))->toBe($request->status);
-})->with(['approved', 'declined', 'cancelled']);
-
-test('another member\'s request cannot be cancelled', function (): void {
-    [$organization, $member] = cancelFixture();
-    $other                   = activeMemberOf($organization);
-    $request                 = $organization->run(fn() => PtoRequest::factory()->create(['user_id' => $other->id]));
-
-    actingAs($member)->post(cancelTimeOffUrl($organization, $request))->assertForbidden();
-
-    expect($organization->run(fn() => $request->fresh()->status))->toBe(PtoRequestStatus::Pending);
-});
+})->with(['pending', 'approved']);
 
 test('cancelling is refused when the organization turned requests off', function (): void {
     [$organization, $member] = cancelFixture();

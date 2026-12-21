@@ -97,8 +97,7 @@ function MemberStack({ project }: { readonly project: Project }) {
     const overflow = project.memberCount - visible.length;
 
     return (
-        <span
-            role="group"
+        <fieldset
             aria-label={t('{{count}} members', {
                 count: project.memberCount,
             })}
@@ -110,7 +109,7 @@ function MemberStack({ project }: { readonly project: Project }) {
                         <span
                             className={cn(
                                 STACK_ITEM_CLASSES,
-                                'hover:z-10 hover:-translate-y-[3px]',
+                                'hover:z-10 hover:-translate-y-0.75',
                                 index > 0 && STACK_OFFSET_CLASSES,
                             )}
                         >
@@ -153,7 +152,7 @@ function MemberStack({ project }: { readonly project: Project }) {
                     </TooltipContent>
                 </Tooltip>
             )}
-        </span>
+        </fieldset>
     );
 }
 
@@ -247,7 +246,7 @@ export default function ProjectsTable({
 
     return (
         <Table
-            className="min-w-[960px] table-fixed"
+            className="min-w-240 table-fixed"
             footer={
                 <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
             }
@@ -333,7 +332,7 @@ export default function ProjectsTable({
                                         {t('No tasks')}
                                     </span>
                                 ) : (
-                                    <span className="flex w-20 flex-col gap-1.5">
+                                    <span className="flex min-w-20 flex-col gap-1.5">
                                         <span className="text-muted-foreground">
                                             {t('{{done}}/{{total}} done', {
                                                 done: number(
@@ -344,25 +343,16 @@ export default function ProjectsTable({
                                                 ),
                                             })}
                                         </span>
-                                        <span
-                                            role="progressbar"
+                                        <progress
                                             aria-label={t('{{name}} progress', {
                                                 name: project.name,
                                             })}
-                                            aria-valuemin={0}
-                                            aria-valuemax={100}
-                                            aria-valuenow={
-                                                project.progressPercent
-                                            }
-                                            className="h-1.5 overflow-hidden rounded-full bg-secondary"
+                                            value={project.progressPercent}
+                                            max={100}
+                                            className="block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-secondary [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
                                         >
-                                            <span
-                                                className="block h-full rounded-full bg-primary"
-                                                style={{
-                                                    width: `${project.progressPercent}%`,
-                                                }}
-                                            />
-                                        </span>
+                                            {project.progressPercent}%
+                                        </progress>
                                     </span>
                                 )}
                             </TableCell>

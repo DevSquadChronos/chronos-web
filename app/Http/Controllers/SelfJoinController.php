@@ -14,9 +14,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class SelfJoinController
+readonly class SelfJoinController
 {
-    public function __construct(private readonly SelfJoinOffer $offer) {}
+    public function __construct(private SelfJoinOffer $offer) {}
 
     public function create(Request $request): Response | RedirectResponse
     {

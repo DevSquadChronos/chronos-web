@@ -6,15 +6,14 @@ namespace App\Exceptions\Auth;
 
 use Exception;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class RegistrationPendingVerification extends Exception
 {
-    public function render(Request $request): RedirectResponse
+    public function render(): RedirectResponse
     {
         return redirect()->route('login')->with(
             'status',
-            'If the details you provided are valid, we\'ve sent you an email to continue.',
+            __("If the details you provided are valid, we've sent you an email to continue."),
         );
     }
 }

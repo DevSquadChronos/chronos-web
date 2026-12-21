@@ -11,9 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class GoogleCalendarOAuthCallbackController
+readonly class GoogleCalendarOAuthCallbackController
 {
-    public function __construct(private readonly ConnectGoogleCalendar $connectGoogleCalendar) {}
+    public function __construct(private ConnectGoogleCalendar $connectGoogleCalendar) {}
 
     public function __invoke(Request $request): RedirectResponse
     {
@@ -27,20 +27,33 @@ class GoogleCalendarOAuthCallbackController
         }
 
         $redirect = to_route('integrations.index', ['organization' => $oauth['organization']]);
+        $failure  = $this->connectionFailure($request, $user);
 
-        if ($request->query->has('error')) {
-            return $this->failed($redirect, __('Google Calendar was not connected.'));
-        }
-
-        try {
-            $this->connectGoogleCalendar->handle($user);
-        } catch (GoogleCalendarConnectionFailed $exception) {
-            return $this->failed($redirect, $exception->getMessage());
+        if (!is_null($failure)) {
+            return $this->failed($redirect, $failure);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Google Calendar connected')]);
 
         return $redirect;
+    }
+
+    /**
+     * The message to show when the member cancelled on Google or the connection failed, null once connected.
+     */
+    private function connectionFailure(Request $request, User $user): ?string
+    {
+        if ($request->query->has('error')) {
+            return __('Google Calendar was not connected.');
+        }
+
+        try {
+            $this->connectGoogleCalendar->handle($user);
+        } catch (GoogleCalendarConnectionFailed $exception) {
+            return $exception->getMessage();
+        }
+
+        return null;
     }
 
     private function failed(RedirectResponse $redirect, string $message): RedirectResponse

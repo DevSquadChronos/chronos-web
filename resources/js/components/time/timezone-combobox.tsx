@@ -121,7 +121,6 @@ export default function TimezoneCombobox({
             id={id}
             type="button"
             data-slot="select-trigger"
-            role="combobox"
             aria-expanded={open}
             aria-label={t('Time zone')}
             disabled={disabled}

@@ -164,8 +164,8 @@ function moveFocus(root: HTMLElement, target: HTMLElement, step: number) {
     }
 
     const current = currentIndex(buttons, target);
-    const next =
-        current === -1 ? (step === 1 ? 0 : buttons.length - 1) : current + step;
+    const firstFromStep = step === 1 ? 0 : buttons.length - 1;
+    const next = current === -1 ? firstFromStep : current + step;
 
     buttons[Math.min(buttons.length - 1, Math.max(0, next))]?.focus();
 }

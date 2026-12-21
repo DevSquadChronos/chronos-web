@@ -47,7 +47,9 @@
     "About {{duration}} per workday over {{count}} workdays_one": "About {{duration}} per workday over {{count}} workday",
     "Month total: {{duration}} over {{count}} workdays_one": "Month total: {{duration}} over {{count}} workday",
     "{{count}} workdays_one": "{{count}} workday",
-    "Request {{hours}} hours_one": "Request {{hours}} hour",
-    "Request {{count}} days_one": "Request {{count}} day",
-    "people with manually adjusted time_one": "person with manually adjusted time"
+    "people with manually adjusted time_one": "person with manually adjusted time",
+    "Request {{count}} days · {{hours}}_one": "Request {{count}} day · {{hours}}",
+    "{{count}} full days_one": "{{count}} full day",
+    "{{count}} requests_one": "{{count}} request",
+    "{{count}} requests approved_one": "{{count}} request approved"
 }

@@ -56,8 +56,8 @@ test('the language is remembered in a plain cookie', function (Language $languag
     'spanish'    => [Language::Es],
 ]);
 
-test('a guest is remembered as english', function (): void {
-    get(route('login'))->assertCookie('language', 'en', false);
+test('a guest who has not picked a language gets no language cookie', function (): void {
+    get(route('login'))->assertCookieMissing('language');
 });
 
 test('the cookie is not sent again while it already matches', function (): void {

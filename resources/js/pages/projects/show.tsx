@@ -8,6 +8,7 @@ import AddTaskSheet from '@/components/projects/add-task-sheet';
 import ChronosTasksSection from '@/components/projects/chronos-tasks-section';
 import DeleteTaskDialog from '@/components/projects/delete-task-dialog';
 import EditTaskSheet from '@/components/projects/edit-task-sheet';
+import JiraAutomationGuide from '@/components/projects/jira-automation-guide';
 import {
     JiraSyncButton,
     JiraSyncLine,
@@ -29,6 +30,7 @@ import type { Project, ProjectMember } from '@/types/projects';
 import type {
     JiraTaskRow,
     ProjectJira,
+    ProjectJiraAutomation,
     ProjectJiraSync,
     ProjectTask,
 } from '@/types/tasks';
@@ -39,6 +41,7 @@ type Props = {
     readonly chronosTasks: ProjectTask[];
     readonly jira: ProjectJira | null;
     readonly jiraSync: ProjectJiraSync | null;
+    readonly jiraAutomation: ProjectJiraAutomation | null;
     readonly jiraTasks: Paginator<JiraTaskRow>;
     readonly jiraSearch: string | null;
     readonly availableSearch: string | null;
@@ -58,6 +61,7 @@ export default function ProjectShow({
     chronosTasks,
     jira,
     jiraSync,
+    jiraAutomation,
     jiraTasks,
     jiraSearch,
     availableSearch,
@@ -138,6 +142,12 @@ export default function ProjectShow({
                         <CardTitle className="text-lg">{t('Tasks')}</CardTitle>
 
                         <div className="flex items-center gap-2">
+                            {jiraAutomation !== null && (
+                                <JiraAutomationGuide
+                                    automation={jiraAutomation}
+                                />
+                            )}
+
                             {currentOrganization &&
                                 jiraSync !== null &&
                                 canSyncJira && (

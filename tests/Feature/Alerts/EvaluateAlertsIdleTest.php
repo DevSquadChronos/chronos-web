@@ -5,7 +5,6 @@ declare(strict_types = 1);
 use App\Enums\AlertNotificationKind;
 use App\Enums\AlertRecipient;
 use App\Events\AlertNotification;
-use App\Models\Activity;
 use App\Models\Alert;
 use App\Models\AlertNotification as AlertNotificationRecord;
 use App\Models\Project;
@@ -53,9 +52,7 @@ function idleFixture(int $trackedSeconds, int $idleSamples, int $startHour = 2):
 
         $sampleStart = now()->startOfDay()->addHours($startHour + 1);
 
-        for ($offset = 0; $offset < $idleSamples; $offset++) {
-            Activity::factory()->idle()->forSession($session)->at($sampleStart->copy()->addSeconds($offset * 60))->create();
-        }
+        insertActivities($session, activityMinutes($sampleStart, $idleSamples));
 
         return Alert::factory()->idle(20, 2)->notifying(AlertRecipient::Member)->create([
             'name'    => 'Idle check',

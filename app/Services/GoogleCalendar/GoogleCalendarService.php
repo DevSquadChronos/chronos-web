@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class GoogleCalendarService
 {
@@ -27,7 +28,7 @@ class GoogleCalendarService
 
     private const array MISSING_EVENT_STATUSES = [404, 410];
 
-    /** @throws GoogleCalendarConnectionFailed */
+    /** @throws GoogleCalendarConnectionFailed|Throwable */
     public function refreshTokens(string $refreshToken): GoogleTokens
     {
         $response = $this->send(self::TOKEN_URL, fn(PendingRequest $request) => $request->asForm()->post(self::TOKEN_URL, [
@@ -43,7 +44,7 @@ class GoogleCalendarService
     /**
      * @return list<GoogleCalendarEvent>
      *
-     * @throws GoogleCalendarConnectionFailed
+     * @throws GoogleCalendarConnectionFailed|Throwable
      */
     public function listEvents(string $accessToken, CarbonInterface $from, CarbonInterface $to): array
     {
@@ -76,7 +77,7 @@ class GoogleCalendarService
         return $events;
     }
 
-    /** @throws GoogleCalendarConnectionFailed */
+    /** @throws GoogleCalendarConnectionFailed|Throwable */
     public function findEvent(string $accessToken, string $eventId): ?GoogleCalendarEvent
     {
         $url = self::EVENTS_URL . '/' . rawurlencode($eventId);
@@ -101,7 +102,7 @@ class GoogleCalendarService
         return GoogleCalendarEvent::fromArray($item, 'UTC');
     }
 
-    /** @throws GoogleCalendarConnectionFailed */
+    /** @throws GoogleCalendarConnectionFailed|Throwable */
     public function revoke(string $token): void
     {
         $this->send(
@@ -119,7 +120,7 @@ class GoogleCalendarService
         return $revoked ? GoogleCalendarConnectionFailed::accessRevoked() : GoogleCalendarConnectionFailed::unreachable();
     }
 
-    private function logFailure(string $url, ?int $status): void
+    protected function logFailure(string $url, ?int $status): void
     {
         Log::warning('Google request failed', [
             'user_id' => auth()->id(),

@@ -24,6 +24,12 @@ Sign in again. Time you tracked before is kept.
 
 If you see **Screen recording permission required**, [allow Screen Recording](/docs/desktop-permissions#allow-screen-recording).
 
+## The app didn't open from a Jira link
+
+- Click **Open Chronos app** on the page that opened in your browser, and allow the browser to open Chronos when it asks.
+- Make sure the desktop app is installed and you are signed in to the same organization as the link.
+- If the page shows a message instead of the button, it says why the timer can't start, for example that you are not a member of the project.
+
 ## No screenshots appear
 
 1. Check that a timer is running. Screenshots are only taken while you track time.
@@ -38,6 +44,13 @@ Keep working. Chronos keeps your time and sends it when the connection is back. 
 ## Totals look too low
 
 Totals on the web can take a moment to catch up. Check again in a minute.
+
+## Chronos says you can't sign in without two-factor authentication
+
+Your organization requires two-factor authentication. Until you turn it on, you can't sign in to the desktop app.
+
+1. On the page that opens in your browser, click **Enable two-factor authentication** and finish the setup. Click **Cancel and go back to the app** if you'd rather do it later.
+2. Go back to the desktop app and sign in again.
 
 ## You can't sign out
 

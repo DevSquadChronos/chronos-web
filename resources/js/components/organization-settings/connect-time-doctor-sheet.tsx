@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -69,7 +69,7 @@ export default function ConnectTimeDoctorSheet({
         onOpenChange(nextOpen);
     }
 
-    function submitCredentials(event: FormEvent<HTMLFormElement>) {
+    function submitCredentials(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         pick.clearErrors();
 
@@ -86,7 +86,7 @@ export default function ConnectTimeDoctorSheet({
         });
     }
 
-    function submitCompany(event: FormEvent<HTMLFormElement>) {
+    function submitCompany(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
 
         pick.post(company.url({ organization: organization.slug }), {

@@ -105,3 +105,39 @@ test('the requested days are written in the language of the approver reading the
 
     expect($notification->toMail(new User())->introLines[0])->toContain('lun., dic. 7, 2026')->not->toContain('Mon');
 });
+
+test('the rejection mail says it was rejected and carries the reason only when there is one', function (): void {
+    app()->setLocale('en');
+
+    $withReason    = new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'), null, 'Sprint review that morning')->toMail(new User());
+    $withoutReason = new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'))->toMail(new User());
+
+    expect($withReason->subject)->toBe('Your time off request was rejected')
+        ->and($withReason->introLines[0])->toBe('Your request for time off on Mon, Dec 7, 2026 was rejected.')
+        ->and(html_entity_decode((string) $withReason->introLines[1]))->toBe('Reason: Sprint review that morning')
+        ->and($withoutReason->introLines)->toBe(['Your request for time off on Mon, Dec 7, 2026 was rejected.']);
+});
+
+test('a reason is shown as typed, never as a link in the rejection mail', function (): void {
+    app()->setLocale('en');
+
+    $html = (string) new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'), null, '[Reset your password](https://evil.example) **now**')
+        ->toMail(new User())
+        ->render();
+
+    expect($html)->not->toContain('href="https://evil.example"')
+        ->not->toContain('<strong>')
+        ->and(html_entity_decode(strip_tags($html)))->toContain('Reason: [Reset your password](https://evil.example) **now**');
+});
+
+test('a reason typed on several lines stays one line of the rejection mail, never a heading or code block', function (): void {
+    app()->setLocale('en');
+
+    $html = (string) new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'), null, "Busy week\n===\n\n    no cover")
+        ->toMail(new User())
+        ->render();
+
+    expect($html)->not->toMatch('/<h1[^>]*>[^<]*Busy week/')
+        ->not->toContain('<code>')
+        ->and(html_entity_decode(strip_tags($html)))->toContain('Reason: Busy week === no cover');
+});

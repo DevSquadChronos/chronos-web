@@ -1,5 +1,5 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComboboxGroup } from '@/components/ui/combobox';
 import {
@@ -42,6 +42,7 @@ export function MultiCombobox({
 }: MultiComboboxProps) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
+    const contentId = useId();
     const portalContainer = usePortalContainer();
 
     const allOptions = useMemo(
@@ -83,6 +84,7 @@ export function MultiCombobox({
                     data-size={size}
                     role="combobox"
                     aria-expanded={open}
+                    aria-controls={open ? contentId : undefined}
                     aria-label={label}
                     className={cn(
                         'select',
@@ -97,6 +99,7 @@ export function MultiCombobox({
                 </button>
             </PopoverTrigger>
             <PopoverContent
+                id={contentId}
                 className="w-56 p-0"
                 align="start"
                 container={portalContainer}

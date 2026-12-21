@@ -15,10 +15,14 @@ use App\Services\TimeDoctor\Facades\TimeDoctor;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /** Step 1: links Time Doctor users to members by email, creating the missing ones, then queues the projects step. */
 class ImportTimeDoctorUsers extends ImportTimeDoctorStep
 {
+    /**
+     * @throws Throwable
+     */
     public function handle(EnsureFreshTimeDoctorToken $ensureToken): void
     {
         $connection = TimeDoctorConnection::query()->firstOrFail();
@@ -72,16 +76,7 @@ class ImportTimeDoctorUsers extends ImportTimeDoctorStep
         $membership = OrganizationUser::query()->forMember($this->organization, $user)->first();
 
         if ($membership instanceof OrganizationUser) {
-            if ($membership->time_doctor_id !== null) {
-                $this->report()->fail(TimeDoctorImportEntity::User, $timeDoctorUser->id, __('Member is already linked to another Time Doctor user.'), ['name' => $timeDoctorUser->name, 'email' => $email]);
-
-                return TimeDoctorRecordOutcome::Unchanged;
-            }
-
-            $membership->time_doctor_id = $timeDoctorUser->id;
-            $membership->save();
-
-            return TimeDoctorRecordOutcome::Updated;
+            return $this->linkMembership($membership, $timeDoctorUser, $email);
         }
 
         $this->organization->users()->attach($user, [
@@ -93,5 +88,20 @@ class ImportTimeDoctorUsers extends ImportTimeDoctorStep
         $user->refreshOrganizationPermissions($this->organization);
 
         return TimeDoctorRecordOutcome::Created;
+    }
+
+    /** Links an existing membership, unless it is already linked to another Time Doctor user. */
+    private function linkMembership(OrganizationUser $membership, TimeDoctorUser $timeDoctorUser, string $email): TimeDoctorRecordOutcome
+    {
+        if (!is_null($membership->time_doctor_id)) {
+            $this->report()->fail(TimeDoctorImportEntity::User, $timeDoctorUser->id, __('Member is already linked to another Time Doctor user.'), ['name' => $timeDoctorUser->name, 'email' => $email]);
+
+            return TimeDoctorRecordOutcome::Unchanged;
+        }
+
+        $membership->time_doctor_id = $timeDoctorUser->id;
+        $membership->save();
+
+        return TimeDoctorRecordOutcome::Updated;
     }
 }

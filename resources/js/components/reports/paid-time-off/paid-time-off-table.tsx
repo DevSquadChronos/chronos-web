@@ -64,31 +64,21 @@ function PersonRows({
 
     return (
         <>
-            <div
-                role="row"
-                className={cn(ROW_BASE_CLASSES, ROW_COLUMNS, BODY_ROW_CLASSES)}
-            >
-                <div role="cell">
+            <tr className={cn(ROW_BASE_CLASSES, ROW_COLUMNS, BODY_ROW_CLASSES)}>
+                <td>
                     <ExpandButton
                         panelId={panelId}
                         expanded={expanded}
                         label={row.name}
                         onToggle={onToggle}
                     />
-                </div>
-                <div role="cell" className="truncate text-foreground">
-                    {row.name}
-                </div>
-                <div role="cell" className="text-right">
-                    {row.requests}
-                </div>
-                <div
-                    role="cell"
-                    className="text-right font-bold whitespace-nowrap text-foreground"
-                >
+                </td>
+                <td className="truncate text-foreground">{row.name}</td>
+                <td className="text-right">{row.requests}</td>
+                <td className="text-right font-bold whitespace-nowrap text-foreground">
                     {format.duration(row.seconds)}
-                </div>
-            </div>
+                </td>
+            </tr>
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
@@ -103,23 +93,20 @@ function PersonRows({
                     >
                         {row.periods.map((period) => (
                             <NestedRow key={period.from}>
-                                <div role="cell" className="min-w-0 truncate">
+                                <td className="min-w-0 truncate">
                                     {formatDateRange(
                                         period.from,
                                         period.to,
                                         true,
                                         format.locale,
                                     )}
-                                </div>
-                                <div role="cell" className="text-right">
+                                </td>
+                                <td className="text-right">
                                     {period.requests}
-                                </div>
-                                <div
-                                    role="cell"
-                                    className="text-right font-bold whitespace-nowrap text-foreground"
-                                >
+                                </td>
+                                <td className="text-right font-bold whitespace-nowrap text-foreground">
                                     {format.duration(period.seconds)}
-                                </div>
+                                </td>
                             </NestedRow>
                         ))}
                     </NestedTable>
@@ -183,12 +170,11 @@ export default function PaidTimeOffTable({ report }: Props) {
                     />
                 ) : (
                     <div className="overflow-x-auto">
-                        <div
-                            role="table"
+                        <table
                             aria-label={t('Paid time off')}
-                            className="min-w-[480px]"
+                            className="block min-w-[480px]"
                         >
-                            <div role="rowgroup">
+                            <thead className="block">
                                 <HeadRow
                                     columns={ROW_COLUMNS}
                                     labels={[
@@ -208,9 +194,9 @@ export default function PaidTimeOffTable({ report }: Props) {
                                         },
                                     ]}
                                 />
-                            </div>
+                            </thead>
 
-                            <div role="rowgroup">
+                            <tbody className="block">
                                 {sortedRows.map((row) => (
                                     <PersonRows
                                         key={row.userId}
@@ -219,35 +205,31 @@ export default function PaidTimeOffTable({ report }: Props) {
                                         onToggle={() => toggle(row.userId)}
                                     />
                                 ))}
-                            </div>
+                            </tbody>
 
-                            <div role="rowgroup">
-                                <div
-                                    role="row"
+                            <tfoot className="block">
+                                <tr
                                     className={cn(
                                         ROW_BASE_CLASSES,
                                         ROW_COLUMNS,
                                         'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                                     )}
                                 >
-                                    <div role="presentation" />
-                                    <div role="cell" className="truncate">
+                                    <td />
+                                    <td className="truncate">
                                         {t('Total · {{count}} people', {
                                             count: totals.people,
                                         })}
-                                    </div>
-                                    <div role="cell" className="text-right">
+                                    </td>
+                                    <td className="text-right">
                                         {totals.requests}
-                                    </div>
-                                    <div
-                                        role="cell"
-                                        className="text-right whitespace-nowrap"
-                                    >
+                                    </td>
+                                    <td className="text-right whitespace-nowrap">
                                         {format.duration(totals.seconds)}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 )}
             </div>

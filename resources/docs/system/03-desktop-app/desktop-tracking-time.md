@@ -13,6 +13,16 @@ Only one timer runs at a time. Starting a task stops the one that is running.
 2. Pick a task in the sidebar. You can press `/` to search, `↑` and `↓` to move, and `Enter` to start.
 3. The Timer shows the task and the running time.
 
+## Start from a Jira link
+
+If your organization set up the **Start Chronos timer** link in Jira (see [Integrations](/docs/integrations#start-the-timer-from-a-jira-work-item)), click it on a work item. Your browser opens Chronos, then the desktop app:
+
+- If the app is closed, it opens and starts the timer.
+- If another task is running, Chronos switches to the work item's task.
+- If that task is paused, the timer resumes.
+
+The browser may ask whether to open Chronos. Allow it. As with any timer, Screen Recording must be allowed. If the timer can't start, Chronos shows a message with the reason.
+
 ## Pause, switch and stop
 
 - **Pause or resume:** use the timer button, or press `Space`.

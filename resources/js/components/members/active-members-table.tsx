@@ -8,7 +8,6 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DeactivateMemberDialog from '@/components/deactivate-member-dialog';
-import { localizePermissions } from '@/components/members/permission-copy';
 import PaginationFooter from '@/components/pagination-footer';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import SortableDateHeader from '@/components/sortable-date-header';
@@ -51,9 +50,6 @@ export default function ActiveMembersTable({
 }: Props) {
     const { t } = useTranslation();
     const { date } = useFormat();
-    const localizedPermissions = localizePermissions(permissions, (key) =>
-        t(key),
-    );
     const { submit } = useForm();
     const [deactivating, setDeactivating] = useState<Member | null>(null);
 
@@ -178,7 +174,7 @@ export default function ActiveMembersTable({
                                     <RolePermissionsDialog
                                         role={member.role}
                                         permissionKeys={member.permissions}
-                                        permissions={localizedPermissions}
+                                        permissions={permissions}
                                     />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">

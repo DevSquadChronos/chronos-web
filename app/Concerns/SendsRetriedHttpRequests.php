@@ -16,7 +16,9 @@ use Throwable;
  * Sends third-party API requests with shared timeouts and retries: connection
  * errors, server errors and 429s retry up to three times, 429s waiting for the
  * provider's Retry-After (capped) and everything else 100 ms. A request that still
- * fails is logged through logFailure() and thrown as the caller's failure.
+ * fails is logged through logFailure() and thrown as the caller's failure. A copy from
+ * failingFast() serves requests a person waits on: shorter timeouts, one retry and no
+ * wait for a 429.
  */
 trait SendsRetriedHttpRequests
 {
@@ -30,8 +32,24 @@ trait SendsRetriedHttpRequests
 
     private const int MAX_RETRY_AFTER_SECONDS = 30;
 
+    private const int FAIL_FAST_TIMEOUT_SECONDS = 3;
+
+    private const int FAIL_FAST_CONNECT_TIMEOUT_SECONDS = 2;
+
+    private const int FAIL_FAST_RETRY_TIMES = 2;
+
+    private bool $failFast = false;
+
     /** Logs a request that failed for good; $status is null when the connection failed. */
-    abstract private function logFailure(string $url, ?int $status): void;
+    abstract protected function logFailure(string $url, ?int $status): void;
+
+    public function failingFast(): static
+    {
+        $service           = clone $this;
+        $service->failFast = true;
+
+        return $service;
+    }
 
     /**
      * @template TFailure of Throwable
@@ -63,14 +81,14 @@ trait SendsRetriedHttpRequests
 
     private function request(): PendingRequest
     {
-        return Http::timeout(self::TIMEOUT_SECONDS)
-            ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
+        return Http::timeout($this->failFast ? self::FAIL_FAST_TIMEOUT_SECONDS : self::TIMEOUT_SECONDS)
+            ->connectTimeout($this->failFast ? self::FAIL_FAST_CONNECT_TIMEOUT_SECONDS : self::CONNECT_TIMEOUT_SECONDS)
             ->retry(
-                self::RETRY_TIMES,
+                $this->failFast ? self::FAIL_FAST_RETRY_TIMES : self::RETRY_TIMES,
                 $this->retryDelay(...),
                 fn(Throwable $exception) => $exception instanceof ConnectionException
                     || ($exception instanceof RequestException
-                        && ($exception->response->serverError() || $exception->response->tooManyRequests())),
+                        && ($exception->response->serverError() || (!$this->failFast && $exception->response->tooManyRequests()))),
                 throw: false,
             )
             ->acceptJson();

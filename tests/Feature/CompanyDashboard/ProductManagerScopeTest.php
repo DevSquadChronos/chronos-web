@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Features\ProductManagerReportingLine;
+use App\Models\Device;
+use App\Models\DeviceCheckIn;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SuspiciousActivityEvent;
@@ -15,6 +17,7 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 
@@ -175,6 +178,19 @@ test('risk signals only count managed people', function (): void {
     });
 
     expect(companyDashboardSlot($manager, 'risk')['externalDevices']['count'])->toBe(1);
+});
+
+test('agent coverage only counts the devices of managed people', function (): void {
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'otherManager' => $otherManager, 'developer' => $developer, 'outsider' => $outsider] = productManagerWorkspace();
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewSecurityEvents, true);
+
+    $organization->run(function () use ($owner, $otherManager, $developer, $outsider): void {
+        foreach ([$owner, $otherManager, $developer, $outsider] as $member) {
+            DeviceCheckIn::factory()->for(Device::factory()->forMember($member)->create())->create();
+        }
+    });
+
+    expect(companyDashboardSlot($manager, 'risk')['agentCoverage'])->toBe(['reporting' => 1, 'total' => 1]);
 });
 
 test('a former member who tracked time on the product manager projects is still counted', function (): void {
@@ -358,6 +374,30 @@ test('with the reporting line on, only direct reports are included, not their ow
 
     expect($kpis['trackedSeconds'])->toBe(0)
         ->and($kpis['activeMembers'])->toBe(2);
+});
+
+test('the former leader no longer sees the new owner\'s time after an ownership transfer', function (): void {
+    Notification::fake();
+    ['organization' => $organization, 'owner' => $owner, 'manager' => $manager, 'developer' => $developer, 'alpha' => $alpha, 'gamma' => $gamma] = productManagerWorkspace();
+    $candidate                                                                                                                                   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    attachToProject($organization, $gamma, $candidate);
+    reportsTo($organization, $candidate, $manager);
+    Feature::for($organization)->activate(ProductManagerReportingLine::class);
+
+    hoursOn($organization, $developer, $alpha, '2026-11-03 09:00', 5);
+    hoursOn($organization, $candidate, $gamma, '2026-11-04 09:00', 4);
+
+    expect(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->all())->toContain('Gamma');
+
+    actingAs($owner)
+        ->put(route('organization.ownership.update', ['organization' => $organization->slug]), [
+            'user_id'  => $candidate->id,
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(companyDashboardSlot($manager, 'kpis')['trackedSeconds'])->toBe(5 * 3600)
+        ->and(collect(companyDashboardSlot($manager, 'timeByProject')['rows'])->pluck('name')->all())->toBe(['Alpha']);
 });
 
 test('with the reporting line off, product managers who report to them and their people stay out', function (): void {

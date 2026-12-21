@@ -88,6 +88,20 @@ ATLASSIAN_REDIRECT_URI=https://chronos.example.com/integrations/jira/callback
 
 Each organization then connects its Jira site from the web app settings.
 
+## Public landing page (optional)
+
+Your server has a public page at `/welcome` that presents Chronos to visitors. Anyone can open it without signing in. Two settings add buttons to it:
+
+```env
+DTT_REPOSITORY_URL=https://github.com/<your-org>/chronos
+DTT_APP_DOWNLOAD_URL=https://downloads.example.com/Chronos.dmg
+```
+
+- `DTT_REPOSITORY_URL` adds the "View on GitHub" buttons, linking to the source code.
+- `DTT_APP_DOWNLOAD_URL` adds the "Download for macOS" button. It is the same setting members use to download the desktop app, see [Desktop app](/docs/self-hosting-desktop-app).
+
+Leave a setting empty and its buttons are hidden.
+
 ## After you change `.env`
 
 On a running server, clear the cached configuration and rebuild it:

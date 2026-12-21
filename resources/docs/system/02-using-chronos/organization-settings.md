@@ -27,7 +27,7 @@ Open **Settings** in the sidebar. Which tabs you see depends on your role.
 1. On **General**, find the **Security** card.
 2. Switch on **Require two-factor authentication** and click **Save**.
 
-People without it are asked to set it up the next time they sign in. Turning it off later doesn't remove it from accounts that already use it.
+People without it are asked to set it up the next time they sign in. The desktop app is the same: signing in shows a page asking them to set up two-factor first. This applies to their desktop sign-in for all of their organizations, not only this one. A desktop app that is already signed in keeps working until its session expires, which can take up to 30 days, or until the member signs in again. Turning it off later doesn't remove it from accounts that already use it.
 
 ## Allow time off requests
 
@@ -75,7 +75,7 @@ A person's own rules win over their role's rules, and a role's rules win over th
 
 ## Set expected work hours
 
-Only the Owner can do this. Expected hours are used for utilization on the Company dashboard.
+Only the Owner can do this. Expected hours are used for utilization on the Company dashboard and as each person's target in the weekly team summary email.
 
 1. Open **Settings**, then **Work hours**.
 2. Set the **Workspace default (hours a week)** and click **Save**.
@@ -83,7 +83,7 @@ Only the Owner can do this. Expected hours are used for utilization on the Compa
 
 ## Set your target hours
 
-Your target is a personal goal, not a rule for everyone.
+Your target is a personal goal, not a rule for everyone. The weekly team summary email uses expected work hours instead.
 
 1. Open **Settings**, then **Target hours**.
 2. Under **Default target**, pick your **Hours per workday**. It saves right away, and you can undo it for a few seconds.

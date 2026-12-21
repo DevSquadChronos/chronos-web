@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
@@ -48,22 +49,17 @@ function SortableHead({
     readonly onSort: (column: SecuritySort) => void;
 }) {
     const isActive = column === sort;
-    const SortIcon = isActive
-        ? direction === 'asc'
-            ? ArrowUp
-            : ArrowDown
-        : ChevronsUpDown;
+    const ascending = direction === 'asc';
+    let SortIcon: LucideIcon = ChevronsUpDown;
+    let ariaSort: 'ascending' | 'descending' | undefined;
+
+    if (isActive) {
+        SortIcon = ascending ? ArrowUp : ArrowDown;
+        ariaSort = ascending ? 'ascending' : 'descending';
+    }
 
     return (
-        <TableHead
-            aria-sort={
-                isActive
-                    ? direction === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                    : undefined
-            }
-        >
+        <TableHead aria-sort={ariaSort}>
             <button
                 type="button"
                 onClick={() => onSort(column)}

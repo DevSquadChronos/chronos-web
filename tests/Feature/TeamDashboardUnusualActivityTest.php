@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
 use App\Models\User;
@@ -39,9 +38,7 @@ function unusualWork(Organization $organization, User $person, string $startedAt
     $organization->run(function () use ($person, $started, $idleMinutes): void {
         $session = TrackingSession::factory()->startedBy($person)->paused()->create();
 
-        for ($minute = 1; $minute <= $idleMinutes; $minute++) {
-            Activity::factory()->forSession($session)->idle()->at($started->addMinutes($minute))->create();
-        }
+        insertActivities($session, activityMinutes($started, $idleMinutes, firstMinute: 1));
     });
 }
 
