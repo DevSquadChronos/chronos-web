@@ -39,7 +39,7 @@ class AuthEndpoint extends Endpoint
                 'password'    => $password,
                 'permissions' => 'read',
             ]),
-            fn(Response $response) => $this->errorCode($response) === self::ERROR_TOO_MANY_FAILED_LOGIN,
+            fn(Response $response): bool => $this->errorCode($response) === self::ERROR_TOO_MANY_FAILED_LOGIN,
         );
 
         match ($this->errorCode($response)) {

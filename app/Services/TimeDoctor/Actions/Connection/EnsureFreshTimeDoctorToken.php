@@ -19,7 +19,7 @@ class EnsureFreshTimeDoctorToken
      */
     public function handle(TimeDoctorConnection $connection, bool $forceLogin = false): string
     {
-        $isFresh = $connection->token !== null
+        $isFresh = !is_null($connection->token)
             && $connection->token_expires_at?->isAfter(now()->addMinutes(self::EXPIRY_MARGIN_MINUTES)) === true;
 
         if ($isFresh && !$forceLogin) {

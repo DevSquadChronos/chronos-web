@@ -6,6 +6,7 @@ namespace App\Services\TimeDoctor\Endpoints;
 
 use App\Services\TimeDoctor\DTO\TimeDoctorProject;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
+use Generator;
 use Illuminate\Support\LazyCollection;
 
 class ProjectsEndpoint extends Endpoint
@@ -21,7 +22,7 @@ class ProjectsEndpoint extends Endpoint
      */
     public function list(string $token, string $companyId): LazyCollection
     {
-        return LazyCollection::make(function () use ($token, $companyId) {
+        return LazyCollection::make(function () use ($token, $companyId): Generator {
             foreach ([['all' => 'true'], ['deleted' => 'true']] as $extraQuery) {
                 foreach ($this->paginate('/api/1.0/projects', $token, $companyId, $extraQuery, TimeDoctorProject::fromArray(...)) as $page) {
                     yield $page;

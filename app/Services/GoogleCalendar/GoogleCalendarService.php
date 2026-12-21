@@ -107,8 +107,8 @@ class GoogleCalendarService
     {
         $this->send(
             self::REVOKE_URL,
-            fn(PendingRequest $request) => $request->asForm()->post(self::REVOKE_URL, ['token' => $token]),
-            fn()                        => GoogleCalendarConnectionFailed::unreachable(),
+            fn(PendingRequest $request)          => $request->asForm()->post(self::REVOKE_URL, ['token' => $token]),
+            fn(): GoogleCalendarConnectionFailed => GoogleCalendarConnectionFailed::unreachable(),
         );
     }
 

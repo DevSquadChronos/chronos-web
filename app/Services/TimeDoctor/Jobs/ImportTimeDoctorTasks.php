@@ -33,10 +33,10 @@ class ImportTimeDoctorTasks extends ImportTimeDoctorStep
 
         foreach (TimeDoctor::tasks()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorTask) {
-                $projectId = $timeDoctorTask->projectId === null ? null : $this->projectIdFor($timeDoctorTask->projectId);
+                $projectId = is_null($timeDoctorTask->projectId) ? null : $this->projectIdFor($timeDoctorTask->projectId);
 
-                if ($projectId === null) {
-                    $reason = $timeDoctorTask->projectId === null ? __('Task has no project.') : __('Task project was not imported.');
+                if (is_null($projectId)) {
+                    $reason = is_null($timeDoctorTask->projectId) ? __('Task has no project.') : __('Task project was not imported.');
 
                     $this->report()->skip(TimeDoctorImportEntity::Task, $timeDoctorTask->id, $reason, ['name' => $timeDoctorTask->name]);
 

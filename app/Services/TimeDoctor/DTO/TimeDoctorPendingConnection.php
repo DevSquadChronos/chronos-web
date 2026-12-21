@@ -41,7 +41,7 @@ readonly class TimeDoctorPendingConnection
             $data['token'],
             is_string($data['expires_at'] ?? null) ? CarbonImmutable::parse($data['expires_at']) : null,
             array_values(array_map(
-                fn(array $row) => new TimeDoctorCompany((string) $row['id'], (string) $row['name'], $row['role'] ?? null, $row['timezone'] ?? null),
+                fn(array $row): TimeDoctorCompany => new TimeDoctorCompany((string) $row['id'], (string) $row['name'], $row['role'] ?? null, $row['timezone'] ?? null),
                 array_filter($data['companies'], is_array(...)),
             )),
         );
@@ -55,7 +55,7 @@ readonly class TimeDoctorPendingConnection
             'password'   => $this->password,
             'token'      => $this->token,
             'expires_at' => $this->tokenExpiresAt?->toIso8601String(),
-            'companies'  => array_map(fn(TimeDoctorCompany $company) => [
+            'companies'  => array_map(fn(TimeDoctorCompany $company): array => [
                 'id'       => $company->id,
                 'name'     => $company->name,
                 'role'     => $company->role,
@@ -67,6 +67,6 @@ readonly class TimeDoctorPendingConnection
     /** @return list<array{id: string, name: string}> */
     public function companyChoices(): array
     {
-        return array_map(fn(TimeDoctorCompany $company) => ['id' => $company->id, 'name' => $company->name], $this->companies);
+        return array_map(fn(TimeDoctorCompany $company): array => ['id' => $company->id, 'name' => $company->name], $this->companies);
     }
 }

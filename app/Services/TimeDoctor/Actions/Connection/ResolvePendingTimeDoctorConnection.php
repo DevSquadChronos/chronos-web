@@ -39,7 +39,9 @@ class ResolvePendingTimeDoctorConnection
         return TimeDoctorPendingConnection::fromPayload($data);
     }
 
-    /** The decoded payload; null when nothing was stored, or it cannot be decrypted or parsed.
+    /**
+     * The decoded payload; null when nothing was stored, or it cannot be decrypted or parsed.
+     *
      * @throws JsonException
      */
     private function decrypted(mixed $payload): mixed
