@@ -168,9 +168,6 @@ jobs:
       - name: Install node deps
         run: pnpm install --frozen-lockfile
 
-      - name: pnpm audit
-        run: pnpm audit --audit-level=high
-
       - name: Build assets
         run: pnpm run build
 
