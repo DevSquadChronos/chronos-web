@@ -33,9 +33,9 @@ class UsersBuilder extends Builder
             )
             ->when(
                 $sortDirection,
-                fn(self $query, string $sortDirection) => $query->orderBy('organization_user.created_at', $sortDirection)->orderBy('name'),
-                fn(self $query)                        => $query->orderBy('name')
-            );
+                fn(self $query, string $sortDirection) => $query->orderBy('organization_user.created_at', $sortDirection),
+            )
+            ->orderBy('name');
     }
 
     /** @param  array<int, int>  $memberIds */

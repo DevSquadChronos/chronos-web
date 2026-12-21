@@ -20,8 +20,7 @@ class TimeEntriesBuilder extends Builder
     {
         return $this
             ->where('user_id', $userId)
-            ->where('started_at', '>=', $from->format($this->getModel()->getDateFormat()))
-            ->where('started_at', '<', $to->format($this->getModel()->getDateFormat()))
+            ->startedBetween($from, $to)
             ->oldest('started_at')
             ->orderBy('id');
     }
@@ -97,9 +96,7 @@ class TimeEntriesBuilder extends Builder
         return $this
             ->whereIn('user_id', $userIds)
             ->where(fn(self $query) => $query
-                ->where(fn(self $started) => $started
-                    ->where('started_at', '>=', $from->format($format))
-                    ->where('started_at', '<', $to->format($format)))
+                ->where(fn(self $started) => $started->startedBetween($from, $to))
                 ->orWhere(fn(self $carried) => $carried
                     ->where('started_at', '<', $from->format($format))
                     ->where('ended_at', '>', $from->format($format))))
