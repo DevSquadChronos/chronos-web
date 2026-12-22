@@ -31,15 +31,13 @@ class MeasureFocusTime
         $previousAverage = $this->average($previous);
         $roles           = $this->resolveMemberRoles->handle($query->organization, array_keys($current));
 
-        $byTeam = $this->byTeam($current, $roles);
-
         return [
             'companyAverageSeconds' => $companyAverage,
             'change'                => MetricChange::difference(
                 is_null($companyAverage) ? null : $companyAverage / 60,
                 is_null($previousAverage) ? null : $previousAverage / 60,
             ),
-            'byTeam' => $byTeam,
+            'byTeam' => $this->byTeam($current, $roles),
         ];
     }
 

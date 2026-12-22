@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
-use App\Models\Project;
+use App\Http\Requests\Concerns\ResolvesRouteProject;
 use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class DestroyTaskRequest extends FormRequest
 {
+    use ResolvesRouteProject;
+
     public function authorize(): bool
     {
         return $this->task()->project_id === $this->project()->id
@@ -31,12 +33,6 @@ class DestroyTaskRequest extends FormRequest
                 $validator->errors()->add('task', __('Tasks cannot be deleted from an archived project.'));
             }
         });
-    }
-
-    private function project(): Project
-    {
-        /** @var Project */
-        return $this->route('project');
     }
 
     private function task(): Task

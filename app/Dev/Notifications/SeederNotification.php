@@ -18,7 +18,7 @@ class SeederNotification extends Notification
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return (new DatabaseNotification())
+        return new DatabaseNotification()
             ->info()
             ->title('🚀  &nbsp;Random Message for testing')
             ->details([

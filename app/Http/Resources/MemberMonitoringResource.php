@@ -32,19 +32,19 @@ class MemberMonitoringResource extends JsonResource
         /** @var User $member */
         $member = $this->resource;
 
-        $resolver       = $this->resolver;
-        $effective      = $resolver->handle($this->role, $member);
-        $sources        = $resolver->sources($this->role, $member);
-        $inherited      = $resolver->sources($this->role);
-        $inheritedValue = $resolver->handle($this->role);
-        $override       = $resolver->overrideForUser($member);
+        $resolver         = $this->resolver;
+        $effective        = $resolver->handle($this->role, $member);
+        $sources          = $resolver->sources($this->role, $member);
+        $inheritedSources = $resolver->sources($this->role);
+        $inherited        = $resolver->handle($this->role);
+        $override         = $resolver->overrideForUser($member);
 
         return [
             'effective'     => MonitoringSetting::layeredPayload($effective),
             'overrides'     => MonitoringSetting::overridesPayload($override),
             'sources'       => MonitoringSetting::toPayload($sources),
-            'inheritedFrom' => MonitoringSetting::toPayload($inherited),
-            'inherited'     => MonitoringSetting::layeredPayload($inheritedValue),
+            'inheritedFrom' => MonitoringSetting::toPayload($inheritedSources),
+            'inherited'     => MonitoringSetting::layeredPayload($inherited),
         ];
     }
 }

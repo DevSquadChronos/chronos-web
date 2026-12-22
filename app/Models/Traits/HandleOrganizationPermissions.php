@@ -49,7 +49,7 @@ trait HandleOrganizationPermissions
 
     public function organizationRoleName(Organization $organization, int $roleId): string
     {
-        if (\array_key_exists($organization->id, $this->organizationRoleCache)) {
+        if (array_key_exists($organization->id, $this->organizationRoleCache)) {
             $cachedRole = $this->organizationRoleCache[$organization->id];
 
             return $cachedRole instanceof Role ? $cachedRole->name : '';
@@ -79,7 +79,7 @@ trait HandleOrganizationPermissions
             : Cache::remember(
                 $this->organizationPermissionsCacheKey($organization),
                 $this->rememberUntil(),
-                fn() => $this->resolveOrganizationPermissions($organization)
+                fn(): array => $this->resolveOrganizationPermissions($organization)
             );
 
         return in_array($permission->value, $permissions, true);
@@ -142,11 +142,11 @@ trait HandleOrganizationPermissions
     {
         $role = $this->organizationRole($organization);
 
-        $permissions = $role?->permissionKeys() ?? [];
-
         if (!$role instanceof Role) {
-            return $permissions;
+            return [];
         }
+
+        $permissions = $role->permissionKeys();
 
         if (!in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true)) {
             $permissions[] = OrganizationPermission::ViewUserDashboard->value;

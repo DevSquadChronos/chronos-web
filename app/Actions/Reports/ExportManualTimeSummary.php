@@ -32,7 +32,7 @@ class ExportManualTimeSummary
             $this->duration($row->trackedSeconds),
             $this->share($row->share),
             (string) $row->edits,
-            $row->isHighManual ? __('Yes') : __('No'),
+            $this->yesNo($row->isHighManual),
         ], $summary->rows);
 
         $rows[] = [
@@ -41,7 +41,7 @@ class ExportManualTimeSummary
             $this->duration($summary->totals['trackedSeconds']),
             $this->share($summary->totals['share']),
             (string) $summary->totals['edits'],
-            $summary->totals['isHighManual'] ? __('Yes') : __('No'),
+            $this->yesNo($summary->totals['isHighManual']),
         ];
 
         return $this->streamCsvDownload->handle(
@@ -54,6 +54,11 @@ class ExportManualTimeSummary
     private function duration(int $seconds): string
     {
         return sprintf('%dh %dm', intdiv($seconds, 3600), intdiv($seconds % 3600, 60));
+    }
+
+    private function yesNo(bool $value): string
+    {
+        return $value ? __('Yes') : __('No');
     }
 
     private function share(?float $share): string

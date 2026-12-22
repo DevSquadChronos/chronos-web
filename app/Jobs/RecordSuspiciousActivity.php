@@ -52,18 +52,31 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
         return [1, 5, 10];
     }
 
-    public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence, AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand, EmailAdminsOfCriticalSuspiciousCommand $emailAdminsOfCriticalSuspiciousCommand): void
-    {
-        $event = $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details, $this->subject, $this->computerName);
+    public function handle(
+        RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence,
+        AlertAdminsOfSuspiciousCommand $alertAdminsOfSuspiciousCommand,
+        EmailAdminsOfCriticalSuspiciousCommand $emailAdminsOfCriticalSuspiciousCommand,
+    ): void {
+        $event = $recordSuspiciousActivityOccurrence->handle(
+            $this->userId,
+            $this->pattern,
+            $this->clientEventId,
+            $this->occurredAt,
+            $this->details,
+            $this->subject,
+            $this->computerName,
+        );
 
-        if ($event instanceof SuspiciousActivityEvent && $this->pattern === SuspiciousActivityPattern::SuspiciousCommand) {
-            $rule = $this->details['rule'] ?? null;
-
-            if ($event->wasRecentlyCreated || $event->wasChanged('status')) {
-                $alertAdminsOfSuspiciousCommand->handle($event, $rule);
-            }
-
-            $emailAdminsOfCriticalSuspiciousCommand->handle($event, $rule);
+        if (!$event instanceof SuspiciousActivityEvent || $this->pattern !== SuspiciousActivityPattern::SuspiciousCommand) {
+            return;
         }
+
+        $rule = $this->details['rule'] ?? null;
+
+        if ($event->wasRecentlyCreated || $event->wasChanged('status')) {
+            $alertAdminsOfSuspiciousCommand->handle($event, $rule);
+        }
+
+        $emailAdminsOfCriticalSuspiciousCommand->handle($event, $rule);
     }
 }

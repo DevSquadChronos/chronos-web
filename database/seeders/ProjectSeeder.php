@@ -78,11 +78,11 @@ class ProjectSeeder extends Seeder
             return;
         }
 
-        $organization->run(function () use ($memberIds) {
+        $organization->run(function () use ($memberIds): void {
             $projects = $this->createProjects(self::ACTIVE_PROJECTS, Project::factory())
                 ->merge($this->createProjects(self::ARCHIVED_PROJECTS, Project::factory()->archived()));
 
-            $projects->each(function (Project $project) use ($memberIds) {
+            $projects->each(function (Project $project) use ($memberIds): void {
                 $this->attachMembers($project, $memberIds);
                 $this->seedTasks($project);
             });
@@ -136,11 +136,10 @@ class ProjectSeeder extends Seeder
         $titles = collect(array_keys(self::TASKS))
             ->random(random_int(self::MIN_TASKS_PER_PROJECT, self::MAX_TASKS_PER_PROJECT));
 
-        $titles
-            ->each(fn(string $title) => Task::factory()->createOne([
-                'project_id'  => $project->id,
-                'title'       => $title,
-                'description' => self::TASKS[$title],
-            ]));
+        $titles->each(fn(string $title) => Task::factory()->createOne([
+            'project_id'  => $project->id,
+            'title'       => $title,
+            'description' => self::TASKS[$title],
+        ]));
     }
 }

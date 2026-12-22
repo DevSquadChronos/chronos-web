@@ -54,6 +54,6 @@ readonly class TimeDoctorWorklogEntry
      */
     public function isRunning(): bool
     {
-        return $this->time === null || $this->time <= 0;
+        return is_null($this->time) || $this->time <= 0;
     }
 }

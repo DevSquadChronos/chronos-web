@@ -56,7 +56,7 @@ class DocsSearchIndex
             $entries[] = $this->entry($page, $url, $parts[$position + 1], $level === '2' ? $title : $heading, $level === '3' ? $title : null, $parts[$position + 3] ?? '');
         }
 
-        return array_values(array_filter($entries, fn(array $entry): bool => $entry['heading'] !== null || $entry['text'] !== ''));
+        return array_values(array_filter($entries, fn(array $entry): bool => !is_null($entry['heading']) || $entry['text'] !== ''));
     }
 
     /**
@@ -66,14 +66,16 @@ class DocsSearchIndex
      */
     private function entry(DocsPage $page, string $url, ?string $anchor, ?string $heading, ?string $subheading, string $html): array
     {
+        $isIntro = is_null($anchor);
+
         return [
-            'id'         => $page->slug . ($anchor === null ? '' : "#{$anchor}"),
+            'id'         => $isIntro ? $page->slug : "{$page->slug}#{$anchor}",
             'section'    => $page->section,
             'page'       => $page->title,
             'heading'    => $heading,
             'subheading' => $subheading,
-            'text'       => $anchor === null ? trim("{$page->description} {$this->plainText($html)}") : $this->plainText($html),
-            'url'        => $anchor === null ? $url : "{$url}#{$anchor}",
+            'text'       => $isIntro ? trim("{$page->description} {$this->plainText($html)}") : $this->plainText($html),
+            'url'        => $isIntro ? $url : "{$url}#{$anchor}",
         ];
     }
 

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
@@ -39,11 +40,13 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     {
         $uri = (string) ($entry->content['uri'] ?? '');
 
-        return str_starts_with($uri, 'api/auth/')
-            || str_starts_with($uri, 'user/two-factor')
-            || str_starts_with($uri, 'user/confirmed-two-factor')
-            || str_starts_with($uri, 'two-factor-challenge')
-            || str_starts_with($uri, 'oauth/authorize');
+        return Str::startsWith($uri, [
+            'api/auth/',
+            'user/two-factor',
+            'user/confirmed-two-factor',
+            'two-factor-challenge',
+            'oauth/authorize',
+        ]);
     }
 
     /**

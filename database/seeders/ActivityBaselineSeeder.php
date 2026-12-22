@@ -89,7 +89,7 @@ class ActivityBaselineSeeder extends Seeder
         }
 
         for ($day = $monday; $day->lessThanOrEqualTo(CarbonImmutable::now($timezone)) && !$day->isWeekend(); $day = $day->addDay()) {
-            if ($person['week'] === null) {
+            if (is_null($person['week'])) {
                 $this->timeEntry($user, $project, $task, $day->setTimeFromTimeString('10:00'), 7200);
 
                 continue;

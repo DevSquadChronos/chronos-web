@@ -32,6 +32,5 @@ class RefreshUsersPermissions implements ShouldQueue
         $this->organization->users()
             ->whereKey($this->userIds)
             ->each(fn(User $user) => $user->refreshOrganizationPermissions($this->organization));
-
     }
 }

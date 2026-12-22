@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * One documentation set: the hand-written pages under `<directory>/<NN-section>/<slug>.md`, served below
@@ -156,7 +157,7 @@ class DocsCollection
         foreach ($pages->chunkWhile(fn(DocsPage $next, int $key, Collection $chunk): bool => $next->group === $chunk->last()?->group) as $chunk) {
             $group = $chunk->first()?->group;
 
-            if ($group === null) {
+            if (is_null($group)) {
                 foreach ($chunk as $page) {
                     $entries[] = $this->link($page);
                 }
@@ -212,6 +213,7 @@ class DocsCollection
 
     /**
      * @return array{0: array<string, string>, 1: string}
+     * @throws Throwable
      */
     private function splitFrontMatter(string $relative, string $contents): array
     {
@@ -277,11 +279,11 @@ class DocsCollection
             $previous = null;
 
             foreach ($sectionPages as $page) {
-                if ($page->group !== $previous && $previous !== null) {
+                if ($page->group !== $previous && !is_null($previous)) {
                     $closed[] = $previous;
                 }
 
-                throw_if($page->group !== null && in_array($page->group, $closed, true), InvalidArgumentException::class, sprintf('Docs group [%s] in section [%s] must be contiguous: another page sits between its pages (%s).', $page->group, $page->section, $page->path));
+                throw_if(!is_null($page->group) && in_array($page->group, $closed, true), InvalidArgumentException::class, sprintf('Docs group [%s] in section [%s] must be contiguous: another page sits between its pages (%s).', $page->group, $page->section, $page->path));
 
                 $previous = $page->group;
             }

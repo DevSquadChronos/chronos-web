@@ -57,7 +57,7 @@ class SuspiciousActivitySeeder extends Seeder
             return;
         }
 
-        $organization->run(function () use ($members) {
+        $organization->run(function () use ($members): void {
             $reviewer = $members->first();
 
             foreach (array_values(self::COMMANDS) as $index => [$rule, $command]) {

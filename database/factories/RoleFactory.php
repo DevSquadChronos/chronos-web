@@ -25,7 +25,7 @@ class RoleFactory extends Factory
 
     public function withPermissions(OrganizationPermission ...$permissions): static
     {
-        return $this->afterCreating(function (Role $role) use ($permissions) {
+        return $this->afterCreating(function (Role $role) use ($permissions): void {
             foreach ($permissions as $permission) {
                 $role->rolePermissions()->create(['permission' => $permission->value]);
             }

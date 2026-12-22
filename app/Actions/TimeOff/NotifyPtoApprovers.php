@@ -27,8 +27,8 @@ class NotifyPtoApprovers
 
         /** @var non-empty-list<string> $days Safe: `$requests` is checked non-empty above. */
         $days = $requests
-            ->sortBy(fn(PtoRequest $request): string => $request->date->toDateString())
             ->map(fn(PtoRequest $request): string => $request->date->toDateString())
+            ->sort()
             ->values()
             ->all();
 

@@ -34,6 +34,9 @@ class TrackingSessionsBuilder extends Builder
     {
         return $this
             ->whereIn('user_id', $userIds)
-            ->when($projectIds !== null, fn(self $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
+            ->when(
+                !is_null($projectIds),
+                fn(self $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')),
+            );
     }
 }

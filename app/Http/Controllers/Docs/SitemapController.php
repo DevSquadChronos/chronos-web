@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Docs;
 
+use App\DTO\Docs\DocsPage;
 use App\Services\Docs\DocsCollection;
 use App\Services\Docs\DocsRegistry;
 use Illuminate\Http\Response;
@@ -16,7 +17,7 @@ class SitemapController
 
         $urls = $landing . $docs->collections()
             ->flatMap(fn(DocsCollection $collection): array => $collection->pages()
-                ->map(fn($page): string => '<url><loc>' . e($collection->pageUrl($page)) . '</loc></url>')
+                ->map(fn(DocsPage $page): string => '<url><loc>' . e($collection->pageUrl($page)) . '</loc></url>')
                 ->all())
             ->implode('');
 

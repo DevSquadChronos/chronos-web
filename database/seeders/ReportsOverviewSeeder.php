@@ -121,15 +121,17 @@ class ReportsOverviewSeeder extends Seeder
 
     private function minutesFor(string $persona, CarbonImmutable $day): int
     {
-        $isWeekend = $day->isWeekend();
+        if ($day->isWeekend()) {
+            return $persona === 'weekend' && $this->random->getInt(1, 2) === 1 ? $this->random->getInt(60, 200) : 0;
+        }
 
         return match ($persona) {
-            'long'      => $isWeekend ? 0 : $this->random->getInt(515, 600),
-            'short'     => $isWeekend ? 0 : ($this->random->getInt(1, 3) === 1 ? $this->random->getInt(150, 330) : $this->random->getInt(400, 470)),
-            'gappy'     => $isWeekend || $this->random->getInt(1, 3) === 1 ? 0 : $this->random->getInt(440, 500),
-            'weekend'   => $isWeekend ? ($this->random->getInt(1, 2) === 1 ? $this->random->getInt(60, 200) : 0) : $this->random->getInt(430, 490),
-            'part-time' => $isWeekend || $day->isFriday() ? 0 : $this->random->getInt(210, 300),
-            default     => $isWeekend ? 0 : $this->random->getInt(445, 500),
+            'long'      => $this->random->getInt(515, 600),
+            'short'     => $this->random->getInt(1, 3) === 1 ? $this->random->getInt(150, 330) : $this->random->getInt(400, 470),
+            'gappy'     => $this->random->getInt(1, 3) === 1 ? 0 : $this->random->getInt(440, 500),
+            'weekend'   => $this->random->getInt(430, 490),
+            'part-time' => $day->isFriday() ? 0 : $this->random->getInt(210, 300),
+            default     => $this->random->getInt(445, 500),
         };
     }
 

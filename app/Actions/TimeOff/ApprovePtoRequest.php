@@ -16,10 +16,12 @@ use App\Support\DateFormat;
 use App\Support\PtoDayLock;
 use App\Support\PtoMemberLock;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Approves a Pending request, every day of its period at once, and records each
@@ -37,17 +39,28 @@ class ApprovePtoRequest
 
     public function __construct(private readonly CreateTimeEntry $createTimeEntry) {}
 
-    /** @throws ValidationException */
+    /** @throws ValidationException|LockTimeoutException */
     public function handle(PtoRequest $ptoRequest, User $approver): PtoRequest
     {
-        $localDates = array_values(PtoRequest::query()->periodOf($ptoRequest)->get()
+        $localDates = array_values(PtoRequest::query()
+            ->periodOf($ptoRequest)
+            ->get()
             ->map(fn(PtoRequest $day): string => $day->date->toDateString())
             ->all());
 
-        return PtoDayLock::run($ptoRequest->organization_id, $ptoRequest->user_id, $localDates, fn(): PtoRequest => PtoMemberLock::run($ptoRequest->organization_id, $ptoRequest->user_id, fn(): PtoRequest => $this->approvePeriod($ptoRequest, $approver)));
+        return PtoDayLock::run(
+            $ptoRequest->organization_id,
+            $ptoRequest->user_id,
+            $localDates,
+            fn(): PtoRequest => PtoMemberLock::run(
+                $ptoRequest->organization_id,
+                $ptoRequest->user_id,
+                fn(): PtoRequest => $this->approvePeriod($ptoRequest, $approver),
+            ),
+        );
     }
 
-    /** @throws ValidationException */
+    /** @throws ValidationException|Throwable */
     private function approvePeriod(PtoRequest $ptoRequest, User $approver): PtoRequest
     {
         return DB::transaction(function () use ($ptoRequest, $approver): PtoRequest {
@@ -94,16 +107,17 @@ class ApprovePtoRequest
     {
         $date     = $day->date->toDateString();
         $localDay = CarbonImmutable::parse($date, $timezone)->startOfDay();
+        $label    = $localDay->isoFormat(DateFormat::DAY_LABEL);
 
         if ($this->hasOtherOpenRequest($day)) {
             throw ValidationException::withMessages([
-                'request' => __(':day already has another open request.', ['day' => $localDay->isoFormat(DateFormat::DAY_LABEL)]),
+                'request' => __(':day already has another open request.', ['day' => $label]),
             ]);
         }
 
         if (TimeEntry::query()->ptoOnLocalDay($requester->id, $localDay)->exists()) {
             throw ValidationException::withMessages([
-                'request' => __(':day is already recorded as time off.', ['day' => $localDay->isoFormat(DateFormat::DAY_LABEL)]),
+                'request' => __(':day is already recorded as time off.', ['day' => $label]),
             ]);
         }
 

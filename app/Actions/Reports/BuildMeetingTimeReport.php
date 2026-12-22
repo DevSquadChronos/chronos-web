@@ -58,7 +58,7 @@ readonly class BuildMeetingTimeReport
     /** Highest share first, then people without a share; ties by name then id. */
     private function compare(MeetingTimeRowDTO $firstRow, MeetingTimeRowDTO $secondRow): int
     {
-        return ((is_null($firstRow->sharePercent)) <=> (is_null($secondRow->sharePercent)))
+        return (is_null($firstRow->sharePercent) <=> is_null($secondRow->sharePercent))
             ?: ($secondRow->sharePercent <=> $firstRow->sharePercent)
             ?: strcmp(str()->lower($firstRow->name), str()->lower($secondRow->name))
             ?: ($firstRow->userId <=> $secondRow->userId);

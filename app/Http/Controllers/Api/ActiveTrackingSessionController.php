@@ -21,10 +21,10 @@ class ActiveTrackingSessionController
 
         $session = TrackingSession::query()->activeFor($request->user()->id)->first();
 
-        $session = $session instanceof TrackingSession
-            ? new TrackingSessionResource($session)->resolve($request)
-            : null;
-
-        return response()->json(['session' => $session]);
+        return response()->json([
+            'session' => $session instanceof TrackingSession
+                ? new TrackingSessionResource($session)->resolve($request)
+                : null,
+        ]);
     }
 }

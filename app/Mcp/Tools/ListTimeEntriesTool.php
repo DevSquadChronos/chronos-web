@@ -39,7 +39,7 @@ class ListTimeEntriesTool extends Tool
             ->with(['project:id,name', 'task:id,title'])
             ->orderBy('started_at')
             ->get(['id', 'project_id', 'task_id', 'source', 'started_at', 'ended_at', 'tracked_seconds', 'updated_at'])
-            ->map(fn(TimeEntry $entry) => [
+            ->map(fn(TimeEntry $entry): array => [
                 'id'             => $entry->id,
                 'projectId'      => $entry->project_id,
                 'projectName'    => $entry->project->name ?? null,

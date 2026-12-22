@@ -77,7 +77,7 @@ class TaskTemplateSeeder extends Seeder
 
     private function seedOrganization(Organization $organization): void
     {
-        $organization->run(function () {
+        $organization->run(function (): void {
             foreach (self::TEMPLATES as $name => $template) {
                 $taskTemplate = TaskTemplate::factory()->create([
                     'name'        => $name,

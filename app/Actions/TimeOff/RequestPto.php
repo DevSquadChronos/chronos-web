@@ -74,13 +74,13 @@ class RequestPto
             $errors    = $this->errorsFor($organization, $member, $dates, $days);
             $partOfDay = false;
 
-            if ($hours !== null && $errors === []) {
-                $seconds     = (int) round($hours * 3600);
-                $partOfDay   = $seconds < $expected[0];
-                $expected[0] = $seconds;
-            }
-
             if ($errors === []) {
+                if ($hours !== null) {
+                    $seconds     = (int) round($hours * 3600);
+                    $partOfDay   = $seconds < $expected[0];
+                    $expected[0] = $seconds;
+                }
+
                 $errors = $this->balanceErrors($organization, $member, array_combine($dates, $expected), $hours !== null);
             }
 
@@ -123,30 +123,27 @@ class RequestPto
      */
     private function errorsFor(Organization $organization, User $member, array $dates, array $days): array
     {
-        $timezone  = $organization->resolvedTimezone();
-        $today     = CarbonImmutable::now($timezone)->startOfDay();
-        $horizon   = $today->addYear();
-        $requested = $this->liveRequestDates($member, $dates);
-        $ptoDays   = $this->ptoDates($member, $dates, $timezone);
-        $errors    = [];
+        $timezone   = $organization->resolvedTimezone();
+        $startOfDay = CarbonImmutable::now($timezone)->startOfDay();
+        $today      = $startOfDay->toDateString();
+        $horizon    = $startOfDay->addYear()->toDateString();
+        $requested  = $this->liveRequestDates($member, $dates);
+        $ptoDays    = $this->ptoDates($member, $dates, $timezone);
+        $errors     = [];
 
         $alreadyRequested = [];
 
         foreach ($days as $index => $day) {
             $label = $this->formatDay($day, DateFormat::DAY_LABEL);
 
-            $message = match (true) {
-                $day->toDateString() < $today->toDateString()   => __(':day is in the past.', ['day' => $label]),
-                $day->toDateString() > $horizon->toDateString() => __(':day is more than a year away.', ['day' => $label]),
-                in_array($dates[$index], $requested, true)      => null,
-                in_array($dates[$index], $ptoDays, true)        => __(':day is already recorded as time off.', ['day' => $label]),
-                default                                         => null,
-            };
-
-            if (!is_null($message)) {
-                $errors["dates.$index"] = $message;
+            if ($day->toDateString() < $today) {
+                $errors["dates.$index"] = __(':day is in the past.', ['day' => $label]);
+            } elseif ($day->toDateString() > $horizon) {
+                $errors["dates.$index"] = __(':day is more than a year away.', ['day' => $label]);
             } elseif (in_array($dates[$index], $requested, true)) {
                 $alreadyRequested[] = $index;
+            } elseif (in_array($dates[$index], $ptoDays, true)) {
+                $errors["dates.$index"] = __(':day is already recorded as time off.', ['day' => $label]);
             }
         }
 

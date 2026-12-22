@@ -48,7 +48,7 @@ class AlertsController
     {
         $this->authorize('create', Alert::class);
 
-        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor(null, $summarizeAlert));
+        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn(): array => $this->editorFor(null, $summarizeAlert));
     }
 
     public function store(StoreRequest $request, CreateAlert $createAlert): RedirectResponse
@@ -67,7 +67,7 @@ class AlertsController
     {
         $this->authorize('update', $alert);
 
-        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor($alert, $summarizeAlert));
+        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn(): array => $this->editorFor($alert, $summarizeAlert));
     }
 
     public function update(UpdateRequest $request, Alert $alert, UpdateAlert $updateAlert): RedirectResponse
@@ -136,14 +136,14 @@ class AlertsController
         $filters = $request->filters();
 
         $props = [
-            'alerts'  => fn() => $this->alertRows($filters, $resolveAlertAudiences),
-            'filters' => fn() => [...$filters, 'status' => $filters['status']->value, 'type' => $filters['type']?->value],
-            'counts'  => fn() => $this->statusCounts(),
+            'alerts'  => fn(): LengthAwarePaginator => $this->alertRows($filters, $resolveAlertAudiences),
+            'filters' => fn(): array => [...$filters, 'status' => $filters['status']->value, 'type' => $filters['type']?->value],
+            'counts'  => fn(): array => $this->statusCounts(),
             'editor'  => $editor,
         ];
 
         if ($editor instanceof Closure) {
-            $props['formOptions'] = fn() => $this->formOptions();
+            $props['formOptions'] = fn(): array => $this->formOptions();
         }
 
         return Inertia::render('alerts', $props);
@@ -174,7 +174,7 @@ class AlertsController
         return $alerts
             ->onEachSide(1)
             ->withQueryString()
-            ->through(fn(Alert $alert) => $this->alertRow($alert, $audiences[$alert->id]));
+            ->through(fn(Alert $alert): array => $this->alertRow($alert, $audiences[$alert->id]));
     }
 
     /**
@@ -214,7 +214,7 @@ class AlertsController
                 'audience'             => $draft->audience->value,
                 'role_ids'             => $draft->role_ids,
                 'member_ids'           => $draft->member_ids,
-                'recipients'           => $draft->recipients->map(fn(AlertRecipient $recipient) => $recipient->value)->values()->all(),
+                'recipients'           => $draft->recipients->map(fn(AlertRecipient $recipient): string => $recipient->value)->values()->all(),
                 'message'              => $draft->message,
                 'name_translations'    => $this->variants($draft->name_translations),
                 'message_translations' => $this->variants($draft->message_translations),
@@ -235,8 +235,13 @@ class AlertsController
             return [];
         }
 
-        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->select(['id', 'name'])->get()
-            ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
+        return Project::query()
+            ->archived()
+            ->whereIn('id', $alert->project_ids)
+            ->orderBy('name')
+            ->select(['id', 'name'])
+            ->get()
+            ->map(fn(Project $project): array => ['value' => (string) $project->id, 'label' => $project->name])
             ->all();
     }
 
@@ -266,8 +271,10 @@ class AlertsController
         /** @var Organization $organization */
         $organization = tenant();
 
+        $isQaMode = AlertQaMode::enabled();
+
         return [
-            'types' => array_map(fn(AlertType $type) => [
+            'types' => array_map(fn(AlertType $type): array => [
                 'value'           => $type->value,
                 'label'           => $type->label(),
                 'description'     => $type->description(),
@@ -279,27 +286,38 @@ class AlertsController
                 'variables' => $type->variables(),
             ], AlertType::cases()),
             'triggers' => [
-                'everyHours'     => AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS,
-                'thresholds'     => AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS,
-                'idlePercents'   => AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS,
-                'idleAfterHours' => AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS,
+                'everyHours'     => $isQaMode ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS,
+                'thresholds'     => $isQaMode ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS,
+                'idlePercents'   => $isQaMode ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS,
+                'idleAfterHours' => $isQaMode ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS,
                 'qa'             => [
-                    'everyHours'     => AlertQaMode::enabled() ? AlertTriggerOptions::EVERY_HOURS_QA : [],
-                    'thresholds'     => AlertQaMode::enabled() ? AlertTriggerOptions::THRESHOLDS_QA : [],
-                    'idlePercents'   => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_PERCENTS_QA : [],
-                    'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
+                    'everyHours'     => $isQaMode ? AlertTriggerOptions::EVERY_HOURS_QA : [],
+                    'thresholds'     => $isQaMode ? AlertTriggerOptions::THRESHOLDS_QA : [],
+                    'idlePercents'   => $isQaMode ? AlertTriggerOptions::IDLE_PERCENTS_QA : [],
+                    'idleAfterHours' => $isQaMode ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
                 ],
             ],
-            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->select(['id', 'name'])->get()
-                ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
+            'projects' => Project::query()
+                ->active()
+                ->withoutCalendar()
+                ->orderBy('name')
+                ->select(['id', 'name'])
+                ->get()
+                ->map(fn(Project $project): array => ['value' => (string) $project->id, 'label' => $project->name])
                 ->all(),
-            'roles' => Role::query()->orderBy('name')->select(['id', 'name'])->get()
-                ->map(fn(Role $role) => ['value' => (string) $role->id, 'label' => $role->name])
+            'roles' => Role::query()
+                ->orderBy('name')
+                ->select(['id', 'name'])
+                ->get()
+                ->map(fn(Role $role): array => ['value' => (string) $role->id, 'label' => $role->name])
                 ->all(),
-            'members' => $organization->activeUsers()->select(['users.id', 'users.name'])->orderBy('name')->get()
-                ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
+            'members' => $organization->activeUsers()
+                ->select(['users.id', 'users.name'])
+                ->orderBy('name')
+                ->get()
+                ->map(fn(User $user): array => ['value' => (string) $user->id, 'label' => $user->name])
                 ->all(),
-            'recipients' => array_map(fn(AlertRecipient $recipient) => [
+            'recipients' => array_map(fn(AlertRecipient $recipient): array => [
                 'value'       => $recipient->value,
                 'label'       => $recipient->label(),
                 'description' => $recipient->description(),

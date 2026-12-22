@@ -53,7 +53,7 @@ class Role extends Model
         }
 
         return $this->rolePermissions
-            ->map(fn(RolePermission $rolePermission) => $rolePermission->permission->value)
+            ->map(fn(RolePermission $rolePermission): string => $rolePermission->permission->value)
             ->values()
             ->all();
     }

@@ -85,7 +85,9 @@ class ScreencastsLoadSeeder extends Seeder
         DB::statement('ANALYZE TABLE users, organization_user, project_user, time_entries, screenshots');
     }
 
-    /** Generates the 12 pool images and their thumbnails through the same action that real uploads use.
+    /**
+     * Generates the 12 pool images and their thumbnails through the same action that real uploads use.
+     *
      * @throws Exception
      */
     private function storeImagePool(): void

@@ -10,6 +10,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Laravel\Telescope\Telescope;
 use Throwable;
 
 #[Signature('alerts:evaluate')]
@@ -52,8 +53,8 @@ class EvaluateAlerts extends Command
 
     private function pauseTelescope(): void
     {
-        if (class_exists(\Laravel\Telescope\Telescope::class)) {
-            \Laravel\Telescope\Telescope::stopRecording();
+        if (class_exists(Telescope::class)) {
+            Telescope::stopRecording();
         }
     }
 }

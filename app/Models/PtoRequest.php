@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -58,7 +59,7 @@ class PtoRequest extends Model
     public const int DAY_SECONDS = 8 * 3600;
 
     /** @var array<string, mixed> */
-    #[\Override]
+    #[Override]
     protected $attributes = [
         'status' => 'pending',
     ];

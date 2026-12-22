@@ -21,19 +21,14 @@ class AuthenticateExternalApiKey
     public const string CONNECTION_ATTRIBUTE = 'organizationApiKey';
 
     /**
-     * @param  Closure(Request): (Response)  $next
+     * @param Closure(Request): (Response) $next
      *
      * @throws AuthenticationException
+     * @throws \Throwable
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $key = $request->bearerToken();
-
-        $connection = $key === null || $key === '' ? null : OrganizationApiKey::query()
-            ->withoutGlobalScopes()
-            ->with('organization')
-            ->where('key_hash', OrganizationApiKey::hashKey($key))
-            ->first();
+        $connection = $this->connectionForKey($request->bearerToken());
 
         throw_if(!$connection instanceof OrganizationApiKey || !$connection->organization instanceof Organization, new AuthenticationException());
 
@@ -46,5 +41,18 @@ class AuthenticateExternalApiKey
         }
 
         return $next($request);
+    }
+
+    private function connectionForKey(?string $key): ?OrganizationApiKey
+    {
+        if ($key === null || $key === '') {
+            return null;
+        }
+
+        return OrganizationApiKey::query()
+            ->withoutGlobalScopes()
+            ->with('organization')
+            ->where('key_hash', OrganizationApiKey::hashKey($key))
+            ->first();
     }
 }

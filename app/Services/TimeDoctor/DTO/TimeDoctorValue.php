@@ -50,8 +50,8 @@ final class TimeDoctorValue
 
         try {
             return CarbonImmutable::parse($value, 'UTC')->utc();
-        } catch (InvalidFormatException $e) {
-            throw new TimeDoctorException(__('Time Doctor returned an unreadable date.'), null, $e);
+        } catch (InvalidFormatException $exception) {
+            throw new TimeDoctorException(__('Time Doctor returned an unreadable date.'), null, $exception);
         }
     }
 }

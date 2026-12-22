@@ -11,12 +11,15 @@ final class PtoPeriodLabel
 {
     public static function format(CarbonInterface $from, CarbonInterface $to): string
     {
-        $first = $from->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
-
         if ($from->isSameDay($to)) {
-            return $first;
+            return self::dayLabel($from);
         }
 
-        return $first . ' – ' . $to->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
+        return self::dayLabel($from) . ' – ' . self::dayLabel($to);
+    }
+
+    private static function dayLabel(CarbonInterface $day): string
+    {
+        return $day->copy()->locale(app()->getLocale())->isoFormat(DateFormat::DAY_LABEL);
     }
 }

@@ -165,9 +165,7 @@ class AggregateTrackedTime
      */
     private function now(TeamDashboardQueryDTO $query): string
     {
-        $now = CarbonImmutable::now()->lessThan($query->window->to) ? CarbonImmutable::now() : $query->window->to;
-
-        return $now->format(new TimeEntry()->getDateFormat());
+        return CarbonImmutable::now()->min($query->window->to)->format(new TimeEntry()->getDateFormat());
     }
 
     private function entries(TeamDashboardQueryDTO $query): QueryBuilder

@@ -26,6 +26,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Jira\Support\JiraSite;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -66,95 +67,12 @@ class ProjectsController
         $attachProjectMemberPreviews->handle($projects->items());
 
         return Inertia::render('projects', [
-            'projects'       => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
+            'projects'       => $projects->through(fn(Project $project): array => new ProjectResource($project)->resolve()),
             'filters'        => $filters,
             'counts'         => $this->statusCounts($members, $manager),
-            'memberOptions'  => $this->memberOptions($organization),
-            'managerOptions' => fn() => $this->managerOptions($organization),
+            'memberOptions'  => $this->userOptions($organization->activeUsers()),
+            'managerOptions' => fn(): array => $this->userOptions($this->activeManagers($organization)),
         ]);
-    }
-
-    /**
-     * @param array<int, int> $memberIds
-     * @return array{all: int, active: int, archived: int}
-     */
-    private function statusCounts(array $memberIds, ?int $managerId): array
-    {
-        /** @var object{total: int, active: int} $row */
-        $row = Project::query()
-            ->withoutCalendar()
-            ->forMembers($memberIds)
-            ->forManager($managerId)
-            ->selectRaw('count(*) as total')
-            ->selectRaw('sum(case when archived_at is null then 1 else 0 end) as active')
-            ->first();
-
-        $total  = (int) $row->total;
-        $active = (int) $row->active;
-
-        return ['all' => $total, 'active' => $active, 'archived' => $total - $active];
-    }
-
-    /** @return array<int, array{value: string, label: string, avatar: ?string}> */
-    private function memberOptions(Organization $organization): array
-    {
-        return $organization->activeUsers()
-            ->orderBy('name')
-            ->get()
-            ->map(fn(User $user) => [
-                'value'  => (string) $user->id,
-                'label'  => $user->name,
-                'avatar' => $user->avatar,
-            ])
-            ->all();
-    }
-
-    /** @return array<int, array{value: string, label: string, avatar: ?string}> */
-    private function managerOptions(Organization $organization): array
-    {
-        return $this->activeManagers($organization)
-            ->orderBy('name')
-            ->get()
-            ->map(fn(User $user) => [
-                'value'  => (string) $user->id,
-                'label'  => $user->name,
-                'avatar' => $user->avatar,
-            ])
-            ->all();
-    }
-
-    private function validManagerId(Organization $organization, mixed $manager): ?int
-    {
-        if (!is_numeric($manager) || !$this->activeManagers($organization)->where('users.id', (int) $manager)->exists()) {
-            return null;
-        }
-
-        return (int) $manager;
-    }
-
-    /** @return BelongsToMany<User, Organization, OrganizationUser, 'pivot'> */
-    private function activeManagers(Organization $organization): BelongsToMany
-    {
-        return $organization->activeUsers()
-            ->wherePivotIn('role_id', Role::query()->select('id')->where('slug', DefaultOrganizationRoles::MANAGER));
-    }
-
-    /** @return array<int, int> */
-    private function validMemberIds(Organization $organization, mixed $members): array
-    {
-        if (!is_array($members)) {
-            return [];
-        }
-
-        $organizationMemberIds = $organization->users()->pluck('users.id')->all();
-
-        return collect($members)
-            ->filter(fn($member) => is_numeric($member))
-            ->map(fn($member) => (int) $member)
-            ->filter(fn(int $member) => in_array($member, $organizationMemberIds, true))
-            ->unique()
-            ->values()
-            ->all();
     }
 
     public function show(
@@ -189,14 +107,16 @@ class ProjectsController
         };
 
         return Inertia::render('projects/show', [
-            'project'        => fn() => new ProjectResource($project)->resolve(),
-            'members'        => fn() => $listProjectMembers->handle($memberJoinDates(), Role::query()->get()->keyBy('id')),
-            'chronosTasks'   => fn() => $listProjectTasks->handle($project),
-            'jira'           => fn() => $jira(),
-            'jiraSync'       => fn() => $getProjectJiraSync->handle($project),
+            'project'        => fn(): array => new ProjectResource($project)->resolve(),
+            'members'        => fn(): Collection => $listProjectMembers->handle($memberJoinDates(), Role::query()->get()->keyBy('id')),
+            'chronosTasks'   => fn(): Collection => $listProjectTasks->handle($project),
+            'jira'           => fn(): ?array => $jira(),
+            'jiraSync'       => fn(): ?array => $getProjectJiraSync->handle($project),
             'jiraSearch'     => $request->jiraSearch(),
-            'jiraAutomation' => fn() => $request->user()->can('syncJira', $project) ? $this->jiraAutomationGuide($project, $organization, $buildJiraStartLinkUrl) : null,
-            'jiraTasks'      => Inertia::scroll(function () use ($jira, $project, $request, $listProjectJiraTaskRows): Paginator {
+            'jiraAutomation' => fn(): ?array => $request->user()->can('syncJira', $project)
+                ? $this->jiraAutomationGuide($project, $organization, $buildJiraStartLinkUrl)
+                : null,
+            'jiraTasks' => Inertia::scroll(function () use ($jira, $project, $request, $listProjectJiraTaskRows): Paginator {
                 // Later pages and search reloads carry the tab the page already chose, so they skip rebuilding the tab counts.
                 // An unknown tab id only yields no rows: it is a bound parameter on a tenant-scoped query.
                 if ($request->jiraSprint() !== null && ($request->jiraPage() > 1 || !$request->asksForProp('jira'))) {
@@ -209,43 +129,18 @@ class ProjectsController
                     ? new Paginator([], ListProjectJiraTaskRows::PER_PAGE)
                     : $listProjectJiraTaskRows->handle($project, $tabs['selectedSprintId'], $request->jiraSearch());
             })->matchOn('data.id'),
-            'canSyncJira'      => fn() => $request->user()->can('syncJira', $project),
+            'canSyncJira'      => fn(): bool => $request->user()->can('syncJira', $project),
             'availableMembers' => Inertia::scroll(
-                fn() => $organization->users()
+                fn(): LengthAwarePaginator => $organization->users()
                     ->forAvailableProjectMembersListing($memberJoinDates()->keys()->all(), $request->availableSearch())
                     ->paginate(20, ['*'], 'availablePage')
                     ->withQueryString()
-                    ->through(fn(User $user) => AvailableMemberResource::forUser($user))
+                    ->through(fn(User $user): array => AvailableMemberResource::forUser($user))
             )->matchOn('data.id'),
             'availableSearch' => $request->availableSearch(),
-            'canAddMembers'   => fn() => $request->user()->can('addMembers', $project),
-            'canManageTasks'  => fn() => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'canAddMembers'   => fn(): bool => $request->user()->can('addMembers', $project),
+            'canManageTasks'  => fn(): bool => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
-    }
-
-    /**
-     * What a project manager needs to set up the Jira automation that adds the start link to the project's work items.
-     *
-     * @return array{startUrl: string, jiraProjects: list<array{key: string, automationUrl: string}>, backfillJql: string}|null
-     */
-    private function jiraAutomationGuide(Project $project, Organization $organization, BuildJiraStartLinkUrl $buildJiraStartLinkUrl): ?array
-    {
-        /** @var list<string> $keys */
-        $keys = JiraProject::query()->where('project_id', $project->id)->orderBy('key')->pluck('key')->all();
-        $site = JiraConnection::query()->value('site');
-
-        if ($keys === [] || !is_string($site)) {
-            return null;
-        }
-
-        return [
-            'startUrl'     => $buildJiraStartLinkUrl->template($organization),
-            'jiraProjects' => array_map(fn(string $key): array => [
-                'key'           => $key,
-                'automationUrl' => 'https://' . JiraSite::host($site) . "/jira/software/projects/{$key}/settings/automation",
-            ], $keys),
-            'backfillJql' => 'project in (' . implode(', ', $keys) . ') AND statusCategory != Done AND issuetype != Epic ORDER BY created DESC',
-        ];
     }
 
     public function store(StoreProjectRequest $request): RedirectResponse
@@ -286,5 +181,102 @@ class ProjectsController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project restored.')]);
 
         return back();
+    }
+
+    /**
+     * @param array<int, int> $memberIds
+     * @return array{all: int, active: int, archived: int}
+     */
+    private function statusCounts(array $memberIds, ?int $managerId): array
+    {
+        /** @var object{total: int, active: int} $row */
+        $row = Project::query()
+            ->withoutCalendar()
+            ->forMembers($memberIds)
+            ->forManager($managerId)
+            ->selectRaw('count(*) as total')
+            ->selectRaw('sum(case when archived_at is null then 1 else 0 end) as active')
+            ->first();
+
+        $total  = (int) $row->total;
+        $active = (int) $row->active;
+
+        return ['all' => $total, 'active' => $active, 'archived' => $total - $active];
+    }
+
+    /**
+     * @param BelongsToMany<User, Organization, OrganizationUser, 'pivot'> $users
+     * @return array<int, array{value: string, label: string, avatar: ?string}>
+     */
+    private function userOptions(BelongsToMany $users): array
+    {
+        return $users
+            ->orderBy('name')
+            ->get()
+            ->map(fn(User $user): array => [
+                'value'  => (string) $user->id,
+                'label'  => $user->name,
+                'avatar' => $user->avatar,
+            ])
+            ->all();
+    }
+
+    private function validManagerId(Organization $organization, mixed $manager): ?int
+    {
+        if (!is_numeric($manager) || !$this->activeManagers($organization)->where('users.id', (int) $manager)->exists()) {
+            return null;
+        }
+
+        return (int) $manager;
+    }
+
+    /** @return BelongsToMany<User, Organization, OrganizationUser, 'pivot'> */
+    private function activeManagers(Organization $organization): BelongsToMany
+    {
+        return $organization->activeUsers()
+            ->wherePivotIn('role_id', Role::query()->select('id')->where('slug', DefaultOrganizationRoles::MANAGER));
+    }
+
+    /** @return array<int, int> */
+    private function validMemberIds(Organization $organization, mixed $members): array
+    {
+        if (!is_array($members)) {
+            return [];
+        }
+
+        $organizationMemberIds = $organization->users()->pluck('users.id')->all();
+
+        return collect($members)
+            ->filter(fn(mixed $member): bool => is_numeric($member))
+            ->map(fn(mixed $member): int => (int) $member)
+            ->filter(fn(int $member): bool => in_array($member, $organizationMemberIds, true))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What a project manager needs to set up the Jira automation that adds the start link to the project's work items.
+     *
+     * @return array{startUrl: string, jiraProjects: list<array{key: string, automationUrl: string}>, backfillJql: string}|null
+     */
+    private function jiraAutomationGuide(Project $project, Organization $organization, BuildJiraStartLinkUrl $buildJiraStartLinkUrl): ?array
+    {
+        /** @var list<string> $keys */
+        $keys = JiraProject::query()->where('project_id', $project->id)->orderBy('key')->pluck('key')->all();
+        $site = JiraConnection::query()->value('site');
+
+        if ($keys === [] || !is_string($site)) {
+            return null;
+        }
+
+        return [
+            'startUrl'     => $buildJiraStartLinkUrl->template($organization),
+            'jiraProjects' => array_map(fn(string $key): array => [
+                'key'           => $key,
+                'automationUrl' => 'https://' . JiraSite::host($site) . "/jira/software/projects/{$key}/settings/automation",
+            ], $keys),
+            'backfillJql' => 'project in (' . implode(', ', $keys) . ') AND statusCategory != Done AND issuetype != Epic ORDER BY created DESC',
+        ];
     }
 }

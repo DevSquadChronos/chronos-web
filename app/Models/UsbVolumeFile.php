@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Override;
 use Stancl\Tenancy\Database\Concerns\BelongsToPrimaryModel;
 
 /**
@@ -27,7 +28,7 @@ class UsbVolumeFile extends Model
     /** @use HasFactory<UsbVolumeFileFactory> */
     use HasFactory;
 
-    #[\Override]
+    #[Override]
     public $timestamps = false;
 
     public static function pathHash(string $parentPath, string $name): string

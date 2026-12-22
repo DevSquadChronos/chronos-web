@@ -7,7 +7,6 @@ namespace App\Actions\Reports;
 use App\DTO\Reports\ManualEditLogEntryDTO;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Models\TimeEntryAdjustment;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
@@ -50,10 +49,7 @@ class ExportManualEditLog
      */
     private function rows(Collection $adjustments, string $timezone): array
     {
-        $names = User::query()
-            ->whereKey($adjustments->flatMap(fn(TimeEntryAdjustment $adjustment) => [$adjustment->user_id, $adjustment->getAttribute('entry_user_id')])->unique()->all())
-            ->pluck('name', 'id')
-            ->all();
+        $names = $this->buildManualEditLogEntry->names($adjustments);
 
         return array_values($adjustments
             ->map(fn(TimeEntryAdjustment $adjustment) => $this->row($this->buildManualEditLogEntry->handle($adjustment, $timezone, $names), $timezone))

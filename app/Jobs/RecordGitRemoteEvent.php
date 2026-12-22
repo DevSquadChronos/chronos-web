@@ -52,6 +52,13 @@ class RecordGitRemoteEvent implements ShouldQueue
             $this->attributes,
         );
 
-        $recordSuspiciousActivityOccurrence->handle($this->userId, SuspiciousActivityPattern::GitRemoteChanged, $this->clientEventId, $this->attributes['occurred_at'], subject: $this->attributes['remote_name'], computerName: $this->computerName);
+        $recordSuspiciousActivityOccurrence->handle(
+            $this->userId,
+            SuspiciousActivityPattern::GitRemoteChanged,
+            $this->clientEventId,
+            $this->attributes['occurred_at'],
+            subject: $this->attributes['remote_name'],
+            computerName: $this->computerName,
+        );
     }
 }

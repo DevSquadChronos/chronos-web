@@ -41,7 +41,7 @@ class CalendarEventsController
         try {
             $events = $callGoogleCalendar->handle(
                 $connection,
-                fn(GoogleCalendarService $googleCalendar, string $accessToken) => $googleCalendar->listEvents($accessToken, $window['from'], $window['to']),
+                fn(GoogleCalendarService $googleCalendar, string $accessToken): array => $googleCalendar->listEvents($accessToken, $window['from'], $window['to']),
             );
         } catch (GoogleCalendarAccessRevoked) {
             return response()->json(self::NOT_CONNECTED);

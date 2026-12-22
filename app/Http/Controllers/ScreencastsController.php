@@ -62,7 +62,7 @@ class ScreencastsController
             ->capturedBy($subject->member->id, $subject->projectIds)
             ->capturedBetween($captureStart, $captureEnd)
             ->with('timeEntry:id,user_id,project_id,started_at,ended_at,tracked_seconds')
-            ->when($tab === ScreencastTab::LowActivity, fn(Builder $query) => $query->lowActivity())
+            ->when($tab === ScreencastTab::LowActivity, fn(Builder $query): Builder => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
             ->orderBy('id')
@@ -90,7 +90,7 @@ class ScreencastsController
                 ->where('user_id', $subject->member->id)
                 ->where('started_at', '>=', $rangeStart)
                 ->where('started_at', '<', $rangeEnd)
-                ->when($subject->restrictsProjects(), fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []))
+                ->when($subject->restrictsProjects(), fn(Builder $query): Builder => $query->whereIn('project_id', $subject->projectIds ?? []))
                 ->sum('tracked_seconds'),
             'activityPeaks' => $summary['peaks'],
             'captures'      => $captures->through(function (Screenshot $screenshot) use ($rangeStart, $rangeEnd): array {

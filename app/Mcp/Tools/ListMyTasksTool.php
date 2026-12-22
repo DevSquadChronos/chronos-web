@@ -43,7 +43,7 @@ class ListMyTasksTool extends Tool
             ->when($request->get('project_id'), fn(TasksBuilder $query, mixed $projectId) => $query->where('tasks.project_id', (int) $projectId))
             ->limit(self::LIMIT + 1)
             ->get()
-            ->map(fn(Task $task) => [
+            ->map(fn(Task $task): array => [
                 'id'           => $task->id,
                 'title'        => $task->title,
                 'jiraIssueKey' => $task->jira_issue_key,

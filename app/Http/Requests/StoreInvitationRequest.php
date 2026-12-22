@@ -73,10 +73,8 @@ class StoreInvitationRequest extends FormRequest
         }
     }
 
-    private function validateEmails(
-        Validator $validator,
-        Organization $organization,
-    ): void {
+    private function validateEmails(Validator $validator, Organization $organization): void
+    {
         /** @var array<int|string, mixed> $emails */
         $emails = (array) $this->input('emails', []);
 

@@ -86,7 +86,7 @@ trait SendsRetriedHttpRequests
             ->retry(
                 $this->failFast ? self::FAIL_FAST_RETRY_TIMES : self::RETRY_TIMES,
                 $this->retryDelay(...),
-                fn(Throwable $exception) => $exception instanceof ConnectionException
+                fn(Throwable $exception): bool => $exception instanceof ConnectionException
                     || ($exception instanceof RequestException
                         && ($exception->response->serverError() || (!$this->failFast && $exception->response->tooManyRequests()))),
                 throw: false,

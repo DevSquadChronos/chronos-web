@@ -9,6 +9,7 @@ use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorTokenExpiredException;
 use Carbon\CarbonImmutable;
 use Closure;
+use Generator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -45,7 +46,7 @@ abstract class Endpoint
      */
     protected function paginate(string $path, string $token, string $companyId, array $extraQuery, Closure $map): LazyCollection
     {
-        return LazyCollection::make(function () use ($path, $token, $companyId, $extraQuery, $map) {
+        return LazyCollection::make(function () use ($path, $token, $companyId, $extraQuery, $map): Generator {
             $offset = 0;
 
             do {
@@ -61,7 +62,7 @@ abstract class Endpoint
                 yield $dtos;
 
                 $offset = $this->nextOffset($response, $offset, count($dtos));
-            } while ($offset !== null);
+            } while (!is_null($offset));
         });
     }
 
@@ -136,7 +137,7 @@ abstract class Endpoint
             $response = null;
         }
 
-        if ($response !== null) {
+        if (!is_null($response)) {
             $status = $response->status();
 
             if ($status !== 429 && $status < 500) {

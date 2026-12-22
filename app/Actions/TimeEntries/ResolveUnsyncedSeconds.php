@@ -27,17 +27,14 @@ class ResolveUnsyncedSeconds
             return [];
         }
 
-        $seconds = [];
-
-        TrackingSessionPeriod::query()
+        return TrackingSessionPeriod::query()
             ->whereNull('ended_at')
             ->whereIn('time_entry_id', $runningIds)
             ->with('trackingSession:id,unsynced_elapsed_ms')
             ->get()
-            ->each(function (TrackingSessionPeriod $period) use (&$seconds): void {
-                $seconds[(int) $period->time_entry_id] = intdiv((int) $period->trackingSession->unsynced_elapsed_ms, 1000);
-            });
-
-        return $seconds;
+            ->mapWithKeys(fn(TrackingSessionPeriod $period): array => [
+                (int) $period->time_entry_id => intdiv((int) $period->trackingSession->unsynced_elapsed_ms, 1000),
+            ])
+            ->all();
     }
 }

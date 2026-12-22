@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Actions\Dashboard\ResolveTeamDashboardQuery;
 use App\Actions\Mcp\AggregateTrackedTime;
 use App\Actions\Mcp\CanViewTeamTime;
+use App\Builders\TasksBuilder;
 use App\Builders\TimeEntriesBuilder;
 use App\Enums\DashboardScope;
 use App\Mcp\Tools\Concerns\ResolvesTimeQuery;
@@ -52,7 +53,7 @@ class TaskEstimatesTool extends Tool
 
         $tasks = Task::query()
             ->whereIn('id', $workedTaskIds)
-            ->when($query->timeProjectIds !== null, fn($tasks) => $tasks->whereIn('project_id', $query->timeProjectIds ?? []))
+            ->when(!is_null($query->timeProjectIds), fn(TasksBuilder $tasks) => $tasks->whereIn('project_id', $query->timeProjectIds ?? []))
             ->whereNotNull('estimate_seconds')
             ->where('estimate_seconds', '>', 0)
             ->get(['id', 'project_id', 'title', 'jira_issue_key', 'estimate_seconds']);
@@ -72,7 +73,7 @@ class TaskEstimatesTool extends Tool
         $projectNames = Project::query()->whereIn('id', $tasks->pluck('project_id'))->pluck('name', 'id')->all();
 
         $rows = $tasks
-            ->map(function (Task $task) use ($trackedByTask, $projectNames) {
+            ->map(function (Task $task) use ($trackedByTask, $projectNames): array {
                 $tracked  = (int) ($trackedByTask[$task->id] ?? 0);
                 $estimate = (int) $task->estimate_seconds;
 
@@ -89,7 +90,7 @@ class TaskEstimatesTool extends Tool
                     'isOverEstimate'   => $tracked > $estimate,
                 ];
             })
-            ->filter(fn(array $row) => !$onlyOverEstimate || $row['isOverEstimate'])
+            ->filter(fn(array $row): bool => !$onlyOverEstimate || $row['isOverEstimate'])
             ->sortByDesc('percentUsed')
             ->take(self::LIMIT)
             ->values()

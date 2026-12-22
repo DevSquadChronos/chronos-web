@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
-use App\Models\Project;
+use App\Http\Requests\Concerns\ResolvesRouteProject;
 use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class UpdateTaskRequest extends FormRequest
 {
+    use ResolvesRouteProject;
+
     public function authorize(): bool
     {
         return $this->task()->project_id === $this->project()->id
@@ -34,12 +36,6 @@ class UpdateTaskRequest extends FormRequest
                 $validator->errors()->add('title', __('Tasks cannot be edited in an archived project.'));
             }
         });
-    }
-
-    private function project(): Project
-    {
-        /** @var Project */
-        return $this->route('project');
     }
 
     private function task(): Task

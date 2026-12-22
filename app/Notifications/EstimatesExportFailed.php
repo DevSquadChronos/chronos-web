@@ -30,9 +30,14 @@ class EstimatesExportFailed extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        $reportsUrl = route('reports.index', [
+            'organization' => $this->organization->slug,
+            'tab'          => ReportTab::Estimates->value,
+        ]);
+
         return new MailMessage()
             ->subject(__('Your estimates export failed'))
             ->line(__("We couldn't generate your estimates export. Please try again from the Reports page."))
-            ->action(__('Open Reports'), route('reports.index', ['organization' => $this->organization->slug, 'tab' => ReportTab::Estimates->value]));
+            ->action(__('Open Reports'), $reportsUrl);
     }
 }

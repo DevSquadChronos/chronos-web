@@ -17,6 +17,7 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalink;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\Node\Block\Document;
+use League\CommonMark\Node\Node;
 use League\CommonMark\Node\StringContainerHelper;
 use League\CommonMark\Parser\MarkdownParser;
 use League\CommonMark\Renderer\HtmlRenderer;
@@ -69,7 +70,7 @@ class MarkdownRenderer
                 continue;
             }
 
-            $permalink = collect($node->children())->first(fn($child): bool => $child instanceof HeadingPermalink);
+            $permalink = collect($node->children())->first(fn(Node $child): bool => $child instanceof HeadingPermalink);
 
             if ($permalink instanceof HeadingPermalink) {
                 $headings[] = ['id' => $permalink->getSlug(), 'text' => StringContainerHelper::getChildText($node), 'level' => $node->getLevel()];

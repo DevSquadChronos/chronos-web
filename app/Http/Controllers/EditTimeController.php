@@ -23,12 +23,16 @@ use App\Models\ProjectUser;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class EditTimeController
 {
@@ -87,6 +91,9 @@ class EditTimeController
         ]);
     }
 
+    /**
+     * @throws Throwable
+     */
     public function store(StoreRequest $request, CreateTimeEntry $createTimeEntry, OverwriteOverlappingEntries $overwrite): RedirectResponse
     {
         /** @var User $actor */
@@ -97,14 +104,7 @@ class EditTimeController
                 $overwrite->handle($request->subjectMember(), $actor, $request->startedAt(), $request->endedAt(), $request->string('reason')->toString());
             }
 
-            $createTimeEntry->handle($request->subjectMember(), $actor, [
-                'started_at'     => $request->startedAt(),
-                'ended_at'       => $request->endedAt(),
-                'project_id'     => $request->integer('project_id'),
-                'task_id'        => $request->integer('task_id'),
-                'new_task_title' => $request->string('new_task_title')->toString(),
-                'reason'         => $request->string('reason')->toString(),
-            ]);
+            $createTimeEntry->handle($request->subjectMember(), $actor, $this->entryAttributes($request));
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
@@ -112,6 +112,9 @@ class EditTimeController
         return back();
     }
 
+    /**
+     * @throws Throwable
+     */
     public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite, CountScreenshotsOutsideEntry $countScreenshotsOutsideEntry): RedirectResponse
     {
         /** @var User $actor */
@@ -122,14 +125,7 @@ class EditTimeController
                 $overwrite->handle($request->subjectMember(), $actor, $request->startedAt(), $request->endedAt(), $request->string('reason')->toString(), $timeEntry);
             }
 
-            $updateTimeEntry->handle($timeEntry, $actor, [
-                'started_at'     => $request->startedAt(),
-                'ended_at'       => $request->endedAt(),
-                'project_id'     => $request->integer('project_id'),
-                'task_id'        => $request->integer('task_id'),
-                'new_task_title' => $request->string('new_task_title')->toString(),
-                'reason'         => $request->string('reason')->toString(),
-            ]);
+            $updateTimeEntry->handle($timeEntry, $actor, $this->entryAttributes($request));
         });
 
         $uncovered = $countScreenshotsOutsideEntry->handle($timeEntry);
@@ -172,6 +168,23 @@ class EditTimeController
         $organization = tenant();
 
         return to_route('time.edit', ['organization' => $organization->slug]);
+    }
+
+    /**
+     * The entry fields the store and update forms share.
+     *
+     * @return array{started_at: CarbonImmutable, ended_at: CarbonImmutable, project_id: int, task_id: int, new_task_title: string, reason: string}
+     */
+    private function entryAttributes(StoreRequest | UpdateRequest $request): array
+    {
+        return [
+            'started_at'     => $request->startedAt(),
+            'ended_at'       => $request->endedAt(),
+            'project_id'     => $request->integer('project_id'),
+            'task_id'        => $request->integer('task_id'),
+            'new_task_title' => $request->string('new_task_title')->toString(),
+            'reason'         => $request->string('reason')->toString(),
+        ];
     }
 
     /**
@@ -220,8 +233,13 @@ class EditTimeController
             ->select(['id', 'name'])
             ->whereNull('archived_at')
             ->whereIn('id', ProjectUser::query()->where('user_id', $member->id)->select('project_id'))
-            ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
-            ->with(['tasks' => fn($query) => $query->offered()->select(['id', 'project_id', 'title', 'jira_issue_key', 'is_from_jira'])->orderBy('title')])
+            ->when($allowedProjectIds !== null, fn(Builder $query): Builder => $query->whereIn('id', $allowedProjectIds ?? []))
+            ->with([
+                'tasks' => fn(HasMany $query): HasMany => $query
+                    ->offered()
+                    ->select(['id', 'project_id', 'title', 'jira_issue_key', 'is_from_jira'])
+                    ->orderBy('title'),
+            ])
             ->orderBy('name')
             ->get();
 
