@@ -145,14 +145,12 @@ php artisan wayfinder:generate
 - TypeScript (`typescript`)
 - Tailwind CSS v4 (`tailwindcss`) + `@tailwindcss/vite`
 - daisyUI v5 (`daisyui`)
-- Radix UI Slot (`@radix-ui/react-slot`)
 - Lucide React (`lucide-react`)
 - Sonner (`sonner`)
 - clsx + tailwind-merge + tw-animate-css
 - Wayfinder Vite plugin (`@laravel/vite-plugin-wayfinder`)
 - ESLint v9 + Prettier v3
 - Husky (`husky`)
-- Concurrently (`concurrently`)
 
 ---
 
