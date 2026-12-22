@@ -115,11 +115,8 @@ php artisan wayfinder:generate
 - Laravel Pennant (`laravel/pennant`)
 - Laravel Wayfinder (`laravel/wayfinder`)
 - Laravel Tinker (`laravel/tinker`)
-- Laravel Chisel (`laravel/chisel`)
 - Laravel Auditing (`owen-it/laravel-auditing`)
 - Sentry (`sentry/sentry-laravel`)
-- Spatie Browsershot (`spatie/browsershot`)
-- Spatie Laravel PDF (`spatie/laravel-pdf`)
 
 ### Dev tools (require-dev)
 - Laravel Sail (`laravel/sail`)
@@ -133,9 +130,9 @@ php artisan wayfinder:generate
 - Mockery (`mockery/mockery`)
 - Laravel Pint (`laravel/pint`)
 - Rector (`rector/rector`)
-- Clockwork (`itsgoingd/clockwork`)
+- Laravel Debugbar (`fruitcake/laravel-debugbar`)
 - Log Viewer (`opcodesio/log-viewer`)
-- Spatie Ray (`spatie/laravel-ray`)
+- LaraDumps (`laradumps/laradumps`)
 - FakerPHP (`fakerphp/faker`)
 
 ### Frontend/JS
@@ -159,12 +156,10 @@ php artisan wayfinder:generate
 ## Additional Notes
 
 - Use Redis for cache, queue, and session drivers.
-- For browser automation, use Browsershot (PHP) or Puppeteer (JS).
 - For code quality, use Pint, Rector, and Larastan.
-- For debugging, use Clockwork, Ray, Telescope, and Log Viewer.
+- For debugging, use Debugbar, LaraDumps, Telescope, and Log Viewer.
 - For feature flags, use Laravel Pennant.
 - For typed route/controller bindings in frontend, use Laravel Wayfinder (`@/actions/`, `@/routes/`).
-- For PDF generation, use `spatie/laravel-pdf`.
 
 ---
 
