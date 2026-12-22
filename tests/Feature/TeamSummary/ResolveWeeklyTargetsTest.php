@@ -119,6 +119,6 @@ test('nobody to summarise gives no targets and no rows', function (): void {
 
     $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-11-16', '2026-11-22', $organization->resolvedTimezone());
 
-    $organization->run(fn() => expect(app(ResolveWeeklyTargets::class)->handle($organization, [], $window, [], []))->toBe([])
-        ->and(app(BuildWeeklyTeamSummary::class)->handle($organization, [], $window))->toBe([]));
+    $organization->run(fn() => expect(app(ResolveWeeklyTargets::class)->handle($organization, [], $window, [], []))->toBeEmpty()
+        ->and(app(BuildWeeklyTeamSummary::class)->handle($organization, [], $window))->toBeEmpty());
 });

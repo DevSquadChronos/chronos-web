@@ -134,5 +134,5 @@ test('a project nobody is on has no baseline rows', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $project                                             = $organization->run(fn() => Project::factory()->create());
 
-    expect(ActivityBaselineReport::rows($owner, ['project' => [$project->id]]))->toBe([]);
+    expect(ActivityBaselineReport::rows($owner, ['project' => [$project->id]]))->toBeEmpty();
 });

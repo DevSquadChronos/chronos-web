@@ -220,6 +220,6 @@ test('a task or a timer period removed outside an organization queues no refresh
     $period->delete();
     $task->delete();
 
-    expect(pendingRefreshes($organization))->toBe([]);
+    expect(pendingRefreshes($organization))->toBeEmpty();
     Queue::assertNothingPushed();
 });

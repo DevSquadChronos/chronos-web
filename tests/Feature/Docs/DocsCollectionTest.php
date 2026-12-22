@@ -168,5 +168,5 @@ test('blank lines in the front matter are ignored', function (): void {
 });
 
 test('a missing directory has an empty fingerprint', function (): void {
-    expect((($this->makeCollection)("{$this->docsDirectory}/missing"))->fingerprint())->toBe('');
+    expect((($this->makeCollection)("{$this->docsDirectory}/missing"))->fingerprint())->toBeEmpty();
 });
