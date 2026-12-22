@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -86,6 +87,59 @@ test('a confirmed overwrite splits an entry that spans the new one and moves the
             ->and($tail->id)->not->toBe($spanning->id)
             ->and($late->fresh()->time_entry_id)->toBe($tail->id);
     });
+});
+
+test('a confirmed overwrite moves a deleted screencast to the tail it falls in and keeps its time out of it', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $spanning     = editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-15T16:00:00Z');
+
+    $deleted = $organization->run(function () use ($member, $spanning): Screenshot {
+        $screenshot = Screenshot::factory()->lasting(600)->create([
+            'time_entry_id' => $spanning->id,
+            'captured_at'   => '2026-09-15T15:00:00Z',
+        ]);
+
+        app(DeleteScreencasts::class)->handle($member, $member, [$screenshot->id]);
+
+        return $screenshot;
+    });
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['overwrite' => true]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($deleted, $spanning): void {
+        $head = TimeEntry::query()->findOrFail($spanning->id);
+        $tail = TimeEntry::query()->where('started_at', '2026-09-15 14:30:00')->sole();
+
+        expect($tail->tracked_seconds)->toBe(4800)
+            ->and($head->tracked_seconds)->toBe(3600)
+            ->and(Screenshot::withTrashed()->findOrFail($deleted->id)->time_entry_id)->toBe($tail->id);
+    });
+});
+
+test('a confirmed overwrite keeps the time of a deleted screencast out of the trimmed part that still covers it', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $trimmed      = editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-15T13:15:00Z');
+
+    $organization->run(function () use ($member, $trimmed): void {
+        $screenshot = Screenshot::factory()->lasting(600)->create([
+            'time_entry_id' => $trimmed->id,
+            'captured_at'   => '2026-09-15T12:30:00Z',
+        ]);
+
+        app(DeleteScreencasts::class)->handle($member, $member, [$screenshot->id]);
+    });
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['overwrite' => true]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(TimeEntry::query()->findOrFail($trimmed->id)->tracked_seconds)->toBe(3000));
 });
 
 test('a confirmed overwrite marks the re-created tail of a split entry with its source', function (): void {

@@ -3,16 +3,18 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Enums\MonitoringScope;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Events\TimeEntryChanged;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Screenshot;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 
@@ -28,7 +30,7 @@ function screencastsRestoreUrl(Organization $organization): string
 function restoreScreencastsDeletedMoment(Organization $organization, User $owner, int $displays = 1, ?User $actor = null): array
 {
     return $organization->run(function () use ($owner, $displays, $actor): array {
-        $entry = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
+        $entry = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->create(['started_at' => '2026-09-16T10:00:00Z', 'ended_at' => '2026-09-16T11:00:00Z']);
 
         $screenshots = array_map(
             fn(int $displayIndex): Screenshot => Screenshot::factory()->lasting(600)->create([
@@ -43,6 +45,47 @@ function restoreScreencastsDeletedMoment(Organization $organization, User $owner
 
         return ['entry' => $entry, 'screenshots' => $screenshots];
     });
+}
+
+/** @return array{entry: TimeEntry, screenshots: array<int, Screenshot>}
+ * @throws Exception
+ */
+function restoreScreencastsEntryWithDeletedCaptures(Organization $organization, User $owner, string ...$capturedAt): array
+{
+    return $organization->run(function () use ($owner, $capturedAt): array {
+        $entry = TimeEntry::factory()->forUser($owner->id)->create([
+            'started_at'       => '2026-09-16T10:00:00Z',
+            'ended_at'         => '2026-09-16T11:00:00Z',
+            'captured_seconds' => 3600,
+            'tracked_seconds'  => 3600,
+        ]);
+
+        $screenshots = array_map(function (string $at) use ($entry, $owner): Screenshot {
+            $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'captured_at' => $at]);
+
+            app(DeleteScreencasts::class)->handle($owner, $owner, [$screenshot->id]);
+
+            return $screenshot;
+        }, $capturedAt);
+
+        return ['entry' => $entry->fresh(), 'screenshots' => $screenshots];
+    });
+}
+
+/** @param array<string, mixed> $changes
+ * @throws Exception
+ */
+function restoreScreencastsEditEntry(Organization $organization, User $owner, TimeEntry $entry, array $changes): void
+{
+    $organization->run(fn() => app(UpdateTimeEntry::class)->handle($entry, $owner, [
+        'started_at'     => CarbonImmutable::parse($entry->started_at),
+        'ended_at'       => CarbonImmutable::parse($entry->ended_at),
+        'project_id'     => $entry->project_id,
+        'task_id'        => $entry->task_id,
+        'new_task_title' => null,
+        'reason'         => 'Picked the wrong label',
+        ...$changes,
+    ]));
 }
 
 /** @param array<int, Screenshot> $screenshots */
@@ -89,8 +132,8 @@ test('restoring puts back only the time the delete removed from a manually adjus
     $organization = $owner->currentOrganization;
 
     [$capped, $full, $ids] = $organization->run(function () use ($owner): array {
-        $capped = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->manuallyAdjusted()->create(['tracked_seconds' => 600]);
-        $full   = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
+        $capped = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->manuallyAdjusted()->create(['started_at' => '2026-09-16T10:00:00Z', 'ended_at' => '2026-09-16T11:00:00Z', 'tracked_seconds' => 600]);
+        $full   = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->create(['started_at' => '2026-09-16T11:00:00Z', 'ended_at' => '2026-09-16T12:00:00Z']);
 
         $ids = [
             Screenshot::factory()->lasting(600)->create(['time_entry_id' => $capped->id, 'captured_at' => '2026-09-16T10:00:00Z'])->id,
@@ -121,7 +164,7 @@ test('restoring a manually adjusted entry without a recorded removal falls back 
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $entry = $organization->run(fn() => TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->manuallyAdjusted()->create(['tracked_seconds' => 1800]));
+    $entry = $organization->run(fn() => TimeEntry::factory()->forUser($owner->id)->lasting(3600)->manuallyAdjusted()->create(['started_at' => '2026-09-16T10:00:00Z', 'ended_at' => '2026-09-16T11:00:00Z', 'tracked_seconds' => 1800]));
 
     $screenshots = $organization->run(function () use ($owner, $entry): array {
         $screenshots = [
@@ -212,6 +255,41 @@ test('restoring a two display capture adds its interval back once', function ():
             ->and($screenshots[1]->fresh()->trashed())->toBeFalse()
             ->and($entry->fresh()->tracked_seconds)->toBe(3600);
     });
+});
+
+test('restoring after the entry was shortened gives back no time for a screencast now outside it', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    ['entry' => $entry, 'screenshots' => [, $outside]] = restoreScreencastsEntryWithDeletedCaptures($organization, $owner, '2026-09-16T10:10:00Z', '2026-09-16T10:40:00Z');
+
+    restoreScreencastsEditEntry($organization, $owner, $entry, ['ended_at' => CarbonImmutable::parse('2026-09-16T10:30:00Z')]);
+
+    actingAs($owner)
+        ->post(screencastsRestoreUrl($organization), ['ids' => [$outside->id]])
+        ->assertRedirect();
+
+    $organization->run(function () use ($entry, $outside): void {
+        expect($outside->fresh()->trashed())->toBeFalse()
+            ->and($entry->fresh()->tracked_seconds)->toBe(1200);
+    });
+});
+
+test('restoring after a task only edit gives the deleted time back once', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    ['entry' => $entry, 'screenshots' => $screenshots] = restoreScreencastsEntryWithDeletedCaptures($organization, $owner, '2026-09-16T10:30:00Z');
+
+    $task = $organization->run(fn() => Task::factory()->create(['project_id' => $entry->project_id]));
+
+    restoreScreencastsEditEntry($organization, $owner, $entry, ['task_id' => $task->id]);
+
+    actingAs($owner)
+        ->post(screencastsRestoreUrl($organization), ['ids' => restoreScreencastsIds($screenshots)])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(3600));
 });
 
 test('a member cannot restore when members may not delete screencasts', function (): void {

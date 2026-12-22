@@ -9,20 +9,24 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Clears a member's range before a manual entry takes it: entries inside the range are removed,
  * entries that cross one edge are trimmed,
  * and an entry that spans the whole range is split around it.
  */
-class OverwriteOverlappingEntries
+readonly class OverwriteOverlappingEntries
 {
     public function __construct(
-        private readonly UpdateTimeEntry $updateTimeEntry,
-        private readonly CreateTimeEntry $createTimeEntry,
-        private readonly DeleteTimeEntry $deleteTimeEntry,
+        private UpdateTimeEntry $updateTimeEntry,
+        private CreateTimeEntry $createTimeEntry,
+        private DeleteTimeEntry $deleteTimeEntry,
     ) {}
 
+    /**
+     * @throws Throwable
+     */
     public function handle(
         User $owner,
         User $actor,
@@ -39,7 +43,7 @@ class OverwriteOverlappingEntries
                 ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
                 ->overlapping($startedAt, $endedAt)
                 ->with('task')
-                ->orderBy('started_at')
+                ->oldest('started_at')
                 ->get()
                 ->each(fn(TimeEntry $entry) => $this->clear($entry, $owner, $actor, $startedAt, $endedAt, $reason));
         });
@@ -76,10 +80,13 @@ class OverwriteOverlappingEntries
                 'source'         => $entry->source,
             ], splitFrom: $entry);
 
-            Screenshot::query()
+            Screenshot::withTrashed()
                 ->where('time_entry_id', $entry->id)
                 ->where('captured_at', '>=', $endedAt)
                 ->update(['time_entry_id' => $tail->id]);
+
+            $tail->tracked_seconds = max(0, $tail->captured_seconds - Screenshot::discardedSecondsWithin($tail->id, $endedAt, $entryEnd));
+            $tail->save();
         }
 
         $this->updateTimeEntry->handle($entry, $actor, [

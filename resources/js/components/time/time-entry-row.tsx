@@ -315,7 +315,23 @@ export function CarriedOverReadRow({
     );
 }
 
-function draftDuration(draft: EntryDraft, locale: string): string {
+/**
+ * While the saved times are kept, show the time the entry counts: saving keeps it,
+ * including any time removed by deleting screencasts. New times show their length.
+ */
+function draftDuration(
+    draft: EntryDraft,
+    locale: string,
+    savedTotal: SavedTotal | null,
+): string {
+    if (
+        savedTotal !== null &&
+        draft.startedClock === savedTotal.startedClock &&
+        draft.endedClock === savedTotal.endedClock
+    ) {
+        return formatDashboardDuration(savedTotal.seconds, locale);
+    }
+
     const started = clockMinutes(draft.startedClock);
     const ended = clockMinutes(draft.endedClock);
 
@@ -332,8 +348,15 @@ function taskLabel(task: Readonly<EditTimeTaskOption>): string {
         : `${task.jiraKey} · ${task.title}`;
 }
 
+type SavedTotal = {
+    readonly startedClock: string;
+    readonly endedClock: string;
+    readonly seconds: number;
+};
+
 type EditProps = {
     readonly draft: EntryDraft;
+    readonly savedTotal?: SavedTotal | null;
     readonly projects: readonly EditTimeProjectOption[];
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
@@ -353,6 +376,7 @@ type EditProps = {
 
 export function TimeEntryEditRow({
     draft,
+    savedTotal = null,
     projects,
     errors,
     processing,
@@ -495,7 +519,7 @@ export function TimeEntryEditRow({
                 />
             </Cell>
             <Cell className="text-right font-semibold text-muted-foreground tabular-nums">
-                {draftDuration(draft, locale)}
+                {draftDuration(draft, locale, savedTotal)}
             </Cell>
             <Cell>
                 <EntryCombobox

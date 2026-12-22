@@ -149,8 +149,9 @@ class UserDashboardWidgets
     {
         $bands      = [];
         $finishedAt = null;
+        $counted    = $entries->reject(fn(TimeEntry $entry): bool => $entry->hasNoCountedTime());
 
-        foreach ($entries as $entry) {
+        foreach ($counted as $entry) {
             /** @var Carbon $endedAt */
             $endedAt    = $entry->ended_at;
             $finishedAt = $finishedAt === null ? $endedAt : $finishedAt->max($endedAt);
@@ -167,7 +168,7 @@ class UserDashboardWidgets
 
         return [
             'date'           => $date,
-            'startedAt'      => $entries->first()?->started_at->toIso8601ZuluString('millisecond'),
+            'startedAt'      => $counted->first()?->started_at->toIso8601ZuluString('millisecond'),
             'finishedAt'     => $finishedAt?->toIso8601ZuluString('millisecond'),
             'trackedSeconds' => (int) $entries->sum('tracked_seconds'),
             'bands'          => $bands,

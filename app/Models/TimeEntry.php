@@ -104,6 +104,12 @@ class TimeEntry extends Model
         return $this->ended_at === null;
     }
 
+    /** A finished work entry that no longer counts any time, such as one whose screencasts were all deleted. */
+    public function hasNoCountedTime(): bool
+    {
+        return !$this->isRunning() && !$this->isPto() && $this->tracked_seconds === 0;
+    }
+
     /** @param QueryBuilder $query */
     public function newEloquentBuilder($query): TimeEntriesBuilder
     {

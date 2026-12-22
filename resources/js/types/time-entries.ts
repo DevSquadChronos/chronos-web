@@ -56,6 +56,9 @@ export type TimelineBand = {
     label: string;
 };
 
+/** An Edit Time band; `countsTime` is false for a finished entry whose counted time is gone, which the bar leaves out. */
+export type EditTimeTimelineBand = TimelineBand & { countsTime: boolean };
+
 export type CarriedOverRow = {
     id: number;
     startedAt: string;
@@ -91,7 +94,7 @@ export type EditTimePageProps = {
     entries: Paginator<TimeEntryRow>;
     notWorking: NotWorkingRow[];
     carriedOver: CarriedOverRow | null;
-    timeline: TimelineBand[];
+    timeline: EditTimeTimelineBand[];
     projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
     members: EditTimeMemberGroups | null;

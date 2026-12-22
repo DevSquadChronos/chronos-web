@@ -206,7 +206,7 @@ export default function EditTime({
                             startedAt: summary.startedAt,
                             finishedAt: summary.finishedAt,
                             trackedSeconds: summary.trackedSeconds,
-                            bands: timeline,
+                            bands: timeline.filter((band) => band.countsTime),
                         }}
                         timezone={timezone}
                         timeFormat={timeFormat}
