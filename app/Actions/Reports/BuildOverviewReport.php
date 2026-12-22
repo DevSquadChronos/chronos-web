@@ -46,7 +46,7 @@ class BuildOverviewReport
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
         $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false, withActivity: false);
-        $withPto       = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withActivity: false);
+        $withPto       = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withActivity: false, withManual: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $activity      = $this->measureOverviewActivity->handle($query);
         $dailyActivity = $activity['activity'];

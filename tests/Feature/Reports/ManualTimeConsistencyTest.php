@@ -233,3 +233,16 @@ test('paid time off is never manual time', function (): void {
 
     expect(manualConsistencySeconds($organization, $owner, $member))->toBe(['overview' => 0, 'manualTab' => 0, 'measured' => 0]);
 });
+
+test('a page that shows manual time scans the edit history once', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $member = reportsMember($organization, 'Tracked Dev');
+    manualConsistencyAdd($organization, $member, $owner, $project->id, '2026-10-21 09:00:00', '2026-10-21 11:00:00');
+
+    $overview = capturedQueries(fn() => reportsOverview($owner, ['period' => 'last-week']));
+    $kpis     = capturedQueries(fn() => companyDashboardSlot($owner, 'kpis'));
+
+    expect(queriesTouching($overview, 'time_entry_adjustments'))->toBe(1)
+        ->and(queriesTouching($kpis, 'time_entry_adjustments'))->toBe(1);
+});

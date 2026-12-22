@@ -32,14 +32,14 @@ class MeasureTrackedTime
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true, bool $withActivity = true): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true, bool $withActivity = true, bool $withManual = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
         $totals          = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
-        $manualSeconds   = $this->measureManualSeconds->handle($userIds, $window, $projectIds)['manual'];
+        $manualSeconds   = $withManual ? $this->measureManualSeconds->handle($userIds, $window, $projectIds)['manual'] : [];
         $activitySeconds = $withActivity ? $this->activitySeconds($userIds, $window, $projectIds, $includeRunning) : [];
 
         $measured = [];

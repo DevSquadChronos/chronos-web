@@ -9,50 +9,56 @@ use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use stdClass;
 
 class MeasureEntryManualSeconds
 {
     /**
-     * @param  Collection<int, TimeEntry>           $entries
-     * @param  Collection<int, TimeEntryAdjustment> $adjustments
+     * @param  Collection<int, TimeEntry>|Collection<int, stdClass> $entries
+     * @param  Collection<int, stdClass>                            $adjustments
      * @return array<int, int>
      */
     public function handle(Collection $entries, Collection $adjustments): array
     {
-        $addedByHand = $this->addedByHand($adjustments);
-        $byEntry     = $adjustments->groupBy('time_entry_id');
-        $seconds     = [];
+        $addedByHand  = $this->addedByHand($adjustments);
+        $addedSeconds = $this->addedSeconds($adjustments);
+        $seconds      = [];
 
         foreach ($entries as $entry) {
-            $seconds[$entry->id] = $this->manualSecondsOf($entry, $byEntry->get($entry->id, new Collection()), isset($addedByHand[$entry->id]));
+            $seconds[$entry->id] = match (true) {
+                $entry->deleted_at !== null     => 0,
+                isset($addedByHand[$entry->id]) => $entry->tracked_seconds,
+                default                         => min($addedSeconds[$entry->id] ?? 0, $entry->tracked_seconds),
+            };
         }
 
         return $seconds;
     }
 
-    /** @param Collection<int, TimeEntryAdjustment> $adjustments */
-    private function manualSecondsOf(TimeEntry $entry, Collection $adjustments, bool $addedByHand): int
+    /**
+     * @param  Collection<int, stdClass> $adjustments
+     * @return array<int, int>
+     */
+    private function addedSeconds(Collection $adjustments): array
     {
-        if ($entry->trashed()) {
-            return 0;
+        $added = [];
+
+        foreach ($adjustments as $adjustment) {
+            if ($adjustment->action !== TimeEntryAdjustmentAction::Updated->value) {
+                continue;
+            }
+
+            $changes = $this->changes($adjustment);
+            $grownBy = $this->snapshotSeconds($changes['after'] ?? []) - $this->snapshotSeconds($changes['before'] ?? []);
+
+            $added[$adjustment->time_entry_id] = ($added[$adjustment->time_entry_id] ?? 0) + max(0, $grownBy);
         }
 
-        if ($addedByHand) {
-            return $entry->tracked_seconds;
-        }
-
-        $addedSeconds = (int) $adjustments
-            ->filter(fn(TimeEntryAdjustment $adjustment) => $adjustment->action === TimeEntryAdjustmentAction::Updated)
-            ->sum(fn(TimeEntryAdjustment $adjustment) => max(
-                0,
-                $this->snapshotSeconds($adjustment->changes['after'] ?? []) - $this->snapshotSeconds($adjustment->changes['before'] ?? []),
-            ));
-
-        return min($addedSeconds, $entry->tracked_seconds);
+        return $added;
     }
 
     /**
-     * @param  Collection<int, TimeEntryAdjustment> $adjustments
+     * @param  Collection<int, stdClass> $adjustments
      * @return array<int, true>
      */
     private function addedByHand(Collection $adjustments): array
@@ -65,7 +71,8 @@ class MeasureEntryManualSeconds
                 TimeEntryAdjustment::query()
                     ->whereIn('time_entry_id', $unknown)
                     ->where('action', TimeEntryAdjustmentAction::Created)
-                    ->get(['id', 'time_entry_id', 'action', 'changes']),
+                    ->toBase()
+                    ->get(['time_entry_id', 'action', 'changes']),
             ) + array_fill_keys($unknown, false);
 
             $unknown = $this->unknownSources($origins);
@@ -90,7 +97,7 @@ class MeasureEntryManualSeconds
     }
 
     /**
-     * @param  Collection<int, TimeEntryAdjustment> $adjustments
+     * @param  Collection<int, stdClass> $adjustments
      * @return array<int, bool|int>
      */
     private function origins(Collection $adjustments): array
@@ -98,10 +105,10 @@ class MeasureEntryManualSeconds
         $origins = [];
 
         foreach ($adjustments as $adjustment) {
-            if ($adjustment->action === TimeEntryAdjustmentAction::Created) {
-                $origins[$adjustment->time_entry_id] = isset($adjustment->changes['after']['split_from'])
-                    ? (int) $adjustment->changes['after']['split_from']
-                    : true;
+            if ($adjustment->action === TimeEntryAdjustmentAction::Created->value) {
+                $splitFrom = $this->changes($adjustment)['after']['split_from'] ?? null;
+
+                $origins[$adjustment->time_entry_id] = $splitFrom === null ? true : (int) $splitFrom;
             }
         }
 
@@ -115,6 +122,12 @@ class MeasureEntryManualSeconds
     private function unknownSources(array $origins): array
     {
         return array_values(array_diff(array_filter($origins, is_int(...)), array_keys($origins)));
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function changes(stdClass $adjustment): array
+    {
+        return json_decode($adjustment->changes ?? '', true) ?? [];
     }
 
     /** @param array<string, mixed> $snapshot */

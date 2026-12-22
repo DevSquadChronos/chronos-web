@@ -17,7 +17,7 @@ readonly class BuildMeetingTimeReport
     /** Meeting time is what the desktop app flagged as an active call inside tracked time, so it never exceeds tracked time. */
     public function handle(ReportQueryDTO $query): MeetingTimeReportDTO
     {
-        $measured = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds(), withPto: false);
+        $measured = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds(), withPto: false, withManual: false);
 
         $rows = User::query()
             ->whereIn('id', $query->peopleIds)

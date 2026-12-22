@@ -10,6 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use stdClass;
 
 readonly class ResolveManualSpans
 {
@@ -30,7 +31,8 @@ readonly class ResolveManualSpans
         $adjustments = TimeEntryAdjustment::query()
             ->whereIn('time_entry_id', $edited->pluck('id')->all())
             ->orderBy('id')
-            ->get(['id', 'time_entry_id', 'action', 'changes']);
+            ->toBase()
+            ->get(['time_entry_id', 'action', 'changes']);
 
         $manualSeconds = $this->measureEntryManualSeconds->handle($edited, $adjustments);
         $byEntry       = $adjustments->groupBy('time_entry_id');
@@ -77,13 +79,12 @@ readonly class ResolveManualSpans
         ], $spans));
     }
 
-    /** @param Collection<int, TimeEntryAdjustment> $adjustments */
+    /** @param Collection<int, stdClass> $adjustments */
     private function trackedStart(Collection $adjustments): ?CarbonImmutable
     {
         foreach ($adjustments as $adjustment) {
-            $snapshot = $adjustment->action === TimeEntryAdjustmentAction::Created
-                ? $adjustment->changes['after'] ?? []
-                : $adjustment->changes['before'] ?? [];
+            $changes  = json_decode($adjustment->changes ?? '', true) ?? [];
+            $snapshot = $changes[$adjustment->action === TimeEntryAdjustmentAction::Created->value ? 'after' : 'before'] ?? [];
 
             if (isset($snapshot['started_at'])) {
                 return CarbonImmutable::parse($snapshot['started_at']);

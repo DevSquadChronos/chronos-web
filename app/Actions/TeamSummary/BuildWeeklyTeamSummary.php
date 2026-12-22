@@ -57,13 +57,13 @@ class BuildWeeklyTeamSummary
             ->all();
 
         $ids        = $people->pluck('id')->all();
-        $measured   = $this->measureTrackedTime->perPerson($ids, $window, $projectIds, includeRunning: false, withPto: false);
+        $measured   = $this->measureTrackedTime->perPerson($ids, $window, $projectIds, includeRunning: false, withPto: false, withManual: false);
         $daily      = $this->measureDailyTrackedTime->handle($ids, $window, $projectIds);
         $ptoSeconds = $this->measurePtoDays->handle($ids, $window);
         $targets    = $this->resolveWeeklyTargets->handle($organization, $ids, $window, $ptoSeconds, $joinedDates);
         $workdays   = array_column($window->endedWorkdays(), 'date');
 
-        $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), $projectIds, includeRunning: false, withPto: false);
+        $previous   = $this->measureTrackedTime->perPerson($ids, $window->previous(), $projectIds, includeRunning: false, withPto: false, withManual: false);
         $manualRows = $this->manualTimeRows($ids, $window, $projectIds);
 
         $flagged   = [];
