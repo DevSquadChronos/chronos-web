@@ -28,17 +28,17 @@ const CALENDAR_EVENTS: readonly CalendarEvent[] = [
 ];
 
 const TRACKED_EVENTS: readonly CalendarEvent[] = [
-    { id: 'dtt-142-a', title: CHECKOUT_TASK.key, row: '1', tone: 'task' },
+    { id: 'chronos-142-a', title: CHECKOUT_TASK.key, row: '1', tone: 'task' },
     { id: 'standup', title: STANDUP_MEETING, row: '2', tone: 'meeting' },
     {
-        id: 'dtt-142-b',
+        id: 'chronos-142-b',
         title: CHECKOUT_TASK.key,
         detail: CHECKOUT_TASK.name,
         row: '3 / span 4',
         tone: 'task',
     },
     { id: 'sync', title: SPRINT_SYNC_MEETING, row: '7', tone: 'meeting' },
-    { id: 'dtt-145', title: REFUND_TASK.key, row: '8', tone: 'task-alt' },
+    { id: 'chronos-145', title: REFUND_TASK.key, row: '8', tone: 'task-alt' },
 ];
 
 const EVENT_TONES: Readonly<Record<CalendarEvent['tone'], string>> = {

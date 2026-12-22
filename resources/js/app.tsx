@@ -14,7 +14,7 @@ import SettingsLayout from '@/layouts/settings/layout';
 import i18n, { applyLocale } from '@/lib/i18n';
 import type { FlashToast } from '@/types/ui';
 
-const appName = import.meta.env.VITE_APP_NAME || 'DevSquad Time Tracker';
+const appName = import.meta.env.VITE_APP_NAME || 'Chronos';
 
 configureEcho({
     broadcaster: 'reverb',

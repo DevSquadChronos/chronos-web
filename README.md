@@ -22,7 +22,7 @@ _Remember to use **redis** for the CACHE_STORE, QUEUE_CONNECTION, SESSION_DRIVER
 1. **Clone the repository**
 ```sh
 git clone <repo-url>
-cd dtt-admin
+cd chronos-web
 ```
 2. **Install PHP dependencies**
 ```sh
@@ -115,11 +115,8 @@ php artisan wayfinder:generate
 - Laravel Pennant (`laravel/pennant`)
 - Laravel Wayfinder (`laravel/wayfinder`)
 - Laravel Tinker (`laravel/tinker`)
-- Laravel Chisel (`laravel/chisel`)
 - Laravel Auditing (`owen-it/laravel-auditing`)
 - Sentry (`sentry/sentry-laravel`)
-- Spatie Browsershot (`spatie/browsershot`)
-- Spatie Laravel PDF (`spatie/laravel-pdf`)
 
 ### Dev tools (require-dev)
 - Laravel Sail (`laravel/sail`)
@@ -133,9 +130,9 @@ php artisan wayfinder:generate
 - Mockery (`mockery/mockery`)
 - Laravel Pint (`laravel/pint`)
 - Rector (`rector/rector`)
-- Clockwork (`itsgoingd/clockwork`)
+- Laravel Debugbar (`fruitcake/laravel-debugbar`)
 - Log Viewer (`opcodesio/log-viewer`)
-- Spatie Ray (`spatie/laravel-ray`)
+- LaraDumps (`laradumps/laradumps`)
 - FakerPHP (`fakerphp/faker`)
 
 ### Frontend/JS
@@ -145,26 +142,22 @@ php artisan wayfinder:generate
 - TypeScript (`typescript`)
 - Tailwind CSS v4 (`tailwindcss`) + `@tailwindcss/vite`
 - daisyUI v5 (`daisyui`)
-- Radix UI Slot (`@radix-ui/react-slot`)
 - Lucide React (`lucide-react`)
 - Sonner (`sonner`)
 - clsx + tailwind-merge + tw-animate-css
 - Wayfinder Vite plugin (`@laravel/vite-plugin-wayfinder`)
 - ESLint v9 + Prettier v3
 - Husky (`husky`)
-- Concurrently (`concurrently`)
 
 ---
 
 ## Additional Notes
 
 - Use Redis for cache, queue, and session drivers.
-- For browser automation, use Browsershot (PHP) or Puppeteer (JS).
 - For code quality, use Pint, Rector, and Larastan.
-- For debugging, use Clockwork, Ray, Telescope, and Log Viewer.
+- For debugging, use Debugbar, LaraDumps, Telescope, and Log Viewer.
 - For feature flags, use Laravel Pennant.
 - For typed route/controller bindings in frontend, use Laravel Wayfinder (`@/actions/`, `@/routes/`).
-- For PDF generation, use `spatie/laravel-pdf`.
 
 ---
 

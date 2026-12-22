@@ -36,7 +36,7 @@ class BuildEditTimeDay
      *     entries: LengthAwarePaginator<int, array<mixed>>,
      *     notWorking: list<array{startedAt: string, endedAt: string, seconds: int}>,
      *     carriedOver: ?array{id: int, startedAt: string, endedAt: string, label: string, isPto: bool, previousDate: string},
-     *     timeline: list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>,
+     *     timeline: list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string, countsTime: bool}>,
      * }
      */
     public function handle(TimeSubjectDTO $subject, array $window, ?int $requestedPage, ?int $linkedEntryId): array
@@ -115,7 +115,7 @@ class BuildEditTimeDay
         return $this->visibleTo(
             TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to'])->with('project:id,name'),
             $subject,
-        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source']);
+        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source', 'deleted_at']);
     }
 
     /**
@@ -169,7 +169,7 @@ class BuildEditTimeDay
      */
     private function summarize(Collection $day, array $unsynced, int $ptoSeconds): array
     {
-        $worked = $day->reject(fn(TimeEntry $entry): bool => $entry->isPto());
+        $worked = $day->reject(fn(TimeEntry $entry): bool => $entry->isPto() || $entry->hasNoCountedTime());
         $closed = $worked->filter(fn(TimeEntry $entry): bool => !$entry->isRunning());
 
         return [
@@ -208,7 +208,7 @@ class BuildEditTimeDay
 
     /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, manualSpans: list<array{startedAt: string, endedAt: string}>, isPto: bool, label: string, countsTime: bool}>
      */
     private function timeline(Collection $day): array
     {
@@ -224,6 +224,7 @@ class BuildEditTimeDay
                 'manualSpans'        => $manualSpans[$entry->id] ?? [],
                 'isPto'              => $entry->isPto(),
                 'label'              => $entry->project->name ?? __('PTO'),
+                'countsTime'         => !$entry->hasNoCountedTime(),
             ];
         }
 

@@ -143,3 +143,35 @@ test('an entry that starts exactly at the next local midnight belongs to the nex
     expect(TodayReport::rowOf(TodayReport::rows($owner), $member))
         ->toMatchArray(['workedSeconds' => 0, 'status' => 'not_started', 'bands' => []]);
 });
+
+test('an entry left with no counted time draws no band and does not start the day', function (): void {
+    $owner   = User::factory()->withOrganization()->create();
+    $org     = $owner->currentOrganization;
+    $member  = TodayReport::member($org, 'Ana');
+    $project = editTimeProjectFor($org, $member);
+
+    editTimeEntryFor($org, $member, $project, '2026-11-04T08:00:00Z', '2026-11-04T09:00:00Z')->update(['tracked_seconds' => 0]);
+    editTimeEntryFor($org, $member, $project, '2026-11-04T10:00:00Z', '2026-11-04T11:00:00Z');
+
+    $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
+
+    expect($row['startedAt'])->toBe('2026-11-04T10:00:00.000Z')
+        ->and($row['workedSeconds'])->toBe(3600)
+        ->and($row['bands'])->toHaveCount(1)
+        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T10:00:00.000Z');
+});
+
+test('a running entry that has not counted any time yet still draws a band', function (): void {
+    $owner  = User::factory()->withOrganization()->create();
+    $org    = $owner->currentOrganization;
+    $member = TodayReport::member($org, 'Ana');
+
+    editTimeEntryFor($org, $member, editTimeProjectFor($org, $member), '2026-11-04T14:00:00Z', null);
+
+    $row = TodayReport::rowOf(TodayReport::rows($owner), $member);
+
+    expect($row['status'])->toBe('working')
+        ->and($row['startedAt'])->toBe('2026-11-04T14:00:00.000Z')
+        ->and($row['bands'])->toHaveCount(1)
+        ->and($row['bands'][0]['startedAt'])->toBe('2026-11-04T14:00:00.000Z');
+});

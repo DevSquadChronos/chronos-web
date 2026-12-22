@@ -1,14 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Props = {
     readonly open: boolean;
@@ -26,28 +17,20 @@ export default function CancelInvitationDialog({
     const { t } = useTranslation();
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Cancel invitation?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'This cancels the invitation sent to {{email}}. Their invite link will stop working.',
-                            {
-                                email,
-                            },
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Close')}</AlertDialogCancel>
-                    <AlertDialogAction variant="danger" onClick={onConfirm}>
-                        {t('Cancel invitation')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Cancel invitation?')}
+            description={t(
+                'This cancels the invitation sent to {{email}}. Their invite link will stop working.',
+                {
+                    email,
+                },
+            )}
+            cancelLabel={t('Close')}
+            confirmLabel={t('Cancel invitation')}
+            variant="danger"
+            onConfirm={onConfirm}
+        />
     );
 }

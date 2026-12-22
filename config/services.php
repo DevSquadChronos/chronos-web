@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-$desktopScheme = env('DTT_APP_SCHEME', 'chronos-app');
+$desktopScheme = env('CHRONOS_APP_SCHEME', 'chronos-app');
 
 return [
 
@@ -47,16 +47,16 @@ return [
 
     'chronos_app' => [
         'scheme'          => $desktopScheme,
-        'callback_uri'    => env('DTT_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
-        'launch_uri'      => env('DTT_APP_LAUNCH_URI', $desktopScheme . '://open'),
-        'start_uri'       => env('DTT_APP_START_URI', $desktopScheme . '://start-task'),
-        'download_url'    => env('DTT_APP_DOWNLOAD_URL'),
-        'minimum_version' => env('DTT_APP_MINIMUM_VERSION'),
+        'callback_uri'    => env('CHRONOS_APP_CALLBACK_URI', $desktopScheme . '://auth/callback'),
+        'launch_uri'      => env('CHRONOS_APP_LAUNCH_URI', $desktopScheme . '://open'),
+        'start_uri'       => env('CHRONOS_APP_START_URI', $desktopScheme . '://start-task'),
+        'download_url'    => env('CHRONOS_APP_DOWNLOAD_URL'),
+        'minimum_version' => env('CHRONOS_APP_MINIMUM_VERSION'),
         'rate_limits'     => [
-            'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
-            'sync' => (int) (env('DTT_APP_SYNC_RATE_LIMIT') ?: 300),
+            'read' => (int) (env('CHRONOS_APP_READ_RATE_LIMIT') ?: 120),
+            'sync' => (int) (env('CHRONOS_APP_SYNC_RATE_LIMIT') ?: 300),
         ],
-        'desktop_token_rate_limit' => (int) (env('DTT_APP_DESKTOP_TOKEN_RATE_LIMIT') ?: 10),
+        'desktop_token_rate_limit' => (int) (env('CHRONOS_APP_DESKTOP_TOKEN_RATE_LIMIT') ?: 10),
     ],
 
     'api' => [

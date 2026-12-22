@@ -2,19 +2,10 @@ import { router, useForm } from '@inertiajs/react';
 import { Globe, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import ConfirmDialog from '@/components/confirm-dialog';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
 import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -320,36 +311,22 @@ export default function AllowedDomainsTab({
                 />
             )}
 
-            <AlertDialog
+            <ConfirmDialog
                 open={confirmingPublic}
                 onOpenChange={(open) => {
                     if (!open) {
                         setConfirmingPublic(false);
                     }
                 }}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {t('This is a public email domain')}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t(
-                                '{{domain}} is a public email domain. Allowing it would let anyone with such an address join this organization.',
-                                {
-                                    domain: form.data.domain.trim(),
-                                },
-                            )}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => submit(true)}>
-                            {t('Allow it anyway')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                title={t('This is a public email domain')}
+                description={t(
+                    '{{domain}} is a public email domain. Allowing it would let anyone with such an address join this organization.',
+                    { domain: form.data.domain.trim() },
+                )}
+                cancelLabel={t('Cancel')}
+                confirmLabel={t('Allow it anyway')}
+                onConfirm={() => submit(true)}
+            />
         </>
     );
 }

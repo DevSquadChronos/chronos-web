@@ -1,14 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { useFormat } from '@/lib/format';
 import { formatTime, timeFormatFor } from '@/lib/time-entries';
 import type { TimelineBand } from '@/types/time-entries';
@@ -33,52 +24,35 @@ export default function OverwriteTimeDialog({
     const timeFormat = timeFormatFor(locale);
 
     return (
-        <AlertDialog
+        <ConfirmDialog
             open={conflicts.length > 0}
             onOpenChange={(next) => {
                 if (!next) {
                     onCancel();
                 }
             }}
+            title={t('Overwrite existing time?')}
+            description={t(
+                'This interval overlaps the time below. Saving replaces the overlapping part, and it cannot be restored.',
+            )}
+            cancelLabel={t('Keep editing')}
+            confirmLabel={t('Overwrite')}
+            variant="danger"
+            confirmDisabled={processing}
+            keepOpenOnConfirm
+            onConfirm={onConfirm}
         >
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Overwrite existing time?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'This interval overlaps the time below. Saving replaces the overlapping part, and it cannot be restored.',
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-
-                <ul className="flex flex-col gap-1 text-sm text-foreground">
-                    {conflicts.map((band) => (
-                        <li key={band.id} className="tabular-nums">
-                            {formatTime(band.startedAt, timezone, timeFormat)} –{' '}
-                            {formatTime(band.endedAt, timezone, timeFormat)}{' '}
-                            <span className="text-muted-foreground">
-                                ({band.label})
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Keep editing')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            onConfirm();
-                        }}
-                    >
-                        {t('Overwrite')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+            <ul className="flex flex-col gap-1 text-sm text-foreground">
+                {conflicts.map((band) => (
+                    <li key={band.id} className="tabular-nums">
+                        {formatTime(band.startedAt, timezone, timeFormat)} –{' '}
+                        {formatTime(band.endedAt, timezone, timeFormat)}{' '}
+                        <span className="text-muted-foreground">
+                            ({band.label})
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </ConfirmDialog>
     );
 }

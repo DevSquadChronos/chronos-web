@@ -16,6 +16,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import type { MonthOption, MonthTarget } from '@/lib/target-hours';
 import {
@@ -23,7 +24,6 @@ import {
     update as updateDefault,
 } from '@/routes/targetHours/default';
 import { destroy, restore } from '@/routes/targetHours/months';
-import type { Organization } from '@/types';
 
 type PageProps = {
     readonly defaultTargetMinutes: number;
@@ -34,8 +34,6 @@ type PageProps = {
     readonly currentMonth: string;
     readonly availableMonths: MonthOption[];
     readonly targets?: MonthTarget[];
-    readonly organizations: Organization[];
-    readonly currentOrganizationId: number | null;
 };
 
 const options = Array.from({ length: 23 }, (_, index) => (index + 2) * 30);
@@ -51,12 +49,8 @@ export default function TargetHours() {
         accountTimezone,
         availableMonths,
         targets,
-        organizations,
-        currentOrganizationId,
     } = usePage<PageProps>().props;
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
     const [pendingMinutes, setPendingMinutes] = useState<number | null>(null);
     const selectedMinutes = pendingMinutes ?? defaultTargetMinutes;
     const [saving, setSaving] = useState(false);

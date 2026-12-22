@@ -31,7 +31,7 @@ class SummarizePersonDay
             ->values();
 
         $tracked = $counted
-            ->reject(fn(TimeEntry $entry): bool => $entry->isPto())
+            ->reject(fn(TimeEntry $entry): bool => $entry->isPto() || $entry->hasNoCountedTime())
             ->values();
 
         $workedSeconds = (int) $counted->sum(fn(TimeEntry $entry): int => $entry->tracked_seconds + ($unsyncedSeconds[$entry->id] ?? 0));
@@ -133,7 +133,7 @@ class SummarizePersonDay
             $startedAt = CarbonImmutable::instance($entry->started_at)->max($windowStart);
             $endedAt   = ($entry->ended_at === null ? $now : CarbonImmutable::instance($entry->ended_at))->min($windowEnd);
 
-            if ($endedAt->lessThanOrEqualTo($startedAt)) {
+            if ($entry->hasNoCountedTime() || $endedAt->lessThanOrEqualTo($startedAt)) {
                 continue;
             }
 

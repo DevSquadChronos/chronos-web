@@ -1,17 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { destroy } from '@/routes/integrations/mcp/connections';
 
 type Props = {
@@ -52,36 +42,19 @@ export default function DisconnectMcpConnectionDialog({
     }
 
     return (
-        <AlertDialog
+        <ConfirmDialog
             open={connection !== null}
             onOpenChange={(open) => !open && onClose()}
-        >
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Disconnect {{name}}?', { name })}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'It loses access to Chronos right away, in all your organizations. You can connect it again from the assistant at any time.',
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            disconnect();
-                        }}
-                    >
-                        {processing && <Spinner />}
-                        {t('Disconnect')}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+            title={t('Disconnect {{name}}?', { name })}
+            description={t(
+                'It loses access to Chronos right away, in all your organizations. You can connect it again from the assistant at any time.',
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Disconnect')}
+            variant="danger"
+            processing={processing}
+            keepOpenOnConfirm
+            onConfirm={disconnect}
+        />
     );
 }

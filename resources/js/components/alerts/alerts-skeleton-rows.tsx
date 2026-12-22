@@ -7,10 +7,7 @@ const WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-2/5'];
 
 export default function AlertsSkeletonRows() {
     return ROWS.map((row, rowIndex) => (
-        <tr
-            key={row}
-            className="h-[68px] border-t border-divider first:border-t-0"
-        >
+        <tr key={row} className="h-17 border-t border-divider first:border-t-0">
             {WIDTHS.map((width, columnIndex) => (
                 <td key={width} className={ALERT_CELL_CLASSES}>
                     <SkeletonBlock

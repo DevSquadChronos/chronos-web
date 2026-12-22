@@ -92,7 +92,7 @@ class UserDashboardWidgets
             ->with('project:id,name')
             ->orderBy('started_at')
             ->orderBy('id')
-            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source']);
+            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at', 'source', 'deleted_at']);
 
         $manualSpans  = $this->resolveManualSpans->handle($entries);
         $entriesByDay = $entries->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
@@ -154,8 +154,9 @@ class UserDashboardWidgets
     {
         $bands      = [];
         $finishedAt = null;
+        $counted    = $entries->reject(fn(TimeEntry $entry): bool => $entry->hasNoCountedTime());
 
-        foreach ($entries as $entry) {
+        foreach ($counted as $entry) {
             /** @var Carbon $endedAt */
             $endedAt    = $entry->ended_at;
             $finishedAt = $finishedAt === null ? $endedAt : $finishedAt->max($endedAt);
@@ -172,7 +173,7 @@ class UserDashboardWidgets
 
         return [
             'date'           => $date,
-            'startedAt'      => $entries->first()?->started_at->toIso8601ZuluString('millisecond'),
+            'startedAt'      => $counted->first()?->started_at->toIso8601ZuluString('millisecond'),
             'finishedAt'     => $finishedAt?->toIso8601ZuluString('millisecond'),
             'trackedSeconds' => (int) $entries->sum('tracked_seconds'),
             'bands'          => $bands,

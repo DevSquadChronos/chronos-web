@@ -3,21 +3,11 @@ import { ImageUp, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import Heading from '@/components/heading';
+import ConfirmDialog from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import SettingsSection from '@/components/organization-settings/settings-section';
+import { AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import UserAvatar from '@/components/user-avatar';
 import { destroy, update } from '@/routes/profile/avatar';
@@ -139,101 +129,73 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
     const busy = cropping || upload.processing;
 
     return (
-        <Card>
-            <CardContent>
-                <div className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title={t('Profile icon')}
+        <SettingsSection
+            title={t('Profile icon')}
+            description={t(
+                'Shown next to your name across the app. JPG, PNG or WEBP, up to 5 MB.',
+            )}
+        >
+            <div className="flex flex-wrap items-center gap-4">
+                <UserAvatar
+                    user={user}
+                    className="size-20 text-2xl"
+                    fallbackClassName="text-2xl"
+                />
+
+                <input
+                    ref={fileInput}
+                    type="file"
+                    accept={ACCEPTED_TYPES.join(',')}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label={t('Choose a profile icon')}
+                    data-test="profile-avatar-input"
+                    onChange={handleFileChange}
+                />
+
+                <Button
+                    type="button"
+                    variant="outline-neutral"
+                    disabled={busy}
+                    data-test="profile-avatar-upload-button"
+                    onClick={() => fileInput.current?.click()}
+                >
+                    {busy ? <Spinner /> : <ImageUp />}
+                    {hasUploadedAvatar ? t('Change icon') : t('Upload icon')}
+                </Button>
+
+                {hasUploadedAvatar && (
+                    <ConfirmDialog
+                        open={confirmOpen}
+                        onOpenChange={setConfirmOpen}
+                        title={t('Remove your profile icon?')}
                         description={t(
-                            'Shown next to your name across the app. JPG, PNG or WEBP, up to 5 MB.',
+                            'Your icon is replaced by your Google photo if you have one, otherwise by your initials.',
                         )}
+                        cancelLabel={t('Cancel')}
+                        confirmLabel={t('Remove icon')}
+                        variant="danger"
+                        processing={removal.processing}
+                        confirmTestId="confirm-remove-avatar-button"
+                        keepOpenOnConfirm
+                        onConfirm={handleRemove}
+                        trigger={
+                            <AlertDialogTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline-neutral"
+                                    data-test="profile-avatar-remove-button"
+                                >
+                                    <Trash2 />
+                                    {t('Remove')}
+                                </Button>
+                            </AlertDialogTrigger>
+                        }
                     />
+                )}
+            </div>
 
-                    <div className="flex flex-wrap items-center gap-4">
-                        <UserAvatar
-                            user={user}
-                            className="size-20 text-2xl"
-                            fallbackClassName="text-2xl"
-                        />
-
-                        <input
-                            ref={fileInput}
-                            type="file"
-                            accept={ACCEPTED_TYPES.join(',')}
-                            className="sr-only"
-                            tabIndex={-1}
-                            aria-label={t('Choose a profile icon')}
-                            data-test="profile-avatar-input"
-                            onChange={handleFileChange}
-                        />
-
-                        <Button
-                            type="button"
-                            variant="outline-neutral"
-                            disabled={busy}
-                            data-test="profile-avatar-upload-button"
-                            onClick={() => fileInput.current?.click()}
-                        >
-                            {busy ? <Spinner /> : <ImageUp />}
-                            {hasUploadedAvatar
-                                ? t('Change icon')
-                                : t('Upload icon')}
-                        </Button>
-
-                        {hasUploadedAvatar && (
-                            <AlertDialog
-                                open={confirmOpen}
-                                onOpenChange={setConfirmOpen}
-                            >
-                                <AlertDialogTrigger asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline-neutral"
-                                        data-test="profile-avatar-remove-button"
-                                    >
-                                        <Trash2 />
-                                        {t('Remove')}
-                                    </Button>
-                                </AlertDialogTrigger>
-
-                                <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>
-                                            {t('Remove your profile icon?')}
-                                        </AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            {t(
-                                                'Your icon is replaced by your Google photo if you have one, otherwise by your initials.',
-                                            )}
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>
-                                            {t('Cancel')}
-                                        </AlertDialogCancel>
-                                        <AlertDialogAction
-                                            variant="danger"
-                                            disabled={removal.processing}
-                                            data-test="confirm-remove-avatar-button"
-                                            onClick={(event) => {
-                                                event.preventDefault();
-                                                handleRemove();
-                                            }}
-                                        >
-                                            {removal.processing && <Spinner />}
-                                            {t('Remove icon')}
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        )}
-                    </div>
-
-                    <InputError message={pickError ?? upload.errors.avatar} />
-                </div>
-            </CardContent>
-        </Card>
+            <InputError message={pickError ?? upload.errors.avatar} />
+        </SettingsSection>
     );
 }

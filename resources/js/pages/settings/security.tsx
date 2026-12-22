@@ -2,12 +2,12 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import SettingsSection, {
+    SettingsSaveFooter,
+} from '@/components/organization-settings/settings-section';
 import PasswordInput from '@/components/password-input';
 import TwoFactorSetupCard from '@/components/two-factor-setup-card';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { home } from '@/routes';
 
@@ -114,102 +114,87 @@ export default function Security({
             >
                 {({ errors, processing }) => (
                     <>
-                        <Card>
-                            <CardContent>
-                                <div className="space-y-6">
-                                    <Heading
-                                        variant="small"
-                                        title={
-                                            hasPassword
-                                                ? t('Update password')
-                                                : t('Set a password')
-                                        }
-                                        description={
-                                            hasPassword
-                                                ? t(
-                                                      'Ensure your account is using a long, random password to stay secure',
-                                                  )
-                                                : t(
-                                                      "Your account was created with Google and doesn't have a password yet. Set one below to also be able to log in with a password.",
-                                                  )
-                                        }
+                        <SettingsSection
+                            title={
+                                hasPassword
+                                    ? t('Update password')
+                                    : t('Set a password')
+                            }
+                            description={
+                                hasPassword
+                                    ? t(
+                                          'Ensure your account is using a long, random password to stay secure',
+                                      )
+                                    : t(
+                                          "Your account was created with Google and doesn't have a password yet. Set one below to also be able to log in with a password.",
+                                      )
+                            }
+                        >
+                            {hasPassword && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="current_password">
+                                        {t('Current password')}
+                                    </Label>
+
+                                    <PasswordInput
+                                        id="current_password"
+                                        ref={currentPasswordInput}
+                                        name="current_password"
+                                        className="mt-1 block w-full"
+                                        autoComplete="current-password"
+                                        placeholder={t('Current password')}
                                     />
 
-                                    {hasPassword && (
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="current_password">
-                                                {t('Current password')}
-                                            </Label>
-
-                                            <PasswordInput
-                                                id="current_password"
-                                                ref={currentPasswordInput}
-                                                name="current_password"
-                                                className="mt-1 block w-full"
-                                                autoComplete="current-password"
-                                                placeholder={t(
-                                                    'Current password',
-                                                )}
-                                            />
-
-                                            <InputError
-                                                message={
-                                                    errors.current_password
-                                                }
-                                            />
-                                        </div>
-                                    )}
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="password">
-                                            {t('New password')}
-                                        </Label>
-
-                                        <PasswordInput
-                                            id="password"
-                                            ref={passwordInput}
-                                            name="password"
-                                            className="mt-1 block w-full"
-                                            autoComplete="new-password"
-                                            placeholder={t('New password')}
-                                            passwordrules={passwordRules}
-                                        />
-
-                                        <InputError message={errors.password} />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="password_confirmation">
-                                            {t('Confirm password')}
-                                        </Label>
-
-                                        <PasswordInput
-                                            id="password_confirmation"
-                                            name="password_confirmation"
-                                            className="mt-1 block w-full"
-                                            autoComplete="new-password"
-                                            placeholder={t('Confirm password')}
-                                            passwordrules={passwordRules}
-                                        />
-
-                                        <InputError
-                                            message={
-                                                errors.password_confirmation
-                                            }
-                                        />
-                                    </div>
+                                    <InputError
+                                        message={errors.current_password}
+                                    />
                                 </div>
-                            </CardContent>
-                        </Card>
+                            )}
 
-                        <div className="flex justify-end">
-                            <Button
-                                disabled={processing}
-                                data-test="update-password-button"
-                            >
-                                {t('Save')}{' '}
-                            </Button>
-                        </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="password">
+                                    {t('New password')}
+                                </Label>
+
+                                <PasswordInput
+                                    id="password"
+                                    ref={passwordInput}
+                                    name="password"
+                                    className="mt-1 block w-full"
+                                    autoComplete="new-password"
+                                    placeholder={t('New password')}
+                                    passwordrules={passwordRules}
+                                />
+
+                                <InputError message={errors.password} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="password_confirmation">
+                                    {t('Confirm password')}
+                                </Label>
+
+                                <PasswordInput
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    className="mt-1 block w-full"
+                                    autoComplete="new-password"
+                                    placeholder={t('Confirm password')}
+                                    passwordrules={passwordRules}
+                                />
+
+                                <InputError
+                                    message={errors.password_confirmation}
+                                />
+                            </div>
+                        </SettingsSection>
+
+                        <SettingsSaveFooter
+                            processing={processing}
+                            dataTest="update-password-button"
+                        >
+                            {t('Save')}
+                        </SettingsSaveFooter>
                     </>
                 )}
             </Form>

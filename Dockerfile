@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# dtt-admin (Chronos) — Laravel Octane on Swoole. One image for every role (app, horizon,
+# chronos-web (Chronos) — Laravel Octane on Swoole. One image for every role (app, horizon,
 # scheduler, reverb); the role is chosen by the container command.
 # Used by the SBX stack (docker-compose.sbx.yml). Local development keeps using
 # Sail (docker-compose.yml).

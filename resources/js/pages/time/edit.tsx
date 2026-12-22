@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,18 +10,13 @@ import TimeEntriesTable from '@/components/time/time-entries-table';
 import type { EditRequest } from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Card } from '@/components/ui/card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { useFormat } from '@/lib/format';
 import { shiftDate, timeFormatFor, todayIn } from '@/lib/time-entries';
 import { edit as editRoute } from '@/routes/time';
 import dayRoute from '@/routes/time/day';
-import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 const STEPPER_BUTTON_CLASSES =
     'flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
@@ -46,13 +41,10 @@ export default function EditTime({
     const { t } = useTranslation();
     const { locale } = useFormat();
     const timeFormat = timeFormatFor(locale);
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [hoveredEntryId, setHoveredEntryId] = useState<number | null>(null);
     const [editRequest, setEditRequest] = useState<EditRequest | null>(null);
 
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
 
     if (organization === undefined) {
         return null;
@@ -214,7 +206,7 @@ export default function EditTime({
                             startedAt: summary.startedAt,
                             finishedAt: summary.finishedAt,
                             trackedSeconds: summary.trackedSeconds,
-                            bands: timeline,
+                            bands: timeline.filter((band) => band.countsTime),
                         }}
                         timezone={timezone}
                         timeFormat={timeFormat}

@@ -503,6 +503,28 @@ test('every timeline band is labeled with its project name', function (): void {
             ->where('timeline.1.label', 'Linear: Platform'));
 });
 
+test('an entry left with no counted time stays on the timeline flagged as not counting and leaves the day bounds alone', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T08:00:00Z', '2026-09-15T09:00:00Z')->update(['tracked_seconds' => 0]);
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-15T13:00:00Z')->update(['tracked_seconds' => 0]);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('timeline', 3)
+            ->where('timeline.0.countsTime', false)
+            ->where('timeline.1.countsTime', true)
+            ->where('timeline.2.countsTime', false)
+            ->where('summary.startedAt', '2026-09-15T10:00:00.000Z')
+            ->where('summary.finishedAt', '2026-09-15T11:00:00.000Z'));
+});
+
 test('a deep link opens the page holding the entry it names', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;

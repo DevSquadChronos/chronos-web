@@ -1,16 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { destroy } from '@/routes/integrations/external-api';
 
 type Props = {
@@ -35,33 +25,19 @@ export default function InvalidateExternalApiKeyDialog({
     }
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Invalidate the API key?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'Every system using this key loses access immediately and the key stops working. You can generate a new key at any time.',
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            disconnect();
-                        }}
-                    >
-                        {processing && <Spinner />}
-                        {t('Invalidate')}{' '}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Invalidate the API key?')}
+            description={t(
+                'Every system using this key loses access immediately and the key stops working. You can generate a new key at any time.',
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Invalidate')}
+            variant="danger"
+            processing={processing}
+            keepOpenOnConfirm
+            onConfirm={disconnect}
+        />
     );
 }

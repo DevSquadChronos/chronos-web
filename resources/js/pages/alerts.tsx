@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { BellRing, MonitorSmartphone, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,12 +11,12 @@ import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SHEET_VISIT } from '@/lib/alerts';
 import { updateQuery } from '@/lib/query-string';
 import type { QueryValue } from '@/lib/query-string';
 import { create as alertsCreate, index as alertsIndex } from '@/routes/alerts';
-import type { Organization } from '@/types';
 import type {
     AlertRow,
     AlertStatusFilter,
@@ -25,11 +25,6 @@ import type {
 } from '@/types/alerts';
 
 const ONLY = ['alerts', 'filters'];
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function Alerts({
     alerts,
@@ -81,11 +76,7 @@ export default function Alerts({
         applyFilters({ status: null, type: null, search: null });
     };
 
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
 
     if (organization === undefined) {
         return null;

@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,9 @@ import TaskTemplateTasksList from '@/components/task-templates/task-template-tas
 import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
-import type { Organization } from '@/types';
 import type { TaskTemplate, TaskTemplateTask } from '@/types/task-templates';
 
 type Props = {
@@ -18,19 +18,11 @@ type Props = {
     readonly tasks: TaskTemplateTask[];
 };
 
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
-
 export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
     const { t } = useTranslation();
     const { date } = useFormat();
     const [editOpen, setEditOpen] = useState(false);
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     return (
         <>

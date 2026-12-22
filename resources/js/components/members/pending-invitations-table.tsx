@@ -1,20 +1,15 @@
 import { useForm } from '@inertiajs/react';
-import { MoreHorizontal, Send, Trash2 } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
 import PaginationFooter from '@/components/pagination-footer';
 import ResendInvitationDialog from '@/components/resend-invitation-dialog';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
+import RowActionsMenu from '@/components/row-actions-menu';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -175,45 +170,31 @@ export default function PendingInvitationsTable({
                                     )}
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                disabled={!currentOrganization}
-                                            >
-                                                <MoreHorizontal />
-                                                <span className="sr-only">
-                                                    {t(
-                                                        'Open actions for {{name}}',
-                                                        {
-                                                            name: invitation.email,
-                                                        },
-                                                    )}
-                                                </span>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onClick={() =>
-                                                    setResending(invitation)
-                                                }
-                                            >
-                                                <Send />
-                                                {t('Resend invitation')}
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                variant="destructive"
-                                                onClick={() =>
-                                                    setCancelling(invitation)
-                                                }
-                                            >
-                                                <Trash2 />
-                                                {t('Cancel invitation')}
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                    <RowActionsMenu
+                                        iconAriaHidden={false}
+                                        disabled={!currentOrganization}
+                                        label={t('Open actions for {{name}}', {
+                                            name: invitation.email,
+                                        })}
+                                    >
+                                        <DropdownMenuItem
+                                            onClick={() =>
+                                                setResending(invitation)
+                                            }
+                                        >
+                                            <Send />
+                                            {t('Resend invitation')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            variant="destructive"
+                                            onClick={() =>
+                                                setCancelling(invitation)
+                                            }
+                                        >
+                                            <Trash2 />
+                                            {t('Cancel invitation')}
+                                        </DropdownMenuItem>
+                                    </RowActionsMenu>
                                 </TableCell>
                             </TableRow>
                         ))

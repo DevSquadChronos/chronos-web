@@ -83,20 +83,40 @@ class Screenshot extends Model
 
         /** @var array<int, int> */
         return self::query()
-            ->fromSub(
-                self::query()
-                    ->onlyTrashed()
-                    ->whereIn('time_entry_id', $entryIds)
-                    ->groupBy('time_entry_id', 'captured_at')
-                    ->selectRaw('time_entry_id, max(duration_seconds) as moment_seconds'),
-                'screenshots',
-            )
+            ->fromSub(self::discardedMoments()->whereIn('time_entry_id', $entryIds), 'screenshots')
             ->withoutGlobalScopes()
             ->groupBy('time_entry_id')
             ->selectRaw('time_entry_id, sum(moment_seconds) as discarded_seconds')
             ->pluck('discarded_seconds', 'time_entry_id')
             ->map(fn(mixed $seconds): int => (int) $seconds)
             ->all();
+    }
+
+    /** Seconds of the entry's deleted moments captured between $start and $end, both included. */
+    public static function discardedSecondsWithin(int $entryId, CarbonInterface $start, CarbonInterface $end): int
+    {
+        return (int) self::query()
+            ->fromSub(
+                self::discardedMoments()
+                    ->where('time_entry_id', $entryId)
+                    ->whereBetween('captured_at', [$start, $end]),
+                'screenshots',
+            )
+            ->withoutGlobalScopes()
+            ->sum('moment_seconds');
+    }
+
+    /**
+     * Deleted captures grouped into moments, each moment counting its longest capture.
+     *
+     * @return Builder<Screenshot>
+     */
+    private static function discardedMoments(): Builder
+    {
+        return self::query()
+            ->onlyTrashed()
+            ->groupBy('time_entry_id', 'captured_at')
+            ->selectRaw('time_entry_id, max(duration_seconds) as moment_seconds');
     }
 
     /**

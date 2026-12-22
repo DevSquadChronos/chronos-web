@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,7 @@ import PageHeader from '@/components/page-header';
 import CreateTaskTemplateSheet from '@/components/task-templates/create-task-template-sheet';
 import TaskTemplatesTable from '@/components/task-templates/task-templates-table';
 import { Button } from '@/components/ui/button';
-import type { Organization } from '@/types';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import type { Paginator } from '@/types/pagination';
 import type {
     TaskTemplate,
@@ -18,18 +18,10 @@ type Props = {
     readonly filters: TaskTemplatesFilters;
 };
 
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
-
 export default function TaskTemplates({ taskTemplates, filters }: Props) {
     const { t } = useTranslation();
     const [createOpen, setCreateOpen] = useState(false);
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     return (
         <>

@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,9 +10,9 @@ import PendingInvitationsTable from '@/components/members/pending-invitations-ta
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
-import type { Organization } from '@/types';
 import type {
     AllowedDomain,
     Member,
@@ -43,11 +43,6 @@ type Props = {
     readonly allowedDomains: AllowedDomain[];
     readonly selfJoinRoles: RoleOption[];
     readonly canManageAllowedDomains: boolean;
-};
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
 };
 
 function setMembersRole(role: string) {
@@ -88,10 +83,7 @@ export default function Members({
     const { t } = useTranslation();
     const [inviteOpen, setInviteOpen] = useState(false);
     const [tab, setTab] = useState<MembersTab>(membersFilters.status);
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     function handleTabChange(value: string) {
         const nextTab = value as MembersTab;

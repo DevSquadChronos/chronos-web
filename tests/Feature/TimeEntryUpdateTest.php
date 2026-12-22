@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\Task;
@@ -13,6 +15,26 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
+
+function timeEntryUpdateEntryWithDeletedCapture(Organization $organization, User $member, Project $project, int $displays = 1): TimeEntry
+{
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z', $organization->run(fn() => editTimeTaskFor($project)));
+
+    return $organization->run(function () use ($entry, $member, $displays): TimeEntry {
+        $screenshots = array_map(
+            fn(int $displayIndex): Screenshot => Screenshot::factory()->lasting(600)->create([
+                'time_entry_id' => $entry->id,
+                'captured_at'   => '2026-09-15T10:30:00Z',
+                'display_index' => $displayIndex,
+            ]),
+            range(0, $displays - 1),
+        );
+
+        app(DeleteScreencasts::class)->handle($member, $member, [$screenshots[0]->id]);
+
+        return $entry->fresh();
+    });
+}
 
 test('a member corrects the times of their own entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
@@ -369,4 +391,91 @@ test('an entry keeps its retired jira task on update, but no other entry can swi
 
     expect($organization->run(fn() => $entry->fresh()->task_id))->toBe($retired->id)
         ->and($organization->run(fn() => $other->fresh()->task_id))->toBeNull();
+});
+
+test('an edit that keeps the times leaves the time of deleted screencasts removed', function (Closure $changes): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = timeEntryUpdateEntryWithDeletedCapture($organization, $member, $project);
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T10:00:00.000Z',
+            'ended_at'   => '2026-09-15T11:00:00.000Z',
+            ...$changes($organization, $member, $project),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($entry): void {
+        $fresh = TimeEntry::query()->findOrFail($entry->id);
+
+        expect($fresh->tracked_seconds)->toBe(3000)
+            ->and($fresh->captured_seconds)->toBe(3600);
+    });
+})->with([
+    'another task'    => [fn(Organization $organization, User $member, Project $project): array => ['task_id' => $organization->run(fn() => editTimeTaskFor($project, 'Discovery'))->id]],
+    'another project' => [function (Organization $organization, User $member): array {
+        $other = editTimeProjectFor($organization, $member, 'Acme: Website');
+
+        return ['project_id' => $other->id, 'task_id' => $organization->run(fn() => editTimeTaskFor($other))->id];
+    }],
+    'another reason' => [fn(): array => ['reason' => 'Picked the wrong label']],
+]);
+
+test('a new range keeps out the time of the deleted screencasts it still covers', function (string $endedAt, int $trackedSeconds): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = timeEntryUpdateEntryWithDeletedCapture($organization, $member, $project);
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T10:00:00.000Z',
+            'ended_at'   => $endedAt,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(TimeEntry::query()->findOrFail($entry->id)->tracked_seconds)->toBe($trackedSeconds));
+})->with([
+    'extended past the deleted capture'      => ['2026-09-15T11:30:00.000Z', 4800],
+    'shortened with the capture still in it' => ['2026-09-15T10:45:00.000Z', 2100],
+    'shortened before the deleted capture'   => ['2026-09-15T10:20:00.000Z', 1200],
+]);
+
+test('a new range counts its full length when none of its screencasts were deleted', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z');
+
+    $organization->run(fn() => Screenshot::factory()->lasting(600)->create([
+        'time_entry_id' => $entry->id,
+        'captured_at'   => '2026-09-15T10:30:00Z',
+    ]));
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T10:00:00.000Z',
+            'ended_at'   => '2026-09-15T10:40:00.000Z',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(TimeEntry::query()->findOrFail($entry->id)->tracked_seconds)->toBe(2400));
+});
+
+test('a new range keeps out a deleted capture taken on two displays once', function (): void {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = timeEntryUpdateEntryWithDeletedCapture($organization, $member, $project, displays: 2);
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T10:00:00.000Z',
+            'ended_at'   => '2026-09-15T11:30:00.000Z',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(TimeEntry::query()->findOrFail($entry->id)->tracked_seconds)->toBe(4800));
 });

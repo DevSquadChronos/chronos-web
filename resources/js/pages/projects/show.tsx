@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +21,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { visitProjectJiraTasks } from '@/lib/project-task-search';
 import { index as projectsIndex } from '@/routes/projects';
-import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectMember } from '@/types/projects';
 import type {
@@ -50,11 +50,6 @@ type Props = {
     readonly canSyncJira: boolean;
 };
 
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
-
 export default function ProjectShow({
     project,
     members,
@@ -70,10 +65,7 @@ export default function ProjectShow({
     canSyncJira,
 }: Props) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
     const [search, setSearch] = useDebouncedValue(jiraSearch ?? '', (value) => {
         if (!jira?.isLinked || !currentOrganization) {
             return;
