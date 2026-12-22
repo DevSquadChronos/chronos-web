@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
-use App\Models\Organization;
+use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\TrackingCommand;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TimerCommandRequest extends FormRequest
 {
+    use ResolvesRouteOrganization;
+
     private ?TrackingCommand $command = null;
 
     /**
@@ -24,12 +26,6 @@ class TimerCommandRequest extends FormRequest
     public function rules(): array
     {
         return [];
-    }
-
-    public function organization(): Organization
-    {
-        /** @var Organization */
-        return $this->route('organization');
     }
 
     /**

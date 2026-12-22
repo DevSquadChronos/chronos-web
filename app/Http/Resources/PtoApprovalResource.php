@@ -20,9 +20,8 @@ class PtoApprovalResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $isOthers = $this->user_id !== $request->user()?->id;
-
-        $days = $this->periodDays();
+        $days      = $this->periodDays();
+        $canDecide = $this->isPending() && $this->user_id !== $request->user()?->id;
 
         return [
             'id'              => $this->id,
@@ -35,8 +34,8 @@ class PtoApprovalResource extends JsonResource
             'requester'       => ['id' => $this->user_id, 'name' => $this->user->name, 'avatar' => $this->user->avatar],
             'approver'        => $this->isApproved() && $this->decider !== null ? ['id' => $this->decider->id, 'name' => $this->decider->name] : null,
             'decidedAt'       => $this->isApproved() ? $this->decided_at?->toIso8601String() : null,
-            'canApprove'      => $isOthers && $this->isPending(),
-            'canDecline'      => $isOthers && $this->isPending(),
+            'canApprove'      => $canDecide,
+            'canDecline'      => $canDecide,
         ];
     }
 }

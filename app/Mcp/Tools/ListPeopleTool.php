@@ -37,10 +37,10 @@ class ListPeopleTool extends Tool
         $roleNames = $organization->roles()->pluck('name', 'id')->all();
 
         $people = $organization->users()
-            ->when($visibility->userIds !== null, fn($query) => $query->whereIn('users.id', $visibility->userIds))
+            ->when(!is_null($visibility->userIds), fn($query) => $query->whereIn('users.id', $visibility->userIds))
             ->orderBy('name')
             ->get(['users.id', 'users.name'])
-            ->map(function (User $person) use ($roleNames) {
+            ->map(function (User $person) use ($roleNames): array {
                 /** @var OrganizationUser $membership */
                 $membership = $person->getRelation('pivot');
 
@@ -48,7 +48,7 @@ class ListPeopleTool extends Tool
                     'id'            => $person->id,
                     'name'          => $person->name,
                     'role'          => $roleNames[(int) $membership->role_id] ?? null,
-                    'isDeactivated' => $membership->deactivated_at !== null,
+                    'isDeactivated' => !is_null($membership->deactivated_at),
                 ];
             })
             ->all();

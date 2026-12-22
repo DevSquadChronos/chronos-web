@@ -10,21 +10,18 @@ use Carbon\CarbonImmutable;
 class TrackedDuration
 {
     /** @var array<int, int> */
-    private array $cumulativeMilliseconds;
+    private array $cumulativeMilliseconds = [];
 
     /** @param array<int, TrackingPeriodDTO> $periods */
     public function __construct(array $periods)
     {
         $cumulative = 0;
-        $totals     = [];
 
-        foreach (array_values($periods) as $index => $period) {
+        foreach ($periods as $period) {
             $cumulative += self::millisecondsBetween($period->startedAt, $period->endedAt);
 
-            $totals[$index] = $cumulative;
+            $this->cumulativeMilliseconds[] = $cumulative;
         }
-
-        $this->cumulativeMilliseconds = $totals;
     }
 
     public static function millisecondsBetween(CarbonImmutable $startedAt, ?CarbonImmutable $endedAt): int

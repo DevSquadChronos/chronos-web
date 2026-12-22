@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
+use App\Http\Requests\Concerns\ResolvesRouteProject;
 use App\Models\Organization;
-use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class StoreMembersRequest extends FormRequest
 {
+    use ResolvesRouteProject;
+
     public function authorize(): bool
     {
         return $this->user()->can('addMembers', $this->project());
@@ -52,11 +54,5 @@ class StoreMembersRequest extends FormRequest
     {
         /** @var array<int, int> */
         return $this->validated('user_ids');
-    }
-
-    private function project(): Project
-    {
-        /** @var Project */
-        return $this->route('project');
     }
 }

@@ -82,14 +82,14 @@ class RefreshActivitySummary implements ShouldBeUniqueUntilProcessing, ShouldQue
             $ranges[] = [CarbonImmutable::instance($refresh->starts_at), CarbonImmutable::instance($refresh->ends_at)];
         }
 
-        usort($ranges, fn(array $a, array $b) => $a[0] <=> $b[0]);
+        usort($ranges, fn(array $a, array $b): int => $a[0] <=> $b[0]);
 
         $merged = [];
 
         foreach ($ranges as [$from, $to]) {
             $last = array_key_last($merged);
 
-            if ($last !== null && $from->lessThanOrEqualTo($merged[$last][1])) {
+            if (!is_null($last) && $from->lessThanOrEqualTo($merged[$last][1])) {
                 $merged[$last][1] = $merged[$last][1]->max($to);
 
                 continue;

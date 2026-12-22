@@ -5,15 +5,16 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Enums\SuspiciousActivityPattern;
+use App\Http\Requests\Concerns\ReadsDesktopEvent;
 use App\Http\Requests\Concerns\ResolvesRouteOrganization;
 use App\Models\SuspiciousActivityEvent;
 use App\Support\DateFormat;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreSuspiciousActivityEventRequest extends FormRequest
 {
+    use ReadsDesktopEvent;
     use ResolvesRouteOrganization;
 
     private const int MAX_DETAILS = 20;
@@ -42,26 +43,9 @@ class StoreSuspiciousActivityEventRequest extends FormRequest
         ];
     }
 
-    public function clientEventId(): string
-    {
-        return $this->string('client_event_id')->toString();
-    }
-
-    public function computerName(): ?string
-    {
-        $computerName = $this->validated('computer_name');
-
-        return is_string($computerName) && $computerName !== '' ? $computerName : null;
-    }
-
     public function pattern(): SuspiciousActivityPattern
     {
         return SuspiciousActivityPattern::from($this->string('pattern')->toString());
-    }
-
-    public function occurredAt(): CarbonImmutable
-    {
-        return $this->date('occurred_at', DateFormat::ISO_8601_OFFSET)->toImmutable()->utc();
     }
 
     /** @return array<string, string|null>|null */

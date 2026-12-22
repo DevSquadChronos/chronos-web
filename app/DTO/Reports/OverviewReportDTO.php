@@ -41,9 +41,9 @@ class OverviewReportDTO
                 'idleSeconds'     => $idleSeconds,
                 'meetingSeconds'  => $meetingSeconds,
                 'manualSeconds'   => $manualSeconds,
-                'idlePercent'     => $workedSeconds > 0 ? (int) round($idleSeconds / $workedSeconds * 100) : 0,
-                'meetingPercent'  => $workedSeconds > 0 ? (int) round($meetingSeconds / $workedSeconds * 100) : 0,
-                'manualPercent'   => $workedSeconds > 0 ? (int) round($manualSeconds / $workedSeconds * 100) : 0,
+                'idlePercent'     => $this->percentOf($idleSeconds, $workedSeconds),
+                'meetingPercent'  => $this->percentOf($meetingSeconds, $workedSeconds),
+                'manualPercent'   => $this->percentOf($manualSeconds, $workedSeconds),
                 'activityPercent' => $this->activityPercent,
                 'belowCount'      => $this->sum(fn(OverviewPersonDTO $person) => (int) in_array(ReportFlag::BelowExpected, $person->flags, true)),
                 'aboveCount'      => $this->sum(fn(OverviewPersonDTO $person) => (int) in_array(ReportFlag::AboveExpected, $person->flags, true)),
@@ -56,5 +56,10 @@ class OverviewReportDTO
     private function sum(callable $value): int
     {
         return array_sum(array_map($value, $this->people));
+    }
+
+    private function percentOf(int $seconds, int $totalSeconds): int
+    {
+        return $totalSeconds > 0 ? (int) round($seconds / $totalSeconds * 100) : 0;
     }
 }

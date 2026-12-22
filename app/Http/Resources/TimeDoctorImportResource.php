@@ -37,9 +37,12 @@ class TimeDoctorImportResource extends JsonResource
             return TimeDoctorImportState::Running;
         }
 
-        $failedJobs = $batch->failedJobs ?? $summary['failedJobs'] ?? 0;
+        $failedJobs    = $batch->failedJobs ?? $summary['failedJobs'] ?? 0;
+        $failedRecords = $summary['failed']['total'] ?? 0;
 
-        return $failedJobs > 0 || ($summary['failed']['total'] ?? 0) > 0 ? TimeDoctorImportState::FinishedWithFailures : TimeDoctorImportState::Finished;
+        return $failedJobs > 0 || $failedRecords > 0
+            ? TimeDoctorImportState::FinishedWithFailures
+            : TimeDoctorImportState::Finished;
     }
 
     /** @return array<string, mixed> */
@@ -50,7 +53,9 @@ class TimeDoctorImportResource extends JsonResource
         $totalJobs     = $batch->totalJobs ?? 0;
         $processedJobs = is_null($batch) ? 0 : $batch->processedJobs() + $batch->failedJobs;
         $report        = new TimeDoctorImportReport((string) $this->import_batch_id);
-        $summary       = $state === TimeDoctorImportState::Running || is_null($this->import_summary) ? $report->snapshot() : $this->import_summary;
+        $summary       = $state === TimeDoctorImportState::Running || is_null($this->import_summary)
+            ? $report->snapshot()
+            : $this->import_summary;
 
         return [
             'state'         => $state?->value,

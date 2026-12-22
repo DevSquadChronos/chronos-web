@@ -103,9 +103,10 @@ trait ResolvesTimeQuery
     /** @param array<string, mixed> $validated */
     private function timeWindow(array $validated, string $timezone): DashboardWindowDTO
     {
-        $hasDates = filled($validated['start'] ?? null);
-        $period   = DashboardPeriod::tryFrom((string) ($validated['period'] ?? '')) ?? ($hasDates ? DashboardPeriod::Range : DashboardPeriod::Past7Days);
-        $today    = CarbonImmutable::now($timezone)->startOfDay();
+        $hasDates      = filled($validated['start'] ?? null);
+        $defaultPeriod = $hasDates ? DashboardPeriod::Range : DashboardPeriod::Past7Days;
+        $period        = DashboardPeriod::tryFrom((string) ($validated['period'] ?? '')) ?? $defaultPeriod;
+        $today         = CarbonImmutable::now($timezone)->startOfDay();
 
         if ($hasDates && $period !== DashboardPeriod::Range) {
             throw ValidationException::withMessages(['period' => 'start and end only apply when period is "range" (or when period is left out).']);

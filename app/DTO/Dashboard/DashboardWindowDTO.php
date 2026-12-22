@@ -118,11 +118,13 @@ class DashboardWindowDTO
             $spans,
         ), SORT_REGULAR);
 
-        if (count($offsets) !== 1 || $offsets[array_key_first($offsets)] === null) {
+        $offset = array_first($offsets);
+
+        if ($offset === null || count($offsets) !== 1) {
             return self::dayCase($spans, $column, $format);
         }
 
-        return ["DATE(DATE_ADD({$column}, INTERVAL ? SECOND))", [(int) $offsets[array_key_first($offsets)]]];
+        return ["DATE(DATE_ADD({$column}, INTERVAL ? SECOND))", [(int) $offset]];
     }
 
     public function previous(): self

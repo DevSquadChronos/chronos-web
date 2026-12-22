@@ -6,6 +6,7 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Actions\Mcp\CanViewTeamTime;
+use App\Builders\ProjectsBuilder;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
@@ -38,14 +39,14 @@ class ListProjectsTool extends Tool
         $projects = Project::query()
             ->visibleTo($visibility->projectIds)
             ->withoutCalendar()
-            ->when(!$request->get('include_archived', false), fn($query) => $query->whereNull('archived_at'))
+            ->when(!$request->get('include_archived', false), fn(ProjectsBuilder $query) => $query->whereNull('archived_at'))
             ->orderBy('name')
             ->get(['id', 'name', 'description', 'archived_at'])
-            ->map(fn(Project $project) => [
+            ->map(fn(Project $project): array => [
                 'id'          => $project->id,
                 'name'        => $project->name,
                 'description' => $project->description,
-                'isArchived'  => $project->archived_at !== null,
+                'isArchived'  => !is_null($project->archived_at),
             ])
             ->all();
 

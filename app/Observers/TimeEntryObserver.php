@@ -13,13 +13,13 @@ use Throwable;
 
 class TimeEntryObserver
 {
-    public function __construct(private readonly QueueActivitySummaryRefresh $queueActivitySummaryRefresh) {}
-
     private const array COVERAGE_ATTRIBUTES = ['user_id', 'started_at', 'ended_at', 'project_id'];
+
+    public function __construct(private readonly QueueActivitySummaryRefresh $queueActivitySummaryRefresh) {}
 
     public function created(TimeEntry $entry): void
     {
-        $this->refresh($entry, $this->span($entry->user_id, $entry->started_at, $entry->ended_at));
+        $this->refreshCurrentSpan($entry);
     }
 
     public function updated(TimeEntry $entry): void
@@ -29,15 +29,20 @@ class TimeEntryObserver
         }
 
         $this->refresh($entry, $this->span($entry->getOriginal('user_id'), $entry->getOriginal('started_at'), $entry->getOriginal('ended_at')));
-        $this->refresh($entry, $this->span($entry->user_id, $entry->started_at, $entry->ended_at));
+        $this->refreshCurrentSpan($entry);
     }
 
     public function deleted(TimeEntry $entry): void
     {
-        $this->refresh($entry, $this->span($entry->user_id, $entry->started_at, $entry->ended_at));
+        $this->refreshCurrentSpan($entry);
     }
 
     public function restored(TimeEntry $entry): void
+    {
+        $this->refreshCurrentSpan($entry);
+    }
+
+    private function refreshCurrentSpan(TimeEntry $entry): void
     {
         $this->refresh($entry, $this->span($entry->user_id, $entry->started_at, $entry->ended_at));
     }
@@ -45,14 +50,14 @@ class TimeEntryObserver
     /** @return ?array{int, CarbonImmutable, CarbonImmutable} */
     private function span(mixed $userId, mixed $startedAt, mixed $endedAt): ?array
     {
-        if (!is_numeric($userId) || $startedAt === null) {
+        if (!is_numeric($userId) || is_null($startedAt)) {
             return null;
         }
 
         return [
             (int) $userId,
             CarbonImmutable::parse($startedAt, 'UTC'),
-            $endedAt === null ? CarbonImmutable::now() : CarbonImmutable::parse($endedAt, 'UTC'),
+            is_null($endedAt) ? CarbonImmutable::now() : CarbonImmutable::parse($endedAt, 'UTC'),
         ];
     }
 
@@ -61,7 +66,7 @@ class TimeEntryObserver
     {
         $organization = tenant();
 
-        if ($span === null || !$organization instanceof Organization) {
+        if (is_null($span) || !$organization instanceof Organization) {
             return;
         }
 

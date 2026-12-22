@@ -33,17 +33,17 @@ class OverviewPersonDTO
 
     public function idlePercent(): int
     {
-        return $this->workedSeconds > 0 ? (int) round($this->idleSeconds / $this->workedSeconds * 100) : 0;
+        return $this->shareOfWorked($this->idleSeconds);
     }
 
     public function meetingPercent(): int
     {
-        return $this->workedSeconds > 0 ? (int) round($this->meetingSeconds / $this->workedSeconds * 100) : 0;
+        return $this->shareOfWorked($this->meetingSeconds);
     }
 
     public function manualPercent(): int
     {
-        return $this->workedSeconds > 0 ? (int) round($this->manualSeconds / $this->workedSeconds * 100) : 0;
+        return $this->shareOfWorked($this->manualSeconds);
     }
 
     /**
@@ -66,7 +66,16 @@ class OverviewPersonDTO
             'activityPercent' => $this->activityPercent,
             'expectedSeconds' => $this->expectedSeconds,
             'flags'           => array_map(fn(ReportFlag $flag) => $flag->value, $this->flags),
-            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'ptoSeconds' => $day['ptoSeconds'], 'state' => $day['state']->value], $this->days),
+            'days'            => array_map(fn(array $day) => [
+                'seconds'    => $day['seconds'],
+                'ptoSeconds' => $day['ptoSeconds'],
+                'state'      => $day['state']->value,
+            ], $this->days),
         ];
+    }
+
+    private function shareOfWorked(int $seconds): int
+    {
+        return $this->workedSeconds > 0 ? (int) round($seconds / $this->workedSeconds * 100) : 0;
     }
 }

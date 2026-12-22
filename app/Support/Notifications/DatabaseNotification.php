@@ -74,24 +74,11 @@ class DatabaseNotification
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        $return = [];
-
-        if (filled($this->color)) {
-            $return['color'] = $this->color;
-        }
-
-        if (filled($this->title)) {
-            $return['title'] = $this->title;
-        }
-
-        if (filled($this->details)) {
-            $return['details'] = $this->details;
-        }
-
-        if (filled($this->actionButton)) {
-            $return['route'] = $this->actionButton;
-        }
-
-        return $return;
+        return array_filter([
+            'color'   => $this->color,
+            'title'   => $this->title,
+            'details' => $this->details,
+            'route'   => $this->actionButton,
+        ], filled(...));
     }
 }

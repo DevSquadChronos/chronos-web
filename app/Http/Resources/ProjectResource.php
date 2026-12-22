@@ -26,24 +26,26 @@ class ProjectResource extends JsonResource
             'status'      => $this->isArchived() ? 'archived' : 'active',
             'memberCount' => (int) $this->memberCount,
             'members'     => collect($this->members_preview ?? [])
-                ->map(fn(User $user) => [
-                    'id'     => $user->id,
-                    'name'   => $user->name,
-                    'avatar' => $user->avatar,
-                ])
+                ->map($this->person(...))
                 ->all(),
             'managers' => $this->whenLoaded('managers', fn() => $this->managers
-                ->map(fn(User $user) => [
-                    'id'     => $user->id,
-                    'name'   => $user->name,
-                    'avatar' => $user->avatar,
-                ])
+                ->map($this->person(...))
                 ->all()),
             'taskCount'       => $this->whenHas('taskCount', fn() => (int) $this->taskCount),
             'doneTaskCount'   => $this->whenHas('doneTaskCount', fn() => (int) $this->doneTaskCount),
             'progressPercent' => $this->whenHas('taskCount', fn() => (int) $this->taskCount === 0
                 ? 0
                 : (int) round((int) $this->doneTaskCount / (int) $this->taskCount * 100)),
+        ];
+    }
+
+    /** @return array{id: int, name: string, avatar: ?string} */
+    private function person(User $user): array
+    {
+        return [
+            'id'     => $user->id,
+            'name'   => $user->name,
+            'avatar' => $user->avatar,
         ];
     }
 }

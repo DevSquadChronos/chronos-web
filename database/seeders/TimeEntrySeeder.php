@@ -148,7 +148,7 @@ class TimeEntrySeeder extends Seeder
 
     private function seedTrackingPeriod(TimeEntry $entry): ?TrackingSessionPeriod
     {
-        if ($entry->task_id === null) {
+        if (is_null($entry->task_id)) {
             return null;
         }
 

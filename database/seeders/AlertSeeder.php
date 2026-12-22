@@ -31,7 +31,7 @@ class AlertSeeder extends Seeder
         /** @var Collection<int, User> $members */
         $members = $organization->users()->wherePivotNull('deactivated_at')->orderBy('users.id')->limit(2)->get();
 
-        $organization->run(function () use ($members) {
+        $organization->run(function () use ($members): void {
             $projects   = Project::query()->active()->orderBy('id')->limit(3)->get();
             $memberRole = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
 
@@ -45,16 +45,16 @@ class AlertSeeder extends Seeder
                     'created_at' => now()->subDays(4),
                 ]);
 
-            Alert::factory()->idle(20, 2)
+            Alert::factory()->idle()
                 ->forTeams($memberRole)
                 ->create(['name' => 'Idle time today', 'created_at' => now()->subDays(3)]);
 
-            Alert::factory()->estimate([50, 80, 100])
+            Alert::factory()->estimate()
                 ->forProjects(...$projects->take(2)->all())
                 ->notifying(AlertRecipient::Member, AlertRecipient::Manager)
                 ->create(['name' => 'Estimate warning', 'created_at' => now()->subDays(2)]);
 
-            Alert::factory()->hourly(1)->create([
+            Alert::factory()->hourly()->create([
                 'name'       => 'Hourly check-in',
                 'message'    => 'You have added {hours} to {task}. Keep the description up to date.',
                 'created_at' => now()->subDay(),

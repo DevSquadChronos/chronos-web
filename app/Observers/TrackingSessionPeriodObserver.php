@@ -40,7 +40,7 @@ class TrackingSessionPeriodObserver
     {
         $organization = tenant();
 
-        if ($startedAt === null || !$organization instanceof Organization) {
+        if (is_null($startedAt) || !$organization instanceof Organization) {
             return;
         }
 
@@ -51,7 +51,7 @@ class TrackingSessionPeriodObserver
                 $organization,
                 $userId,
                 CarbonImmutable::parse($startedAt, 'UTC'),
-                $endedAt === null ? CarbonImmutable::now() : CarbonImmutable::parse($endedAt, 'UTC'),
+                is_null($endedAt) ? CarbonImmutable::now() : CarbonImmutable::parse($endedAt, 'UTC'),
             );
         } catch (Throwable $exception) {
             Log::error('Could not queue the activity summary refresh for a timer period', ['tracking_session_period_id' => $period->id, 'exception' => $exception]);

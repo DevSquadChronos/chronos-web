@@ -68,6 +68,7 @@ class ExportEstimatesJob implements ShouldQueue
         } finally {
             App::setLocale($locale);
         }
+
         rewind($buffer);
         Storage::writeStream($path, $buffer);
         fclose($buffer);

@@ -44,20 +44,12 @@ class OrganizationPolicy
 
     public function manageIntegrations(User $user, Organization $organization): bool
     {
-        return in_array(
-            $user->organizationRole($organization)?->slug,
-            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
-            true
-        );
+        return $this->isOwnerOrAdmin($user, $organization);
     }
 
     public function manageFeatures(User $user, Organization $organization): bool
     {
-        return in_array(
-            $user->organizationRole($organization)?->slug,
-            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
-            true
-        );
+        return $this->isOwnerOrAdmin($user, $organization);
     }
 
     public function manageAllowedDomains(User $user, Organization $organization): bool
@@ -88,5 +80,14 @@ class OrganizationPolicy
     public function viewReports(User $user, Organization $organization): bool
     {
         return app(ResolveDashboardVisibility::class)->scopeFor($organization, $user) !== DashboardScope::Self;
+    }
+
+    private function isOwnerOrAdmin(User $user, Organization $organization): bool
+    {
+        return in_array(
+            $user->organizationRole($organization)?->slug,
+            [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN],
+            true
+        );
     }
 }

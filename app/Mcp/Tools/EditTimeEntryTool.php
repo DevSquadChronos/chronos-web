@@ -36,8 +36,12 @@ class EditTimeEntryTool extends Tool
     /**
      * @throws Throwable
      */
-    public function handle(Request $request, ValidateEntryWindow $validateEntryWindow, UpdateTimeEntry $updateTimeEntry, CountScreenshotsOutsideEntry $countScreenshotsOutsideEntry): ResponseFactory
-    {
+    public function handle(
+        Request $request,
+        ValidateEntryWindow $validateEntryWindow,
+        UpdateTimeEntry $updateTimeEntry,
+        CountScreenshotsOutsideEntry $countScreenshotsOutsideEntry,
+    ): ResponseFactory {
         $instant = new Iso8601Instant();
 
         $request->validate([

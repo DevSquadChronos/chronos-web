@@ -19,6 +19,7 @@ use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Support\Collection;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -58,37 +59,16 @@ class RecordsNeedingReviewTool extends Tool
         $entryPeopleIds = $this->entryPeopleIds($query, $user, $resolveVisibleMembers);
 
         return Response::structured([
-            'window'   => $this->windowSummary($query),
-            'scope'    => $query->scope->value,
-            'highIdle' => !$includeIdle ? null : $stats
-                ->filter(fn(TeamPersonStatsDTO $person) => $person->trackedSeconds > 0
-                    && $person->idleSeconds * 100 >= TeamDashboardPeople::IDLE_ALERT_PERCENT * $person->trackedSeconds)
-                ->sortByDesc(fn(TeamPersonStatsDTO $person) => $person->idleSeconds / $person->trackedSeconds)
-                ->map(fn(TeamPersonStatsDTO $person) => [
-                    'personId'       => $person->userId,
-                    'name'           => $person->name,
-                    'idlePercent'    => (int) round($person->idleSeconds / $person->trackedSeconds * 100),
-                    'idleSeconds'    => $person->idleSeconds,
-                    'trackedSeconds' => $person->trackedSeconds,
-                ])
-                ->values()
-                ->all(),
-            'absentDays' => $stats
-                ->filter(fn(TeamPersonStatsDTO $person) => $person->daysAbsent > 0)
-                ->sortByDesc('daysAbsent')
-                ->map(fn(TeamPersonStatsDTO $person) => [
-                    'personId'   => $person->userId,
-                    'name'       => $person->name,
-                    'daysAbsent' => $person->daysAbsent,
-                ])
-                ->values()
-                ->all(),
+            'window'        => $this->windowSummary($query),
+            'scope'         => $query->scope->value,
+            'highIdle'      => $includeIdle ? $this->highIdle($stats) : null,
+            'absentDays'    => $this->absentDays($stats),
             'manualEntries' => $this->entries($query, $entryPeopleIds)
                 ->withoutPto()
                 ->where(fn(Builder $entries) => $entries->where('source', TimeEntrySource::Manual)->orWhereNotNull('manually_adjusted_at'))
                 ->withLatestAdjustment()
                 ->get()
-                ->map(fn(TimeEntry $entry) => [
+                ->map(fn(TimeEntry $entry): array => [
                     ...$this->entryRow($entry),
                     'latestEditReason' => $entry->getAttribute('latest_adjustment_reason'),
                 ])
@@ -96,7 +76,7 @@ class RecordsNeedingReviewTool extends Tool
             'longEntries' => $this->entries($query, $entryPeopleIds)
                 ->where('tracked_seconds', '>=', self::LONG_ENTRY_SECONDS)
                 ->get()
-                ->map(fn(TimeEntry $entry) => $this->entryRow($entry))
+                ->map(fn(TimeEntry $entry): array => $this->entryRow($entry))
                 ->all(),
         ]);
     }
@@ -109,6 +89,47 @@ class RecordsNeedingReviewTool extends Tool
                 ->description('Also look for people with a high idle share (highIdle). Defaults to false, and highIdle is then null.'),
             ...$this->timeQuerySchema($schema),
         ];
+    }
+
+    /**
+     * People at or above the idle alert share, the highest share first.
+     *
+     * @param Collection<int, TeamPersonStatsDTO> $stats
+     * @return array<int, array<string, mixed>>
+     */
+    private function highIdle(Collection $stats): array
+    {
+        return $stats
+            ->filter(fn(TeamPersonStatsDTO $person): bool => $person->trackedSeconds > 0
+                && $person->idleSeconds * 100 >= TeamDashboardPeople::IDLE_ALERT_PERCENT * $person->trackedSeconds)
+            ->sortByDesc(fn(TeamPersonStatsDTO $person): int | float => $person->idleSeconds / $person->trackedSeconds)
+            ->map(fn(TeamPersonStatsDTO $person): array => [
+                'personId'       => $person->userId,
+                'name'           => $person->name,
+                'idlePercent'    => (int) round($person->idleSeconds / $person->trackedSeconds * 100),
+                'idleSeconds'    => $person->idleSeconds,
+                'trackedSeconds' => $person->trackedSeconds,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param Collection<int, TeamPersonStatsDTO> $stats
+     * @return array<int, array<string, mixed>>
+     */
+    private function absentDays(Collection $stats): array
+    {
+        return $stats
+            ->filter(fn(TeamPersonStatsDTO $person): bool => $person->daysAbsent > 0)
+            ->sortByDesc('daysAbsent')
+            ->map(fn(TeamPersonStatsDTO $person): array => [
+                'personId'   => $person->userId,
+                'name'       => $person->name,
+                'daysAbsent' => $person->daysAbsent,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -145,7 +166,7 @@ class RecordsNeedingReviewTool extends Tool
             'entryId'        => $entry->id,
             'personId'       => $entry->user_id,
             'personName'     => $entry->user?->name,
-            'projectName'    => $entry->project_id === null ? 'PTO' : $entry->project->name,
+            'projectName'    => is_null($entry->project_id) ? 'PTO' : $entry->project->name,
             'taskTitle'      => $entry->task?->title,
             'jiraIssueKey'   => $entry->task?->jira_issue_key,
             'source'         => $entry->source->value,

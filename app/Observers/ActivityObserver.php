@@ -13,17 +13,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class ActivityObserver
+readonly class ActivityObserver
 {
-    public function __construct(private readonly QueueActivitySummaryRefresh $queueActivitySummaryRefresh) {}
+    public function __construct(private QueueActivitySummaryRefresh $queueActivitySummaryRefresh) {}
 
     public function created(Activity $activity): void
     {
-        $organization = tenant();
+        $organization  = tenant();
+        $capturedAt    = CarbonImmutable::instance($activity->captured_at);
+        $graceStartsAt = CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES);
 
-        $capturedAt = CarbonImmutable::instance($activity->captured_at);
-
-        if (!$organization instanceof Organization || $capturedAt->greaterThanOrEqualTo(CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES))) {
+        if (!$organization instanceof Organization || $capturedAt->greaterThanOrEqualTo($graceStartsAt)) {
             return;
         }
 

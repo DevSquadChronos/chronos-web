@@ -52,8 +52,10 @@ class StoreMonthlyHourTargetRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('note'))) {
-            $note = trim($this->input('note'));
+        $note = $this->input('note');
+
+        if (is_string($note)) {
+            $note = trim($note);
             $this->merge(['note' => $note === '' ? null : $note]);
         }
     }

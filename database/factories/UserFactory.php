@@ -35,33 +35,33 @@ class UserFactory extends Factory
 
     public function speaking(Language $language): static
     {
-        return $this->state(fn(array $attributes) => ['language' => $language]);
+        return $this->state(fn() => ['language' => $language]);
     }
 
     public function unverified(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn() => [
             'email_verified_at' => null,
         ]);
     }
 
     public function withUploadedAvatar(string $path = 'avatars/1/test.webp'): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn() => [
             'avatar_path' => $path,
         ]);
     }
 
     public function withTwoFactor(string $secret = 'JBSWY3DPEHPK3PXP'): static
     {
-        return $this->withPendingTwoFactor($secret)->state(fn(array $attributes) => [
+        return $this->withPendingTwoFactor($secret)->state(fn() => [
             'two_factor_confirmed_at' => now(),
         ]);
     }
 
     public function withPendingTwoFactor(string $secret = 'JBSWY3DPEHPK3PXP'): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn() => [
             'two_factor_secret'         => Fortify::currentEncrypter()->encrypt($secret),
             'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(
                 Collection::times(8, fn() => RecoveryCode::generate())->all()
@@ -87,7 +87,7 @@ class UserFactory extends Factory
     {
         return $this->afterCreating(function (User $user) use ($name, $role): void {
             $organization = Organization::factory()->create(
-                $name === null ? [] : ['name' => $name]
+                is_null($name) ? [] : ['name' => $name]
             );
 
             $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);

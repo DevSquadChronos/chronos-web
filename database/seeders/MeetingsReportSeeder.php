@@ -106,7 +106,7 @@ class MeetingsReportSeeder extends Seeder
                 'tracked_seconds'  => $plan['trackedSeconds'],
             ]);
 
-            if ($plan['meetingApp'] === null) {
+            if (is_null($plan['meetingApp'])) {
                 return;
             }
 

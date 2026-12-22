@@ -27,6 +27,8 @@ class UpdateJiraRateRequest extends FormRequest
 
     public function hoursPerPoint(): ?float
     {
-        return $this->validated('hours_per_point') === null ? null : (float) $this->validated('hours_per_point');
+        $hoursPerPoint = $this->validated('hours_per_point');
+
+        return $hoursPerPoint === null ? null : (float) $hoursPerPoint;
     }
 }

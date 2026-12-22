@@ -65,7 +65,7 @@ class UpsertTrackingSessionRequest extends FormRequest
     public function toDTO(): TrackingSessionSyncDTO
     {
         /** @var array{client_session_id: string, task_id: int|string, started_at: string, status: string, periods: array<int, array{started_at: string, ended_at?: ?string}>} $payload */
-        $payload = $this->only(['client_session_id', 'task_id', 'started_at', 'status', 'periods']);
+        $payload = $this->submittedPayload();
 
         return TrackingSessionSyncDTO::fromArray($payload);
     }

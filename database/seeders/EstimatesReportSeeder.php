@@ -75,7 +75,7 @@ class EstimatesReportSeeder extends Seeder
         $project = $organization->run(function () use ($owner, $members): ?Project {
             $project = Project::query()->orderBy('id')->first();
 
-            if ($project === null || JiraProject::query()->where('key', self::PROJECT_KEY)->exists()) {
+            if (is_null($project) || JiraProject::query()->where('key', self::PROJECT_KEY)->exists()) {
                 return null;
             }
 
@@ -91,7 +91,7 @@ class EstimatesReportSeeder extends Seeder
             return $project;
         });
 
-        if ($project === null) {
+        if (is_null($project)) {
             $this->command?->warn('Nothing seeded: the first organization has no project, or the estimates demo data already exists.');
 
             return;
@@ -114,11 +114,11 @@ class EstimatesReportSeeder extends Seeder
 
         $factory = JiraTask::factory()->for($jiraProject)->estimated($plan['points'])->completed($completedAt);
 
-        if ($plan['sprint'] !== null) {
+        if (!is_null($plan['sprint'])) {
             $factory = $this->inSprint($factory, $plan['sprint']);
         }
 
-        if ($plan['epic'] !== null) {
+        if (!is_null($plan['epic'])) {
             $factory = $factory->inEpic($plan['epic'], self::EPICS[$plan['epic']]);
         }
 
