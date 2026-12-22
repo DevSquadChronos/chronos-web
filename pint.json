@@ -2,6 +2,7 @@
     "preset": "per",
     "rules": {
         "single_space_around_construct": true,
+        "function_declaration": false,
         "no_blank_lines_after_phpdoc": true,
         "group_import": false,
         "declare_strict_types": true,
@@ -22,7 +23,7 @@
             "default": "single_space",
             "operators": {
                 "=": "align_single_space_minimal",
-                "=>": "align_single_space_minimal"
+                "=>": "align_single_space"
             }
         },
         "blank_line_after_namespace": true,
