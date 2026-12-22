@@ -20,7 +20,7 @@ class TaskTemplateResource extends JsonResource
             'id'          => $this->id,
             'name'        => $this->name,
             'description' => $this->description,
-            'taskCount'   => (int) $this->taskCount,
+            'taskCount'   => $this->whenHas('taskCount', fn(mixed $count): int => (int) $count, 0),
             'createdAt'   => $this->created_at?->toFormattedDateString(),
         ];
     }

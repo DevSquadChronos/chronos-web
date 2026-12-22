@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AllowedDomains\StoreRequest;
-use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -17,14 +16,10 @@ class AllowedDomainsController
 
     public function store(StoreRequest $request): RedirectResponse
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
         OrganizationAllowedDomain::query()->create([
-            'organization_id' => $organization->id,
-            'domain'          => $request->normalizedDomain(),
-            'default_role'    => $request->validated('default_role'),
-            'created_by'      => $request->user()->id,
+            'domain'       => $request->normalizedDomain(),
+            'default_role' => $request->validated('default_role'),
+            'created_by'   => $request->user()->id,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Domain added.')]);
