@@ -29,11 +29,11 @@ class TaskResource extends JsonResource
             'jira_key' => $this->jiraKey(),
             'project'  => [
                 'id'   => $this->project_id,
-                'name' => $this->getAttribute('project_name'),
+                'name' => $this->selectedAttribute('project_name'),
             ],
-            'tracked_seconds_today'    => (int) $this->getAttribute('tracked_seconds_today'),
-            'tracked_seconds_all_time' => (int) $this->getAttribute('tracked_seconds_all_time'),
-            'pinned_today'             => (bool) $this->getAttribute('pinned_today'),
+            'tracked_seconds_today'    => (int) $this->selectedAttribute('tracked_seconds_today'),
+            'tracked_seconds_all_time' => (int) $this->selectedAttribute('tracked_seconds_all_time'),
+            'pinned_today'             => (bool) $this->selectedAttribute('pinned_today'),
             'requested_by'             => $this->requester(),
             'calendar_event_id'        => $this->calendar_event_id,
             'timebox'                  => $this->timebox($request),
@@ -55,7 +55,7 @@ class TaskResource extends JsonResource
         }
 
         $trackedAttribute = $timebox->counts === TimeboxCountMode::AllTime ? 'tracked_seconds_all_time' : 'tracked_seconds_today';
-        $trackedSeconds   = $this->getAttribute($trackedAttribute);
+        $trackedSeconds   = $this->selectedAttribute($trackedAttribute);
         $trackedSeconds   = $trackedSeconds === null ? null : (int) $trackedSeconds;
 
         return [
@@ -68,7 +68,7 @@ class TaskResource extends JsonResource
     /** @return array<string, mixed>|null */
     private function requester(): ?array
     {
-        $requester = $this->getAttribute(self::REQUESTER_ATTRIBUTE);
+        $requester = $this->selectedAttribute(self::REQUESTER_ATTRIBUTE);
 
         if (!$requester instanceof User) {
             return null;
@@ -79,5 +79,14 @@ class TaskResource extends JsonResource
             'name'   => $requester->name,
             'avatar' => $requester->avatar,
         ];
+    }
+
+    /**
+     * A column only some task queries select, or the requester the list attaches: null when this
+     * query left it out, where reading it straight would throw under Model::shouldBeStrict().
+     */
+    private function selectedAttribute(string $attribute): mixed
+    {
+        return $this->whenHas($attribute, fn(mixed $value): mixed => $value, null);
     }
 }
