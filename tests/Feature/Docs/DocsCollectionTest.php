@@ -158,3 +158,15 @@ test('the app url token in a page body is replaced with the configured APP_URL',
     expect($page->body)->toContain('curl https://chronos.example.com/api/external/users')
         ->not->toContain('{{ app_url }}');
 });
+
+test('blank lines in the front matter are ignored', function (): void {
+    ($this->writePage)('01-start/intro.md', "---\ntitle: Intro\n\nsection: Start\norder: 1\n---\n\nBody.\n");
+
+    expect((($this->makeCollection)($this->docsDirectory))->navigation())->toBe([
+        ['section' => 'Start', 'pages' => [['slug' => 'intro', 'title' => 'Intro', 'url' => url('docs/test/intro')]]],
+    ]);
+});
+
+test('a missing directory has an empty fingerprint', function (): void {
+    expect((($this->makeCollection)("{$this->docsDirectory}/missing"))->fingerprint())->toBeEmpty();
+});

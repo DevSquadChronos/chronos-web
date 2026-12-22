@@ -126,3 +126,11 @@ test('the export is throttled to ten requests a minute', function (): void {
 
     actingAs($owner)->get($url)->assertTooManyRequests();
 });
+
+test('sorting by activity puts people without any last, by name', function (string $direction): void {
+    ['owner' => $owner, 'organization' => $organization] = overviewExportOrganization();
+
+    $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['period' => 'last-week', 'sort' => 'activity', 'direction' => $direction])));
+
+    expect(array_column($rows, 0))->toBe(['Person', 'Zed Dev', 'Amy Dev', 'Olivia Owner']);
+})->with(['asc', 'desc']);

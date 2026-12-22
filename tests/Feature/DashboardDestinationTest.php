@@ -2,11 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Dashboard\ResolvePermittedDashboard;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Auth\Access\AuthorizationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -81,3 +83,9 @@ test('no default role is ever refused a dashboard page it reaches from the app',
     DefaultOrganizationRoles::MANAGER,
     DefaultOrganizationRoles::MEMBER,
 ]);
+
+test('someone outside the organization has no dashboard to go to', function (): void {
+    $organization = Organization::factory()->create();
+
+    expect(fn() => app(ResolvePermittedDashboard::class)->handle($organization, User::factory()->create()))->toThrow(AuthorizationException::class);
+});

@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Broadcasting\Factory as BroadcastFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use Mockery\MockInterface;
 
@@ -357,4 +358,17 @@ test('list-my-tasks says when there are more tasks than it returns', function ()
     expect($result['tasks'])->toHaveCount(100)
         ->and($result['hasMore'])->toBeTrue()
         ->and(mcpCall($owner, $organization, 'list-my-tasks', ['search' => $result['tasks'][0]['title']])['structured']['hasMore'])->toBeFalse();
+});
+
+test('start-timer refuses more changes than the limit per minute', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $task         = timerTaskFor($organization, $owner);
+    RateLimiter::increment("mcp-actions:{$owner->id}", amount: 1000);
+
+    $result = mcpCall($owner, $organization, 'start-timer', ['task_id' => $task->id]);
+
+    expect($result['isError'])->toBeTrue()
+        ->and($result['text'])->toBe('Too many changes in a short time. Wait a minute and try again.')
+        ->and(DB::table('tracking_commands')->count())->toBe(0);
 });

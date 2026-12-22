@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\TeamSummary\BuildWeeklyTeamSummary;
 use App\Actions\TeamSummary\ResolveWeeklyTargets;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
@@ -111,4 +112,13 @@ test('another organization\'s month target is ignored', function (): void {
     $other->run(fn() => MonthlyHourTarget::factory()->perWorkday(60)->create(['user_id' => $pia->id, 'month' => '2026-11-01']));
 
     expect(weeklyTarget($organization, $pia))->toBe(5 * 28800);
+});
+
+test('nobody to summarise gives no targets and no rows', function (): void {
+    ['organization' => $organization] = summaryOrganization();
+
+    $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-11-16', '2026-11-22', $organization->resolvedTimezone());
+
+    $organization->run(fn() => expect(app(ResolveWeeklyTargets::class)->handle($organization, [], $window, [], []))->toBeEmpty()
+        ->and(app(BuildWeeklyTeamSummary::class)->handle($organization, [], $window))->toBeEmpty());
 });

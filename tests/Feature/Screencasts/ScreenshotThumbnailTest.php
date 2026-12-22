@@ -92,3 +92,13 @@ test('the backfill command queues a thumbnail for every organization\'s stored s
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($missing));
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($deleted));
 });
+
+test('a screenshot without a stored image gets no thumbnail', function (): void {
+    Storage::fake('local');
+
+    $screenshot = storedScreenshot(Organization::factory()->create(), ['disk' => null, 'path' => null]);
+
+    app(GenerateScreenshotThumbnail::class)->handle($screenshot);
+
+    expect($screenshot->refresh()->thumbnail_path)->toBeNull();
+});

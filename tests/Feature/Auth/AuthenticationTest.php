@@ -79,3 +79,11 @@ test('users are rate limited', function (): void {
 
     $response->assertTooManyRequests();
 });
+
+test('signing out through json answers without content', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('logout'))
+        ->assertNoContent();
+
+    $this->assertGuest();
+});

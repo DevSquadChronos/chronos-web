@@ -166,3 +166,60 @@ test('deleting a task drops its samples from the summary', function (): void {
         ->and($row['idleSeconds'])->toBe(720)
         ->and(pendingRefreshes($organization))->toBeEmpty();
 });
+
+test('overlapping pending ranges are rebuilt once, as a single range, and all cleared', function (): void {
+    ['organization' => $organization, 'person' => $person] = summarizedPerson();
+    $organization->run(function () use ($person): void {
+        ActivitySlot::query()->delete();
+        ActivitySummaryRefresh::query()->create(['user_id' => $person->id, 'starts_at' => '2026-10-20 10:00:00', 'ends_at' => '2026-10-20 10:06:00']);
+        ActivitySummaryRefresh::query()->create(['user_id' => $person->id, 'starts_at' => '2026-10-20 10:03:00', 'ends_at' => '2026-10-20 10:10:00']);
+    });
+
+    $summarizeActivitySlots = Mockery::mock(SummarizeActivitySlots::class, [app(BuildActivitySlotRows::class)])->makePartial();
+    $summarizeActivitySlots->shouldReceive('handle')
+        ->once()
+        ->withArgs(fn(Organization $organization, array $userIds, CarbonImmutable $from, CarbonImmutable $to): bool => $from->toDateTimeString() === '2026-10-20 10:00:00'
+            && $to->toDateTimeString() === '2026-10-20 10:10:00')
+        ->passthru();
+    $this->instance(SummarizeActivitySlots::class, $summarizeActivitySlots);
+
+    $organization->run(fn() => app()->call([new RefreshActivitySummary($organization->id, $person->id), 'handle']));
+
+    expect(pendingRefreshes($organization))->toBeEmpty()
+        ->and($organization->run(fn() => (int) ActivitySlot::query()->sum('samples')))->toBe(10);
+});
+
+test('a task is still deleted when its activity summary refresh cannot be queued', function (): void {
+    ['organization' => $organization, 'session' => $session] = summarizedPerson();
+    Log::spy();
+    $this->mock(QueueActivitySummaryRefresh::class)->shouldReceive('handle')->andThrow(new RuntimeException('queue down'));
+
+    $organization->run(fn() => Task::query()->findOrFail($session->task_id)->delete());
+
+    expect($organization->run(fn() => Task::query()->find($session->task_id)))->toBeNull();
+    Log::shouldHaveReceived('error')->withArgs(fn(string $message, array $context) => $message === 'Could not queue the activity summary refresh for a deleted task'
+        && $context['task_id'] === $session->task_id)->once();
+});
+
+test('a refresh with nothing pending leaves the summary alone', function (): void {
+    ['organization' => $organization, 'person' => $person] = summarizedPerson();
+    $organization->run(fn() => ActivitySlot::query()->update(['activity_sum' => 1]));
+
+    $organization->run(fn() => app()->call([new RefreshActivitySummary($organization->id, $person->id), 'handle']));
+
+    expect($organization->run(fn() => ActivitySlot::query()->distinct()->pluck('activity_sum')->map(intval(...))->all()))->toBe([1]);
+});
+
+test('a task or a timer period removed outside an organization queues no refresh', function (): void {
+    ['organization' => $organization, 'session' => $session] = summarizedPerson();
+    $task                                                    = $organization->run(fn() => Task::query()->findOrFail($session->task_id));
+    $period                                                  = $organization->run(fn() => TrackingSessionPeriod::factory()->create(['tracking_session_id' => $session->id, 'started_at' => '2026-10-20 10:00:00', 'ended_at' => '2026-10-20 10:10:00']));
+    $organization->run(fn() => ActivitySummaryRefresh::query()->delete());
+    Queue::fake();
+
+    $period->delete();
+    $task->delete();
+
+    expect(pendingRefreshes($organization))->toBeEmpty();
+    Queue::assertNothingPushed();
+});

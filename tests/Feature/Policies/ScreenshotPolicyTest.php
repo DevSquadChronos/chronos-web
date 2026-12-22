@@ -42,3 +42,10 @@ test('an admin deletes a member screenshot inside the organization but not witho
     expect($organization->run(fn() => $admin->can('delete', $screenshot)))->toBeTrue()
         ->and($admin->can('delete', $screenshot))->toBeFalse();
 });
+
+test('only a member of the organization uploads screenshots to it', function (): void {
+    $organization = Organization::factory()->create();
+
+    expect(activeMemberOf($organization)->can('upload', [Screenshot::class, $organization]))->toBeTrue()
+        ->and(User::factory()->create()->can('upload', [Screenshot::class, $organization]))->toBeFalse();
+});

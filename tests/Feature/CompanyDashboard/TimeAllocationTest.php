@@ -52,3 +52,20 @@ test('no tracked time gives empty shares', function (): void {
 
     expect(companyDashboardSlot($owner, 'timeAllocation')['categories'][0]['sharePercent'])->toBe(0);
 });
+
+test('no team is named when idle time is split evenly', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $start        = CarbonImmutable::parse('2026-11-03 09:00', 'UTC');
+
+    foreach ([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER] as $role) {
+        $person = activeMemberOf($organization, $role);
+        userDashboardEntry($organization, $person, $start, 3600);
+        activitySamples($organization, $person, $start, 12, active: false);
+    }
+
+    $payload = companyDashboardSlot($owner, 'timeAllocation');
+
+    expect($payload['categories'][1])->toBe(['key' => 'idle', 'seconds' => 1440, 'sharePercent' => 20])
+        ->and($payload['insight'])->toBeNull();
+});

@@ -95,3 +95,14 @@ test('the settings page shows the organization creation switch to users with the
             ->where('canManageOrganizationCreation', true)
             ->where('can.createOrganization', false));
 });
+
+test('saving the same choice again changes nothing', function (): void {
+    $manager = platformManager();
+    $allowed = organizationCreationIsAllowed();
+
+    actingAs($manager)
+        ->put(route('organization.organizationCreation.update', ['organization' => $manager->currentOrganization->slug]), ['allow_organization_creation' => $allowed])
+        ->assertSessionHasNoErrors();
+
+    expect(organizationCreationIsAllowed())->toBe($allowed);
+});

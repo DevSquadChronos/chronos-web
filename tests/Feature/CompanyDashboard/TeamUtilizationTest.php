@@ -93,3 +93,13 @@ test('today is left out of utilization while it is in progress', function (): vo
         ->and($team['trackedSeconds'])->toBe(16 * 3600)
         ->and($team['percent'])->toBe(50);
 });
+
+test('a week that starts today has no utilization yet', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-02 15:00:00', 'UTC'));
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    userDashboardEntry($organization, activeMemberOf($organization), CarbonImmutable::parse('2026-11-02 09:00', 'UTC'), 3600);
+
+    expect(utilizationFor($owner)[DefaultOrganizationRoles::MEMBER])
+        ->toMatchArray(['trackedSeconds' => 0, 'expectedSeconds' => 0, 'percent' => null, 'flag' => null]);
+});

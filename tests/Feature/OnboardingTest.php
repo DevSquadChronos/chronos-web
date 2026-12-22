@@ -2,10 +2,12 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Organizations\CreateOrganization;
 use App\Models\Organization;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -125,4 +127,16 @@ test('onboarding rejects an invalid timezone', function (): void {
         ->assertSessionHasErrors('timezone');
 
     expect(Organization::where('name', 'Acme Inc')->exists())->toBeFalse();
+});
+
+test('a failure while creating the organization is reported and shown on the name field', function (): void {
+    $user = User::factory()->create();
+    Exceptions::fake();
+    $this->mock(CreateOrganization::class)->shouldReceive('handle')->andThrow(new RuntimeException('database down'));
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasErrors(['name' => 'We could not create your organization. Please try again.']);
+
+    Exceptions::assertReported(fn(RuntimeException $exception) => $exception->getMessage() === 'database down');
 });

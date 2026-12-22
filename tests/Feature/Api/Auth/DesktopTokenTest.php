@@ -204,3 +204,13 @@ test('the eleventh attempt in a minute is throttled', function (): void {
         'code_verifier' => Str::random(64),
     ])->assertTooManyRequests();
 });
+
+test('a code of a deleted user is refused', function (): void {
+    $user              = User::factory()->create();
+    [$code, $verifier] = seedDesktopCode($user);
+    $user->delete();
+
+    $this->postJson('/api/auth/desktop/token', ['code' => $code, 'code_verifier' => $verifier])
+        ->assertBadRequest()
+        ->assertExactJson(['error' => 'invalid_or_expired_code']);
+});

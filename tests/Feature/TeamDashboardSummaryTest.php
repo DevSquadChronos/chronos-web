@@ -223,3 +223,12 @@ test('meeting time sums the selected people and follows the people and project f
         ->and(teamDashboardSlot($lead, 'summary', ['people' => [$member->id]])['meetingSeconds'])->toBe(1500)
         ->and(teamDashboardSlot($lead, 'summary', ['project' => [$alpha->id]])['meetingSeconds'])->toBe(1800);
 });
+
+test('a team nobody is on sums to nothing', function (): void {
+    $lead = teamSummaryLead();
+
+    userDashboardEntry($lead->currentOrganization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600);
+
+    expect(teamDashboardSlot($lead, 'summary', ['role' => DefaultOrganizationRoles::MEMBER]))
+        ->toMatchArray(['trackedSeconds' => 0, 'manualSeconds' => 0, 'peopleCount' => 0]);
+});

@@ -10,6 +10,7 @@ use App\Notifications\OrganizationOwnershipTransferred;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -195,4 +196,35 @@ test('the danger zone tells the page when the owner has no password', function (
         ->assertInertia(fn(Assert $page) => $page
             ->where('hasPassword', false)
             ->has('transferCandidates', 0));
+});
+
+function expectTransferRefused(Organization $organization, User $owner, User $candidate): void
+{
+    expect(fn() => app(TransferOrganizationOwnership::class)->handle($organization, $owner, $candidate))
+        ->toThrow(ValidationException::class, 'The selected member can no longer become the owner.')
+        ->and($owner->fresh()->organizationRoleSlug($organization))->toBe(DefaultOrganizationRoles::OWNER)
+        ->and(ownerCountOf($organization))->toBe(1);
+
+    Notification::assertNothingSent();
+}
+
+test('someone who left the organization before the transfer ran does not become the owner', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    expectTransferRefused($owner->currentOrganization, $owner, User::factory()->create());
+});
+
+test('a member deactivated before the transfer ran does not become the owner', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+    OrganizationUser::query()->where('organization_id', $organization->id)->where('user_id', $member->id)->update(['deactivated_at' => now()]);
+
+    expectTransferRefused($organization, $owner, $member);
+});
+
+test('an owner cannot transfer the organization to themselves', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    expectTransferRefused($owner->currentOrganization, $owner, $owner);
 });

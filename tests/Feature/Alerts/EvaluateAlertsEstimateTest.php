@@ -102,6 +102,16 @@ test('skips a task without an estimate', function (): void {
     Event::assertNotDispatched(AlertNotification::class);
 });
 
+test('stays silent when nothing was reached or no threshold is set', function (array $thresholds): void {
+    [$organization] = estimateFixture(3600, 36000, $thresholds);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+})->with(['below the lowest threshold' => [[50, 80]], 'no threshold' => [[]]]);
+
 test('a second sweep with no new time stays silent', function (): void {
     [$organization] = estimateFixture(28800, 36000, [80]);
 

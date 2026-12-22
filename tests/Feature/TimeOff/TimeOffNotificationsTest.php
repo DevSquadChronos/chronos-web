@@ -141,3 +141,11 @@ test('a reason typed on several lines stays one line of the rejection mail, neve
         ->not->toContain('<code>')
         ->and(html_entity_decode(strip_tags($html)))->toContain('Reason: Busy week === no cover');
 });
+
+test('the rejection mail of several days names the first and the last day', function (): void {
+    app()->setLocale('en');
+
+    $mail = new PtoRequestDeclined(CarbonImmutable::parse('2026-12-07'), CarbonImmutable::parse('2026-12-09'))->toMail(new User());
+
+    expect($mail->introLines)->toBe(['Your request for time off from Mon, Dec 7, 2026 to Wed, Dec 9, 2026 was rejected.']);
+});

@@ -5,6 +5,11 @@ declare(strict_types = 1);
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorProjects;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorTasks;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorUsers;
+use App\Services\TimeDoctor\Jobs\PlanTimeDoctorWorklogWindows;
 
 test('the report counts created and updated records per entity and ignores unchanged ones', function (): void {
     $report = new TimeDoctorImportReport('batch-counts');
@@ -59,4 +64,33 @@ test('a retried job that skips or fails the same record again does not count it 
         ->and($snapshot['skipped']['items'])->toHaveCount(2)
         ->and($snapshot['counts']['project']['failed'])->toBe(1)
         ->and($snapshot['failed']['items'])->toHaveCount(1);
+});
+
+test('a step that fails for good is reported under what it was importing', function (string $step, string $entity): void {
+    [$organization] = $this->connectedTimeDoctorOrganization();
+
+    [$job]        = new $step($organization)->withFakeBatch();
+    $job->batchId = 'failed-batch';
+    $organization->run(fn() => $job->failed(new RuntimeException('SQLSTATE[HY000]')));
+
+    $report = new TimeDoctorImportReport('failed-batch')->snapshot();
+
+    expect($report['counts'][$entity]['failed'])->toBe(1)
+        ->and($report['failed']['items'][0]['reason'])->toBe('The import failed unexpectedly. Please try again.');
+})->with([
+    'users'    => [ImportTimeDoctorUsers::class, 'user'],
+    'projects' => [ImportTimeDoctorProjects::class, 'project'],
+    'tasks'    => [ImportTimeDoctorTasks::class, 'task'],
+    'windows'  => [PlanTimeDoctorWorklogWindows::class, 'time_entry'],
+]);
+
+test('a step that Time Doctor refused reports its reason', function (): void {
+    [$organization] = $this->connectedTimeDoctorOrganization();
+
+    [$job]        = new ImportTimeDoctorUsers($organization)->withFakeBatch();
+    $job->batchId = 'refused-batch';
+    $organization->run(fn() => $job->failed(TimeDoctorException::requestFailed(403)));
+
+    expect(new TimeDoctorImportReport('refused-batch')->snapshot()['failed']['items'][0]['reason'])
+        ->toBe('Time Doctor request failed with status 403.');
 });

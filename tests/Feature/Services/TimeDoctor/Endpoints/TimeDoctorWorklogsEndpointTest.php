@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
@@ -45,3 +46,14 @@ it('treats zero time as running and an empty worklog as empty', function (): voi
     expect(TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from)[0]->isRunning())->toBeTrue()
         ->and(TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from))->toBeEmpty();
 });
+
+it('refuses a worklog row it cannot place in time', function (array $row, string $message): void {
+    Http::fake(['td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[['time' => 1800, 'userId' => 'u1', ...$row]]]])]);
+
+    $from = CarbonImmutable::parse('2026-03-04');
+
+    expect(fn() => TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from))->toThrow(TimeDoctorException::class, $message);
+})->with([
+    'no start'         => [[], 'Time Doctor returned an unexpected response.'],
+    'unreadable start' => [['start' => 'yesterdayish'], 'Time Doctor returned an unreadable date.'],
+]);

@@ -325,3 +325,22 @@ test('given jira task ids, a link left in the old project of a relinked jira pro
             ->and(Task::query()->where('project_id', $new->id)->sole()->jira_task_id)->toBe($jiraTask->id);
     });
 });
+
+test('a rate of zero hours per point leaves the task without an estimate', function (): void {
+    config(['jira.hours_per_point' => 0]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo(Project::factory()->create())->create(['hours_per_point' => null]);
+        JiraTask::factory()->for($linked)->estimated(5)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        $task = Task::query()->sole();
+
+        expect($task->story_points)->toBe(5.0)
+            ->and($task->estimate_seconds)->toBeNull();
+    });
+});

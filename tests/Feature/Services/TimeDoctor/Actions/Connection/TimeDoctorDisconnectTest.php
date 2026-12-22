@@ -8,7 +8,9 @@ use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 
@@ -82,4 +84,16 @@ test('another organization cannot disconnect this connection', function (): void
     actingAs($ownerB)->delete(disconnectRoute($ownerB->currentOrganization))->assertNotFound();
 
     expect(DB::table('time_doctor_connections')->where('organization_id', $ownerA->currentOrganization->id)->count())->toBe(1);
+});
+
+test('disconnecting during an import cancels it', function (): void {
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
+    Http::fake(['td.test/api/1.0/login' => Http::response(['data' => ['token' => 'login-token', 'expiresAt' => now()->addDay()->toIso8601String()]])]);
+    config(['queue.default' => 'database']);
+
+    $batchId = $this->runTimeDoctorImport($organization, $owner)->import_batch_id;
+
+    actingAs($owner)->delete(disconnectRoute($organization))->assertRedirect();
+
+    expect(Bus::findBatch($batchId)?->cancelled())->toBeTrue();
 });

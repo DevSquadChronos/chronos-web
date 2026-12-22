@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
@@ -198,4 +199,14 @@ test('deleting an account frees its email for a brand new Google sign-up', funct
 
     expect(User::query()->where('email', 'deleted@example.com')->count())->toBe(1)
         ->and(User::query()->where('email', 'deleted@example.com')->first()->google_id)->toBe('google-321');
+});
+
+test('a Google failure during the callback is reported and leaves the visitor signed out', function (): void {
+    Exceptions::fake();
+    Socialite::shouldReceive('driver')->with('google')->andThrow(new RuntimeException('google down'));
+
+    $this->get(route('auth.google.callback'))->assertRedirect();
+
+    $this->assertGuest();
+    Exceptions::assertReported(fn(RuntimeException $exception) => $exception->getMessage() === 'google down');
 });

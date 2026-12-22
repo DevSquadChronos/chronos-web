@@ -2,12 +2,14 @@
 
 declare(strict_types = 1);
 
+use App\Actions\TimeEntries\CountScreenshotsOutsideEntry;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\PlatformSetting;
 use App\Models\Project;
+use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
@@ -1172,4 +1174,16 @@ test('the page offers live jira tasks with their key and shows the key on entrie
                 ['id' => $ordinary->id, 'title' => 'Ordinary task', 'jiraKey' => null],
             ])
             ->where('entries.data.0.task.jiraKey', 'MOB-1'));
+});
+
+test('a running entry has no screenshot outside it', function (): void {
+    $organization = User::factory()->withOrganization()->create()->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        $entry = TimeEntry::factory()->forUser($member->id)->create(['started_at' => now()->subHour(), 'ended_at' => null]);
+        Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => now()->subHours(2)]);
+
+        expect(app(CountScreenshotsOutsideEntry::class)->handle($entry))->toBe(0);
+    });
 });

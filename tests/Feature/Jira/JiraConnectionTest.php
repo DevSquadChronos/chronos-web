@@ -57,3 +57,12 @@ test('tokens are stored encrypted and never serialized', function (): void {
             ->and($connection->toArray())->not->toHaveKeys(['access_token', 'refresh_token']);
     });
 });
+
+test('a running sync that was never stamped is stale', function (): void {
+    Organization::factory()->create()->run(function (): void {
+        $connection             = JiraConnection::factory()->syncing()->create();
+        $connection->updated_at = null;
+
+        expect($connection->hasStaleRunningSync())->toBeTrue();
+    });
+});

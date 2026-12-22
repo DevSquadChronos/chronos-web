@@ -34,3 +34,14 @@ test('verify finds no difference on an untouched summary and reports a corrupted
 
     $this->artisan('activity-summary:backfill', ['--organization' => [$organization->id], '--verify' => true])->assertFailed();
 });
+
+test('backfill queues nothing for an organization without activity', function (): void {
+    ['organization' => $organization] = reportsOrganization();
+    Bus::fake();
+
+    $this->artisan('activity-summary:backfill', ['--organization' => [$organization->id]])
+        ->expectsOutput("Organization {$organization->id}: no activity to summarize.")
+        ->assertSuccessful();
+
+    Bus::assertNothingDispatched();
+});

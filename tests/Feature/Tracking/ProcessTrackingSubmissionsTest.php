@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Tracking\FailTrackingSubmission;
 use App\Enums\MeetingApp;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TrackingSessionStatus;
@@ -717,4 +718,46 @@ test('a second capture of the same minute does not replace the stored meeting ap
 
     $organization->run(fn() => expect(Activity::query()->count())->toBe(1)
         ->and(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::Zoom));
+});
+
+test('a failed screenshot submission keeps an image that is already recorded', function (): void {
+    Storage::fake('local');
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    Storage::disk('local')->put('org/screenshot/kept.png', 'image');
+
+    $submission = processSubmit($organization, $member, 'screenshot', Str::uuid()->toString(), ['disk' => 'local', 'path' => 'org/screenshot/kept.png']);
+
+    $organization->run(function () use ($submission, $member): void {
+        Screenshot::factory()->forEntry(TimeEntry::factory()->forUser($member->id)->create())->create(['disk' => 'local', 'path' => 'org/screenshot/kept.png']);
+
+        app(FailTrackingSubmission::class)->handle($submission, new RuntimeException('Deadlock'));
+    });
+
+    expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Failed);
+    Storage::disk('local')->assertExists('org/screenshot/kept.png');
+});
+
+test('dropping a period whose entry was already deleted notifies nobody', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $start        = CarbonImmutable::now()->subHour()->startOfSecond();
+    $first        = [$start, $start->addMinutes(10)];
+    $second       = [$start->addMinutes(20), $start->addMinutes(30)];
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [$first, $second]));
+    processDrain($organization, $clientId);
+    $organization->run(fn() => TimeEntry::query()->where('started_at', $second[0])->sole()->forceDelete());
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [$first]));
+    processDrain($organization, $clientId);
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+    $organization->run(fn() => expect(TrackingSession::query()->sole()->periods()->count())->toBe(1)
+        ->and(TimeEntry::query()->count())->toBe(1));
 });

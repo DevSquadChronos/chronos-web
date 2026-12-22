@@ -212,3 +212,35 @@ test('guests cannot read calendar events', function (): void {
 
     Http::assertNothingSent();
 });
+
+test('an event without a start or an end is dropped', function (): void {
+    $connection = GoogleCalendarConnection::factory()->create();
+
+    Http::fake([GOOGLE_EVENTS_URL => googleEventsResponse([
+        googleEvent('no-start', 'No start', '', '2026-11-05T11:00:00-03:00', ['start' => null]),
+        googleEvent('no-end', 'No end', '2026-11-05T10:00:00-03:00', '', ['end' => []]),
+        googleEvent('complete', 'Complete', '2026-11-05T10:00:00-03:00', '2026-11-05T11:00:00-03:00'),
+    ])]);
+
+    getJson(calendarEventsUrl(), tokenHeaderFor($connection->user))
+        ->assertOk()
+        ->assertJsonCount(1, 'events')
+        ->assertJsonPath('events.0.id', 'complete');
+});
+
+test('an answer google sends in another shape keeps the connection and answers 503', function (array $responses): void {
+    $connection = GoogleCalendarConnection::factory()->expired()->create();
+
+    Http::fake(array_map(fn(array $body) => Http::response($body), $responses));
+
+    getJson(calendarEventsUrl(), tokenHeaderFor($connection->user))
+        ->assertServiceUnavailable()
+        ->assertExactJson(['message' => "We couldn't reach Google Calendar. Try again in a few minutes."]);
+
+    expect(GoogleCalendarConnection::query()->count())->toBe(1);
+})->with([
+    'refresh without a token'   => [[GOOGLE_TOKEN_URL => ['expires_in' => 3599]]],
+    'refresh without an expiry' => [[GOOGLE_TOKEN_URL => ['access_token' => 'new-access']]],
+    'events without a timezone' => [[GOOGLE_TOKEN_URL => ['access_token' => 'new-access', 'expires_in' => 3599], GOOGLE_EVENTS_URL => ['items' => []]]],
+    'events without items'      => [[GOOGLE_TOKEN_URL => ['access_token' => 'new-access', 'expires_in' => 3599], GOOGLE_EVENTS_URL => ['timeZone' => 'UTC']]],
+]);

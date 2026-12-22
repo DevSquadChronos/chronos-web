@@ -347,3 +347,45 @@ test('the full sync stamps the last sync time of every jira project', function (
             ->and($connection->refresh()->last_synced_at->toDateTimeString())->toBe(now()->toDateTimeString());
     });
 });
+
+test('a scoped sync whose connection is deleted meanwhile writes nothing', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        ['connection' => $connection, 'projectA' => $projectA] = seedScopedJiraProjects();
+
+        fakeJiraSite(
+            [jiraProjectPayload('10001', 'WEB', 'Website'), jiraProjectPayload('10002', 'SUP', 'Support')],
+            [jiraIssuePayload('20005', 'WEB-5', 'Brand new', '10001')],
+            beforeLastIssuesPage: fn() => JiraConnection::query()->whereKey($connection->id)->delete(),
+        );
+
+        app(SyncProjectJiraTasks::class)->handle($connection, $projectA);
+
+        expect(JiraConnection::query()->exists())->toBeFalse()
+            ->and(JiraTask::query()->exists())->toBeFalse()
+            ->and(Task::query()->exists())->toBeFalse();
+    });
+});
+
+test('an issue that moved to another jira project while syncing is left out', function (): void {
+    Http::fake([
+        'api.atlassian.com/ex/jira/*/rest/api/3/field'       => Http::response([]),
+        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => fn(Request $request) => Http::response([
+            'issues' => jqlOfProject($request, '10001')
+                ? [jiraIssuePayload('20005', 'WEB-5', 'Stays', '10001'), jiraIssuePayload('20006', 'NEW-1', 'Moved away', '10099')]
+                : [],
+            'isLast' => true,
+        ]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        ['connection' => $connection, 'projectA' => $projectA] = seedScopedJiraProjects();
+
+        app(SyncProjectJiraTasks::class)->handle($connection, $projectA);
+
+        expect(JiraTask::query()->whereIn('jira_id', ['20005', '20006'])->pluck('key')->all())->toBe(['WEB-5']);
+    });
+});

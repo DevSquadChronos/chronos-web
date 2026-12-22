@@ -84,3 +84,11 @@ test('runs fall on the day they start in the viewer\'s timezone, not the person\
     // Two Denver days, 30m and 10m: average 20m. Counted in Kolkata it would be one day with 30m.
     expect($payload['companyAverageSeconds'])->toBe(20 * 60);
 });
+
+test('a role nobody holds has no focus time', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    $payload = companyDashboardSlot($owner, 'focus', ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    expect($payload)->toBe(['companyAverageSeconds' => null, 'change' => null, 'byTeam' => []]);
+});

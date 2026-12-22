@@ -317,3 +317,17 @@ test('an inviter who sees the team dashboard can invite roles that see the team 
     'developer'                             => fn(Organization $organization) => DefaultOrganizationRoles::MEMBER,
     'custom role seeing the team dashboard' => fn(Organization $organization) => customInviteRole($organization, OrganizationPermission::ManageMembers, OrganizationPermission::ViewTeamDashboard),
 ]);
+
+test('an invitation without a single written address is refused', function (): void {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), ['emails' => [['nested']], 'role' => DefaultOrganizationRoles::MANAGER])
+        ->assertSessionHasErrors('emails.0');
+
+    expect(OrganizationInvitation::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+});

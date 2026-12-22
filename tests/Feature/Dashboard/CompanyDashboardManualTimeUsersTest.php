@@ -77,3 +77,14 @@ test('breaks equal amount ties by name', function (): void {
     $response->assertOk()->assertJsonCount(2, 'users');
     expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
 });
+
+test('manual time under an hour is shown in minutes', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    userDashboardEntry($organization, activeMemberOf($organization), CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 45 * 60, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+
+    actingAs($owner)
+        ->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']))
+        ->assertJsonPath('users.0.value', '45m manual');
+});

@@ -415,3 +415,14 @@ test('a colleague can neither pin nor track someone else event task', function (
         'periods'           => [['started_at' => '2026-11-06T13:00:00Z', 'ended_at' => '2026-11-06T13:30:00Z']],
     ], $headers)->assertUnprocessable()->assertJsonValidationErrors('task_id');
 });
+
+test('an event google answers without a body creates no task', function (): void {
+    $organization = User::factory()->withOrganization()->create()->currentOrganization;
+    $member       = calendarConnectedMemberOf($organization);
+
+    Http::fake([googleCalendarEventUrl() => Http::response('')]);
+
+    postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor($member))->assertServiceUnavailable();
+
+    expect($organization->run(fn() => Task::query()->count()))->toBe(0);
+});
