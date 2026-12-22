@@ -9,3 +9,6 @@
 CHANGELOG.md export-ignore
 README.md export-ignore
 .github/workflows/browser-tests.yml export-ignore
+
+# Stamps the release tag into archives (tarball/ZIP deploys have no .git).
+.git-version export-subst

@@ -50,6 +50,9 @@ import { index as timeOffIndex } from '@/routes/timeOff';
 import { index as timeOffApprovalsIndex } from '@/routes/timeOff/approvals';
 import type { Organization } from '@/types';
 
+// Brand credit: same in every language, so it is not translated.
+const PRODUCT_CREDIT = 'Chronos by DevSquad';
+
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
@@ -171,6 +174,7 @@ function buildNavItems(
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
+    const shortVersion = __APP_VERSION__.split('.').slice(0, 2).join('.');
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -210,6 +214,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarFooter className="relative mx-3 mb-3 gap-3 border-t border-sidebar-rule px-0 pt-3 pb-0">
                 <ThemeSwitch />
                 <NavUser role={currentOrganization?.role} />
+                <div className="flex h-6 items-center justify-between px-1 text-[11px] text-sidebar-faint group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                    <span className="truncate font-medium group-data-[collapsible=icon]:hidden">
+                        {PRODUCT_CREDIT}
+                    </span>
+                    <span className="font-mono group-data-[collapsible=icon]:hidden">
+                        v{__APP_VERSION__}
+                    </span>
+                    <span className="hidden font-mono group-data-[collapsible=icon]:inline">
+                        v{shortVersion}
+                    </span>
+                </div>
             </SidebarFooter>
             <SidebarRail />
         </Sidebar>

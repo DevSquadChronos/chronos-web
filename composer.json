@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "devsquadtimetracker/dtt-admin",
+    "name": "devsquadchronos/chronos-web",
     "type": "project",
     "description": "Chronos admin portal and API.",
     "keywords": [

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# dtt-admin (Chronos) — Laravel Octane on Swoole. One image for every role (app, horizon,
+# chronos-web (Chronos) — Laravel Octane on Swoole. One image for every role (app, horizon,
 # scheduler, reverb); the role is chosen by the container command.
 # Used by the SBX stack (docker-compose.sbx.yml). Local development keeps using
 # Sail (docker-compose.yml).
@@ -39,7 +39,9 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist \
 # Front-end build (Vite). Needs PHP too: the Wayfinder plugin runs
 # `php artisan wayfinder:generate` to build the typed routes. Reverb's public
 # address is compiled into the bundle, so it comes in as build arguments
-# (see docker-compose.sbx.yml).
+# (see docker-compose.sbx.yml). The release version is read from the .git
+# directory of the build context (nearest `vX.Y.Z` tag); without .git or a tag
+# the build still succeeds and the sidebar shows no version.
 # ---------------------------------------------------------------------------
 FROM php-base AS assets
 COPY --from=node-bin /usr/local/bin/node /usr/local/bin/node
@@ -66,6 +68,15 @@ RUN set -eux; \
         pnpm run build
 
 # ---------------------------------------------------------------------------
+# Application source without .git: the runtime image must not carry the
+# repository history, which only the assets stage needs.
+# ---------------------------------------------------------------------------
+FROM php-base AS source
+WORKDIR /src
+COPY . .
+RUN rm -rf .git
+
+# ---------------------------------------------------------------------------
 # Runtime image
 # ---------------------------------------------------------------------------
 FROM php-base AS runtime
@@ -73,7 +84,7 @@ FROM php-base AS runtime
 WORKDIR /var/www/html
 
 COPY --from=vendor /app/vendor ./vendor
-COPY . .
+COPY --from=source /src ./
 COPY --from=assets /app/public/build ./public/build
 COPY docker/app/entrypoint.sh /usr/local/bin/app-entrypoint
 

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with Chronos. This guide covers the admin portal and API (`dtt-admin`). The desktop app lives in `dtt-app` and has its own guide.
+Thanks for helping with Chronos. This guide covers the admin portal and API (`chronos-web`). The desktop app lives in `chronos-app` and has its own guide.
 
 ## Setup
 
@@ -37,7 +37,7 @@ A release is a `vX.Y.Z` tag ([Semantic Versioning](https://semver.org)) with a G
 1. Open **Actions → Release → Run workflow** on the release branch (`main` during beta).
 2. Enter the version without the `v` (for example `0.2.0`, or `0.2.0-beta.1` for a pre-release).
 
-The workflow refuses an invalid version or a tag that already exists. While in beta, a fix bumps the patch (`0.1.1`) and new features bump the minor (`0.2.0`). The admin has no version field: the tag is its version.
+The workflow refuses an invalid version or a tag that already exists. While in beta, a fix bumps the patch (`0.1.1`) and new features bump the minor (`0.2.0`). The admin has no version field: the tag is its version. The sidebar footer shows the nearest `vX.Y.Z` tag reachable from the commit the front end was built from (`git describe`, read by `vite.config.ts`), so there is no version file to maintain. Tarball and ZIP deploys have no git history, so git stamps the tag into `.git-version` when it builds the archive; create the release before deploying. A shallow clone without tags shows `v0.0.0`; run `git fetch --tags --unshallow`.
 
 ## Security
 

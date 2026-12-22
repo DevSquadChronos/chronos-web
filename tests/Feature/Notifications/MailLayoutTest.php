@@ -22,7 +22,7 @@ test('a plain notification renders inside the Chronos frame', function (): void 
         ->toContain('https://example.test/reports/1')
         ->toContain('Open Chronos')
         ->toContain('href="' . config('app.url') . '"')
-        ->toContain('© ' . date('Y') . ' DevSquad Time Tracker · Chronos')
+        ->toContain('© ' . date('Y') . ' Chronos')
         ->not->toContain('Help center')
         ->not->toContain('Privacy')
         ->not->toContain('All rights reserved');
