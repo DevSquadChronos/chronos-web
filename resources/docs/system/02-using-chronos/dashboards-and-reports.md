@@ -79,6 +79,8 @@ Times use your time zone. See [Time and time off](/docs/time-and-time-off).
 | **Estimates**           | Jira story-point estimates against tracked time.                                                                   |
 | **Suspicious activity** | Events flagged by the desktop app, such as an external device being connected. Only with **View security events**. |
 
+Manual time is only the time someone added by hand, and every report and dashboard shows the same figure. Shortening, moving or splitting tracked time does not make it manual time.
+
 Most tabs have **Export CSV**. The file follows your filters. A large **Estimates** export is emailed to you instead of downloaded.
 
 > [!TIP]

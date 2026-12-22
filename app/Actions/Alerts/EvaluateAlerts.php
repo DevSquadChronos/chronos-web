@@ -235,7 +235,7 @@ class EvaluateAlerts
                 continue;
             }
 
-            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false);
+            $measured = $this->measureTrackedTime->perPerson([$memberId], $window, $scopedProjectFilter, withPto: false, withManual: false);
             $tracked  = data_get($measured, "{$memberId}.trackedSeconds", 0);
             $idle     = data_get($measured, "{$memberId}.idleSeconds", 0);
 

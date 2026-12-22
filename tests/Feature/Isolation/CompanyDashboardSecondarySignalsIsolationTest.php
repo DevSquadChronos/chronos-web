@@ -50,8 +50,8 @@ test('manual-time users only reflect the current organization, even for a person
     $editorInB->update(['name' => 'B Editor']);
 
     // Shared has manual time only in A; a different person has it in B.
-    userDashboardEntry($a, $shared, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
-    userDashboardEntry($b, $editorInB, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    addedByHand($a, userDashboardEntry($a, $shared, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]));
+    addedByHand($b, userDashboardEntry($b, $editorInB, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]));
 
     actingAs($ownerB)
         ->getJson(route('dashboard.company.manual-time.users', ['organization' => $b->slug, 'period' => 'month']))

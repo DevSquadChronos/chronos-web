@@ -59,7 +59,7 @@ function dayOf(
             id: index,
             startedAt: band.startedAt,
             endedAt: band.endedAt,
-            isManuallyAdjusted: band.isManuallyAdjusted,
+            manualSpans: band.manualSpans,
             isPto: band.isPto,
             label: band.isPto ? ptoLabel : band.label,
         })),

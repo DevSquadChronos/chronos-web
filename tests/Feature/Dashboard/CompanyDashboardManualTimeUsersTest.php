@@ -24,7 +24,7 @@ test('lists the users with manually adjusted time and their amount, excluding tr
     $editor->update(['name' => 'Manual Editor']);
     $tracker = activeMemberOf($organization);
 
-    userDashboardEntry($organization, $editor, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    addedByHand($organization, userDashboardEntry($organization, $editor, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]));
     userDashboardEntry($organization, $tracker, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 3 * 3600);
 
     $response = actingAs($owner)->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']));
@@ -69,8 +69,8 @@ test('breaks equal amount ties by name', function (): void {
     $amy->update(['name' => 'Amy Adams']);
 
     // Both have the same manual amount, so the name decides the order.
-    userDashboardEntry($organization, $zoe, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
-    userDashboardEntry($organization, $amy, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    addedByHand($organization, userDashboardEntry($organization, $zoe, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]));
+    addedByHand($organization, userDashboardEntry($organization, $amy, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]));
 
     $response = actingAs($owner)->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']));
 

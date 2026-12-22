@@ -28,7 +28,10 @@ export type UserDashboardSummary = {
     meetingSeconds: number;
 };
 
-export type UserDashboardTimelineBand = TimelineBand & { label: string };
+export type UserDashboardTimelineBand = Omit<
+    TimelineBand,
+    'isManuallyAdjusted'
+>;
 
 export type UserDashboardTimelineDay = {
     date: string;

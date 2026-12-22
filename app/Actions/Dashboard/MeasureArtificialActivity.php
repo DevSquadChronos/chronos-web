@@ -39,7 +39,7 @@ class MeasureArtificialActivity
             ->map(fn(int | string $seconds) => (int) $seconds)
             ->all();
 
-        $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false);
+        $trackedTime   = $this->measureTrackedTime->perPerson($query->userIds, $query->window, withPto: false, withActivity: false, withManual: false);
         $people        = [];
         $cappedSeconds = 0;
 

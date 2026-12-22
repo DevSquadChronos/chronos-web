@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
+use App\Actions\TimeEntries\ResolveManualSpans;
 use App\Actions\TimeEntries\ResolveUnsyncedSeconds;
 use App\Actions\TimeOff\ResolveExpectedDaySeconds;
 use App\DTO\Reports\TodayQueryDTO;
@@ -20,6 +21,7 @@ readonly class BuildTodayReport
         private SummarizePersonDay     $summarizePersonDay,
         private ResolveUnsyncedSeconds $resolveUnsyncedSeconds,
         private ResolveExpectedDaySeconds $resolveExpectedDaySeconds,
+        private ResolveManualSpans $resolveManualSpans,
     ) {}
 
     /** @return list<TodayRowDTO> */
@@ -42,14 +44,16 @@ readonly class BuildTodayReport
                 ->with('project:id,name')
                 ->get();
 
-            $unsynced = $this->resolveUnsyncedSeconds->handle($entries);
-            $byPerson = $entries->groupBy('user_id');
+            $unsynced    = $this->resolveUnsyncedSeconds->handle($entries);
+            $manualSpans = $this->resolveManualSpans->handle($entries);
+            $byPerson    = $entries->groupBy('user_id');
 
             foreach ($group as $member) {
                 $rows[] = $this->summarizePersonDay->handle(
                     $member,
                     $byPerson->get($member->id, new Collection()),
                     $unsynced,
+                    $manualSpans,
                     $now,
                     $this->resolveExpectedDaySeconds->handle($organization, $member, $dayStart),
                 );

@@ -24,7 +24,7 @@ class MeasureCompanyKpis
     public function handle(CompanyDashboardQueryDTO $query): array
     {
         $current  = $this->totals($query->trackedTime(), $query->window);
-        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous, $query->projectIds), $query->previous);
+        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous, $query->projectIds, withManual: false), $query->previous);
 
         $hasPrevious = $previous['tracked'] > 0;
 
@@ -74,7 +74,7 @@ class MeasureCompanyKpis
             $timezone,
         );
 
-        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, $query->projectIds, withActivity: false);
+        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, $query->projectIds, withActivity: false, withManual: false);
         $tracking = $this->trackingCount($measured);
 
         return $tracking === 0 ? 0 : (int) round(array_sum(array_column($measured, 'trackedSeconds')) / $tracking);

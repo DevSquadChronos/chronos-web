@@ -48,6 +48,12 @@ type Segment = {
     readonly duration: string;
 };
 
+type Piece = {
+    readonly kind: Kind;
+    readonly startedAt: string;
+    readonly endedAt: string;
+};
+
 type SummaryItem = {
     readonly label: string;
     readonly value: string;
@@ -120,14 +126,44 @@ function clockLabel(
     }).format(new Date(instant));
 }
 
-function bandKind(
+function bandPieces(
     band: Readonly<UserDashboardTimelineDay['bands'][number]>,
-): Kind {
+    endedAt: string,
+): Piece[] {
     if (band.isPto) {
-        return 'pto';
+        return [{ kind: 'pto', startedAt: band.startedAt, endedAt }];
     }
 
-    return band.isManuallyAdjusted ? 'adjusted' : 'worked';
+    const end = Date.parse(endedAt);
+    const piece = (kind: Kind, from: number, to: number): Piece => ({
+        kind,
+        startedAt: new Date(from).toISOString(),
+        endedAt: new Date(to).toISOString(),
+    });
+    const pieces: Piece[] = [];
+    let cursor = Date.parse(band.startedAt);
+
+    for (const span of band.manualSpans) {
+        const from = Math.max(cursor, Date.parse(span.startedAt));
+        const to = Math.min(end, Date.parse(span.endedAt));
+
+        if (to - from < MIN_SEGMENT_SECONDS * 1000) {
+            continue;
+        }
+
+        if (from > cursor) {
+            pieces.push(piece('worked', cursor, from));
+        }
+
+        pieces.push(piece('adjusted', from, to));
+        cursor = to;
+    }
+
+    if (end > cursor) {
+        pieces.push(piece('worked', cursor, end));
+    }
+
+    return pieces;
 }
 
 function hourLabel(
@@ -185,22 +221,32 @@ export default function TimelineBar({
                         1000 >=
                         MIN_SEGMENT_SECONDS,
             )
-            .map((band) => {
-                const endedAt = band.endedAt as string;
-
-                return {
-                    id: band.id,
-                    label: band.label,
-                    kind: bandKind(band),
-                    from: secondsIntoDay(band.startedAt, day.date, timezone),
-                    to: secondsIntoDay(endedAt, day.date, timezone),
-                    clockRange: `${clockLabel(band.startedAt, timezone, timeFormat, locale)} – ${clockLabel(endedAt, timezone, timeFormat, locale)}`,
-                    duration: duration(
-                        (Date.parse(endedAt) - Date.parse(band.startedAt)) /
-                            1000,
-                    ),
-                } satisfies Segment;
-            });
+            .flatMap((band) =>
+                bandPieces(band, band.endedAt as string).map(
+                    (piece) =>
+                        ({
+                            id: band.id,
+                            label: band.label,
+                            kind: piece.kind,
+                            from: secondsIntoDay(
+                                piece.startedAt,
+                                day.date,
+                                timezone,
+                            ),
+                            to: secondsIntoDay(
+                                piece.endedAt,
+                                day.date,
+                                timezone,
+                            ),
+                            clockRange: `${clockLabel(piece.startedAt, timezone, timeFormat, locale)} – ${clockLabel(piece.endedAt, timezone, timeFormat, locale)}`,
+                            duration: duration(
+                                (Date.parse(piece.endedAt) -
+                                    Date.parse(piece.startedAt)) /
+                                    1000,
+                            ),
+                        }) satisfies Segment,
+                ),
+            );
 
         if (carriedPto !== null && carriedTo !== null && carriedTo > 0) {
             const startsAt = new Date(
@@ -232,7 +278,7 @@ export default function TimelineBar({
                     segments
                         .filter((other) => other.kind === 'pto')
                         .map((pto) => ({
-                            id: `${pto.id}-${segment.id}`,
+                            id: `${pto.id}-${segment.id}-${segment.from}`,
                             kind: segment.kind as keyof typeof BLEND_FILLS,
                             from: Math.max(segment.from, pto.from),
                             to: Math.min(segment.to, pto.to),
@@ -355,7 +401,7 @@ export default function TimelineBar({
                 <fieldset
                     aria-label={t('Day timeline')}
                     className={cn(
-                        'relative rounded-lg bg-muted',
+                        'relative shrink-0 rounded-lg bg-muted',
                         compact ? 'h-5' : 'h-7',
                     )}
                 >
@@ -425,7 +471,7 @@ export default function TimelineBar({
                                 : `${segment.label} · ${segment.clockRange} · ${segment.duration}`;
 
                         return (
-                            <Tooltip key={segment.id}>
+                            <Tooltip key={`${segment.id}-${segment.from}`}>
                                 <TooltipTrigger asChild>
                                     <button
                                         type="button"

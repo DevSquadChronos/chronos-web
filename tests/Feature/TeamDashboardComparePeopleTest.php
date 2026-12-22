@@ -7,11 +7,13 @@ use App\Actions\Dashboard\TeamDashboardWidgets;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
 use App\Enums\MeetingApp;
+use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -129,6 +131,21 @@ function compareManualPerson(User $person, Task $task, array $workdays): array
     }
 
     TimeEntry::query()->insert($entries);
+
+    TimeEntryAdjustment::query()->insert(TimeEntry::query()
+        ->where('user_id', $person->id)
+        ->whereNotNull('manually_adjusted_at')
+        ->pluck('id')
+        ->map(fn(int $entryId) => [
+            'organization_id' => $task->organization_id,
+            'time_entry_id'   => $entryId,
+            'user_id'         => $person->id,
+            'action'          => TimeEntryAdjustmentAction::Created->value,
+            'reason'          => 'Forgot to start the tracker',
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ])
+        ->all());
 
     return ['isWorkingNow' => false, 'trackedSeconds' => count($workdays) * 1800, 'manualSeconds' => (int) ceil(count($workdays) / 2) * 1800, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => 0];
 }
@@ -266,7 +283,7 @@ test('every selected person gets a row with their tracked, manual and capped idl
 
     userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $busy, compareLocal('2026-10-08 08:00'), 120);
-    userDashboardEntry($organization, $busy, compareLocal('2026-10-08 09:00'), 600, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $busy, compareLocal('2026-10-08 09:00'), 600, ['manually_adjusted_at' => now()]));
 
     $organization->run(function () use ($busy): void {
         $session = TrackingSession::factory()->startedBy($busy)->paused()->create();
@@ -310,7 +327,7 @@ test('the rows add up to the summary', function (): void {
 
     userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $member, compareLocal('2026-10-07 08:00'), 1800);
-    userDashboardEntry($organization, $member, compareLocal('2026-10-07 09:00'), 600, ['manually_adjusted_at' => now()]);
+    addedByHand($organization, userDashboardEntry($organization, $member, compareLocal('2026-10-07 09:00'), 600, ['manually_adjusted_at' => now()]));
 
     $organization->run(function () use ($member): void {
         $session = TrackingSession::factory()->startedBy($member)->paused()->create();
@@ -483,7 +500,7 @@ test('the people sections stay correct and keep the same query count as the team
             ['type' => 'absent', 'days' => array_sum(array_column($absent, 'daysAbsent')), 'names' => array_keys($absent)],
         ])
         ->and($largeTeam['queries'])->toHaveCount(count($smallTeam['queries']), implode(PHP_EOL, $largeTeam['queries']))
-        ->and(count($largeTeam['queries']))->toBeLessThanOrEqual(6, implode(PHP_EOL, $largeTeam['queries']));
+        ->and(count($largeTeam['queries']))->toBeLessThanOrEqual(8, implode(PHP_EOL, $largeTeam['queries']));
 });
 
 test('each row carries its own meeting time and the rows add up to the summary', function (): void {

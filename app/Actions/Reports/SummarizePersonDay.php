@@ -18,9 +18,10 @@ class SummarizePersonDay
     /**
      * @param  Collection<int, TimeEntry>  $entries  entries that start on the person's local day, plus finished ones carried over from the day before
      * @param  array<int, int>  $unsyncedSeconds  unsynced seconds by running entry id
+     * @param  array<int, list<array{startedAt: string, endedAt: string}>>  $manualSpans
      * @param  int  $expectedSeconds  hours the person is expected to work today, what PTO has to cover to be a full day off
      */
-    public function handle(User $member, Collection $entries, array $unsyncedSeconds, CarbonImmutable $now, int $expectedSeconds): TodayRowDTO
+    public function handle(User $member, Collection $entries, array $unsyncedSeconds, array $manualSpans, CarbonImmutable $now, int $expectedSeconds): TodayRowDTO
     {
         $timezone = $member->resolvedTimezone();
         $dayStart = $now->setTimezone($timezone)->startOfDay();
@@ -53,7 +54,7 @@ class SummarizePersonDay
                 ? CarbonImmutable::instance($first->started_at)->addSeconds(self::STANDARD_DAY_SECONDS + $this->breakSeconds($tracked, $status, $now))
                 : null,
             leftSeconds: max(0, self::STANDARD_DAY_SECONDS - $workedSeconds),
-            bands: $this->bands($entries, $dayStart, $now),
+            bands: $this->bands($entries, $manualSpans, $dayStart, $now),
         );
     }
 
@@ -119,9 +120,10 @@ class SummarizePersonDay
 
     /**
      * @param  Collection<int, TimeEntry>  $entries
-     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool, isManuallyAdjusted: bool}>
+     * @param  array<int, list<array{startedAt: string, endedAt: string}>>  $manualSpans
+     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool, manualSpans: list<array{startedAt: string, endedAt: string}>}>
      */
-    private function bands(Collection $entries, CarbonImmutable $dayStart, CarbonImmutable $now): array
+    private function bands(Collection $entries, array $manualSpans, CarbonImmutable $dayStart, CarbonImmutable $now): array
     {
         $windowStart = $dayStart;
         $windowEnd   = $dayStart->addDay();
@@ -136,11 +138,11 @@ class SummarizePersonDay
             }
 
             $bands[] = [
-                'startedAt'          => $startedAt,
-                'endedAt'            => $endedAt,
-                'label'              => $entry->project->name ?? __('PTO'),
-                'isPto'              => $entry->isPto(),
-                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'startedAt'   => $startedAt,
+                'endedAt'     => $endedAt,
+                'label'       => $entry->project->name ?? __('PTO'),
+                'isPto'       => $entry->isPto(),
+                'manualSpans' => $manualSpans[$entry->id] ?? [],
             ];
         }
 
