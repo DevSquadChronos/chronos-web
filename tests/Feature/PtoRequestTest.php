@@ -8,6 +8,9 @@ use App\Models\PtoRequest;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\MassAssignmentException;
+
+use function Pest\Laravel\assertDatabaseCount;
 
 test('a request is stamped with the current organization and defaults to pending', function (): void {
     $organization = Organization::factory()->create();
@@ -28,15 +31,16 @@ test('a request is stamped with the current organization and defaults to pending
 test('organization_id is not mass assignable', function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
+    $member       = User::factory()->create();
 
-    $request = $organization->run(fn() => PtoRequest::query()->create([
+    expect(fn() => $organization->run(fn() => PtoRequest::query()->create([
         'organization_id'  => $other->id,
-        'user_id'          => User::factory()->create()->id,
+        'user_id'          => $member->id,
         'date'             => '2026-12-24',
         'expected_seconds' => 28800,
-    ]));
+    ])))->toThrow(MassAssignmentException::class, 'organization_id');
 
-    expect($request->organization_id)->toBe($organization->id);
+    assertDatabaseCount('pto_requests', 0);
 });
 
 test('a request is only visible inside its own organization', function (): void {

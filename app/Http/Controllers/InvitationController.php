@@ -24,10 +24,9 @@ class InvitationController
 
         foreach ($request->validated('emails') as $email) {
             $invitation = OrganizationInvitation::create([
-                'organization_id' => $organization->id,
-                'email'           => $email,
-                'role'            => $request->validated('role'),
-                'invited_by'      => $request->user()->id,
+                'email'      => $email,
+                'role'       => $request->validated('role'),
+                'invited_by' => $request->user()->id,
                 ...$generateInvitationToken->handle(),
             ]);
 

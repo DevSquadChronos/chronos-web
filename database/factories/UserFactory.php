@@ -30,6 +30,14 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password'          => static::$password ??= Hash::make('password'),
             'remember_token'    => Str::random(10),
+            // Nullable columns are listed so a created user carries them, as one read from the database does.
+            'current_organization_id'   => null,
+            'timezone'                  => null,
+            'avatar'                    => null,
+            'avatar_path'               => null,
+            'two_factor_secret'         => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at'   => null,
         ];
     }
 
