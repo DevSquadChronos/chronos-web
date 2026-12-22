@@ -8,11 +8,11 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
-import type { Organization } from '@/types';
 
 type GetStarted = {
     projectCreated: boolean;
@@ -21,8 +21,6 @@ type GetStarted = {
 };
 
 type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
     getStarted: GetStarted | null;
 };
 
@@ -36,11 +34,8 @@ type Step = {
 export default function GetStartedCard() {
     const { t } = useTranslation();
     const { locale } = useFormat();
-    const { organizations, currentOrganizationId, getStarted } =
-        usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const { getStarted } = usePage<PageProps>().props;
+    const currentOrganization = useCurrentOrganization();
 
     if (!currentOrganization || !getStarted) {
         return null;

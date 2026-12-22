@@ -1,22 +1,13 @@
 import { Link } from '@inertiajs/react';
-import {
-    Archive,
-    ArchiveRestore,
-    Eye,
-    MoreHorizontal,
-    Pencil,
-    SearchX,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, Pencil, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PaginationFooter from '@/components/pagination-footer';
+import RowActionsMenu from '@/components/row-actions-menu';
 import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
     Table,
@@ -363,69 +354,51 @@ export default function ProjectsTable({
                                 <StatusBadge status={project.status} />
                             </TableCell>
                             <TableCell className="text-right">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="text-body"
+                                <RowActionsMenu
+                                    iconAriaHidden={false}
+                                    className="text-body"
+                                    label={t('Open actions for {{name}}', {
+                                        name: project.name,
+                                    })}
+                                >
+                                    <Link
+                                        href={show.url({
+                                            organization: organization.slug,
+                                            project: project.id,
+                                        })}
+                                    >
+                                        <DropdownMenuItem>
+                                            <Eye />
+                                            {t('View project')}
+                                        </DropdownMenuItem>
+                                    </Link>
+                                    {project.isArchived ? (
+                                        <DropdownMenuItem
+                                            onClick={() => onRestore(project)}
                                         >
-                                            <MoreHorizontal />
-                                            <span className="sr-only">
-                                                {t(
-                                                    'Open actions for {{name}}',
-                                                    {
-                                                        name: project.name,
-                                                    },
-                                                )}
-                                            </span>
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end">
-                                        <Link
-                                            href={show.url({
-                                                organization: organization.slug,
-                                                project: project.id,
-                                            })}
-                                        >
-                                            <DropdownMenuItem>
-                                                <Eye />
-                                                {t('View project')}
+                                            <ArchiveRestore />
+                                            {t('Restore project')}
+                                        </DropdownMenuItem>
+                                    ) : (
+                                        <>
+                                            <DropdownMenuItem
+                                                onClick={() => onEdit(project)}
+                                            >
+                                                <Pencil />
+                                                {t('Edit project')}
                                             </DropdownMenuItem>
-                                        </Link>
-                                        {project.isArchived ? (
+                                            <DropdownMenuSeparator />
                                             <DropdownMenuItem
                                                 onClick={() =>
-                                                    onRestore(project)
+                                                    onArchive(project)
                                                 }
                                             >
-                                                <ArchiveRestore />
-                                                {t('Restore project')}
+                                                <Archive />
+                                                {t('Archive project')}
                                             </DropdownMenuItem>
-                                        ) : (
-                                            <>
-                                                <DropdownMenuItem
-                                                    onClick={() =>
-                                                        onEdit(project)
-                                                    }
-                                                >
-                                                    <Pencil />
-                                                    {t('Edit project')}
-                                                </DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem
-                                                    onClick={() =>
-                                                        onArchive(project)
-                                                    }
-                                                >
-                                                    <Archive />
-                                                    {t('Archive project')}
-                                                </DropdownMenuItem>
-                                            </>
-                                        )}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
+                                        </>
+                                    )}
+                                </RowActionsMenu>
                             </TableCell>
                         </TableRow>
                     ))

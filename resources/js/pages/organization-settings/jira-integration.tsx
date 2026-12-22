@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import type { TFunction } from 'i18next';
 import { ChevronRight, Ellipsis, Plug, RefreshCw, Unplug } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import { jira as jiraIntegration } from '@/lib/integrations';
 import { formatTimeOfDay, localDateOf, todayIn } from '@/lib/time-entries';
@@ -25,18 +26,12 @@ import { formatOccurredAt } from '@/lib/usb-devices';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { sync } from '@/routes/integrations/jira';
 import { link, rate } from '@/routes/integrations/jira/projects';
-import type { Organization } from '@/types';
 import type {
     JiraConnectionProps,
     JiraIntegrationPageProps,
     JiraProjectRow,
     JiraSyncStatus,
 } from '@/types/jira';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 function syncCompleteMessage(
     previousLastSyncedAt: string | null,
@@ -67,10 +62,7 @@ export default function JiraIntegration({
 }: Readonly<JiraIntegrationPageProps>) {
     const { t } = useTranslation();
     const { date, locale } = useFormat();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
     const [connectOpen, setConnectOpen] = useState(false);
     const [connecting, setConnecting] = useState(false);
     const [disconnectOpen, setDisconnectOpen] = useState(false);

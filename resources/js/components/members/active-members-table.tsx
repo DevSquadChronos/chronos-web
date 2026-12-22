@@ -1,24 +1,14 @@
 import { Link, useForm } from '@inertiajs/react';
-import {
-    MoreHorizontal,
-    ShieldCheck,
-    UserRoundCheck,
-    UserRoundX,
-} from 'lucide-react';
+import { ShieldCheck, UserRoundCheck, UserRoundX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DeactivateMemberDialog from '@/components/deactivate-member-dialog';
 import PaginationFooter from '@/components/pagination-footer';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
+import RowActionsMenu from '@/components/row-actions-menu';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -191,83 +181,63 @@ export default function ActiveMembersTable({
                                     </TableCell>
                                 )}
                                 <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                disabled={
-                                                    !currentOrganization ||
-                                                    (!member.canView &&
-                                                        !member.canDeactivate)
-                                                }
-                                            >
-                                                <MoreHorizontal />
-                                                <span className="sr-only">
-                                                    {t(
-                                                        'Open actions for {{name}}',
-                                                        {
-                                                            name: member.name,
-                                                        },
-                                                    )}
-                                                </span>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        {currentOrganization &&
+                                    <RowActionsMenu
+                                        iconAriaHidden={false}
+                                        disabled={
+                                            !currentOrganization ||
+                                            (!member.canView &&
+                                                !member.canDeactivate)
+                                        }
+                                        showContent={
+                                            !!currentOrganization &&
                                             (member.canView ||
-                                                member.canDeactivate) && (
-                                                <DropdownMenuContent align="end">
-                                                    {member.canView && (
-                                                        <DropdownMenuItem
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={show.url({
-                                                                    organization:
-                                                                        currentOrganization.slug,
-                                                                    user: member.id,
-                                                                })}
-                                                            >
-                                                                <ShieldCheck />
-                                                                {t(
-                                                                    'Manage role & permissions',
-                                                                )}
-                                                            </Link>
-                                                        </DropdownMenuItem>
-                                                    )}
-                                                    {member.canDeactivate &&
-                                                        (member.deactivatedAt ? (
-                                                            <DropdownMenuItem
-                                                                onSelect={() =>
-                                                                    reactivateMember(
-                                                                        member.id,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <UserRoundCheck />
-                                                                {t(
-                                                                    'Reactivate member',
-                                                                )}
-                                                            </DropdownMenuItem>
-                                                        ) : (
-                                                            <DropdownMenuItem
-                                                                variant="destructive"
-                                                                onSelect={() =>
-                                                                    setDeactivating(
-                                                                        member,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <UserRoundX />
-                                                                {t(
-                                                                    'Deactivate member',
-                                                                )}
-                                                            </DropdownMenuItem>
-                                                        ))}
-                                                </DropdownMenuContent>
+                                                member.canDeactivate)
+                                        }
+                                        label={t('Open actions for {{name}}', {
+                                            name: member.name,
+                                        })}
+                                    >
+                                        {currentOrganization &&
+                                            member.canView && (
+                                                <DropdownMenuItem asChild>
+                                                    <Link
+                                                        href={show.url({
+                                                            organization:
+                                                                currentOrganization.slug,
+                                                            user: member.id,
+                                                        })}
+                                                    >
+                                                        <ShieldCheck />
+                                                        {t(
+                                                            'Manage role & permissions',
+                                                        )}
+                                                    </Link>
+                                                </DropdownMenuItem>
                                             )}
-                                    </DropdownMenu>
+                                        {member.canDeactivate &&
+                                            (member.deactivatedAt ? (
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        reactivateMember(
+                                                            member.id,
+                                                        )
+                                                    }
+                                                >
+                                                    <UserRoundCheck />
+                                                    {t('Reactivate member')}
+                                                </DropdownMenuItem>
+                                            ) : (
+                                                <DropdownMenuItem
+                                                    variant="destructive"
+                                                    onSelect={() =>
+                                                        setDeactivating(member)
+                                                    }
+                                                >
+                                                    <UserRoundX />
+                                                    {t('Deactivate member')}
+                                                </DropdownMenuItem>
+                                            ))}
+                                    </RowActionsMenu>
                                 </TableCell>
                             </TableRow>
                         ))

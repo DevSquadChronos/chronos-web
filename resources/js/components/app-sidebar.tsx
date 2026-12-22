@@ -31,6 +31,7 @@ import {
     SidebarRail,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { index as alertsIndex } from '@/routes/alerts';
 import dashboard from '@/routes/dashboard';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -171,9 +172,7 @@ function buildNavItems(
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     const navMain = currentOrganization
         ? buildNavItems(

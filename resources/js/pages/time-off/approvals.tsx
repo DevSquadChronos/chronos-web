@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { CalendarCheck, CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,16 +9,11 @@ import {
 } from '@/components/time-off/time-off-dialogs';
 import TimeOffRequestsTable from '@/components/time-off/time-off-requests-table';
 import TimeOffTabs from '@/components/time-off/time-off-tabs';
-import type { Organization } from '@/types';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import type {
     PtoApprovalRow,
     TimeOffApprovalsPageProps,
 } from '@/types/time-off';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 function SectionHeading({
     title,
@@ -60,10 +55,7 @@ export default function TimeOffApprovals({
     approved,
 }: Readonly<TimeOffApprovalsPageProps>) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
     const [approving, setApproving] = useState<PtoApprovalRow | null>(null);
     const [rejecting, setRejecting] = useState<PtoApprovalRow | null>(null);
 

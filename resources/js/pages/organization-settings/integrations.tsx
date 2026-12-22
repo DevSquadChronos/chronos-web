@@ -13,6 +13,7 @@ import InvalidateExternalApiKeyDialog from '@/components/organization-settings/i
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import {
     formatIntegrationDate,
@@ -25,7 +26,6 @@ import { connect as connectGoogleCalendar } from '@/routes/integrations/google-c
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import { show as mcpIntegration } from '@/routes/integrations/mcp';
 import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
-import type { Organization } from '@/types';
 
 type OrganizationApiKey = {
     readonly connectedAt: string;
@@ -51,8 +51,6 @@ type Props = {
 };
 
 type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
     can: {
         organization: {
             manageIntegrations: boolean;
@@ -117,7 +115,7 @@ export default function Integrations({
     const { t } = useTranslation();
     const { locale } = useFormat();
     const page = usePage<PageProps>();
-    const { organizations, currentOrganizationId, can } = page.props;
+    const { can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
     const [connectTimeDoctorOpen, setConnectTimeDoctorOpen] = useState(
         timeDoctorCompanies !== null,
@@ -141,9 +139,7 @@ export default function Integrations({
         flashedExternalApiKey === dismissedExternalApiKey
             ? null
             : flashedExternalApiKey;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     if (!currentOrganization) {
         return null;

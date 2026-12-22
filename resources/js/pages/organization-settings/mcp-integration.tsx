@@ -19,6 +19,7 @@ import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import {
     aiAssistants,
@@ -42,11 +43,6 @@ export type Mcp = {
     readonly tokenLifetimeDays: number;
     readonly token: McpToken | null;
     readonly connections: readonly McpConnection[];
-};
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
 };
 
 function tokenMeta(token: McpToken, t: TFunction, locale: string): string {
@@ -179,10 +175,7 @@ function PersonalTokenCard({
 
 export default function McpIntegration({ mcp }: { readonly mcp: Mcp }) {
     const { t } = useTranslation();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
     const [disconnecting, setDisconnecting] = useState<McpConnection | null>(
         null,
     );

@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { formatDateRange } from '@/lib/calendar';
 import { dateTimeFormat } from '@/lib/date-time-format';
 import { useFormat } from '@/lib/format';
@@ -33,7 +34,6 @@ import {
     index as screencastsIndex,
     restore as screencastsRestore,
 } from '@/routes/screencasts';
-import type { Organization } from '@/types';
 import type {
     ActivityPeak,
     CaptureGroup,
@@ -65,11 +65,6 @@ const FILTER_TAB_CLASSES =
 
 const FILTER_COUNT_CLASSES =
     'rounded-full bg-secondary px-1.5 font-mono text-xs/[18px] font-medium tabular-nums group-data-[state=active]/filter:bg-transparent';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 function shiftDays(date: string, days: number): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -218,7 +213,6 @@ export default function ScreencastsIndex({
 }: Readonly<ScreencastsPageProps>) {
     const { t } = useTranslation();
     const { locale, duration } = useFormat();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
         () => new Set(),
     );
@@ -226,9 +220,7 @@ export default function ScreencastsIndex({
     const [viewerIndex, setViewerIndex] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
 
     const captureGroups = useMemo(
         () => groupByCaptureMoment(captures.data),

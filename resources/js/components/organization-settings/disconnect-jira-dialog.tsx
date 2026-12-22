@@ -1,16 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { destroy } from '@/routes/integrations/jira';
 
 type Props = {
@@ -37,32 +27,20 @@ export default function DisconnectJiraDialog({
     }
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{t('Disconnect Jira?')}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            'Chronos stops syncing projects from {{site}}. You can connect again at any time.',
-                            { site },
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            disconnect();
-                        }}
-                    >
-                        {processing && <Spinner />}
-                        {t('Disconnect')}{' '}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Disconnect Jira?')}
+            description={t(
+                'Chronos stops syncing projects from {{site}}. You can connect again at any time.',
+                { site },
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Disconnect')}
+            variant="danger"
+            processing={processing}
+            keepOpenOnConfirm
+            onConfirm={disconnect}
+        />
     );
 }

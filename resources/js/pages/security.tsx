@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import {
     CalendarSearch,
     SearchX,
@@ -15,12 +15,12 @@ import SecurityEventsTable from '@/components/security/security-events-table';
 import SecurityExportLink from '@/components/security/security-export-link';
 import SecurityToolbar from '@/components/security/security-toolbar';
 import { Button } from '@/components/ui/button';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
 import type { QueryValue } from '@/lib/query-string';
 import { formatEventTime } from '@/lib/security';
-import type { Organization } from '@/types';
 import type {
     SecurityPageProps,
     SecurityPeriod,
@@ -30,11 +30,6 @@ import type {
 } from '@/types/security';
 
 const ONLY = ['events', 'filters', 'typeCounts'];
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-};
 
 export default function Security({
     events,
@@ -129,10 +124,7 @@ export default function Security({
         applyFilters({ type: null, person: null, status: null, search: null });
     };
 
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const organization = organizations.find(
-        (candidate) => candidate.id === currentOrganizationId,
-    );
+    const organization = useCurrentOrganization();
 
     if (organization === undefined) {
         return null;

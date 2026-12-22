@@ -1,16 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Spinner } from '@/components/ui/spinner';
+import ConfirmDialog from '@/components/confirm-dialog';
 import { destroy as destroyRole } from '@/routes/roles';
 
 type Role = {
@@ -49,36 +39,22 @@ export default function DeleteRoleDialog({
     }
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
-                        {t('Delete this role?')}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(
-                            '{{name}} will be removed. Members currently assigned to it move to the default Developer role.',
-                            {
-                                name: role.label,
-                            },
-                        )}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="danger"
-                        disabled={processing}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            destroy();
-                        }}
-                    >
-                        {processing && <Spinner />}
-                        {t('Delete role')}{' '}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={t('Delete this role?')}
+            description={t(
+                '{{name}} will be removed. Members currently assigned to it move to the default Developer role.',
+                {
+                    name: role.label,
+                },
+            )}
+            cancelLabel={t('Cancel')}
+            confirmLabel={t('Delete role')}
+            variant="danger"
+            processing={processing}
+            keepOpenOnConfirm
+            onConfirm={destroy}
+        />
     );
 }

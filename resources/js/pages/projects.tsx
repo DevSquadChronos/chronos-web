@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +12,9 @@ import ProjectsTable from '@/components/projects/projects-table';
 import RestoreProjectDialog from '@/components/projects/restore-project-dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
 import { updateQuery } from '@/lib/query-string';
-import type { Organization } from '@/types';
 import type { PersonOption } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
 import type {
@@ -33,11 +33,6 @@ type Props = {
     readonly counts: ProjectCounts;
     readonly memberOptions: PersonOption[];
     readonly managerOptions: PersonOption[];
-};
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
 };
 
 function updateFilter(
@@ -69,10 +64,7 @@ export default function Projects({
     const [archiving, setArchiving] = useState<Project | null>(null);
     const [restoreOpen, setRestoreOpen] = useState(false);
     const [restoring, setRestoring] = useState<Project | null>(null);
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
+    const currentOrganization = useCurrentOrganization();
 
     function editProject(project: Project) {
         setEditing(project);

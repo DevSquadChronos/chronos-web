@@ -1,14 +1,11 @@
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import TrackedTime from '@/components/projects/tracked-time';
+import RowActionsMenu from '@/components/row-actions-menu';
 import TruncatedText from '@/components/truncated-text';
-import { Button } from '@/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
-    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ProjectTask } from '@/types/tasks';
 
@@ -57,37 +54,26 @@ export default function ProjectTasksList({
                     <TrackedTime seconds={task.trackedSeconds} />
 
                     {canManageTasks && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="shrink-0"
-                                >
-                                    <MoreHorizontal />
-                                    <span className="sr-only">
-                                        {t('Open actions for {{name}}', {
-                                            name: task.title,
-                                        })}
-                                    </span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => onEdit(task)}>
-                                    <Pencil />
-                                    {t('Edit task')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    variant="destructive"
-                                    onClick={() => onDelete(task)}
-                                >
-                                    <Trash2 />
-                                    {t('Delete task')}
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <RowActionsMenu
+                            label={t('Open actions for {{name}}', {
+                                name: task.title,
+                            })}
+                            className="shrink-0"
+                            iconAriaHidden={false}
+                        >
+                            <DropdownMenuItem onClick={() => onEdit(task)}>
+                                <Pencil />
+                                {t('Edit task')}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                variant="destructive"
+                                onClick={() => onDelete(task)}
+                            >
+                                <Trash2 />
+                                {t('Delete task')}
+                            </DropdownMenuItem>
+                        </RowActionsMenu>
                     )}
                 </li>
             ))}

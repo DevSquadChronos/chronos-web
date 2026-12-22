@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import WorkHoursController from '@/actions/App/Http/Controllers/Settings/WorkHoursController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import SettingsSection from '@/components/organization-settings/settings-section';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import UserAvatar from '@/components/user-avatar';
+import { useCurrentOrganization } from '@/hooks/use-current-organization';
 import { useFormat } from '@/lib/format';
-import type { Organization } from '@/types';
 
 type Member = {
     userId: number;
@@ -22,8 +23,6 @@ type Member = {
 type PageProps = {
     expectedWeeklyHours: number;
     members: Member[];
-    organizations: Organization[];
-    currentOrganizationId: number | null;
 };
 
 function HoursInput({
@@ -142,16 +141,8 @@ function MemberRow({
 
 export default function WorkHours() {
     const { t } = useTranslation();
-    const {
-        expectedWeeklyHours,
-        members,
-        organizations,
-        currentOrganizationId,
-    } = usePage<PageProps>().props;
-    const organization =
-        organizations.find(
-            (candidate) => candidate.id === currentOrganizationId,
-        )?.slug ?? '';
+    const { expectedWeeklyHours, members } = usePage<PageProps>().props;
+    const organization = useCurrentOrganization()?.slug ?? '';
 
     return (
         <>
@@ -163,34 +154,30 @@ export default function WorkHours() {
                     options={{ preserveScroll: true }}
                 >
                     {({ errors, processing }) => (
-                        <Card>
-                            <CardContent className="space-y-6">
-                                <Heading
-                                    variant="small"
-                                    title={t('Expected hours')}
-                                    description={t(
-                                        'Hours each member is expected to work a week, Monday to Friday. Used for utilization on the Company dashboard.',
-                                    )}
-                                />
-                                <div className="grid gap-2">
-                                    <Label htmlFor="expected_weekly_hours">
-                                        {t('Workspace default (hours a week)')}
-                                    </Label>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <HoursInput
-                                            id="expected_weekly_hours"
-                                            defaultValue={expectedWeeklyHours}
-                                        />
-                                        <Button disabled={processing}>
-                                            {t('Save')}
-                                        </Button>
-                                    </div>
-                                    <InputError
-                                        message={errors.expected_weekly_hours}
+                        <SettingsSection
+                            title={t('Expected hours')}
+                            description={t(
+                                'Hours each member is expected to work a week, Monday to Friday. Used for utilization on the Company dashboard.',
+                            )}
+                        >
+                            <div className="grid gap-2">
+                                <Label htmlFor="expected_weekly_hours">
+                                    {t('Workspace default (hours a week)')}
+                                </Label>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <HoursInput
+                                        id="expected_weekly_hours"
+                                        defaultValue={expectedWeeklyHours}
                                     />
+                                    <Button disabled={processing}>
+                                        {t('Save')}
+                                    </Button>
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <InputError
+                                    message={errors.expected_weekly_hours}
+                                />
+                            </div>
+                        </SettingsSection>
                     )}
                 </Form>
 
