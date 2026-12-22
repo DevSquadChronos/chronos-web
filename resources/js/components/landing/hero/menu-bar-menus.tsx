@@ -35,7 +35,7 @@ type AppMenu = {
     readonly entries: readonly MenuEntry[];
 };
 
-/** The menus Electron gives the desktop app on macOS; dtt-app keeps the default application menu. */
+/** The menus Electron gives the desktop app on macOS; chronos-app keeps the default application menu. */
 const APP_MENUS: readonly AppMenu[] = [
     {
         id: 'file',

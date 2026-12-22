@@ -8,7 +8,7 @@
 <p class="footer-reason">{{ $reason }}</p>
 @endif
 <p class="footer-links">@if ($settingsUrl)<a href="{{ $settingsUrl }}" class="footer-link">{{ __('Manage email settings') }}</a> &nbsp;·&nbsp; @endif<a href="{{ config('app.url') }}" class="footer-link">{{ __('Open Chronos') }}</a></p>
-<p class="footer-copyright">© {{ date('Y') }} DevSquad Time Tracker · Chronos</p>
+<p class="footer-copyright">© {{ date('Y') }} Chronos</p>
 </td>
 </tr>
 </table>

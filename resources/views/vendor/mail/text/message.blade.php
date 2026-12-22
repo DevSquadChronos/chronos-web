@@ -31,7 +31,7 @@ Chronos
 @endif
 {{ __('Open Chronos') }}: {{ config('app.url') }}
 
-© {{ date('Y') }} DevSquad Time Tracker · Chronos
+© {{ date('Y') }} Chronos
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>
