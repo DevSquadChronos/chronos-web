@@ -7,9 +7,7 @@
     "mcp": true,
     "nightwatch": false,
     "packages": [
-        "spatie/laravel-pdf",
-        "fruitcake/laravel-debugbar",
-        "spatie/laravel-ray"
+        "fruitcake/laravel-debugbar"
     ],
     "sail": false,
     "skills": [
@@ -29,9 +27,7 @@
         "echo-react-development",
         "echo-development",
         "tailwindcss-development",
-        "laravel-pdf",
         "debug-using-debugbar",
-        "debugging-output-and-previewing-html-using-ray",
         "ds-bugfix",
         "ds-caveman",
         "ds-caveman-compress",
