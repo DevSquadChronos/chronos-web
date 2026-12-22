@@ -87,3 +87,20 @@ test('a rename colliding with another project is listed and the import continues
         ->and($summary['counts']['project']['failed'])->toBe(1)
         ->and($organization->run(fn() => Project::query()->where('name', 'Fresh')->exists()))->toBeTrue();
 });
+
+test('a project whose name belongs to a different chronos project is listed as failed', function (array $existing, string $reason): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    $project                       = $organization->run(fn() => Project::factory()->create($existing));
+    Http::fake(['td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
+        ? []
+        : [['id' => 'p1', 'name' => 'Billing', 'slug' => 'billing', 'archived' => false]]])]);
+
+    $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
+
+    expect($summary['counts']['project']['failed'])->toBe(1)
+        ->and($summary['failed']['items'][0]['reason'])->toBe($reason)
+        ->and($organization->run(fn() => Project::query()->sole()->time_doctor_id))->toBe($project->time_doctor_id);
+})->with([
+    'same letters, other case' => [['name' => 'BILLING'], 'A project with a similar name already exists.'],
+    'already linked'           => [['name' => 'Billing', 'time_doctor_id' => 'p9'], 'A project with this name is already linked to another Time Doctor project.'],
+]);

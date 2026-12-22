@@ -83,6 +83,16 @@ test('a second sweep with no new time stays silent', function (): void {
     Event::assertDispatchedTimes(AlertNotification::class, 1);
 });
 
+test('an alert with a zero interval never fires', function (): void {
+    [$organization] = hoursFixture(7200, everyHours: 0);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+});
+
 test('a paused alert never fires', function (): void {
     [$organization] = hoursFixture(7200, active: false);
 

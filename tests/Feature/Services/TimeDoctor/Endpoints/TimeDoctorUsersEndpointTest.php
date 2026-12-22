@@ -3,7 +3,10 @@
 declare(strict_types = 1);
 
 use App\Services\TimeDoctor\DTO\TimeDoctorUser;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -102,3 +105,43 @@ it('stops after an empty first page', function (): void {
 
     expect(TimeDoctor::users()->list('tok', 'c1')->all())->toBe([[]]);
 });
+
+it('waits as long as Retry-After says, and a default time when it is missing or unreadable', function (array $headers, int $seconds): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC'));
+    Http::fake(['td.test/api/1.0/users*' => Http::response([], 429, $headers)]);
+
+    expect(fn() => TimeDoctor::users()->list('tok', 'c1')->all())
+        ->toThrow(fn(TimeDoctorRetryableException $exception) => expect($exception->retryAfter)->toBe($seconds));
+})->with([
+    'seconds'        => [['Retry-After' => '90'], 90],
+    'an http date'   => [['Retry-After' => 'Tue, 10 Nov 2026 12:02:00 GMT'], 120],
+    'a date gone by' => [['Retry-After' => 'Tue, 10 Nov 2026 11:00:00 GMT'], 1],
+    'unreadable'     => [['Retry-After' => 'soon-ish'], 30],
+    'missing'        => [[], 30],
+]);
+
+it('treats a failed connection as retryable without leaking the token', function (): void {
+    Http::fake(['td.test/api/1.0/users*' => Http::failedConnection('could not reach ?token=tok-secret')]);
+
+    expect(fn() => TimeDoctor::users()->list('tok-secret', 'c1')->all())
+        ->toThrow(function (TimeDoctorRetryableException $exception): void {
+            expect($exception->getMessage())->not->toContain('tok-secret')
+                ->and($exception->getPrevious())->toBeNull();
+        });
+});
+
+it('does not retry a request Time Doctor refuses', function (): void {
+    Http::fake(['td.test/api/1.0/users*' => Http::response([], 403)]);
+
+    expect(fn() => TimeDoctor::users()->list('tok', 'c1')->all())
+        ->toThrow(function (TimeDoctorException $exception): void {
+            expect($exception)->not->toBeInstanceOf(TimeDoctorRetryableException::class)
+                ->and($exception->status)->toBe(403);
+        });
+});
+
+it('rejects a response whose rows are not a list of records', function (mixed $data): void {
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => $data])]);
+
+    expect(fn() => TimeDoctor::users()->list('tok', 'c1')->all())->toThrow(TimeDoctorException::class);
+})->with(['text instead of rows' => ['oops'], 'a row that is not a record' => [['oops']]]);

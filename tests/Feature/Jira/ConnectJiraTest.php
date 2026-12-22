@@ -257,3 +257,24 @@ test('a manager cannot complete the callback', function (): void {
         ->get(route('integrations.jira.callback', ['organization' => $organization->slug, 'code' => 'the-code', 'state' => 'expected-state']))
         ->assertForbidden();
 });
+
+test('a connection made by someone else during the callback is kept', function (): void {
+    Queue::fake();
+    fakeAtlassianConnect();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    JiraConnection::creating(function (JiraConnection $connection): void {
+        if ($connection->site === 'devsquad.atlassian.net') {
+            JiraConnection::factory()->create(['site' => 'first.atlassian.net']);
+        }
+    });
+
+    actingAs($owner)
+        ->withSession(['jira_oauth' => jiraOAuthSession($organization, $owner)])
+        ->get(route('integrations.jira.callback', ['organization' => $organization->slug, 'code' => 'the-code', 'state' => 'expected-state']))
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Jira is already connected.']);
+
+    expect($organization->run(fn() => JiraConnection::query()->pluck('site')->all()))->toBe(['first.atlassian.net']);
+});

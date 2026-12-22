@@ -144,6 +144,18 @@ test('an entry that starts exactly at the next local midnight belongs to the nex
         ->toMatchArray(['workedSeconds' => 0, 'status' => 'not_started', 'bands' => []]);
 });
 
+test('an entry of no length draws no band', function (): void {
+    $owner   = User::factory()->withOrganization()->create();
+    $org     = $owner->currentOrganization;
+    $member  = TodayReport::member($org, 'Ana');
+    $project = editTimeProjectFor($org, $member);
+
+    editTimeEntryFor($org, $member, $project, '2026-11-04T09:00:00Z', '2026-11-04T09:00:00Z');
+    editTimeEntryFor($org, $member, $project, '2026-11-04T10:00:00Z', '2026-11-04T11:00:00Z');
+
+    expect(TodayReport::rowOf(TodayReport::rows($owner), $member)['bands'])->toHaveCount(1);
+});
+
 test('an entry left with no counted time draws no band and does not start the day', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;

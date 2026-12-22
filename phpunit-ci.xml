@@ -13,6 +13,9 @@
         <include>
             <directory>app</directory>
         </include>
+        <exclude>
+            <directory>app/Dev</directory>
+        </exclude>
     </source>
     <php>
         <server name="PHPUNIT_PRETTY_PRINT_PROGRESS" value="true" />

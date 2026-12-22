@@ -1428,3 +1428,13 @@ test('the alert sheet returns the stored variants and the default messages per l
             ->where('formOptions.types.0.defaultMessages.pt', 'Você adicionou {hours} a {task}. Confirme se a descrição ainda está correta.')
             ->where('formOptions.types.0.defaultMessages.es', 'Has añadido {hours} a {task}. Comprueba que la descripción sigue siendo correcta.'));
 });
+
+test('translations that are not a list by language are refused', function (string $field): void {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(route('alerts.store', ['organization' => $organization->slug]), [$field => 'Olá'])
+        ->assertSessionHasErrors($field);
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(0);
+})->with(['name_translations', 'message_translations']);

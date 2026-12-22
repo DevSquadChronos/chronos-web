@@ -129,3 +129,10 @@ test('a product manager only gets a peer\'s activity from the manager\'s own pro
 
     expect($row['activity'])->toBe(70);
 });
+
+test('a project nobody is on has no baseline rows', function (): void {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $project                                             = $organization->run(fn() => Project::factory()->create());
+
+    expect(ActivityBaselineReport::rows($owner, ['project' => [$project->id]]))->toBe([]);
+});

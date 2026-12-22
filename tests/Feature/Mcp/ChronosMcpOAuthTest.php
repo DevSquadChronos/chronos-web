@@ -6,6 +6,7 @@ use App\Models\McpOAuthConnection;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Passport\AuthCode;
@@ -418,4 +419,19 @@ test('the assistant stays connected by refreshing its token', function (): void 
     mcpRequest($organization, $connection['accessToken'], 'tools/list')->assertUnauthorized();
 
     $refresh()->assertBadRequest();
+});
+
+test('an assistant bound elsewhere by a parallel first request stays bound there', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $other        = User::factory()->withOrganization()->create()->currentOrganization;
+    $assistant    = connectMcpAssistant($owner);
+
+    McpOAuthConnection::creating(function (McpOAuthConnection $connection) use ($other): void {
+        DB::table('mcp_oauth_connections')->insert([...$connection->getAttributes(), 'organization_id' => $other->id]);
+    });
+
+    mcpRequest($organization, $assistant['accessToken'], 'tools/list')->assertForbidden();
+
+    expect(McpOAuthConnection::query()->sole()->organization_id)->toBe($other->id);
 });

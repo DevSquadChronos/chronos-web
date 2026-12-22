@@ -109,3 +109,25 @@ test('breaks equal severity ties by name', function (): void {
     $response->assertOk()->assertJsonCount(2, 'users');
     expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
 });
+
+test('lists the people behind the late nights signal with how many nights they worked', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $nightOwl     = activeMemberOf($organization);
+    $twoNights    = activeMemberOf($organization);
+
+    foreach (['02', '03', '04'] as $day) {
+        userDashboardEntry($organization, $nightOwl, CarbonImmutable::parse("2026-11-{$day} 21:30", 'UTC'), 3600);
+    }
+
+    foreach (['02', '03'] as $day) {
+        userDashboardEntry($organization, $twoNights, CarbonImmutable::parse("2026-11-{$day} 21:30", 'UTC'), 3600);
+    }
+
+    actingAs($owner)
+        ->getJson(overworkUsersUrl($organization->slug, 'lateNights', ['period' => 'week']))
+        ->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $nightOwl->id)
+        ->assertJsonPath('users.0.value', '3 late nights in a week');
+});

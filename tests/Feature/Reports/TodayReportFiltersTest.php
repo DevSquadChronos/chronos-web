@@ -175,3 +175,20 @@ test('a project filter does not count a PTO, since it belongs to no project', fu
     expect(todayIds($rows))->toBe([$ana->id])
         ->and(TodayReport::rowOf($rows, $ana))->toMatchArray(['status' => 'not_started', 'workedSeconds' => 0, 'bands' => []]);
 });
+
+test('a manager filtering by project counts only that project', function (): void {
+    $org     = User::factory()->withOrganization()->create()->currentOrganization;
+    $manager = activeMemberOf($org, DefaultOrganizationRoles::MANAGER);
+    $ana     = TodayReport::member($org, 'Ana');
+    $first   = editTimeProjectFor($org, $ana, 'First');
+    $second  = editTimeProjectFor($org, $ana, 'Second');
+
+    attachToProject($org, $first, $manager);
+    attachToProject($org, $second, $manager);
+    editTimeEntryFor($org, $ana, $first, '2026-11-04T09:00:00Z', '2026-11-04T10:00:00Z');
+    editTimeEntryFor($org, $ana, $second, '2026-11-04T11:00:00Z', '2026-11-04T13:00:00Z');
+
+    $rows = TodayReport::rows($manager, ['project' => [$first->id]], $org);
+
+    expect(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600);
+});

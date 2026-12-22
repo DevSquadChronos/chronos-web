@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\TimeOff\ResolveExpectedDaySeconds;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -160,3 +161,16 @@ test('a PTO that ended exactly at local midnight is not time off today', functio
     expect(TodayReport::rowOf(TodayReport::rows($owner), $member))
         ->toMatchArray(['status' => 'not_started', 'bands' => []]);
 });
+
+test('no work is expected on a weekend', function (string $date, int $expectedHours): void {
+    $organization = User::factory()->withOrganization()->create()->currentOrganization;
+    $organization->update(['expected_weekly_hours' => 40]);
+
+    $seconds = app(ResolveExpectedDaySeconds::class)->handle($organization, activeMemberOf($organization), CarbonImmutable::parse($date));
+
+    expect($seconds)->toBe($expectedHours * 3600);
+})->with([
+    'friday'   => ['2026-11-06', 8],
+    'saturday' => ['2026-11-07', 0],
+    'sunday'   => ['2026-11-08', 0],
+]);

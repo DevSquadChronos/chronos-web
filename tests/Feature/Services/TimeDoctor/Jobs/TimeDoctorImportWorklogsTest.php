@@ -309,3 +309,36 @@ test('users become members of the projects they have imported time on and a re-r
         ->and($first['counts']['project_member']['created'])->toBe(1)
         ->and($second['counts']['project_member']['created'])->toBe(0);
 });
+
+test('an imported entry deleted in chronos is left alone when it changes in time doctor', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    linkedTimeDoctorMember($organization);
+    $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']];
+    fakeWindowedWorklogs($rows);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
+    $organization->run(fn() => TimeEntry::query()->sole()->delete());
+
+    $rows[0]['time'] = 7200;
+    $second          = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
+
+    $entry = $organization->run(fn() => TimeEntry::withTrashed()->sole());
+
+    expect($entry->trashed())->toBeTrue()
+        ->and($entry->tracked_seconds)->toBe(3600)
+        ->and($second['counts']['time_entry']['updated'])->toBe(0);
+});
+
+test('an entry that names only its task takes the project of that task', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    linkedTimeDoctorMember($organization);
+    $task = $organization->run(fn() => Task::factory()->for(Project::factory())->create(['time_doctor_id' => 't1']));
+    $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer', 'taskId' => 't1']];
+    fakeWindowedWorklogs($rows);
+
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
+
+    $entry = importedEntries($organization)[0];
+
+    expect($entry->task_id)->toBe($task->id)
+        ->and($entry->project_id)->toBe($task->project_id);
+});

@@ -279,3 +279,13 @@ test('a person whose only manual-looking entries are paid time off is not listed
 
     expect(manualTimeSummary($owner)['rows'])->toBeEmpty();
 });
+
+test('an edit that gave a running entry its end counts the whole entry as manual', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $entry = manualTimeEntry($organization, reportsMember($organization, 'Alice Dev'), $project, 3600);
+    $after = manualTimeSnapshot('2026-10-21 09:00:00', '2026-10-21 10:00:00', $project->id);
+    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Updated, ['before' => [...$after, 'ended_at' => null], 'after' => $after]);
+
+    expect(manualTimeRow(manualTimeSummary($owner), 'Alice Dev')['manualSeconds'])->toBe(3600);
+});

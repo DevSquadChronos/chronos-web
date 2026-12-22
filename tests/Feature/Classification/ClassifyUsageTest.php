@@ -103,3 +103,7 @@ test('applications are matched by exact name, never by suffix', function (): voi
     expect(classify(UsageKind::Application, 'steam helper'))->toBe(UsageClassification::Neutral)
         ->and(classify(UsageKind::Application, 'not slack'))->toBe(UsageClassification::Neutral);
 });
+
+test('a site that is not a valid address is neutral', function (): void {
+    expect(classify(UsageKind::Website, 'https://'))->toBe(UsageClassification::Neutral);
+});

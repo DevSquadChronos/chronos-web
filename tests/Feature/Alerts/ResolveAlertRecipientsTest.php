@@ -81,3 +81,16 @@ test('de-duplicates a member who is also an admin', function (): void {
 
     expect(resolvedIds($organization, $alert, $member->id))->toBe([$member->id]);
 });
+
+test('an alert limited to projects reaches only the managers the member shares those projects with', function (string $alertProject, bool $reachesManager): void {
+    [$organization, $member, $manager] = recipientsFixture();
+
+    $alert = $organization->run(fn() => Alert::factory()->notifying(AlertRecipient::Manager)->create([
+        'project_ids' => [Project::query()->where('name', $alertProject)->value('id')],
+    ]));
+
+    expect(resolvedIds($organization, $alert, $member->id))->toBe($reachesManager ? [$manager->id] : []);
+})->with([
+    'a project the member is on'     => ['Shared', true],
+    'a project the member is not on' => ['Other', false],
+]);

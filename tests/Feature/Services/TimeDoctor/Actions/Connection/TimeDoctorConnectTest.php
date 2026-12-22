@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -280,3 +281,40 @@ test('members without owner or admin role are forbidden', function (string $rout
 
     expect(tdConnections($organization))->toBe(0);
 })->with(['connect', 'company']);
+
+test('a company pick while Time Doctor is unavailable is logged and can be retried', function (): void {
+    [$owner, $organization] = tdOwner();
+    fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
+
+    actingAs($owner)->post(tdRoute('connect', $organization), ['email' => 'boss@example.com', 'password' => 'secret']);
+
+    resetTimeDoctorFake();
+    Http::fake(['td.test/api/1.0/authorization*' => Http::response([], 503)]);
+    Log::spy();
+
+    post(tdRoute('company', $organization), ['company_id' => 'c1'])
+        ->assertSessionHasErrors(['company_id' => 'Time Doctor could not be reached. Try again in a few minutes.']);
+
+    expect(tdConnections($organization))->toBe(0)
+        ->and(session()->has('time_doctor_pending_connect'))->toBeTrue();
+    Log::shouldHaveReceived('warning')->withArgs(fn(string $message, array $context) => $message === 'Time Doctor connect failed'
+        && $context['organization_id'] === $organization->id
+        && $context['status'] === 503)->once();
+});
+
+test('a pending sign-in that lost its credentials asks to sign in again', function (): void {
+    [$owner, $organization] = tdOwner();
+    $pending                = Crypt::encryptString((string) json_encode([
+        'organization_id' => $organization->id,
+        'user_id'         => $owner->id,
+        'created_at'      => now()->getTimestamp(),
+        'email'           => 'boss@example.com',
+    ]));
+
+    actingAs($owner)
+        ->withSession(['time_doctor_pending_connect' => $pending])
+        ->post(tdRoute('company', $organization), ['company_id' => 'c1'])
+        ->assertSessionHasErrors(['company_id' => 'Your Time Doctor sign-in expired. Enter your credentials again.']);
+
+    expect(tdConnections($organization))->toBe(0);
+});

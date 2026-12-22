@@ -302,3 +302,13 @@ test('a deactivated member cannot be added to a project', function (): void {
 
     expect($linked)->toBeFalse();
 });
+
+test('adding nobody to a project is refused', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.members.store', ['organization' => $organization->slug, 'project' => $project->id]), ['user_ids' => []])
+        ->assertSessionHasErrors('user_ids');
+});

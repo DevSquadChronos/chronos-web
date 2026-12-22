@@ -269,3 +269,11 @@ test('nobody outranks the owner role, not even a workspace admin', function (): 
 
     expect($admin->outranksRole($organization, $owner->organizationRole($organization)))->toBeFalse();
 });
+
+test('organizationRole reads the organizations already loaded', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+    $user  = User::query()->with('organizations')->findOrFail($owner->id);
+
+    expect($user->organizationRole($owner->currentOrganization)?->slug)->toBe(DefaultOrganizationRoles::OWNER)
+        ->and($user->organizationRole(Organization::factory()->create()))->toBeNull();
+});

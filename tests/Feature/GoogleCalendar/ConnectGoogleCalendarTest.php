@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
@@ -187,4 +188,20 @@ test('connect is throttled after ten attempts a minute', function (): void {
     }
 
     actingAs($owner)->withHeaders(['X-Inertia' => 'true'])->post($connectUrl)->assertTooManyRequests();
+});
+
+test('the callback refuses an account google returns without oauth tokens', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    Socialite::shouldReceive('driver')->with('google')->andReturnSelf();
+    Socialite::shouldReceive('redirectUrl')->andReturnSelf();
+    Socialite::shouldReceive('user')->andReturn(Mockery::mock(SocialiteUserContract::class));
+
+    actingAs($owner)
+        ->withSession(['google_calendar_oauth' => googleCalendarOAuthSession($organization, $owner)])
+        ->get(googleCalendarCallbackUrl())
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Google Calendar was not connected. Please try again.']);
+
+    expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });

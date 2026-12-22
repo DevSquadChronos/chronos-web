@@ -112,3 +112,35 @@ test('invalid month targets return the sheet messages and save nothing', functio
     'too many'    => [['month' => '2026-12', 'mode' => 'month_total', 'month_total_hours' => 553], ['month_total_hours' => 'More than 552h won’t fit in 23 workdays.']],
     'long note'   => [['month' => '2026-12', 'mode' => 'per_workday', 'per_workday_minutes' => 360, 'note' => str_repeat('a', 81)], ['note' => 'Use 80 characters or fewer.']],
 ]);
+
+test('a month that is over can no longer be changed or removed', function (string $method, string $route): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-17 12:00:00 UTC'));
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $target       = $organization->run(fn() => MonthlyHourTarget::factory()->create(['user_id' => $user->id, 'month' => '2026-10-01']));
+
+    actingAs($user)
+        ->{$method}(route($route, ['organization' => $organization->slug, 'month' => '2026-10']), ['mode' => 'per_workday', 'per_workday_minutes' => 360])
+        ->assertSessionHasErrors(['month' => 'Choose a month from the current month or the next 11.']);
+
+    expect($organization->run(fn() => $target->fresh()))
+        ->target_minutes->toBe(480)
+        ->trashed()->toBeFalse();
+})->with([
+    'change' => ['put', 'targetHours.months.update'],
+    'remove' => ['delete', 'targetHours.months.destroy'],
+]);
+
+test('a target saved twice at the same time is refused the second time', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-17 12:00:00 UTC'));
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    MonthlyHourTarget::creating(function (MonthlyHourTarget $target): void {
+        MonthlyHourTarget::withoutEvents(fn() => $target->replicate()->forceFill(['organization_id' => tenant()->id])->save());
+    });
+
+    actingAs($user)
+        ->post(route('targetHours.months.store', ['organization' => $organization->slug]), ['month' => '2026-12', 'mode' => 'month_total', 'month_total_hours' => 120])
+        ->assertSessionHasErrors(['month' => 'This month already has a target.']);
+});

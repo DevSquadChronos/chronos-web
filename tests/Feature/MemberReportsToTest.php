@@ -174,3 +174,15 @@ test('a member without ManageRoles cannot open the member detail page', function
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $other->id]))
         ->assertForbidden();
 });
+
+test('the member page shows who a product manager reports to', function (): void {
+    [$owner, $organization] = reportsToOrganization();
+
+    $junior = attachMember($organization);
+    $senior = attachMember($organization);
+    reportsToMembership($organization, $junior)->update(['reports_to_user_id' => $senior->id]);
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $junior->id]))
+        ->assertInertia(fn(Assert $page) => $page->where('reportingLine.reportsTo', ['id' => $senior->id, 'name' => $senior->name]));
+});

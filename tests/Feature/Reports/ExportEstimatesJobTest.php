@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\EstimatesExportFailed;
 use App\Notifications\EstimatesExportReady;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Queue\CallQueuedClosure;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -156,4 +157,24 @@ test('the link validity follows the configured number of days', function (): voi
 
 test('the export limits default to 1000 tasks and 7 days', function (): void {
     expect(config('reports.estimates_export'))->toBe(['sync_limit' => 1000, 'link_days' => 7]);
+});
+
+test('the ready mail links to the file and says when the link expires', function (): void {
+    app()->setLocale('en');
+
+    $mail = new EstimatesExportReady('https://files.test/export.csv', CarbonImmutable::parse('2026-11-05'))->toMail(new User());
+
+    expect($mail->subject)->toBe('Your estimates export is ready')
+        ->and($mail->actionUrl)->toBe('https://files.test/export.csv')
+        ->and($mail->outroLines)->toBe(['This link expires on Nov 5, 2026.']);
+});
+
+test('the failure mail leads back to the estimates report of the same organization', function (): void {
+    app()->setLocale('en');
+    $organization = reportsOrganization()['organization'];
+
+    $mail = new EstimatesExportFailed($organization)->toMail(new User());
+
+    expect($mail->subject)->toBe('Your estimates export failed')
+        ->and($mail->actionUrl)->toBe(route('reports.index', ['organization' => $organization->slug, 'tab' => 'estimates']));
 });

@@ -23,6 +23,7 @@ use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -292,4 +293,18 @@ test('a member whose current organization is not the one being deleted is left u
         ]);
 
     expect($member->refresh()->current_organization_id)->toBe($currentOrganization->id);
+});
+
+test('an organization is still deleted, and the failure logged, when its screenshot disk cannot be reached', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $organization->run(fn() => Screenshot::factory()->create(['disk' => 'missing-disk']));
+    Log::spy();
+
+    app(DeleteOrganization::class)->handle($organization, $owner);
+
+    expect(Organization::find($organization->id))->toBeNull();
+    Log::shouldHaveReceived('error')->once()->withArgs(fn(string $message, array $context) => $message === 'Could not delete the screenshot files of a deleted organization.'
+        && $context['organization_id'] === $organization->id
+        && $context['disk'] === 'missing-disk');
 });

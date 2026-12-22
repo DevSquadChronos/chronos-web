@@ -263,3 +263,14 @@ test('a report for a session still being synced is accepted and stored once the 
             ->and(TrackingSubmission::query()->where('status', TrackingSubmissionStatus::Pending)->count())->toBe(0);
     });
 });
+
+test('entries that are not a list are refused', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(appUsageStoreUrl($organization, $session->client_session_id), ['captured_at' => '2026-11-10T14:00:00+00:00', 'entries' => 'github.com'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['entries']);
+});

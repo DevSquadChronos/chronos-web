@@ -682,3 +682,15 @@ test('the internal calendar project is not listed', function (): void {
 
     expect(array_column(mcpTool($owner, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website']);
 });
+
+test('a report on projects that do not exist says so', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $result = mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/call', ['name' => 'tracked-time-report', 'arguments' => ['project_ids' => [999999]]])
+        ->assertOk()
+        ->json('result');
+
+    expect($result['isError'])->toBeTrue()
+        ->and($result['content'][0]['text'])->toContain('None of the requested projects exist or are visible to you.');
+});

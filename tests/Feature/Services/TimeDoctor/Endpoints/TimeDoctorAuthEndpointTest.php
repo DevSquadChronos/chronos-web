@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorLoginLockedException;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -45,3 +47,31 @@ it('parses authorization companies and admin roles', function (): void {
 
     Http::assertSent(fn(Request $r) => $r['token'] === 'tok');
 });
+
+it('reports a locked login even when it comes as a rate limit', function (): void {
+    Http::fake(['td.test/api/1.0/login' => Http::response(['error' => 'tooManyFailedLogin'], 429)]);
+
+    expect(fn() => TimeDoctor::auth()->login('a@b.com', 'secret'))->toThrow(TimeDoctorLoginLockedException::class);
+});
+
+it('refuses a login answer without a token', function (array $body): void {
+    Http::fake(['td.test/api/1.0/login' => Http::response($body)]);
+
+    expect(fn() => TimeDoctor::auth()->login('a@b.com', 'secret'))
+        ->toThrow(TimeDoctorException::class, 'Time Doctor returned an unexpected response.');
+})->with([
+    'no data'     => [[]],
+    'empty token' => [['data' => ['token' => '', 'expiresAt' => '2026-12-01T10:00:00Z']]],
+]);
+
+it('refuses an authorization answer in another shape', function (array $body): void {
+    Http::fake(['td.test/api/1.0/authorization*' => Http::response($body)]);
+
+    expect(fn() => TimeDoctor::auth()->authorization('tok'))
+        ->toThrow(TimeDoctorException::class, 'Time Doctor returned an unexpected response.');
+})->with([
+    'no data'                   => [[]],
+    'companies is not a list'   => [['data' => ['id' => 'me', 'companies' => 'Acme']]],
+    'a company is not a record' => [['data' => ['id' => 'me', 'companies' => ['Acme']]]],
+    'no user id'                => [['data' => ['companies' => []]]],
+]);
