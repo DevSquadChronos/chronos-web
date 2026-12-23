@@ -46,6 +46,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Swoole Server Options
+    |--------------------------------------------------------------------------
+    |
+    | These options are passed straight to the Swoole HTTP server and take
+    | precedence over Octane's defaults. Dispatch mode 7 queues requests so
+    | the next idle worker takes them; it does not work with send_yield, so
+    | send_yield is off and the buffers are raised to compensate.
+    |
+    */
+
+    'swoole' => [
+        'options' => [
+            'dispatch_mode'      => 7,
+            'send_yield'         => false,
+            'buffer_output_size' => 10 * 1024 * 1024, // 10MB (compensates for no send_yield)
+            'package_max_length' => 55 * 1024 * 1024, // 55MB (same as PHP upload limit in PRD)
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Force HTTPS
     |--------------------------------------------------------------------------
     |
